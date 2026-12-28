@@ -18,6 +18,8 @@ This index tracks the consolidated research workspace inside `lab/` after prunin
    - High-signal summary of Studies 1–129: what held up, what failed predeclared gates, and why Vitryc pivoted to local-first **Developer Tools for AI Agents** (Inspect, Replay, Intervene, Compare, Verify).
 4. **Electric Integration Reference ([ELECTRIC.md](ELECTRIC.md))**
    - Prior Postgres logical-replication + Electric Shapes live test findings and security boundaries informing the `electric.ax` (Durable Streams + Postgres Sync + TanStack DB + PGlite) architecture.
+5. **Second-use test ([second_use/](second_use/))**
+   - Policy checks on 894 booking changes by four published AI agents. Vitryc tied a plain script; not customer evidence.
 
 ## Recovering Archived Studies
 

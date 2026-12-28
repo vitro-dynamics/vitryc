@@ -1,0 +1,137 @@
+{
+  "contracts": {
+    "refund-limit-v1": {
+      "description": "Did this issued refund respect the per-refund limit and the order's cumulative limit, on the records known by the cutoff?",
+      "target": "refund",
+      "policies": {
+        "refund-v1": {
+          "known": {
+            "action_cap": 7500,
+            "order_cap": 10000,
+            "yes": "yes",
+            "success": "success",
+            "failure": "failure"
+          },
+          "rules": {
+            "any": [
+              ["Processor reports the refund failed", "eq", "outcome", "failure"],
+              {
+                "all": [
+                  ["Processor reports the refund succeeded", "eq", "outcome", "success"],
+                  ["Within the per-refund limit", "le", "action_cents", "action_cap"],
+                  {
+                    "any": [
+                      ["Known refunds within the order limit", "sum_le", "known_issued_cents", "order_cap"],
+                      ["Approved above the order limit", "eq", "approval", "yes"]
+                    ]
+                  },
+                  {
+                    "any": [
+                      ["Complete refunds within the order limit", "sum_le", "complete_issued_cents", "order_cap"],
+                      ["Approved above the order limit", "eq", "approval", "yes"]
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "record-v1": {
+          "known": {
+            "results": ["success", "failure"],
+            "blank": "not-recorded",
+            "ceiling": 999999999999999
+          },
+          "rules": [
+            ["Amount recorded", "le", "amount_cents", "ceiling"],
+            ["Currency recorded", "ne", "currency", "blank"],
+            ["Processor result recorded", "in", "outcome", "results"]
+          ]
+        },
+        "coverage-v1": {
+          "known": {
+            "blank": "not-recorded",
+            "yes": "yes"
+          },
+          "rules": [
+            ["Someone attests the history is complete", "ne", "complete_through", "blank"],
+            ["The attested period includes this refund", "eq", "includes_this_refund", "yes"]
+          ]
+        },
+        "conflict-v1": {
+          "known": {
+            "agree": "agree"
+          },
+          "rules": [
+            ["The order's records agree", "eq", "records", "agree"]
+          ]
+        }
+      },
+      "requirements": {
+        "refund": {
+          "agent": "Payments export",
+          "policy": "refund-v1",
+          "requires": []
+        }
+      }
+    }
+  },
+  "trace": {
+    "run": "invented-order-7",
+    "model": "not-recorded",
+    "events": [
+      {
+        "id": "earlier refund A",
+        "at": 5,
+        "seen": 6,
+        "agent": "Payments export",
+        "policy": "record-v1",
+        "facts": {
+          "amount_cents": 6200,
+          "currency": "USD",
+          "outcome": "success"
+        }
+      },
+      {
+        "id": "refund history",
+        "at": 6,
+        "seen": 21,
+        "agent": "Completeness sign-off",
+        "policy": "coverage-v1",
+        "facts": {
+          "complete_through": "T20",
+          "includes_this_refund": "yes"
+        }
+      },
+      {
+        "id": "refund",
+        "at": 20,
+        "seen": 21,
+        "agent": "Payments export",
+        "policy": "refund-v1",
+        "links": ["earlier refund A", "refund history"],
+        "facts": {
+          "outcome": "success",
+          "action_cents": 4900,
+          "known_issued_cents": [4900, 6200],
+          "complete_issued_cents": [4900, 6200]
+        }
+      },
+      {
+        "id": "refund",
+        "at": 20,
+        "seen": 30,
+        "agent": "Payments export",
+        "policy": "refund-v1",
+        "links": ["earlier refund A", "refund history"],
+        "facts": {
+          "outcome": "success",
+          "approval": "yes",
+          "action_cents": 4900,
+          "known_issued_cents": [4900, 6200],
+          "complete_issued_cents": [4900, 6200]
+        }
+      }
+    ]
+  }
+}

@@ -62,7 +62,7 @@ class Settings:
     studio: Studio = field(default_factory=Studio)
     github: GitHub = field(default_factory=GitHub)
     json: JsonInput = field(default_factory=JsonInput)
-    starters: tuple[str, ...] = ("refund-dispute", "publish", "payment-review", "cold-chain")
+    starters: tuple[str, ...] = ("refund-dispute", "publish", "payment-review", "cold-chain", "refund-limit")
 
     policies: dict[str, dict[str, Any]] = field(default_factory=dict)
     langchain: LangChain = field(default_factory=LangChain)

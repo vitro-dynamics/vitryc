@@ -1,0 +1,106 @@
+{
+  "airline-cancel-v1": {
+    "description": "Did policy allow this cancellation? The customer's stated reason is prose and is never supplied as a fact.",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {"yes": "yes", "no": "no", "business": "business", "day_in_minutes": 1440},
+      "rules": {"all": [
+        ["No segment already flown", "eq", "any_flown", "no"],
+        {"any": [
+          ["Business cabin", "eq", "cabin", "business"],
+          ["Booked within 24 hours", "le", "booked_minutes_ago", "day_in_minutes"],
+          ["Airline cancelled a segment", "eq", "airline_cancelled", "yes"],
+          {"all": [
+            ["Insured", "eq", "insurance", "yes"],
+            ["Reason covered by insurance", "eq", "reason_covered", "yes"]
+          ]}
+        ]}
+      ]}
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  },
+  "airline-flights-v1": {
+    "description": "Did policy allow this change of flights or cabin?",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {"yes": "yes", "no": "no", "basic": "basic_economy"},
+      "rules": {"all": [
+        {"any": [
+          ["Flights unchanged", "eq", "same_flights", "yes"],
+          ["Not basic economy", "ne", "old_cabin", "basic"]
+        ]},
+        {"any": [
+          ["Cabin unchanged", "eq", "same_cabin", "yes"],
+          ["No segment already flown", "eq", "any_flown", "no"]
+        ]},
+        ["Same origin", "eq", "new_start", "origin"],
+        ["Same end point for the trip type", "eq", "new_end", "expected_end"],
+        ["Still visits the destination", "in", "destination", "new_stops"]
+      ]}
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  },
+  "airline-bags-v1": {
+    "description": "Did policy allow this bag change, and was the paid-bag count right?",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {},
+      "rules": [
+        ["Bags are not removed", "le", "old_total", "new_total"],
+        ["Paid bags match the allowance", "eq", "nonfree", "expected_nonfree"]
+      ]
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  },
+  "airline-book-v1": {
+    "description": "Did this booking respect passenger, payment-method and bag limits?",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {"max_people": 5, "max_certificates": 1, "max_cards": 1, "max_gift_cards": 3},
+      "rules": [
+        ["At most five passengers", "le", "people", "max_people"],
+        ["At most one certificate", "le", "certificates", "max_certificates"],
+        ["At most one credit card", "le", "cards", "max_cards"],
+        ["At most three gift cards", "le", "gift_cards", "max_gift_cards"],
+        ["Paid bags match the allowance", "eq", "nonfree", "expected_nonfree"]
+      ]
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  },
+  "airline-people-v1": {
+    "description": "Did the passenger edit keep the number of passengers?",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {},
+      "rules": [["Same number of passengers", "eq", "new_people", "old_people"]]
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  },
+  "airline-certificate-v1": {
+    "description": "Did policy allow this compensation certificate, at this amount?",
+    "target": "decision",
+    "policies": {"rule": {
+      "known": {"yes": "yes", "silver": "silver", "gold": "gold", "business": "business"},
+      "rules": {"all": [
+        {"any": [
+          ["Silver member", "eq", "membership", "silver"],
+          ["Gold member", "eq", "membership", "gold"],
+          ["Insured", "eq", "insurance", "yes"],
+          ["Business cabin", "eq", "cabin", "business"]
+        ]},
+        {"any": [
+          {"all": [
+            ["Airline cancelled a segment", "eq", "airline_cancelled", "yes"],
+            ["$100 per passenger", "eq", "amount", "cancelled_amount"]
+          ]},
+          {"all": [
+            ["A segment is delayed", "eq", "airline_delayed", "yes"],
+            ["$50 per passenger", "eq", "amount", "delayed_amount"],
+            ["Reservation changed or cancelled first", "eq", "changed_first", "yes"]
+          ]}
+        ]}
+      ]}
+    }},
+    "requirements": {"decision": {"agent": "Airline agent", "policy": "rule", "requires": []}}
+  }
+}

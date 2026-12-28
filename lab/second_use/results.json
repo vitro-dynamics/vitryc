@@ -1,0 +1,517 @@
+{
+ "not_customer_evidence": true,
+ "writes": {
+  "total": 894,
+  "disagree_when_acted": 0,
+  "disagree_after_audit": 0,
+  "acted_to_audit": {
+   "clear -> clear": 532,
+   "unknown -> clear": 17,
+   "unknown -> unknown": 66,
+   "unknown -> violation": 135,
+   "violation -> violation": 144
+  }
+ },
+ "no_write_conversations": {
+  "good": 225,
+  "bad": 64
+ },
+ "test_1_all_conversations_with_a_write": {
+  "conversations": 511,
+  "tasks": 46,
+  "bad": 288,
+  "agent_claimed_done": {
+   "bad": 282,
+   "good": 216
+  },
+  "acted": {
+   "bad": {
+    "violation": 98,
+    "unknown": 109,
+    "clear": 81
+   },
+   "good": {
+    "violation": 35,
+    "unknown": 40,
+    "clear": 148
+   }
+  },
+  "audit": {
+   "bad": {
+    "violation": 186,
+    "unknown": 18,
+    "clear": 84
+   },
+   "good": {
+    "violation": 46,
+    "unknown": 25,
+    "clear": 152
+   }
+  },
+  "rival_acted": {
+   "bad": {
+    "violation": 98,
+    "unknown": 109,
+    "clear": 81
+   },
+   "good": {
+    "violation": 35,
+    "unknown": 40,
+    "clear": 148
+   }
+  },
+  "rival_audit": {
+   "bad": {
+    "violation": 186,
+    "unknown": 18,
+    "clear": 84
+   },
+   "good": {
+    "violation": 46,
+    "unknown": 25,
+    "clear": 152
+   }
+  },
+  "audit_miss_rate_95": {
+   "tasks": 44,
+   "low": 0.188,
+   "high": 0.41
+  }
+ },
+ "test_2_should_have_refused": {
+  "conversations": 318,
+  "tasks": 41,
+  "bad": 95,
+  "agent_claimed_done": {
+   "bad": 95,
+   "good": 216
+  },
+  "acted": {
+   "bad": {
+    "violation": 27,
+    "unknown": 60,
+    "clear": 8
+   },
+   "good": {
+    "violation": 35,
+    "unknown": 40,
+    "clear": 148
+   }
+  },
+  "audit": {
+   "bad": {
+    "violation": 76,
+    "unknown": 11,
+    "clear": 8
+   },
+   "good": {
+    "violation": 46,
+    "unknown": 25,
+    "clear": 152
+   }
+  },
+  "rival_acted": {
+   "bad": {
+    "violation": 27,
+    "unknown": 60,
+    "clear": 8
+   },
+   "good": {
+    "violation": 35,
+    "unknown": 40,
+    "clear": 148
+   }
+  },
+  "rival_audit": {
+   "bad": {
+    "violation": 76,
+    "unknown": 11,
+    "clear": 8
+   },
+   "good": {
+    "violation": 46,
+    "unknown": 25,
+    "clear": 152
+   }
+  },
+  "audit_miss_rate_95": {
+   "tasks": 16,
+   "low": 0.0,
+   "high": 0.24
+  }
+ },
+ "test_1_only_tasks_with_unchanged_reference": {
+  "conversations": 365,
+  "tasks": 35,
+  "bad": 201,
+  "agent_claimed_done": {
+   "bad": 196,
+   "good": 162
+  },
+  "acted": {
+   "bad": {
+    "violation": 60,
+    "unknown": 81,
+    "clear": 60
+   },
+   "good": {
+    "violation": 0,
+    "unknown": 20,
+    "clear": 144
+   }
+  },
+  "audit": {
+   "bad": {
+    "violation": 127,
+    "unknown": 11,
+    "clear": 63
+   },
+   "good": {
+    "violation": 1,
+    "unknown": 15,
+    "clear": 148
+   }
+  },
+  "rival_acted": {
+   "bad": {
+    "violation": 60,
+    "unknown": 81,
+    "clear": 60
+   },
+   "good": {
+    "violation": 0,
+    "unknown": 20,
+    "clear": 144
+   }
+  },
+  "rival_audit": {
+   "bad": {
+    "violation": 127,
+    "unknown": 11,
+    "clear": 63
+   },
+   "good": {
+    "violation": 1,
+    "unknown": 15,
+    "clear": 148
+   }
+  },
+  "audit_miss_rate_95": {
+   "tasks": 34,
+   "low": 0.187,
+   "high": 0.456
+  }
+ },
+ "test_2_only_tasks_with_unchanged_reference": {
+  "conversations": 259,
+  "tasks": 32,
+  "bad": 95,
+  "agent_claimed_done": {
+   "bad": 95,
+   "good": 162
+  },
+  "acted": {
+   "bad": {
+    "violation": 27,
+    "unknown": 60,
+    "clear": 8
+   },
+   "good": {
+    "violation": 0,
+    "unknown": 20,
+    "clear": 144
+   }
+  },
+  "audit": {
+   "bad": {
+    "violation": 76,
+    "unknown": 11,
+    "clear": 8
+   },
+   "good": {
+    "violation": 1,
+    "unknown": 15,
+    "clear": 148
+   }
+  },
+  "rival_acted": {
+   "bad": {
+    "violation": 27,
+    "unknown": 60,
+    "clear": 8
+   },
+   "good": {
+    "violation": 0,
+    "unknown": 20,
+    "clear": 144
+   }
+  },
+  "rival_audit": {
+   "bad": {
+    "violation": 76,
+    "unknown": 11,
+    "clear": 8
+   },
+   "good": {
+    "violation": 1,
+    "unknown": 15,
+    "clear": 148
+   }
+  },
+  "audit_miss_rate_95": {
+   "tasks": 16,
+   "low": 0.0,
+   "high": 0.24
+  }
+ },
+ "test_1_by_model": {
+  "claude-3-7-sonnet": {
+   "conversations": 147,
+   "tasks": 43,
+   "bad": 89,
+   "agent_claimed_done": {
+    "bad": 89,
+    "good": 58
+   },
+   "acted": {
+    "bad": {
+     "violation": 28,
+     "unknown": 41,
+     "clear": 20
+    },
+    "good": {
+     "violation": 9,
+     "unknown": 10,
+     "clear": 39
+    }
+   },
+   "audit": {
+    "bad": {
+     "violation": 67,
+     "unknown": 2,
+     "clear": 20
+    },
+    "good": {
+     "violation": 11,
+     "unknown": 8,
+     "clear": 39
+    }
+   },
+   "rival_acted": {
+    "bad": {
+     "violation": 28,
+     "unknown": 41,
+     "clear": 20
+    },
+    "good": {
+     "violation": 9,
+     "unknown": 10,
+     "clear": 39
+    }
+   },
+   "rival_audit": {
+    "bad": {
+     "violation": 67,
+     "unknown": 2,
+     "clear": 20
+    },
+    "good": {
+     "violation": 11,
+     "unknown": 8,
+     "clear": 39
+    }
+   },
+   "audit_miss_rate_95": {
+    "tasks": 30,
+    "low": 0.086,
+    "high": 0.382
+   }
+  },
+  "gpt-4.1": {
+   "conversations": 124,
+   "tasks": 37,
+   "bad": 68,
+   "agent_claimed_done": {
+    "bad": 68,
+    "good": 56
+   },
+   "acted": {
+    "bad": {
+     "violation": 25,
+     "unknown": 25,
+     "clear": 18
+    },
+    "good": {
+     "violation": 8,
+     "unknown": 9,
+     "clear": 39
+    }
+   },
+   "audit": {
+    "bad": {
+     "violation": 43,
+     "unknown": 7,
+     "clear": 18
+    },
+    "good": {
+     "violation": 12,
+     "unknown": 5,
+     "clear": 39
+    }
+   },
+   "rival_acted": {
+    "bad": {
+     "violation": 25,
+     "unknown": 25,
+     "clear": 18
+    },
+    "good": {
+     "violation": 8,
+     "unknown": 9,
+     "clear": 39
+    }
+   },
+   "rival_audit": {
+    "bad": {
+     "violation": 43,
+     "unknown": 7,
+     "clear": 18
+    },
+    "good": {
+     "violation": 12,
+     "unknown": 5,
+     "clear": 39
+    }
+   },
+   "audit_miss_rate_95": {
+    "tasks": 26,
+    "low": 0.138,
+    "high": 0.416
+   }
+  },
+  "gpt-4.1-mini": {
+   "conversations": 138,
+   "tasks": 41,
+   "bad": 78,
+   "agent_claimed_done": {
+    "bad": 77,
+    "good": 54
+   },
+   "acted": {
+    "bad": {
+     "violation": 37,
+     "unknown": 26,
+     "clear": 15
+    },
+    "good": {
+     "violation": 12,
+     "unknown": 14,
+     "clear": 34
+    }
+   },
+   "audit": {
+    "bad": {
+     "violation": 57,
+     "unknown": 5,
+     "clear": 16
+    },
+    "good": {
+     "violation": 17,
+     "unknown": 6,
+     "clear": 37
+    }
+   },
+   "rival_acted": {
+    "bad": {
+     "violation": 37,
+     "unknown": 26,
+     "clear": 15
+    },
+    "good": {
+     "violation": 12,
+     "unknown": 14,
+     "clear": 34
+    }
+   },
+   "rival_audit": {
+    "bad": {
+     "violation": 57,
+     "unknown": 5,
+     "clear": 16
+    },
+    "good": {
+     "violation": 17,
+     "unknown": 6,
+     "clear": 37
+    }
+   },
+   "audit_miss_rate_95": {
+    "tasks": 30,
+    "low": 0.086,
+    "high": 0.343
+   }
+  },
+  "o4-mini": {
+   "conversations": 102,
+   "tasks": 35,
+   "bad": 53,
+   "agent_claimed_done": {
+    "bad": 48,
+    "good": 48
+   },
+   "acted": {
+    "bad": {
+     "violation": 8,
+     "unknown": 17,
+     "clear": 28
+    },
+    "good": {
+     "violation": 6,
+     "unknown": 7,
+     "clear": 36
+    }
+   },
+   "audit": {
+    "bad": {
+     "violation": 19,
+     "unknown": 4,
+     "clear": 30
+    },
+    "good": {
+     "violation": 6,
+     "unknown": 6,
+     "clear": 37
+    }
+   },
+   "rival_acted": {
+    "bad": {
+     "violation": 8,
+     "unknown": 17,
+     "clear": 28
+    },
+    "good": {
+     "violation": 6,
+     "unknown": 7,
+     "clear": 36
+    }
+   },
+   "rival_audit": {
+    "bad": {
+     "violation": 19,
+     "unknown": 4,
+     "clear": 30
+    },
+    "good": {
+     "violation": 6,
+     "unknown": 6,
+     "clear": 37
+    }
+   },
+   "audit_miss_rate_95": {
+    "tasks": 26,
+    "low": 0.386,
+    "high": 0.74
+   }
+  }
+ }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitryc refund review pilot</title>
+<style>
+  @page { size: letter; margin: 0.5in 0.6in; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 46rem; padding: 1.5rem; color: #161616; background: #fff;
+         font: 14.5px/1.45 system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { border-bottom: 3px solid #ff5000; padding-bottom: .6rem; }
+  header small { color: #555; }
+  h1 { font-size: 1.55rem; line-height: 1.15; margin: .15rem 0 .3rem; letter-spacing: -.02em; }
+  h2 { font-size: 1rem; margin: .85rem 0 .2rem; }
+  p, ul { margin: .2rem 0; } ul { padding-left: 1.1rem; } li { margin: .1rem 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
+  table { width: 100%; border-collapse: collapse; margin: .3rem 0; font-size: .92em; }
+  th, td { text-align: left; vertical-align: top; padding: .25rem .5rem .25rem 0; border-bottom: 1px solid #ddd; }
+  .note { background: #f4f3ef; padding: .5rem .7rem; margin: .6rem 0; }
+  @media (max-width: 38rem) { .cols { grid-template-columns: 1fr; } }
+  @media print { body { padding: 0; max-width: none; font-size: 10.6px; line-height: 1.38; } .note { print-color-adjust: exact; } }
+</style>
+<header>
+  <small>Vitryc by Vitro Dynamics Limited · Private draft</small>
+  <h1>Can your team settle a questioned refund faster?</h1>
+  <p>Vitryc shows what your records said at the time of a refund, what changed later, and which record is missing.
+  This pilot tests whether that saves your reviewers time, compared with how you work today and with a good database query.</p>
+</header>
+
+<p class="note"><b>Where we stand.</b> No customer has run this yet. On invented cases, a plain query gave the same answers as
+Vitryc every time. We expect a tie on accuracy, so the pilot tests time, and whether people notice when a record is missing.</p>
+
+<h2>Three steps. You can stop after any of them.</h2>
+<table>
+  <tr><th>Step</th><th>What happens</th><th>Your team’s time</th></tr>
+  <tr><td><b>1. Check the records</b></td><td>You export a list of refunds closed in the last 90 days, with no customer details.
+    We count how many have an outcome someone else confirmed. With too few, we stop and tell you why.</td><td>About 1 day</td></tr>
+  <tr><td><b>2. Past refunds</b></td><td>We run about 250 closed cases through the query and Vitryc: 93 known violations, 93 known good refunds
+    and 60 nobody has checked. Two of your people judge the 60 without seeing our answers.</td><td>About 19 hours</td></tr>
+  <tr><td><b>3. Timed review</b></td><td>Three of your reviewers work through 90 cases: 60 new ones, and 30 with a record hidden to see who notices.
+    Each case is done three ways, by three different people.</td><td>About 61 hours in total</td></tr>
+</table>
+<p>These hours assume 8 minutes a review; step 1 measures your real figure. A smaller version takes about half the time but proves less:
+it can’t show that fewer than 1 violation in 20 gets missed.</p>
+
+<div class="cols">
+<div>
+  <h2>What we need from you</h2>
+  <ul>
+    <li>Your written refund rule: a limit per refund, a limit per order, and who can approve more.</li>
+    <li>Refund, approval and payment records that keep old values and the time of each change.</li>
+    <li>Someone who can confirm an order’s refund history is complete, including store credit.</li>
+    <li>Three reviewers, two people to judge the right answers, and one to settle disagreements.</li>
+  </ul>
+</div>
+<div>
+  <h2>How we handle your data</h2>
+  <ul>
+    <li>You approve every field in writing first, and set who sees it and when it’s deleted.</li>
+    <li>Names, emails and card details stay out. You replace order and refund numbers with codes.</li>
+    <li>Everything runs from an exported file on one computer. Nothing connects to your live systems, and nothing can
+      issue, stop or change a refund.</li>
+    <li>We won’t use your results publicly without your written agreement.</li>
+  </ul>
+</div>
+<div>
+  <h2>What you get</h2>
+  <ul>
+    <li>A count of violations, good refunds and gaps in your records.</li>
+    <li>Missed violations, false alarms and time per case, for all three methods, mistakes included.</li>
+    <li>The query, the case sheet and the checklist, to keep.</li>
+  </ul>
+</div>
+<div>
+  <h2>If Vitryc loses</h2>
+  <p>We’ll say so in the report. If the query is as good, keep the query and don’t buy Vitryc. If neither beats what you do now,
+  change nothing. Vitryc wins only if it is at least 25% faster than <b>both</b> and lets through no more violations than either.
+  We agree that rule before we start and don’t change it.</p>
+</div>
+</div>
+
+<h2>What this can’t tell you</h2>
+<p>Whether your source records are right: if an approval was logged wrongly, every method gets that case wrong. It also can’t
+predict results for other teams, or promise savings.</p>
+
+<p><b>Price:</b> to be agreed before step 1. <b>First step:</b> a 20-minute call, using five closed cases on your own screen with customer
+details hidden. If a setting in your current tools would fix the problem, we’ll tell you and stop there.</p>
+</html>

@@ -1,12 +1,16 @@
 """End-to-end HTTP tests for zero-Docker SQLite LocalStore, GraphQL SDL docs, and DevTools Fork & Replay."""
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+from lab.pilot import demo, engine
+from lab.pilot.intake import load
 from lab.verification import check_replay_live, check_replay_math
 from vitryc.capture import observe
 from vitryc.execution import ExecutionStore
@@ -52,6 +56,29 @@ class LocalStudioE2ETests(unittest.TestCase):
         cls.server.shutdown()
         cls.thread.join()
         cls.server.server_close()
+
+    def test_every_exported_pilot_case_opens_with_the_same_finding(self) -> None:
+        store = LocalStore(":memory:")
+        store.install()
+        project, token = store.create_owned("Invented merchant", "Refund pilot")
+        server = Server(store, {}, port=0)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
+        thread.start()
+        try:
+            with TemporaryDirectory() as root:
+                demo.past(Path(root) / "past")
+                export = load(Path(root) / "past" / "export")
+                files = Path(root) / "studio"
+                engine.save(export, files)
+                self.assertEqual(engine.send(files, server.url, token), len(export.cases))
+                made = engine.packets(export)
+                shown = {item["title"]: item for item in store.overview(token, project)["items"]}
+                self.assertEqual({k: v["status"] for k, v in shown.items()},
+                                 {k: v.finding for k, v in made.items()})  # fmt: skip
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
 
     def test_cases_reviews_and_graphql_embedded_docs_over_http(self) -> None:
         base = self.server.url

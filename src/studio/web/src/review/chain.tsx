@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Capture, Evidence, Frame, Status } from "../client/types";
-import { duration, statusLabel } from "../shared/format";
+import { clock, duration, statusLabel } from "../shared/format";
 import { Badge, Empty, Icon } from "../shared/ui";
 
 // Rows have a fixed height so dependency arcs can be drawn without measuring the page.
@@ -198,7 +198,7 @@ export function EvidenceChain({
     return {
       key: key(event),
       title: event.id,
-      meta: `${event.agent} · known T${event.seen}`,
+      meta: `${event.agent} · known ${clock(event.seen)}`,
       tag: index > 0 ? "Superseded" : older ? "Revised" : undefined,
       past: index > 0,
       status: event.status,
@@ -222,7 +222,7 @@ export function EvidenceChain({
               </button>
             ) : (
               <span key={id}>
-                {id} <small>(not known by T{known})</small>
+                {id} <small>(not known by {clock(known)})</small>
               </span>
             );
           });
@@ -232,11 +232,11 @@ export function EvidenceChain({
               <dt>Source</dt>
               <dd>{event.agent}</dd>
               <dt>Happened</dt>
-              <dd>T{event.at}</dd>
+              <dd>{clock(event.at)}</dd>
               <dt>Became known</dt>
               <dd>
-                T{event.seen}
-                {event.seen > at && `, after the action at T${at}`}
+                {clock(event.seen)}
+                {event.seen > at && `, after the action at ${clock(at)}`}
               </dd>
               {all.length > 1 && (
                 <>
@@ -318,7 +318,7 @@ export function EvidenceChain({
   return (
     <Chain
       nodes={nodes}
-      intro={`Records known by T${known}, placed by when they became known. Select a node to inspect it.`}
+      intro={`Records known by ${clock(known)}, placed by when they became known. Select a node to inspect it.`}
       empty="No records were visible by this cutoff."
     >
       The straight line is time order, not cause. Curves are recorded

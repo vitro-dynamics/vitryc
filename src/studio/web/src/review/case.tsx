@@ -1,6 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { initial, type Draft } from "./drafts";
 import {
+  clock,
   duration,
   kindLabel,
   needsAttention,
@@ -178,7 +179,7 @@ function PlaybackDetail({
               <Icon name="back" />
             </button>
             <span className="mono" role="status">
-              Known by T{after.known}
+              Known by {clock(after.known)}
             </span>
             <button
               className="square"
@@ -194,7 +195,7 @@ function PlaybackDetail({
         <div className={`finding ${after.status}`}>
           <p className="mono">
             {after === latest ? "Latest finding" : "Finding at this cutoff"} ·
-            Known by T{after.known}
+            Known by {clock(after.known)}
           </p>
           <strong>
             <Icon name={after.status} />
@@ -203,14 +204,13 @@ function PlaybackDetail({
           <p>{explain(after)}</p>
           {after !== latest && (
             <p className="minor">
-              Latest finding: {statusLabel[latest.status]}, known by T
-              {latest.known}.
+              Latest finding: {statusLabel[latest.status]}, known by{" "}
+              {clock(latest.known)}.
             </p>
           )}
         </div>
         <p className="minor inset">
-          T numbers come from this trace’s own clock, so they may not be calendar
-          times. The action is at T{view.at}. “Known by” counts only records
+          T numbers come from this trace’s own clock, not a calendar. The action is at {clock(view.at)}. “Known by” counts only records
           available by that time, so later corrections don’t rewrite earlier
           findings.
         </p>
@@ -245,7 +245,7 @@ function PlaybackDetail({
                 >
                   {frames.map((f, i) => (
                     <option key={f.known} value={i}>
-                      Known by T{f.known} · {statusLabel[f.status]}
+                      Known by {clock(f.known)} · {statusLabel[f.status]}
                     </option>
                   ))}
                 </select>
@@ -306,8 +306,8 @@ function Diff({ before, after }: { before: Frame; after: Frame }) {
       <p className="tally">
         <span>
           {before.known === after.known
-            ? `At T${after.known}`
-            : `${plural(changes, "record")} changed between T${before.known} and T${after.known}`}
+            ? `At ${clock(after.known)}`
+            : `${plural(changes, "record")} changed between ${clock(before.known)} and ${clock(after.known)}`}
         </span>
       </p>
       {shown.length ? (
@@ -315,8 +315,8 @@ function Diff({ before, after }: { before: Frame; after: Frame }) {
           <thead>
             <tr>
               <th scope="col">Field</th>
-              <th scope="col">Known by T{before.known}</th>
-              <th scope="col">Known by T{after.known}</th>
+              <th scope="col">Known by {clock(before.known)}</th>
+              <th scope="col">Known by {clock(after.known)}</th>
             </tr>
           </thead>
           {shown.map(({ id, record, fields, change }) => (
@@ -325,8 +325,8 @@ function Diff({ before, after }: { before: Frame; after: Frame }) {
                 <th scope="rowgroup" colSpan={3}>
                   <strong>{id}</strong>
                   <span>
-                    {record.agent} · happened T{record.at}, recorded T
-                    {record.seen}
+                    {record.agent} · happened {clock(record.at)}, recorded{" "}
+                    {clock(record.seen)}
                     {!record.required && " · context"}
                   </span>
                   <em className={change.toLowerCase()}>{change}</em>
@@ -360,7 +360,7 @@ function Diff({ before, after }: { before: Frame; after: Frame }) {
 
 const Checks = ({ frame }: { frame: Frame }) => (
   <details className="panel fold">
-    <summary>Rule checks at T{frame.known}</summary>
+    <summary>Rule checks at {clock(frame.known)}</summary>
     <p className="minor">
       Every leaf check is listed, including inactive alternatives. The finding
       follows the full policy, so these are not votes.

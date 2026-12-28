@@ -241,6 +241,26 @@ test("playback shows both clocks and the evidence that changed", async () => {
   assert.match($(".composer").textContent, /Covers T10 → T12/);
 });
 
+test("a trace that uses real time reads as UTC dates, not raw seconds", async () => {
+  const later = (v) =>
+    Array.isArray(v)
+      ? v.map(later)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.entries(v).map(([k, x]) => [
+              k,
+              ["at", "seen", "known"].includes(k) ? x * 60 + 1_760_000_000 : later(x),
+            ]),
+          )
+        : v;
+  const dated = { ...later(refund.playback), run: "dated" };
+  const id = server.add(main, "sal", "Dated refund", "import", dated).id;
+  await login();
+  go("case", id);
+  await see("Known by 2025-10-09 09:08 UTC");
+  assert.doesNotMatch(page(), /T?17600\d{5}/);
+});
+
 const chain = () =>
   [...document.querySelectorAll(".chain-list button")].map((el) =>
     [...el.querySelectorAll("b, small, .mono")]

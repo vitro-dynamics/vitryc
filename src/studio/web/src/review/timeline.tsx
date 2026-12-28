@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { statusLabel } from "../shared/format";
+import { clock, statusLabel } from "../shared/format";
 import type { Playback } from "../client/types";
 import { Icon } from "../shared/ui";
 
@@ -57,7 +57,7 @@ export function Timeline({
           <span>Time</span>
           {axis.map((time) => (
             <span key={time} className={time === view.at ? "action" : ""}>
-              T{time}
+              {clock(time)}
               {time === view.at && <small>Action</small>}
             </span>
           ))}
@@ -93,7 +93,7 @@ export function Timeline({
                     style={{ gridColumn: col(seen) }}
                   />
                   <span className="sr">
-                    Happened T{at}, known T{seen}
+                    Happened {clock(at)}, known {clock(seen)}
                     {seen > after && ", after this cutoff"}.
                   </span>
                 </span>
@@ -113,7 +113,7 @@ export function Timeline({
               style={{ gridColumn: col(frame.known) }}
               disabled={locked}
               aria-pressed={frame.known === after}
-              aria-label={`Known by T${frame.known}: ${statusLabel[frame.status]}`}
+              aria-label={`Known by ${clock(frame.known)}: ${statusLabel[frame.status]}`}
               title={statusLabel[frame.status]}
               onClick={() => onPick(frame.known)}
             >

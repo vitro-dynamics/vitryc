@@ -17,6 +17,12 @@ export const kindLabel: Record<Item["kind"], string> = {
   capture: "Captured run",
 };
 
+/** Traces may use any integer clock. From 2001 on, Unix seconds read as a UTC date. */
+export const clock = (t: number) =>
+  t >= 1e9 && t < 1e11
+    ? `${new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`
+    : `T${t}`;
+
 export const needsAttention = (item: Item) =>
   item.disposition === "escalate" ||
   (item.disposition === "open" &&

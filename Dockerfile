@@ -32,6 +32,7 @@ COPY vitryc.json run.py ./
 COPY examples/ examples/
 COPY tests/ tests/
 COPY lab/verification/ lab/verification/
+COPY lab/pilot/ lab/pilot/
 COPY lab/__init__.py lab/__init__.py
 ENTRYPOINT ["python", "-B"]
 CMD ["-m", "vitryc.commands.cli"]

@@ -14,6 +14,7 @@ STARTERS = {
     "publish": (20, 21),
     "payment-review": (10, 10),
     "cold-chain": (20, 25),
+    "refund-limit": (20, 30),
 }
 
 

@@ -7,6 +7,7 @@ export const starters = [
   ["publish", "Release review"],
   ["payment-review", "Payment limit"],
   ["cold-chain", "Cold chain"],
+  ["refund-limit", "Refund limit"],
 ] as const;
 
 export const sampleCapture = {

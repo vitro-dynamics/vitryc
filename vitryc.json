@@ -52,12 +52,14 @@
     },
     "publish": {"artifact-v1": {"approved": "build-42"}},
     "payment-review": {"amount": {"minimum": 1, "limit": 5000}},
-    "cold-chain": {"temperature": {"limit_c": 8}, "disposition": {"required": "released"}}
+    "cold-chain": {"temperature": {"limit_c": 8}, "disposition": {"required": "released"}},
+    "refund-limit": {"refund-v1": {"action_cap": 7500, "order_cap": 10000}}
   },
   "starters": [
     "refund-dispute",
     "publish",
     "payment-review",
-    "cold-chain"
+    "cold-chain",
+    "refund-limit"
   ]
 }

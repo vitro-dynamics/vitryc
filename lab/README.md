@@ -11,6 +11,8 @@ The product (`src/engine/`, `src/studio/`) never imports from `lab/`. Historical
 | [INDEX.md](INDEX.md) | Map of retained research assets and how to recover archived studies |
 | [FINDINGS.md](FINDINGS.md) | Consolidated record of validated formal proofs, falsified hypotheses, and pilot/competitive benchmarks |
 | [ELECTRIC.md](ELECTRIC.md) | Security boundaries, pgoutput/Shapes learnings, and integration gates for [electric.ax](https://electric.ax/) |
+| [pilot/](pilot/) | The refund pilot kit: sizes, sampling, the SQL rival, Studio files and scoring. Guide: [docs/pilot.md](../docs/pilot.md) |
+| [second_use/](second_use/) | First test beyond refunds: public AI customer-service runs. Vitryc tied a plain script |
 | [verification/](verification/) | Bounded mathematical audits, mutation checks, and optional Z3 invariants for the policy & bitemporal engine |
 | [neural/](neural/) | Optional local open-weight model inspection and intervention sandbox (`neural_lab`) |
 

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import { noteLength, noteReady, type Draft } from "./drafts";
-import { plural } from "../shared/format";
+import { clock, plural } from "../shared/format";
 import type { Detail, Disposition } from "../client/types";
 import { Decision, Notice, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
@@ -47,7 +47,7 @@ export function Notes({
                 <span>#{review.version}</span>
                 {review.before !== null && review.after !== null && (
                   <span>
-                    T{review.before} → T{review.after}
+                    {clock(review.before)} → {clock(review.after)}
                   </span>
                 )}
               </p>
@@ -102,7 +102,7 @@ function Composer({
         <span>
           {draft.before === null
             ? "Covers the whole run"
-            : `Covers T${draft.before} → T${draft.after}`}
+            : `Covers ${clock(draft.before)} → ${clock(draft.after ?? draft.before)}`}
         </span>
         <span className={length > 2000 ? "problem" : ""}>{length}/2000</span>
       </div>
