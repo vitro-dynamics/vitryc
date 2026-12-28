@@ -10,9 +10,15 @@ with `query` (string), optional `variables` (object) and optional `operationName
 | --- | --- | --- |
 | `overview` | viewer, reviewer, owner | Project revision and cases, most recently changed first |
 | `case(id: ID!)` | viewer, reviewer, owner | One case's summary, content pin and review history in version order |
+| `activity` | viewer, reviewer, owner | Recent ingestion and review events |
+| `members` | owner | Project members and assigned roles |
+| `electricStatus` | viewer, reviewer, owner | Electric Postgres Sync availability and published tables |
 | `runs` | viewer, reviewer, owner | Recorded DevTools agent executions and forked replays |
-| `run(id: ID!)` | viewer, reviewer, owner | Full execution run with recorded spans and evidence status |
+| `run(id: ID!)` | viewer, reviewer, owner | Full execution run with recorded span payloads and evidence status |
 | `compareRuns(original: ID!, experiment: ID!)` | viewer, reviewer, owner | Side-by-side comparison between an original run and a forked replay |
+| `forkRun(runId: ID!, input: ForkRunInput!)` | reviewer, owner | Fork a recorded run from a step with cassette replay & write-tool guardrails |
+| `submitReview(caseId: ID!, input: ReviewInput!)` | reviewer, owner | Append an idempotent reviewer note/disposition |
+| `manageMember(input: MemberMutationInput!)` | owner | Issue a non-owner token or remove a member |
 | `submitCapture(input: CaptureInput!)` | writer, owner | The same case UUID and SHA-256 pin as `POST …/captures` |
 | `submitPlayback(requestJson: String!)` | owner | Check evidence against a configured policy and save the case |
 

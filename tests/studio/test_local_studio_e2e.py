@@ -159,3 +159,67 @@ class LocalStudioE2ETests(unittest.TestCase):
         )
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["summary"]["evidence"], {"original": "violation", "experiment": "clear"})
+
+    def test_graphql_fork_run_compare_and_electric_status_end_to_end(self) -> None:
+        base = self.server.url
+        gql_url = f"/api/projects/{self.project}/graphql"
+
+        # Query electricStatus via GraphQL
+        code, raw, _ = _http(
+            base, "POST", gql_url, self.token, {"query": "{ electricStatus { enabled tables } }"}
+        )
+        self.assertEqual(code, 200)
+        self.assertIn("runs", json.loads(raw)["data"]["electricStatus"]["tables"])
+
+        # Execute forkRun mutation via GraphQL
+        mutation = """
+        mutation Fork($runId: ID!, $input: ForkRunInput!) {
+          forkRun(runId: $runId, input: $input) {
+            run { id parent_run_id status evidence_status decisionJson spans { name status overridden } }
+            comparison { replayed_steps diverged_steps summaryJson }
+          }
+        }
+        """
+        code, raw, _ = _http(
+            base,
+            "POST",
+            gql_url,
+            self.token,
+            {
+                "query": mutation,
+                "variables": {
+                    "runId": self.orig_id,
+                    "input": {
+                        "fromSpan": "retrieve_policy",
+                        "overridesJson": json.dumps(
+                            {"retrieve_policy": {"output": {"excerpt": "Allow up to 5000c"}}}
+                        ),
+                        "allowSideEffects": False,
+                        "decisionJson": json.dumps("approved"),
+                        "evidenceStatus": "clear",
+                    },
+                },
+            },
+        )
+        self.assertEqual(code, 200)
+        res = json.loads(raw)["data"]["forkRun"]
+        self.assertEqual(res["run"]["parent_run_id"], self.orig_id)
+        self.assertEqual(res["run"]["spans"][0]["status"], "replayed")
+        self.assertTrue(res["run"]["spans"][1]["overridden"])
+        self.assertEqual(res["comparison"]["replayed_steps"], 1)
+        summary = json.loads(res["comparison"]["summaryJson"])
+        self.assertEqual(summary["decision"], {"original": "rejected", "experiment": "approved"})
+
+        # Verify compareRuns via GraphQL
+        code, raw, _ = _http(
+            base,
+            "POST",
+            gql_url,
+            self.token,
+            {
+                "query": "query Cmp($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { replayed_steps summaryJson } }",
+                "variables": {"o": self.orig_id, "e": res["run"]["id"]},
+            },
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(raw)["data"]["compareRuns"]["replayed_steps"], 1)

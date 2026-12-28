@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -170,7 +171,10 @@ class Server(ThreadingHTTPServer):
         self.assets = assets
         self.client = client
         self.executions = executions
-        super().__init__(("127.0.0.1", port), Handler)
+        bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
+        if bind_host not in ("127.0.0.1", "0.0.0.0"):
+            raise ValueError("VITRYC_STUDIO_BIND must be 127.0.0.1 or 0.0.0.0")
+        super().__init__((bind_host, port), Handler)
         self.host = "127.0.0.1" if self.server_port == 80 else f"127.0.0.1:{self.server_port}"
         self.url = "http://" + self.host
 
@@ -307,13 +311,39 @@ class Handler(BaseHTTPRequestHandler):
             role = access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
             executions = self.server.executions
 
+            def _ser_span(s: Json) -> Json:
+                return {
+                    **s,
+                    "inputJson": json.dumps(s.get("input")) if s.get("input") is not None else None,
+                    "outputJson": json.dumps(s.get("output")) if s.get("output") is not None else None,
+                    "contextJson": json.dumps(s.get("context")) if s.get("context") is not None else None,
+                }
+
+            def _ser_run(r: Json) -> Json:
+                spans = [_ser_span(s) for s in r.get("spans", [])]
+                return {
+                    **r,
+                    "span_count": r.get("span_count", len(spans)),
+                    "decisionJson": json.dumps(r.get("decision")) if r.get("decision") is not None else None,
+                    "evidenceJson": json.dumps(r.get("evidence")) if r.get("evidence") is not None else None,
+                    "overridesJson": json.dumps(r.get("overrides", {})),
+                    "spans": spans,
+                }
+
+            def _ser_cmp(c: Json) -> Json:
+                return {
+                    **c,
+                    "summaryJson": json.dumps(c["summary"]),
+                    "stepsJson": json.dumps(c["steps"]),
+                }
+
             def _get_run(info: Any, id: str) -> Json:
                 if executions is None:
                     raise NotFound
                 found = executions.get_run(id)
                 if found is None:
                     raise NotFound
-                return found.to_dict()
+                return _ser_run(found.to_dict())
 
             def _compare(info: Any, original: str, experiment: str) -> Json:
                 if executions is None:
@@ -322,7 +352,34 @@ class Handler(BaseHTTPRequestHandler):
                 right = executions.get_run(experiment)
                 if left is None or right is None:
                     raise NotFound
-                return compare_runs(left, right)
+                return _ser_cmp(compare_runs(left, right))
+
+            def _fork_run(info: Any, runId: str, input: Json) -> Json:
+                if executions is None:
+                    raise NotFound
+                overrides = document(input["overridesJson"])
+                if not isinstance(overrides, dict):
+                    raise ValueError("overridesJson must decode to a JSON object")
+                req_body: Json = {
+                    "from_span": input["fromSpan"],
+                    "overrides": overrides,
+                    "allow_side_effects": bool(input.get("allowSideEffects", False)),
+                }
+                if input.get("name"):
+                    req_body["name"] = input["name"]
+                if input.get("decisionJson") is not None:
+                    req_body["decision"] = document(input["decisionJson"])
+                if input.get("evidenceStatus") is not None:
+                    req_body["evidence_status"] = input["evidenceStatus"]
+                try:
+                    res = devtools.fork_stored_run(executions, runId, req_body)
+                except KeyError as exc:
+                    raise NotFound from exc
+                return {"run": _ser_run(res["run"]), "comparison": _ser_cmp(res["comparison"])}
+
+            def _manage_member(info: Any, input: Json) -> Json:
+                payload = {k: v for k, v in input.items() if v is not None}
+                return store.manage(token, project, payload)
 
             return graphql_api.execute(
                 self.body(graphql_api.MAX_BODY),
@@ -330,11 +387,11 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "overview": lambda info: store.overview(token, project),
                     "case": lambda info, id: store.detail(token, project, id),
+                    "activity": lambda info: store.activity(token, project),
+                    "members": lambda info: store.members(token, project),
+                    "electricStatus": lambda info: electric_proxy.status(),
                     "runs": lambda info: (
-                        [
-                            {**row, "spans": []}
-                            for row in executions.list_runs()
-                        ]
+                        [_ser_run({**row, "spans": []}) for row in executions.list_runs()]
                         if executions is not None
                         else []
                     ),
@@ -346,6 +403,11 @@ class Handler(BaseHTTPRequestHandler):
                     "submitCapture": lambda info, input: write(
                         store, token, project, "captures", None, input
                     ),
+                    "submitReview": lambda info, caseId, input: store.append(
+                        token, project, caseId, input
+                    ),
+                    "manageMember": _manage_member,
+                    "forkRun": _fork_run,
                 },
             )
         roles = {"owner"}

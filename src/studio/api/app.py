@@ -295,9 +295,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "start":
             assets()
         profile = existing(root, args, p)
-        external = profile.external if profile else args.external
-        if not external and os.environ.get("VITRYC_STUDIO_DSN"):
-            p.error("Unset VITRYC_STUDIO_DSN for managed mode, or initialize with --external")
+        has_dsn = bool(os.environ.get("VITRYC_STUDIO_DSN"))
+        external = profile.external if profile else (bool(getattr(args, "external", False)) or has_dsn)
+        if profile is not None and not profile.external and has_dsn:
+            p.error("Unset VITRYC_STUDIO_DSN for SQLite mode, or use a fresh --home for Postgres")
         if profile is None:
             with (
                 staged(root) as temp,

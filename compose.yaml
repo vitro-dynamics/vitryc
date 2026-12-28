@@ -1,13 +1,13 @@
-# Vitryc local development stack (Option A: native Postgres 16 + Electric Sync)
-# Runs natively on Apple Silicon (arm64) and x86_64 — no amd64 emulation required.
+# Vitryc Docker-first local development stack
+# Runs local Python, Postgres 16, Electric Sync (https://electric.ax/), and Studio
+# natively on Apple Silicon (arm64) and x86_64 — no host Python venv required.
 #
 # Quick start:
-#   docker compose up -d
-#   export VITRYC_STUDIO_DSN="postgresql://vitryc:vitryc@127.0.0.1:54329/vitryc"
-#   export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
-#   vitryc studio
-#
-# For zero-Docker standalone usage, simply run `vitryc studio` (SQLite fallback).
+#   make up          # start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)
+#   make test        # run all Python + Web tests inside Docker
+#   make demo        # run Fork & Replay demo inside Docker
+#   make shell       # open a bash shell inside the Python container
+#   make py CMD="-m vitryc.commands.cli --help"
 
 name: vitryc
 
@@ -53,5 +53,48 @@ services:
     ports:
       - "127.0.0.1:${VITRYC_ELECTRIC_PORT:-3000}:3000"
 
+  studio:
+    build:
+      context: .
+      target: studio
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      electric:
+        condition: service_started
+    environment:
+      VITRYC_STUDIO_BIND: "0.0.0.0"
+      VITRYC_STUDIO_DSN: postgresql://${VITRYC_PG_USER:-vitryc}:${VITRYC_PG_PASSWORD:-vitryc}@postgres:5432/${VITRYC_PG_DB:-vitryc}
+      VITRYC_ELECTRIC_URL: http://electric:3000
+    ports:
+      - "127.0.0.1:${VITRYC_STUDIO_PORT:-8129}:8129"
+    volumes:
+      - studio_data:/data
+
+  # Containerized local Python workspace (bind-mounts your repo for live edits)
+  python:
+    profiles: [dev]
+    build:
+      context: .
+      target: dev
+    working_dir: /vitryc
+    environment:
+      VITRYC_STUDIO_DSN: postgresql://${VITRYC_PG_USER:-vitryc}:${VITRYC_PG_PASSWORD:-vitryc}@postgres:5432/${VITRYC_PG_DB:-vitryc}
+      VITRYC_ELECTRIC_URL: http://electric:3000
+      VITRYC_STUDIO_BIND: "0.0.0.0"
+    volumes:
+      - .:/vitryc
+      - studio_data:/data
+    ports:
+      - "127.0.0.1:${VITRYC_STUDIO_PORT:-8129}:8129"
+
+  test-web:
+    profiles: [test]
+    build:
+      context: .
+      target: test-web
+
 volumes:
   pgdata:
+  studio_data:

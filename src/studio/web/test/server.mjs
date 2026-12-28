@@ -130,15 +130,13 @@ export class Server {
       ? {
           reviews: ["owner", "reviewer"],
           fork: ["owner", "reviewer"],
+          graphql: ["owner", "reviewer", "viewer", "writer"],
           captures: ["owner", "writer"],
           playbacks: ["owner"],
         }[reviews ?? part]
       : ["owner", "reviewer", "viewer"];
     if (!allowed?.includes(role)) return [403, { error: "Not allowed" }];
     const body = post ? JSON.parse(init.body) : null;
-    if (part === "electric" && caseId === "status") {
-      return [200, { enabled: true, origin: "http://127.0.0.1:3000", tables: ["runs", "spans"] }];
-    }
     if (part === "graphql" && caseId === "schema") {
       return [200, '"""Recorded DevTools agent executions"""\ntype Query { runs: [ExecutionRun!]! }\n', "text/plain"];
     }
@@ -205,70 +203,103 @@ export class Server {
         ],
       ]);
     }
-    if (part === "runs" && !caseId) {
-      return [200, { runs: [...project.devtoolsRuns.values()] }];
-    }
-    if (part === "runs" && caseId && !reviews) {
-      const foundRun = project.devtoolsRuns.get(caseId);
-      return foundRun ? [200, foundRun] : [404, { error: "Run not found" }];
-    }
-    if (part === "runs" && caseId && reviews === "fork" && post) {
-      const src = project.devtoolsRuns.get(caseId);
-      const forked = {
-        ...structuredClone(src),
-        id: "run-fork-1",
-        name: `${src.name} (fork)`,
-        parent_run_id: src.id,
-        forked_from_span_id: "sp-1",
-        decision: body.decision ?? "approved",
-        evidence_status: body.evidence_status ?? "clear",
-        input_tokens: 3810,
-      };
-      forked.spans[0].status = "replayed";
-      forked.spans[1].overridden = true;
-      project.devtoolsRuns.set(forked.id, forked);
-      const comparison = {
-        original_run_id: src.id,
-        experiment_run_id: forked.id,
-        forked_from_span_id: "sp-1",
-        replayed_steps: 1,
-        diverged_steps: 1,
-        summary: {
-          decision: { original: src.decision, experiment: forked.decision },
-          status: { original: src.status, experiment: forked.status },
-          evidence: { original: src.evidence_status, experiment: forked.evidence_status },
-          input_tokens: { original: 4280, experiment: 3810, delta: -470 },
-          output_tokens: { original: 40, experiment: 40, delta: 0 },
-          latency_ms: { original: 42.5, experiment: 30.5, delta: -12.0 },
-        },
-        steps: [],
-      };
-      return [200, { run: forked, comparison }];
-    }
-    if (part === "compare") {
-      const qs = new URLSearchParams(queryStr);
-      const orig = project.devtoolsRuns.get(qs.get("original"));
-      const exp = project.devtoolsRuns.get(qs.get("experiment"));
-      if (!orig || !exp) return [404, { error: "Run not found" }];
-      return [
-        200,
-        {
-          original_run_id: orig.id,
-          experiment_run_id: exp.id,
-          forked_from_span_id: exp.forked_from_span_id,
-          replayed_steps: 1,
-          diverged_steps: 1,
-          summary: {
-            decision: { original: orig.decision, experiment: exp.decision },
-            status: { original: orig.status, experiment: exp.status },
-            evidence: { original: orig.evidence_status, experiment: exp.evidence_status },
-            input_tokens: { original: orig.input_tokens, experiment: exp.input_tokens, delta: exp.input_tokens - orig.input_tokens },
-            output_tokens: { original: orig.output_tokens, experiment: exp.output_tokens, delta: 0 },
-            latency_ms: { original: orig.latency_ms, experiment: exp.latency_ms, delta: 0 },
+    const packRun = (r) => ({
+      ...r,
+      decisionJson: JSON.stringify(r.decision),
+      evidenceJson: JSON.stringify(r.evidence),
+      overridesJson: JSON.stringify(r.overrides ?? {}),
+      spans: (r.spans ?? []).map((s) => ({
+        ...s,
+        inputJson: s.input === null ? null : JSON.stringify(s.input),
+        outputJson: s.output === null ? null : JSON.stringify(s.output),
+        contextJson: s.context === null ? null : JSON.stringify(s.context),
+      })),
+    });
+    if (part === "graphql" && post) {
+      const q = body?.query ?? "";
+      const vars = body?.variables ?? {};
+      if (q.includes("electricStatus")) {
+        return [200, { data: { electricStatus: { enabled: true, origin: "http://127.0.0.1:3000", tables: ["runs", "spans"] } } }];
+      }
+      if (q.includes("forkRun")) {
+        const src = project.devtoolsRuns.get(vars.runId);
+        const forked = {
+          ...structuredClone(src),
+          id: "run-fork-1",
+          name: `${src.name} (fork)`,
+          parent_run_id: src.id,
+          forked_from_span_id: "sp-1",
+          decision: vars.input?.decisionJson ? JSON.parse(vars.input.decisionJson) : "approved",
+          evidence_status: vars.input?.evidenceStatus ?? "clear",
+          input_tokens: 3810,
+        };
+        forked.spans[0].status = "replayed";
+        forked.spans[1].overridden = true;
+        project.devtoolsRuns.set(forked.id, forked);
+        return [
+          200,
+          {
+            data: {
+              forkRun: {
+                run: packRun(forked),
+                comparison: {
+                  original_run_id: src.id,
+                  experiment_run_id: forked.id,
+                  forked_from_span_id: "sp-1",
+                  replayed_steps: 1,
+                  diverged_steps: 1,
+                  fingerprint: "fp-1",
+                  summaryJson: JSON.stringify({
+                    decision: { original: src.decision, experiment: forked.decision },
+                    status: { original: src.status, experiment: forked.status },
+                    evidence: { original: src.evidence_status, experiment: forked.evidence_status },
+                    input_tokens: { original: 4280, experiment: 3810, delta: -470 },
+                    output_tokens: { original: 40, experiment: 40, delta: 0 },
+                    latency_ms: { original: 42.5, experiment: 30.5, delta: -12.0 },
+                  }),
+                  stepsJson: "[]",
+                },
+              },
+            },
           },
-          steps: [],
-        },
-      ];
+        ];
+      }
+      if (q.includes("compareRuns")) {
+        const orig = project.devtoolsRuns.get(vars.o);
+        const exp = project.devtoolsRuns.get(vars.e);
+        return [
+          200,
+          {
+            data: {
+              compareRuns: {
+                original_run_id: orig.id,
+                experiment_run_id: exp.id,
+                forked_from_span_id: exp.forked_from_span_id,
+                replayed_steps: 1,
+                diverged_steps: 1,
+                fingerprint: "fp-1",
+                summaryJson: JSON.stringify({
+                  decision: { original: orig.decision, experiment: exp.decision },
+                  status: { original: orig.status, experiment: exp.status },
+                  evidence: { original: orig.evidence_status, experiment: exp.evidence_status },
+                  input_tokens: { original: orig.input_tokens, experiment: exp.input_tokens, delta: exp.input_tokens - orig.input_tokens },
+                  output_tokens: { original: orig.output_tokens, experiment: exp.output_tokens, delta: 0 },
+                  latency_ms: { original: orig.latency_ms, experiment: exp.latency_ms, delta: 0 },
+                }),
+                stepsJson: "[]",
+              },
+            },
+          },
+        ];
+      }
+      if (q.includes("run(id:")) {
+        const foundRun = project.devtoolsRuns.get(vars.id);
+        return foundRun ? [200, { data: { run: packRun(foundRun) } }] : [404, { error: "Run not found" }];
+      }
+      if (q.includes("runs")) {
+        return [200, { data: { runs: [...project.devtoolsRuns.values()].map(packRun) } }];
+      }
+      return [400, { errors: [{ message: "Unsupported mock GraphQL query" }] }];
     }
     if (post && reviews) return this.review(id, caseId, user.actor, body);
     if (part === "captures")

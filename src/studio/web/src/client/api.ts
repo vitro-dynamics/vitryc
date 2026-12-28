@@ -106,6 +106,32 @@ export class Api {
     return data;
   }
 
+  async #graphql(
+    base: string,
+    query: string,
+    variables?: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const payload: Record<string, unknown> = { query };
+    if (variables !== undefined) payload.variables = variables;
+    const envelope = await this.#send(
+      `${base}/graphql`,
+      isRecord,
+      JSON.stringify(payload),
+    );
+    if (Array.isArray(envelope.errors) && envelope.errors.length > 0) {
+      const first = envelope.errors[0];
+      const msg =
+        isRecord(first) && typeof first.message === "string"
+          ? first.message
+          : "GraphQL operation failed.";
+      throw new ApiError(400, msg);
+    }
+    if (!isRecord(envelope.data)) {
+      throw new ApiError(0, "GraphQL response missing data.");
+    }
+    return envelope.data;
+  }
+
   async #sendText(path: string): Promise<string> {
     if (tour) {
       throw new ApiError(404, "Not available in the read-only tour.");
@@ -182,23 +208,114 @@ export class Api {
       capture: (raw: string) => this.#send(`${base}/captures`, isReceipt, raw),
       playback: (raw: string) =>
         this.#send(`${base}/playbacks`, isReceipt, raw),
-      runs: () => this.#send(`${base}/runs`, isRecord),
-      run: (runId: string) =>
-        this.#send(`${base}/runs/${enc(runId)}`, isRecord),
-      fork: (runId: string, body: Record<string, unknown>) =>
-        this.#send(
-          `${base}/runs/${enc(runId)}/fork`,
-          isRecord,
-          JSON.stringify(body),
-        ),
-      compare: (original: string, experiment: string) =>
-        this.#send(
-          `${base}/compare?original=${enc(original)}&experiment=${enc(experiment)}`,
-          isRecord,
-        ),
-      electricStatus: () => this.#send(`${base}/electric/status`, isRecord),
+      graphql: (query: string, variables?: Record<string, unknown>) =>
+        this.#graphql(base, query, variables),
+      runs: async () => {
+        const data = await this.#graphql(
+          base,
+          `query { runs { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson } }`,
+        );
+        const list = Array.isArray(data.runs) ? data.runs : [];
+        return {
+          runs: list.map((r) =>
+            isRecord(r)
+              ? {
+                  ...r,
+                  decision:
+                    typeof r.decisionJson === "string"
+                      ? JSON.parse(r.decisionJson)
+                      : null,
+                }
+              : r,
+          ),
+        };
+      },
+      run: async (runId: string) => {
+        const data = await this.#graphql(
+          base,
+          `query Run($id: ID!) { run(id: $id) { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
+          { id: runId },
+        );
+        return unpackRun(data.run);
+      },
+      fork: async (runId: string, body: Record<string, unknown>) => {
+        const data = await this.#graphql(
+          base,
+          `mutation Fork($runId: ID!, $input: ForkRunInput!) { forkRun(runId: $runId, input: $input) { run { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } comparison { original_run_id experiment_run_id forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } } }`,
+          {
+            runId,
+            input: {
+              fromSpan: String(body.from_span ?? ""),
+              overridesJson: JSON.stringify(body.overrides ?? {}),
+              allowSideEffects: Boolean(body.allow_side_effects ?? false),
+              ...(body.decision !== undefined
+                ? { decisionJson: JSON.stringify(body.decision) }
+                : {}),
+              ...(typeof body.evidence_status === "string"
+                ? { evidenceStatus: body.evidence_status }
+                : {}),
+            },
+          },
+        );
+        const res = isRecord(data.forkRun) ? data.forkRun : {};
+        return {
+          run: unpackRun(res.run),
+          comparison: unpackComparison(res.comparison),
+        };
+      },
+      compare: async (original: string, experiment: string) => {
+        const data = await this.#graphql(
+          base,
+          `query Compare($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { original_run_id experiment_run_id forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } }`,
+          { o: original, e: experiment },
+        );
+        return unpackComparison(data.compareRuns);
+      },
+      electricStatus: async () => {
+        const data = await this.#graphql(
+          base,
+          `query { electricStatus { enabled origin tables } }`,
+        );
+        return isRecord(data.electricStatus) ? data.electricStatus : {};
+      },
       graphqlSchema: () => this.#sendText(`${base}/graphql/schema`),
     };
   }
+}
+
+function parseJson(raw: unknown): unknown {
+  return typeof raw === "string" ? JSON.parse(raw) : null;
+}
+
+function unpackRun(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return {};
+  const spans = Array.isArray(raw.spans)
+    ? raw.spans.map((s) =>
+        isRecord(s)
+          ? {
+              ...s,
+              input: parseJson(s.inputJson),
+              output: parseJson(s.outputJson),
+              context: parseJson(s.contextJson),
+            }
+          : s,
+      )
+    : [];
+  return {
+    ...raw,
+    decision: parseJson(raw.decisionJson),
+    evidence: parseJson(raw.evidenceJson),
+    overrides: parseJson(raw.overridesJson) ?? {},
+    spans,
+  };
+}
+
+function unpackComparison(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw)) return {};
+  return {
+    ...raw,
+    summary: parseJson(raw.summaryJson) ?? {},
+    steps: parseJson(raw.stepsJson) ?? [],
+  };
 }
 export type ProjectApi = ReturnType<Api["project"]>;

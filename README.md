@@ -8,19 +8,23 @@ Vitryc is a standalone, local-first debugging and verification workspace by Vitr
 
 ---
 
-## Quickstart (Zero Docker Required)
+## Quickstart (Docker-First Local Python + Electric Sync)
 
-Requires Python 3.10+ (zero third-party runtime dependencies for the core SDK) and Node 22+ for Studio web assets.
+All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
 
 ```sh
-make setup
-make test
-.venv/bin/python -m examples.devtools_fork_demo
-.venv/bin/vitryc studio
+make up           # starts Postgres 16 + Electric Sync + Vitryc Studio on http://127.0.0.1:8129
+make logs         # shows the local owner token printed by Studio
+make test         # runs all Python engine, Studio API, and React web tests inside Docker
+make demo         # runs Fork & Replay and offline verification demos inside Docker
+make shell        # opens a shell inside the containerized Python dev environment
+make py CMD="-m vitryc.commands.cli --help"
 ```
 
+Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
+
 - **DevTools UI:** Open Studio → **DevTools** to inspect full execution payloads, fork from any step with deterministic cassette replay + write-tool guardrails, compare Original vs. Fork side by side, and view **Embedded GraphQL Schema Docs** (`GET /api/projects/{id}/graphql/schema`, `POST /api/projects/{id}/graphql`).
-- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `.venv/bin/vitryc neural status`.
+- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `make py CMD="-m vitryc.commands.cli neural status"`.
 - **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
 
 ### Capture, Fork & Replay in Python

@@ -1,4 +1,10 @@
-"""A bounded, project-scoped GraphQL API with embedded SDL documentation."""
+"""Bounded, project-scoped GraphQL API with embedded SDL documentation.
+
+Serves all Studio & Agent DevTools operations (Cases, Reviews, Members,
+Executions, Fork & Replay, Comparisons, and Electric Sync status) over
+``POST /api/projects/{project-uuid}/graphql``, with documented SDL exposed at
+``GET /api/projects/{project-uuid}/graphql/schema``.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +25,7 @@ from graphql import (
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
 
 Json = dict[str, Any]
-MAX_BODY = 128 * 1024
+MAX_BODY = 256 * 1024
 
 SCHEMA_SDL = '''
 """Root read operations scoped to the project UUID in the request URL."""
@@ -28,11 +34,17 @@ type Query {
     overview: Overview!
     """One case's summary, canonical SHA-256 pin, and append-only review history."""
     case(id: ID!): Case!
+    """Recent append-only ingestion and review events for this project."""
+    activity: ActivityFeed!
+    """Project memberships (owner role required)."""
+    members: MemberList!
+    """Live status of the Electric Postgres Sync connection (https://electric.ax/)."""
+    electricStatus: ElectricStatus!
     """Recorded DevTools agent executions and forked replays for this project."""
     runs: [ExecutionRun!]!
-    """Detailed execution run including full recorded spans and evidence status."""
+    """Detailed execution run including full recorded span payloads and evidence status."""
     run(id: ID!): ExecutionRun!
-    """Side-by-side diff between an original run and a forked experiment."""
+    """Side-by-side comparison between an original run and a forked experiment."""
     compareRuns(original: ID!, experiment: ID!): RunComparison!
 }
 
@@ -71,6 +83,40 @@ type Review {
     disposition: String!
 }
 
+"""Recent project activity feed."""
+type ActivityFeed {
+    events: [ActivityEvent!]!
+}
+
+"""One ingestion or review event in project history."""
+type ActivityEvent {
+    revision: Int!
+    created: String!
+    actor: String!
+    case_id: ID!
+    title: String!
+    action: String!
+}
+
+"""Project member list returned to project owners."""
+type MemberList {
+    members: [Member!]!
+}
+
+"""One project member and assigned role."""
+type Member {
+    id: ID!
+    actor: String!
+    role: String!
+}
+
+"""Electric Postgres Sync connection and published shape tables."""
+type ElectricStatus {
+    enabled: Boolean!
+    origin: String
+    tables: [String!]!
+}
+
 """Recorded agent execution or forked experiment captured by Vitryc DevTools."""
 type ExecutionRun {
     id: ID!
@@ -84,6 +130,10 @@ type ExecutionRun {
     latency_ms: Float!
     input_tokens: Int!
     output_tokens: Int!
+    span_count: Int!
+    decisionJson: String
+    evidenceJson: String
+    overridesJson: String
     spans: [ExecutionSpan!]!
 }
 
@@ -103,6 +153,9 @@ type ExecutionSpan {
     latency_ms: Float!
     replayed_from_span_id: ID
     overridden: Boolean!
+    inputJson: String
+    outputJson: String
+    contextJson: String
 }
 
 """Structured comparison between an original execution and a forked replay."""
@@ -113,6 +166,14 @@ type RunComparison {
     replayed_steps: Int!
     diverged_steps: Int!
     fingerprint: String!
+    summaryJson: String!
+    stepsJson: String!
+}
+
+"""Result returned by the forkRun mutation (persisted fork + original-vs-fork diff)."""
+type ForkRunResult {
+    run: ExecutionRun!
+    comparison: RunComparison!
 }
 
 """Project-scoped write operations (role-checked server-side)."""
@@ -121,12 +182,63 @@ type Mutation {
     submitCapture(input: CaptureInput!): Receipt!
     """Evaluate structured evidence against a server-pinned policy and save the case (owner)."""
     submitPlayback(requestJson: String!): Receipt!
+    """Append an idempotent reviewer note/disposition to a case (reviewer or owner)."""
+    submitReview(caseId: ID!, input: ReviewInput!): VersionReceipt!
+    """Issue a delegated non-owner token or remove a project member (owner)."""
+    manageMember(input: MemberMutationInput!): MemberMutationResult!
+    """Fork a recorded agent run from a step with cassette replay and write-tool guardrails (reviewer or owner)."""
+    forkRun(runId: ID!, input: ForkRunInput!): ForkRunResult!
 }
 
 """Immutable storage receipt returned after ingestion."""
 type Receipt {
     id: ID!
     pin: String!
+}
+
+"""Version receipt returned after appending a case review."""
+type VersionReceipt {
+    version: Int!
+}
+
+"""Result of issuing or removing a project member."""
+type MemberMutationResult {
+    token: String
+    removed: String
+}
+
+"""Input for appending a case review."""
+input ReviewInput {
+    pin: String!
+    submission: ID!
+    expected_version: Int!
+    disposition: String!
+    note: String!
+    before: Int
+    after: Int
+}
+
+"""Input for issuing or removing a project member."""
+input MemberMutationInput {
+    actor: String
+    role: String
+    remove: ID
+}
+
+"""Input for forking a recorded execution from a chosen step."""
+input ForkRunInput {
+    """Span ID, span name, or integer sequence index to branch from."""
+    fromSpan: String!
+    """JSON object mapping span names (or fields) to override values (output, context, model)."""
+    overridesJson: String!
+    """Allow live write/external side-effecting tools during replay (default false)."""
+    allowSideEffects: Boolean
+    """Optional custom label for the forked experiment run."""
+    name: String
+    """Optional JSON-encoded decision value for the forked experiment."""
+    decisionJson: String
+    """Optional evidence status (clear, unknown, violation)."""
+    evidenceStatus: String
 }
 
 """Metadata-only capture envelope (`vitryc-capture-1`)."""
@@ -155,6 +267,14 @@ enum SpanKind { model tool step }
 
 _SCHEMA = build_schema(SCHEMA_SDL)
 
+_MUTATION_ROLES: dict[str, set[str]] = {
+    "submitCapture": {"owner", "writer"},
+    "submitPlayback": {"owner"},
+    "submitReview": {"owner", "reviewer"},
+    "manageMember": {"owner"},
+    "forkRun": {"owner", "reviewer"},
+}
+
 
 def schema_sdl() -> str:
     """Return the documented GraphQL SDL for embedded docs and tooling."""
@@ -164,7 +284,7 @@ def schema_sdl() -> str:
 def _bounded(selection: SelectionSetNode, depth: int = 1) -> bool:
     # Check before schema validation: no fragment expansion, introspection, or
     # multiplying the same list/column under many different response aliases.
-    if depth > 3:
+    if depth > 5:
         return False
     seen = set()
     for field in selection.selections:
@@ -186,7 +306,7 @@ def execute(body: Json, role: str, root: Json) -> Json:
     if (
         body.keys() - {"query", "variables", "operationName"}
         or not isinstance(query, str)
-        or len(query) > 4096
+        or len(query) > 8192
         or (variables is not None and not isinstance(variables, dict))
         or (name is not None and not isinstance(name, str))
     ):
@@ -195,7 +315,7 @@ def execute(body: Json, role: str, root: Json) -> Json:
     # Never return graphql-core messages: they can quote variables or internal errors.
     invalid = {"errors": [{"message": "Invalid or unsupported GraphQL operation"}]}
     try:
-        document = parse(query, max_tokens=256)
+        document = parse(query, max_tokens=512)
     except GraphQLError:
         return invalid
     operation = document.definitions[0]
@@ -208,10 +328,10 @@ def execute(body: Json, role: str, root: Json) -> Json:
         or validate(_SCHEMA, document, max_errors=1)
     ):
         return invalid
+    root_field = operation.selection_set.selections[0].name.value
     if operation.operation == OperationType.MUTATION:
-        if role != "owner" and (
-            role != "writer" or operation.selection_set.selections[0].name.value != "submitCapture"
-        ):
+        allowed = _MUTATION_ROLES.get(root_field, {"owner"})
+        if role not in allowed:
             raise Forbidden
     elif role == "writer":
         raise Forbidden

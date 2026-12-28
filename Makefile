@@ -1,67 +1,63 @@
-# Vitryc — Developer Tools for AI Agents
+# Vitryc — Docker-first Developer Tools for AI Agents
+# Local Python, Studio, Postgres 16, and Electric Sync (https://electric.ax/) all run in Docker.
 .DEFAULT_GOAL := help
-PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 CONFIG ?= $(if $(VITRYC_CONFIG),$(VITRYC_CONFIG),vitryc.json)
+PY_RUN := docker compose run --rm --no-deps python
 export SOURCE_DATE_EPOCH := 1577836800
 
-.PHONY: help setup setup-core web test test-core test-web test-studio up down studio config check-integrations demo core
+.PHONY: help build up down logs studio studio-sqlite py shell demo verify-math test test-core test-studio test-web config
 
 help:
-	@echo 'make setup       Create .venv, install vitryc editable, and build Studio web assets'
-	@echo 'make setup-core  Create .venv and install the zero-dependency Python SDK only'
-	@echo 'make web         Type-check and build the React Studio client'
-	@echo 'make up          Start local Postgres 16 + Electric Sync (https://electric.ax/)'
-	@echo 'make down        Stop local Postgres + Electric Sync containers'
-	@echo 'make studio      Launch local Vitryc Studio (SQLite standalone or Postgres + Electric)'
-	@echo 'make demo        Run offline verification & Fork/Replay workflows'
-	@echo 'make test        Run all core, Studio API, and web client tests'
-	@echo 'make core        Build the reproducible zero-dependency Python SDK wheel'
+	@echo 'make build          Build the local Python + Studio Docker images'
+	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
+	@echo 'make down           Stop all containers'
+	@echo 'make logs           Tail Studio, Postgres, and Electric logs (shows owner token)'
+	@echo 'make studio-sqlite  Run Studio standalone in Docker using SQLite (no Postgres/Electric)'
+	@echo 'make py CMD="..."   Run any Python command inside the local Python container'
+	@echo 'make shell          Open an interactive bash shell inside the Python container'
+	@echo 'make demo           Run the Fork & Replay + offline workflows demos in Docker'
+	@echo 'make verify-math    Run lab formal policy math checks in Docker'
+	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
 
-.venv/bin/python:
-	python3 -m venv .venv
-	.venv/bin/python -m pip install -q setuptools
-
-setup-core: .venv/bin/python
-	.venv/bin/python -m pip install -q --no-build-isolation --no-deps -e .
-
-setup: setup-core src/studio/web/node_modules/.installed
-
-src/studio/web/node_modules/.installed: src/studio/web/package.json src/studio/web/package-lock.json
-	cd src/studio/web && npm ci --no-audit --no-fund
-	@touch $@
-
-web: src/studio/web/node_modules/.installed
-	cd src/studio/web && npm run build
+build:
+	docker compose build studio python
 
 up:
-	docker compose up -d
+	docker compose up -d --build
+	@echo 'Studio is starting on http://127.0.0.1:8129 — run `make logs` to view the owner token.'
 
 down:
 	docker compose down
 
-studio: web
-	$(PYTHON) -B -m src.studio --config "$(CONFIG)" start
+logs:
+	docker compose logs -f studio
 
-config:
-	$(PYTHON) -B -m vitryc.commands.cli config --config "$(CONFIG)"
+studio-sqlite:
+	docker compose run --rm --no-deps --service-ports -e VITRYC_STUDIO_DSN= -e VITRYC_ELECTRIC_URL= studio
 
-check-integrations:
-	$(PYTHON) -B -m vitryc.commands.cli check-actions examples/evidence/actions-run.json --config "$(CONFIG)"
-	$(PYTHON) -B -m vitryc.commands.cli check-json examples/evidence/events.json --config "$(CONFIG)"
+py:
+	$(PY_RUN) $(CMD)
+
+shell:
+	docker compose run --rm --no-deps --entrypoint /bin/bash python
 
 demo:
-	$(PYTHON) -B -m examples.workflows
+	$(PY_RUN) -m examples.devtools_fork_demo
+	$(PY_RUN) -m examples.workflows
 
-core:
-	$(PYTHON) -B -m release.build_wheel
+verify-math:
+	$(PY_RUN) -m lab.verification.check_policy_numeric
+
+config:
+	$(PY_RUN) -m vitryc.commands.cli config --config "$(CONFIG)"
 
 test-core:
-	$(PYTHON) -B -m unittest discover -s tests/engine
-
-test-web: web
-	cd src/studio/web && npm test
+	$(PY_RUN) -m unittest discover -s tests/engine
 
 test-studio:
-	$(PYTHON) -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+
+test-web:
+	docker compose run --rm --build test-web
 
 test: test-core test-studio test-web
