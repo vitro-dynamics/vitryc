@@ -298,11 +298,23 @@ class Phase6ExecutionIntegrityTests(TestCase):
                     pass  # Even an agent that hides the block cannot make the fork look clean.
             return read()
 
+        def threaded_traced() -> int:
+            def worker() -> None:
+                with trace("worker-thread", store=store):
+                    write()
+
+            with ThreadPoolExecutor(1) as pool:
+                try:
+                    pool.submit(worker).result()
+                except SideEffectBlocked:
+                    pass
+            return read()
+
         def nested() -> int:
             fork_run(store, inner.run.id, from_span=0, agent_fn=write, allow_side_effects=True)
             return read()
 
-        for agent, status in ((threaded, "blocked"), (nested, "ok")):
+        for agent, status in ((threaded, "blocked"), (threaded_traced, "blocked"), (nested, "ok")):
             with trace("outer", store=store) as orig:
                 agent()
             writes.clear()
@@ -311,6 +323,8 @@ class Phase6ExecutionIntegrityTests(TestCase):
             self.assertEqual(forked.status, status)
         write()
         self.assertEqual(writes, [1], "The guard must end with the fork")
+        import vitryc
+        self.assertIs(vitryc.ReplayedStepError, ReplayedStepError)
 
     def test_failed_save_releases_the_guarded_session(self) -> None:
         store = ExecutionStore(":memory:")

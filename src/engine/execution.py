@@ -914,6 +914,32 @@ class TraceSession:
                 self.run.spans.append(blocked)
                 self._emit("span.blocked", blocked.to_dict())
                 raise SideEffectBlocked(name, name)
+        elif effect in ("write", "external"):
+            # Even if a worker thread opens its own trace() without inheriting the
+            # ContextVar, block live writes while any guarded fork is active in-process.
+            try:
+                _block_untraced_write(name)
+            except SideEffectBlocked:
+                in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
+                ctx_snapshot = _safe_snapshot(effective_context)
+                blocked = SpanRecord(
+                    id=span_id,
+                    run_id=self.run.id,
+                    seq=seq,
+                    parent_id=parent_id,
+                    name=name,
+                    kind=kind,
+                    effect=effect,
+                    status="blocked",
+                    model=effective_model,
+                    input=self.redact(in_snapshot),
+                    context=self.redact(ctx_snapshot),
+                    error=f"Blocked live {effect} tool during active guarded fork",
+                    overridden=False,
+                )
+                self.run.spans.append(blocked)
+                self._emit("span.blocked", blocked.to_dict())
+                raise
 
         # Snapshot inputs BEFORE executing fn so in-place mutations inside fn never alter recorded input.
         input_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})

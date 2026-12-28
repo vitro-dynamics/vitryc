@@ -168,6 +168,9 @@ def fork_stored_run(
     overrides = body.get("overrides")
     if not isinstance(overrides, dict):
         raise ValueError("overrides must be a JSON object")
+    custom_name = body.get("name")
+    if custom_name is not None and (not isinstance(custom_name, str) or not custom_name.strip()):
+        raise ValueError("name must be a non-empty string")
     allow_side_effects = body.get("allow_side_effects", False)
     if type(allow_side_effects) is not bool:  # bool("false") is True and would run live writes
         raise ValueError("allow_side_effects must be true or false")
@@ -194,8 +197,8 @@ def fork_stored_run(
             if failed is None or failed.status != "error":
                 raise
             forked = failed
-        if body.get("name"):
-            forked.name = str(body["name"])
+        if custom_name is not None:
+            forked.name = custom_name
             forked.metadata["vitryc_runner"] = runner_name
             store.save_run(forked)
         return {"run": forked.to_dict(), "comparison": compare_runs(source, forked)}
@@ -279,7 +282,7 @@ def fork_stored_run(
 
     simulated = RunRecord(
         id=fork_id,
-        name=body.get("name") or f"{source.name} (simulation)",
+        name=custom_name or f"{source.name} (simulation)",
         mode="simulation",
         status="ok",
         parent_run_id=source.id,

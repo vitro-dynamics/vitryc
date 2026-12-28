@@ -22,9 +22,9 @@ The guard is not a sandbox. It does **not** stop:
 
 - Side effects in code that isn't wrapped in `@vitryc.tool`, or is marked `read`.
 - Tools seen only through the LangChain recorder, which observes calls and cannot block them.
-- A worker thread that opens its own `trace()`, or one that keeps running after the fork ends.
+- A background worker thread that keeps running after the fork has already ended.
 
-A write called outside any `trace()` elsewhere in the same process is also blocked while a guarded fork is running, because its origin cannot be determined. Run forks in a separate process from production traffic. A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the agent opens its own redacting `trace()`.
+A write called outside any `trace()`—or inside a separate thread's `trace()`—elsewhere in the same process is also blocked while a guarded fork is running, because its origin cannot be determined. Run forks in a separate process from production traffic. A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the agent opens its own redacting `trace()`.
 
 ---
 

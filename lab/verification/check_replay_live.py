@@ -152,6 +152,8 @@ def audit(studio, run_id):
         {"allow_side_effects": "false"},
         {"allow_side_effects": 1},
         {"allow_side_effects": None},
+        {"name": 123},
+        {"name": "   "},
         {"decision": "approved"},
         {"evidence_status": "clear"},
         {"overrides": []},
@@ -219,6 +221,7 @@ def embedded():
             except TimeoutError:
                 pass
             runs[name] = session.run.id
+        prior_runners = {k: RUNNERS.get(k) for k in ("nested", "failing")}
         RUNNERS.register("nested", nested)
         RUNNERS.register("failing", failing)
         writes.clear()
@@ -251,6 +254,11 @@ def embedded():
             server.shutdown()
             thread.join()
             server.server_close()
+            for key, old in prior_runners.items():
+                if old is None:
+                    RUNNERS._runners.pop(key, None)
+                else:
+                    RUNNERS.register(key, old)
 
 
 def attached(url, run_id):
