@@ -1,5 +1,0 @@
-errors [1241 1206] delta 35
-net error reduction resamples <,=,> 0 468 68 19464
-sorted positions 499,500,19499,19500 zero-based [ 0  0 70 70]
-percentile interval in errors [ 0. 70.]
-unqueried accuracy %, per initial pool errors % [92.63414055 92.84188034] [6.83972663 6.6468254 ]

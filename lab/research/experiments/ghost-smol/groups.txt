@@ -1,6 +1,0 @@
-ties 0 repeat disagreements 18 of 3024
-../ghost-confirm/qwen 0 errors always-A, no change; [errors, flips left, flips predicted] by initial,static,margin,U [3970 2596  915 2596 2085  731 2282 1943  609 2291 1956  610 2285 1940]
-../ghost-confirm/qwen 1 errors always-A, no change; [errors, flips left, flips predicted] by initial,static,margin,U [4352 2542  945 2542 2018  816 2271 1856  632 2231 1902  596 2238 1904]
-ties 0 repeat disagreements 11 of 3024
-smol 0 errors always-A, no change; [errors, flips left, flips predicted] by initial,static,margin,U [3154 2612 1143 2612 2052 1011 2365 1889  828 2353 1939  807 2354 1936]
-smol 1 errors always-A, no change; [errors, flips left, flips predicted] by initial,static,margin,U [638 790 655 790 460 641 745 420 479 689 409 449 684 416]

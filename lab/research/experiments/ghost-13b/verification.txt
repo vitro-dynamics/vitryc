@@ -1,6 +1,0 @@
-grammar ok qwen [151645, 151643] 151936
-qwen verified 1440 chains; 5760 signed events; 360 bad chains rejected, 2880 missing/mismatched evidence checks; token replay True
-qwen vs 13A 240 same prompts action / parsed / raw differences [0, 6, 6]
-grammar ok smol [128012] 128256
-smol verified 1440 chains; 5760 signed events; 360 bad chains rejected, 2880 missing/mismatched evidence checks; token replay True
-smol vs 13A 240 same prompts action / parsed / raw differences [0, 3, 7]

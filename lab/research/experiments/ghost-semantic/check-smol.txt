@@ -1,7 +1,0 @@
-smol all paths, semantic labels, answers, reordered evidence and held-out checks passed
-audit wrong flagged 55 valid flagged 41 review PPV 0.573
-auditS wrong flagged 70 valid flagged 26 review PPV 0.729
-auditSR wrong flagged 74 valid flagged 22 review PPV 0.771
-directS wrong flagged 64 valid flagged 32 review PPV 0.667
-directSR wrong flagged 70 valid flagged 26 review PPV 0.729
-wrong and both probes stable 28 of which independent correction 21

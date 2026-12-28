@@ -80,4 +80,4 @@ test: test-core test-web test-studio
 package:
 	poetry run python -B -m release.package_studio dist/$(shell git rev-parse --short HEAD)
 
--include lab/Makefile
+

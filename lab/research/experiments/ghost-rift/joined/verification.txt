@@ -1,4 +1,0 @@
-All 30 toy RIFT scores match path enumeration
-Span/length and feature input checks 768
-paired meta,plus Counter({(True, True): 315, (False, False): 186, (False, True): 7, (True, False): 4})
-counts {'bad': 130, 'disjoint_meta': 314, 'disjoint_plus': 318, 'oracle': 355, 'all_drop': 267, 'switch_without_all_drop': 88, 'meta': 319, 'meta_bad': 104, 'meta_no_single': 184, 'meta_rescued': 60, 'plus': 322, 'plus_bad': 106, 'plus_no_single': 186, 'plus_rescued': 61, 'fixed': 285, 'fixed_bad': 95, 'fixed_no_single': 175, 'fixed_rescued': 18, 'solo': 125, 'solo_bad': 54, 'solo_no_single': 31, 'solo_rescued': 31, 'instrumented_mismatch': 0, 'repeat_mismatch': 1, 'hold': 251, 'overlap_position_1': 6, 'good': 131, 'meta_good': 46, 'plus_good': 47, 'fixed_good': 25, 'solo_good': 22}

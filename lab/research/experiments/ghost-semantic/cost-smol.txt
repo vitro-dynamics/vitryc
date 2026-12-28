@@ -1,2 +1,0 @@
-smol mean tokens original / audit25 / S / R / combined / S-first / R-first [ 286.35 5229.03  286.35  286.35  286.35  406.88  530.28]
-S-only, both, short OR S-first % extra vs audit 5.476162112693845 10.95232422538769 7.781163879673282

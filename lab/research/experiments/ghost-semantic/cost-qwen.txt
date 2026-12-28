@@ -1,2 +1,0 @@
-qwen mean tokens original / audit25 / S / R / combined / S-first / R-first [ 244.35 3980.54  244.35  244.35  244.35  443.63  438.11]
-S-only, both, short OR S-first % extra vs audit 6.13861178859661 12.27722357719322 11.144997016737673

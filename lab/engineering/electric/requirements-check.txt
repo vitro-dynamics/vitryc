@@ -1,6 +1,0 @@
-# Only the first two packages are runtime dependencies of the optional adapter.
-psycopg[binary]==3.3.11
-httpx==0.29.0
-pgserver==0.1.4
-mypy==2.5.0
-ruff==0.17.8
