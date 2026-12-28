@@ -13,9 +13,14 @@ from typing import Iterator
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
-import psycopg
-
+from vitryc.execution import ExecutionStore
 from vitryc.settings import Settings, load
+
+try:
+    import psycopg
+    _PG_ERRORS: tuple[type[BaseException], ...] = (psycopg.Error,)
+except ImportError:
+    _PG_ERRORS = ()
 
 from .. import BUILD
 from .cluster import database, backup, restore
@@ -146,12 +151,18 @@ def assets() -> dict[str, Path]:
     return paths
 
 
-def serve(store: Store, profile: Profile, port: int) -> None:
+def serve(
+    store: Store,
+    profile: Profile,
+    port: int,
+    *,
+    executions: ExecutionStore | None = None,
+) -> None:
     with ExitStack() as resources:
         client = electric()
         if client:
             resources.enter_context(client)
-        host = resources.enter_context(Server(store, assets(), port, client))
+        host = resources.enter_context(Server(store, assets(), port, client, executions=executions))
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
         print("Keep this terminal private. Paste this owner token into Studio:")
@@ -183,6 +194,7 @@ def parser() -> argparse.ArgumentParser:
         )
         if name == "start":
             cmd.add_argument("--port", type=int)
+            cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
     commands.add_parser("doctor", help="Check installed assets, owner and project revision")
     commands.add_parser("demo", help="Add the synthetic examples idempotently")
     new = commands.add_parser("project", help="Create a new project for the local owner")
@@ -221,7 +233,8 @@ def administer(args: argparse.Namespace, store: Store, profile: Profile) -> None
         seed(store, token, project)
         print("Examples loaded.")
     elif args.command == "start":
-        serve(store, profile, args.port)
+        db_path = getattr(args, "db", None) or Path(".vitryc/traces.sqlite3")
+        serve(store, profile, args.port, executions=ExecutionStore(db_path))
     elif args.command == "doctor":
         print(
             f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s), PostgreSQL revision",
@@ -247,11 +260,12 @@ def existing(root: Path, args: argparse.Namespace, p: argparse.ArgumentParser) -
     return profile
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     p = parser()
-    args = p.parse_args()
+    args = p.parse_args(raw_argv)
     if not args.command:
-        args = p.parse_args([*sys.argv[1:], "start"])
+        args = p.parse_args([*raw_argv, "start"])
     os.umask(0o077)
     try:
         settings = load(args.config)
@@ -303,7 +317,7 @@ def main() -> int:
         Forbidden,
         NotFound,
         Conflict,
-        psycopg.Error,
+        *_PG_ERRORS,
     ) as exc:
         print(
             f"Studio could not complete {args.command} ({type(exc).__name__}). Check permissions, role, private paths and whether Studio is already running. See README.md.",

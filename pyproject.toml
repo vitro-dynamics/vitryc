@@ -1,13 +1,32 @@
 [project]
 name = "vitryc"
-version = "0.28.0a1"
+version = "0.29.0a1"
 authors = [{name = "Vitro Dynamics Limited"}]
-description = "Vitryc: independent agent integrity and playback"
-requires-python = ">=3.9,<4"
+description = "Vitryc: Local-first Developer Tools for AI Agents (Inspect, Replay, Intervene, Compare, Verify)"
+requires-python = ">=3.10,<4"
 dependencies = []
 
 [project.scripts]
 vitryc = "vitryc.commands.cli:main"
+
+[project.optional-dependencies]
+studio = [
+    "psycopg[binary]>=3.2,<4",
+    "httpx>=0.27,<1",
+]
+integrations = [
+    "mcp>=1.10,<2",
+    "langchain-core>=0.3,<2",
+    "langgraph>=0.3,<2",
+]
+neural = [
+    "torch>=2.2",
+    "numpy>=1.26",
+]
+dev = [
+    "ruff>=0.14",
+    "setuptools>=75",
+]
 
 # The public import stays "vitryc"; source is organized by responsibility.
 [tool.setuptools]
@@ -22,54 +41,18 @@ include-package-data = false
 [tool.setuptools.package-data]
 vitryc = ["py.typed", "commands/*.html", "integrations/*.json", "rules/*.json", "use_cases/*.json"]
 
-[tool.poetry.group.studio]
-optional = true
-
-[tool.poetry.group.studio.dependencies]
-graphql-core = ">=3.2.14,<3.3"
-pgserver = {version = "0.1.4", python = ">=3.12,<3.13"}
-psycopg = {version = "3.3.11", extras = ["binary"], python = ">=3.12,<3.13"}
-httpx = {version = "0.29.0", python = ">=3.12,<3.13"}
-duckdb = {version = "1.5.6", python = ">=3.12,<3.13"}
-
-[tool.poetry.group.lab]
-optional = true
-
-[tool.poetry.group.lab.dependencies]
-graphql-core = ">=3.2.14,<3.3"
-
-[tool.poetry.group.observer]
-optional = true
-
-[tool.poetry.group.observer.dependencies]
-pydantic = {version = "2.14.4", python = ">=3.12,<3.15"}
-fastapi = {version = "0.168.4", python = ">=3.12,<3.15"}
-uvicorn = {version = "0.58.0", python = ">=3.12,<3.15"}
-
-[tool.poetry.group.integrations]
-optional = true
-
-[tool.poetry.group.integrations.dependencies]
-mcp = {version = "1.30.0", python = ">=3.12,<3.13"}
-langchain-core = {version = "1.9.7", python = ">=3.12,<3.13"}
-langgraph = {version = "1.3.6", python = ">=3.12,<3.13"}
-
-[tool.poetry.group.dev.dependencies]
-ruff = "0.14.10"
-setuptools = "80.9.0"
-
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.10"
 follow_imports = "silent"
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["torch", "numpy"]
+module = ["torch", "numpy", "psycopg", "httpx"]
 ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100
 
 [build-system]
-requires = ["setuptools==80.9.0"]
+requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"

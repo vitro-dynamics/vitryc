@@ -1,4 +1,4 @@
-"""Private, single-origin Studio. No static directory traversal or exported database handles."""
+"""Private, single-origin Studio API with DevTools execution routes and Electric Shape proxy."""
 
 from __future__ import annotations
 
@@ -7,24 +7,44 @@ import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
-
-import httpx
-import psycopg
 
 from vitryc.adapters import document
 from vitryc.capture import validate
+from vitryc.execution import ExecutionStore, compare_runs
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 
-from . import graphql_api
+from . import electric_proxy
 from .analytics import report
 from .evidence import playback, template
-from .notify import revision
 from .store import Conflict, Forbidden, NotFound, Store, Unauthorized
+
+try:
+    import psycopg
+
+    _STORAGE_ERRORS: tuple[type[BaseException], ...] = (psycopg.Error, RuntimeError, OSError)
+except ImportError:
+    _STORAGE_ERRORS = (RuntimeError, OSError)
+
+try:
+    from . import graphql_api
+except ImportError:
+    graphql_api = None  # type: ignore[assignment]
+
+try:
+    from .notify import revision
+except ImportError:
+    def revision(store: Store, token: str, project: str, client: Any) -> dict[str, Any]:
+        return store.revision(token, project)
+
 
 Json = dict[str, Any]
 ROUTE = re.compile(
-    r"/api/projects/([0-9a-f-]{36})/(graphql|overview|template|members|activity|revision|report|captures|playbacks|cases/([0-9a-f-]{36})(/reviews)?)"
+    r"/api/projects/([0-9a-f-]{36})/"
+    r"(graphql|overview|template|members|activity|revision|report|captures|playbacks"
+    r"|runs(?:/([A-Za-z0-9_-]{1,128}))?|compare|electric/status|shapes/([a-z_]{1,32})"
+    r"|cases/([0-9a-f-]{36})(/reviews)?)"
 )
 TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -33,15 +53,7 @@ TYPES = {
     ".woff2": "font/woff2",
     ".md": "text/plain; charset=utf-8",
 }
-GUIDES = (
-    "Hosted-126",
-    "Shadow-126",
-    "Builder-126",
-    "Neural-126",
-    "Studio-125",
-    "Prose-128",
-    "Electric",
-)
+GUIDES = ("Electric",)
 
 
 def static_files(web: Path, tools: Path) -> dict[str, Path]:
@@ -51,9 +63,13 @@ def static_files(web: Path, tools: Path) -> dict[str, Path]:
     if not tools.is_dir():
         return mapping
     for name in ("Studio", "Builder", "Neural", "Pilot"):
-        mapping[f"/tools/{name}.html"] = tools / f"{name}.html"
+        path = tools / f"{name}.html"
+        if path.is_file():
+            mapping[f"/tools/{name}.html"] = path
     for name in GUIDES:
-        mapping[f"/tools/{name}.md"] = tools / f"{name}.md"
+        path = tools / f"{name}.md"
+        if path.is_file():
+            mapping[f"/tools/{name}.md"] = path
     return mapping
 
 
@@ -70,7 +86,11 @@ def read(
     project: str,
     action: str,
     case_id: str | None,
-    client: httpx.Client | None,
+    client: Any,
+    *,
+    executions: ExecutionStore | None = None,
+    run_id: str | None = None,
+    query: dict[str, str] | None = None,
 ) -> Json:
     if case_id is not None:
         return store.detail(token, project, case_id)
@@ -86,9 +106,32 @@ def read(
     if action == "revision":
         return revision(store, token, project, client)
     if action == "report":
-        data = report(store.overview(token, project))
         access(store, token, project, {"owner", "reviewer", "viewer"})
-        return data
+        return report(store.overview(token, project))
+    if action == "electric/status":
+        access(store, token, project, {"owner", "reviewer", "viewer"})
+        return electric_proxy.status()
+    if action == "runs" or action.startswith("runs/"):
+        access(store, token, project, {"owner", "reviewer", "viewer"})
+        if executions is None:
+            return {"runs": []} if run_id is None else (_ for _ in ()).throw(NotFound)
+        if run_id is not None:
+            run = executions.get_run(run_id)
+            if run is None:
+                raise NotFound
+            return run.to_dict()
+        return {"runs": executions.list_runs()}
+    if action == "compare":
+        access(store, token, project, {"owner", "reviewer", "viewer"})
+        if executions is None or not query:
+            raise ValueError("Specify original and experiment run IDs")
+        orig_id = query.get("original", "")
+        exp_id = query.get("experiment", "")
+        orig = executions.get_run(orig_id)
+        exp = executions.get_run(exp_id)
+        if orig is None or exp is None:
+            raise NotFound
+        return compare_runs(orig, exp)
     raise NotFound
 
 
@@ -119,11 +162,13 @@ class Server(ThreadingHTTPServer):
         store: Store,
         assets: dict[str, Path],
         port: int = 0,
-        client: httpx.Client | None = None,
+        client: Any = None,
+        executions: ExecutionStore | None = None,
     ) -> None:
         self.store = store
         self.assets = assets
         self.client = client
+        self.executions = executions
         super().__init__(("127.0.0.1", port), Handler)
         self.host = "127.0.0.1" if self.server_port == 80 else f"127.0.0.1:{self.server_port}"
         self.url = "http://" + self.host
@@ -136,7 +181,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         pass  # No private request targets, exception strings, credentials or payloads.
 
-    def reply(self, code: int, data: bytes, mime: str = "application/json") -> None:
+    def reply(
+        self,
+        code: int,
+        data: bytes,
+        mime: str = "application/json",
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
         self.send_response(code)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
@@ -151,6 +202,9 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Security-Policy",
             f"default-src 'none'; script-src {script}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src {connect}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         )
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -184,17 +238,32 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError
         return obj
 
-    def api(self) -> Json:
+    def _split_target(self) -> tuple[str, dict[str, str]]:
+        parts = urlsplit(self.path)
+        flat = {k: v[0] for k, v in parse_qs(parts.query).items() if v}
+        return parts.path, flat
+
+    def api(self) -> Json | tuple[int, bytes, dict[str, str]]:
         store = self.server.store
         token = self.token()
-        if self.path == "/api/me" and self.command == "GET":
-            return {**store.me(token), "settings": store.settings.public()}
-        m = ROUTE.fullmatch(self.path)
+        path, query = self._split_target()
+        if path == "/api/me" and self.command == "GET":
+            return {
+                **store.me(token),
+                "settings": store.settings.public(),
+                "electric": electric_proxy.status(),
+            }
+        m = ROUTE.fullmatch(path)
         if not m:
             raise NotFound
-        project, action, case, review = m.groups()
+        project, action, run_id, shape_table, case, review = m.groups()
         if str(UUID(project)) != project or (case and str(UUID(case)) != case):
             raise NotFound
+        if shape_table is not None:
+            if self.command != "GET":
+                raise NotFound
+            access(store, token, project, {"owner", "reviewer", "viewer"})
+            return electric_proxy.proxy_shape(shape_table, project, query)
         post = (
             action in ("playbacks", "captures", "graphql")
             or bool(review)
@@ -203,8 +272,20 @@ class Handler(BaseHTTPRequestHandler):
         if post != (self.command == "POST"):
             raise NotFound
         if not post:
-            return read(store, token, project, action, case, self.server.client)
+            return read(
+                store,
+                token,
+                project,
+                action,
+                case,
+                self.server.client,
+                executions=self.server.executions,
+                run_id=run_id,
+                query=query,
+            )
         if action == "graphql":
+            if graphql_api is None:
+                raise NotFound
             role = access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
             return graphql_api.execute(
                 self.body(graphql_api.MAX_BODY),
@@ -235,8 +316,9 @@ class Handler(BaseHTTPRequestHandler):
             "Origin", []
         ) not in ([], [self.server.url]):
             return self.error(403, "Use the exact local Studio address")
-        if self.command == "GET" and self.path in self.server.assets:
-            asset = self.server.assets[self.path]
+        path, _ = self._split_target()
+        if self.command == "GET" and path in self.server.assets:
+            asset = self.server.assets[path]
             try:
                 data = asset.read_bytes()
             except OSError:
@@ -247,6 +329,9 @@ class Handler(BaseHTTPRequestHandler):
     def respond_api(self) -> None:
         try:
             result = self.api()
+            if isinstance(result, tuple):
+                code, raw_bytes, extra = result
+                return self.reply(code, raw_bytes, "application/json", extra)
             data = json.dumps(
                 result, ensure_ascii=False, allow_nan=False, separators=(",", ":")
             ).encode()
@@ -262,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(413, "Request exceeds the limit")
         except (ValueError, TypeError, KeyError, IndexError, RecursionError):
             return self.error(400, "Invalid input. Check the schema, scope and evidence.")
-        except (psycopg.Error, RuntimeError, OSError):
+        except _STORAGE_ERRORS:
             return self.error(
                 503, "Storage unavailable; retry the same submission after checking history"
             )
