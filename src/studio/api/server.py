@@ -323,6 +323,7 @@ class Handler(BaseHTTPRequestHandler):
                 spans = [_ser_span(s) for s in r.get("spans", [])]
                 return {
                     **r,
+                    "mode": r.get("mode", "recorded"),
                     "span_count": r.get("span_count", len(spans)),
                     "decisionJson": json.dumps(r.get("decision")) if r.get("decision") is not None else None,
                     "evidenceJson": json.dumps(r.get("evidence")) if r.get("evidence") is not None else None,
@@ -333,6 +334,7 @@ class Handler(BaseHTTPRequestHandler):
             def _ser_cmp(c: Json) -> Json:
                 return {
                     **c,
+                    "mode": c.get("mode", "reexecution"),
                     "summaryJson": json.dumps(c["summary"]),
                     "stepsJson": json.dumps(c["steps"]),
                 }
@@ -367,10 +369,6 @@ class Handler(BaseHTTPRequestHandler):
                 }
                 if input.get("name"):
                     req_body["name"] = input["name"]
-                if input.get("decisionJson") is not None:
-                    req_body["decision"] = document(input["decisionJson"])
-                if input.get("evidenceStatus") is not None:
-                    req_body["evidence_status"] = input["evidenceStatus"]
                 try:
                     res = devtools.fork_stored_run(executions, runId, req_body)
                 except KeyError as exc:

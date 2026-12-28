@@ -41,6 +41,8 @@ def _parser(workbench=None):
         "neural", help="Optional open-weight neural debugging lab (requires PyTorch + local weights)"
     )
     neural.add_argument("neural_action", choices=("status", "serve"), default="status", nargs="?")
+    neural.add_argument("--page", type=Path, default=Path("Neural.html"), help="Neural Lab HTML page")
+    neural.add_argument("--output", type=Path, default=Path(".vitryc/neural-runs"), help="Output folder")
     neural.add_argument("--port", type=int, default=8135, help="Port for local Neural Lab server")
     for group in (projects, decisions, history, inputs, integrations, tasks, trials):
         _register(sub, group)
@@ -131,7 +133,8 @@ def main(*, workbench=None):
             return 2
         from lab.neural import server as neural_server
 
-        neural_server.main(["--port", str(args.port)])
+        args.output.mkdir(parents=True, exist_ok=True)
+        neural_server.serve(args.page, args.output, {}, port=args.port)
         return 0
     if args.action == "studio":
         from src.studio.api import app as studio_app

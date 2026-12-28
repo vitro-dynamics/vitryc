@@ -1,14 +1,17 @@
 """Vitryc public API: DevTools for AI agents — inspect, replay, intervene, compare, verify."""
 
 from vitryc.execution import (
+    RUNNERS,
     ExecutionStore,
     RunRecord,
+    RunnerRegistry,
     SideEffectBlocked,
     SpanRecord,
     TraceSession,
     compare_runs,
     current_session,
     fork_run,
+    register_runner,
     start,
     tool,
     trace,
@@ -34,6 +37,9 @@ from .sdk import Vitryc
 
 __all__ = [
     "Vitryc",
+    "RUNNERS",
+    "RunnerRegistry",
+    "register_runner",
     "ExecutionStore",
     "RunRecord",
     "SpanRecord",

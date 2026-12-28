@@ -1,9 +1,10 @@
 """Full-payload instrumentation for OpenAI, Anthropic, and LangChain/LangGraph.
 
 Zero hard third-party dependencies: wraps live provider client instances in place
-and feeds recorded requests, context, tool calls, outputs, and token usage
-directly into the active ``vitryc.trace()`` session — including deterministic
-cassette replay and node-level overrides during ``vitryc.fork_run()``.
+without altering their native return types (Pydantic / SDK objects remain intact),
+propagates ``context`` overrides into actual provider request parameters
+(``messages`` / ``input``), and feeds recorded spans into ``vitryc.trace()`` /
+``vitryc.fork_run()``.
 """
 
 from __future__ import annotations
@@ -11,6 +12,24 @@ from __future__ import annotations
 from typing import Any
 
 from vitryc.execution import SpanRecord, TraceSession, current_session
+
+
+class _AttrDict(dict):
+    """Dual dict + attribute-access view used when replaying serialized SDK responses."""
+
+    def __getattr__(self, key: str) -> Any:
+        try:
+            return self[key]
+        except KeyError as exc:
+            raise AttributeError(key) from exc
+
+
+def _wrap_attr(value: Any) -> Any:
+    if isinstance(value, dict):
+        return _AttrDict({k: _wrap_attr(v) for k, v in value.items()})
+    if isinstance(value, list):
+        return [_wrap_attr(v) for v in value]
+    return value
 
 
 def _to_plain(obj: Any) -> Any:
@@ -59,30 +78,31 @@ def _wrap_model_method(
     *,
     span_name: str,
     provider: str,
+    context_key: str,
 ) -> Any:
+    def _serialize(raw: Any) -> Any:
+        plain = _to_plain(raw)
+        if isinstance(plain, dict):
+            return {**plain, "usage": _normalize_usage(plain), "_provider": provider}
+        return plain
+
     def wrapped(*args: Any, **kwargs: Any) -> Any:
         session = current_session()
         if session is None:
             return original_fn(*args, **kwargs)
-
-        def invoke(*call_args: Any, **call_kwargs: Any) -> Any:
-            raw = original_fn(*call_args, **call_kwargs)
-            plain = _to_plain(raw)
-            if isinstance(plain, dict):
-                usage = _normalize_usage(plain)
-                plain = {**plain, "usage": usage, "_provider": provider}
-            return plain
-
-        context = kwargs.get("messages") or kwargs.get("input") or kwargs.get("system")
+        context = kwargs.get(context_key)
         return session.step(
             span_name,
-            invoke,
+            original_fn,
             fn_args=args,
             fn_kwargs=kwargs,
             kind="model",
             effect="read",
             model=kwargs.get("model"),
             context=context,
+            context_key=context_key,
+            serialize_output=_serialize,
+            deserialize_output=_wrap_attr,
         )
 
     wrapped.__name__ = getattr(original_fn, "__name__", "create")
@@ -98,14 +118,20 @@ def instrument_openai(client: Any, *, name_prefix: str = "openai") -> Any:
         fn = completions.create
         if not getattr(fn, "_vitryc_wrapped", False):
             completions.create = _wrap_model_method(
-                fn, span_name=f"{name_prefix}.chat.completions", provider="openai"
+                fn,
+                span_name=f"{name_prefix}.chat.completions",
+                provider="openai",
+                context_key="messages",
             )
     responses = getattr(client, "responses", None)
     if responses is not None and hasattr(responses, "create"):
         fn = responses.create
         if not getattr(fn, "_vitryc_wrapped", False):
             responses.create = _wrap_model_method(
-                fn, span_name=f"{name_prefix}.responses", provider="openai"
+                fn,
+                span_name=f"{name_prefix}.responses",
+                provider="openai",
+                context_key="input",
             )
     return client
 
@@ -117,19 +143,16 @@ def instrument_anthropic(client: Any, *, name_prefix: str = "anthropic") -> Any:
         fn = messages.create
         if not getattr(fn, "_vitryc_wrapped", False):
             messages.create = _wrap_model_method(
-                fn, span_name=f"{name_prefix}.messages", provider="anthropic"
+                fn,
+                span_name=f"{name_prefix}.messages",
+                provider="anthropic",
+                context_key="messages",
             )
     return client
 
 
 class DevToolsLangChainRecorder:
-    """Full-payload LangChain / LangGraph callback recorder feeding ``TraceSession``.
-
-    Works standalone via its duck-typed callback methods (``on_llm_start``,
-    ``on_llm_end``, ``on_tool_start``, ``on_tool_end``, ``on_retriever_start``,
-    ``on_retriever_end``, ``on_chain_start``, ``on_chain_end``) or wrapped in a
-    real ``langchain_core.callbacks.BaseCallbackHandler`` via ``as_callback()``.
-    """
+    """Full-payload LangChain / LangGraph callback recorder feeding ``TraceSession``."""
 
     def __init__(self, session: TraceSession) -> None:
         self.session = session
@@ -147,7 +170,10 @@ class DevToolsLangChainRecorder:
         parent_run_id: Any = None,
     ) -> None:
         key = str(run_id)
+        seq = self.session._next_seq
+        self.session._next_seq += 1
         self._pending[key] = {
+            "seq": seq,
             "name": name,
             "kind": kind,
             "input": payload,
@@ -172,7 +198,7 @@ class DevToolsLangChainRecorder:
         span = SpanRecord(
             id=str(run_id),
             run_id=self.session.run.id,
-            seq=len(self.session.run.spans),
+            seq=meta["seq"],
             parent_id=meta["parent_id"],
             name=meta["name"],
             kind=meta["kind"],

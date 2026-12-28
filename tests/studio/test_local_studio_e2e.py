@@ -121,7 +121,8 @@ class LocalStudioE2ETests(unittest.TestCase):
         self.assertEqual(orig["decision"], "rejected")
         self.assertEqual(orig["spans"][0]["name"], "db_lookup")
 
-        # Fork from retrieve_policy with new policy excerpt; upstream db_lookup replays from cassette
+        # Fork from retrieve_policy on registered demo runner -> TRUE re-execution!
+        # Without mocking issue_refund (effect="write"), the write guardrail blocks it!
         code, raw, _ = _http(
             base,
             "POST",
@@ -132,16 +133,20 @@ class LocalStudioE2ETests(unittest.TestCase):
                 "overrides": {
                     "retrieve_policy": {
                         "output": {"source": "policy-v4.md", "excerpt": "Allow up to 5000 cents"}
-                    }
+                    },
+                    "issue_refund": {
+                        "output": {"refund_id": "rf_mock", "order_id": "S17", "amount_cents": 4200}
+                    },
                 },
-                "decision": "approved",
-                "evidence_status": "clear",
             },
         )
         self.assertEqual(code, 200)
         fork_resp = json.loads(raw)
         new_run = fork_resp["run"]
+        self.assertEqual(new_run["mode"], "reexecution")
         self.assertEqual(new_run["parent_run_id"], self.orig_id)
+        self.assertEqual(new_run["decision"], "approved")
+        self.assertEqual(new_run["evidence_status"], "clear")
         self.assertEqual(new_run["spans"][0]["status"], "replayed")
         self.assertTrue(new_run["spans"][1]["overridden"])
         self.assertEqual(fork_resp["comparison"]["replayed_steps"], 1)
@@ -149,6 +154,21 @@ class LocalStudioE2ETests(unittest.TestCase):
             fork_resp["comparison"]["summary"]["decision"],
             {"original": "rejected", "experiment": "approved"},
         )
+
+        # Manual decision/evidence fabrication MUST be rejected with 400!
+        code_bad, _, _ = _http(
+            base,
+            "POST",
+            f"{prefix}/runs/{self.orig_id}/fork",
+            self.token,
+            {
+                "from_span": "retrieve_policy",
+                "overrides": {},
+                "decision": "approved",
+                "evidence_status": "clear",
+            },
+        )
+        self.assertEqual(code_bad, 400)
 
         # Compare endpoint works cleanly
         code, raw, _ = _http(
@@ -160,7 +180,7 @@ class LocalStudioE2ETests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["summary"]["evidence"], {"original": "violation", "experiment": "clear"})
 
-    def test_graphql_fork_run_compare_and_electric_status_end_to_end(self) -> None:
+    def test_graphql_fork_run_reexecution_simulation_and_electric_status_end_to_end(self) -> None:
         base = self.server.url
         gql_url = f"/api/projects/{self.project}/graphql"
 
@@ -171,12 +191,12 @@ class LocalStudioE2ETests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("runs", json.loads(raw)["data"]["electricStatus"]["tables"])
 
-        # Execute forkRun mutation via GraphQL
+        # Execute forkRun mutation via GraphQL -> TRUE reexecution on registered demo runner!
         mutation = """
         mutation Fork($runId: ID!, $input: ForkRunInput!) {
           forkRun(runId: $runId, input: $input) {
-            run { id parent_run_id status evidence_status decisionJson spans { name status overridden } }
-            comparison { replayed_steps diverged_steps summaryJson }
+            run { id mode parent_run_id status evidence_status decisionJson spans { name status overridden } }
+            comparison { mode replayed_steps diverged_steps summaryJson }
           }
         }
         """
@@ -192,23 +212,67 @@ class LocalStudioE2ETests(unittest.TestCase):
                     "input": {
                         "fromSpan": "retrieve_policy",
                         "overridesJson": json.dumps(
-                            {"retrieve_policy": {"output": {"excerpt": "Allow up to 5000c"}}}
+                            {
+                                "retrieve_policy": {"output": {"excerpt": "Approve up to 5000 cents"}},
+                                "issue_refund": {"output": {"refund_id": "rf_mock"}},
+                            }
                         ),
                         "allowSideEffects": False,
-                        "decisionJson": json.dumps("approved"),
-                        "evidenceStatus": "clear",
                     },
                 },
             },
         )
         self.assertEqual(code, 200)
         res = json.loads(raw)["data"]["forkRun"]
+        self.assertEqual(res["run"]["mode"], "reexecution")
         self.assertEqual(res["run"]["parent_run_id"], self.orig_id)
+        self.assertEqual(json.loads(res["run"]["decisionJson"]), "approved")
+        self.assertEqual(res["run"]["evidence_status"], "clear")
         self.assertEqual(res["run"]["spans"][0]["status"], "replayed")
         self.assertTrue(res["run"]["spans"][1]["overridden"])
         self.assertEqual(res["comparison"]["replayed_steps"], 1)
         summary = json.loads(res["comparison"]["summaryJson"])
         self.assertEqual(summary["decision"], {"original": "rejected", "experiment": "approved"})
+
+        # Forking an unregistered run produces explicit mode="simulation" with uncomputed downstream spans!
+        from vitryc.execution import RunRecord, SpanRecord
+
+        unreg = RunRecord(
+            id="unregistered-run-1",
+            name="custom-unregistered-agent",
+            mode="recorded",
+            status="ok",
+            started_at="2026-12-28T00:00:00Z",
+            decision="rejected",
+            evidence_status="violation",
+            spans=[
+                SpanRecord(id="u-0", run_id="unregistered-run-1", seq=0, name="step_a", kind="tool", output={"x": 1}),
+                SpanRecord(id="u-1", run_id="unregistered-run-1", seq=1, name="step_b", kind="model", output={"y": 2}),
+            ],
+        )
+        self.executions.save_run(unreg)
+        code, raw, _ = _http(
+            base,
+            "POST",
+            gql_url,
+            self.token,
+            {
+                "query": mutation,
+                "variables": {
+                    "runId": unreg.id,
+                    "input": {
+                        "fromSpan": "u-0",
+                        "overridesJson": json.dumps({"u-0": {"output": {"x": 2}}}),
+                    },
+                },
+            },
+        )
+        self.assertEqual(code, 200)
+        sim = json.loads(raw)["data"]["forkRun"]["run"]
+        self.assertEqual(sim["mode"], "simulation")
+        self.assertIsNone(sim["decisionJson"])
+        self.assertEqual(sim["evidence_status"], "unknown")
+        self.assertEqual(sim["spans"][1]["status"], "uncomputed")
 
         # Verify compareRuns via GraphQL
         code, raw, _ = _http(
@@ -217,9 +281,9 @@ class LocalStudioE2ETests(unittest.TestCase):
             gql_url,
             self.token,
             {
-                "query": "query Cmp($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { replayed_steps summaryJson } }",
+                "query": "query Cmp($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { mode replayed_steps summaryJson } }",
                 "variables": {"o": self.orig_id, "e": res["run"]["id"]},
             },
         )
         self.assertEqual(code, 200)
-        self.assertEqual(json.loads(raw)["data"]["compareRuns"]["replayed_steps"], 1)
+        self.assertEqual(json.loads(raw)["data"]["compareRuns"]["mode"], "reexecution")

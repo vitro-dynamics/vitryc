@@ -43,7 +43,7 @@ class _DemoModelClient:
         }
 
 
-def run_demo(db_path: str | Path = ".vitryc/traces.sqlite3") -> dict:
+def run_demo(db_path: str | Path | None = None) -> dict:
     store = vitryc.start(db_path)
     llm = instrument_openai(_DemoModelClient())
     db_hits = 0

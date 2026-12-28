@@ -1,18 +1,23 @@
 """Unified full-payload agent execution capture, SQLite persistence, and Fork & Replay.
 
 Provides:
-- ``ExecutionStore``: local-first SQLite store with versioned schema migrations.
-- ``TraceSession`` / ``trace()`` / ``tool()``: full-payload span capture with
-  ``read`` / ``write`` / ``external`` side-effect tagging and optional redaction.
-- ``ForkEngine``: deterministic mid-execution Fork & Replay using upstream
-  recorded cassettes, node-level input/context/output overrides, write-tool
-  side-effect guardrails, and structured Original-vs-Fork diffs.
+- ``ExecutionStore``: local-first SQLite store with versioned schema migrations
+  and explicit execution modes (``recorded``, ``playback``, ``simulation``, ``reexecution``).
+- ``TraceSession`` / ``trace()`` / ``tool()``: full-payload immutable span capture
+  with monotonic span sequencing (safe for nested calls), ``read`` / ``write`` /
+  ``external`` side-effect tagging, and optional redaction.
+- ``fork_run()``: deterministic mid-execution Fork & Replay whose replay restrictions
+  and write-tool guardrails persist across nested ``trace()`` calls, target specific
+  span occurrences unambiguously, and snapshot all inputs/outputs immutably.
+- ``RunnerRegistry``: links recorded run names to executable Python agent callables
+  so Studio can perform true downstream re-execution instead of static simulation.
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -25,9 +30,10 @@ from uuid import uuid4
 
 SpanKind = Literal["agent", "model", "tool", "retrieval", "evidence", "custom"]
 EffectKind = Literal["read", "write", "external"]
-SpanStatus = Literal["ok", "error", "blocked", "replayed"]
+SpanStatus = Literal["ok", "error", "blocked", "replayed", "uncomputed"]
+ExecutionMode = Literal["recorded", "playback", "simulation", "reexecution"]
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -82,7 +88,13 @@ _MIGRATIONS: list[tuple[int, str]] = [
         CREATE INDEX IF NOT EXISTS idx_spans_run_seq ON spans(run_id, seq);
         CREATE INDEX IF NOT EXISTS idx_runs_parent ON runs(parent_run_id);
         """,
-    )
+    ),
+    (
+        2,
+        """
+        ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'recorded';
+        """,
+    ),
 ]
 
 
@@ -110,10 +122,22 @@ def _fingerprint(value: Any) -> str:
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
+def _safe_snapshot(value: Any) -> Any:
+    """Create a deep, immutable-from-caller snapshot safe for JSON storage."""
+    try:
+        copied = deepcopy(value)
+    except Exception:
+        copied = value
+    try:
+        return json.loads(json.dumps(copied, ensure_ascii=False, default=repr))
+    except Exception:
+        return repr(copied)
+
+
 def _json_or_none(value: Any) -> str | None:
     if value is None:
         return None
-    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=repr)
 
 
 def _from_json(raw: str | None) -> Any:
@@ -155,9 +179,9 @@ class SpanRecord:
             "effect": self.effect,
             "status": self.status,
             "model": self.model,
-            "input": self.input,
-            "output": self.output,
-            "context": self.context,
+            "input": deepcopy(self.input),
+            "output": deepcopy(self.output),
+            "context": deepcopy(self.context),
             "error": self.error,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
@@ -174,6 +198,7 @@ class RunRecord:
     name: str
     status: str
     started_at: str
+    mode: ExecutionMode = "recorded"
     finished_at: str | None = None
     parent_run_id: str | None = None
     forked_from_span_id: str | None = None
@@ -191,20 +216,21 @@ class RunRecord:
         return {
             "id": self.id,
             "name": self.name,
+            "mode": self.mode,
             "status": self.status,
             "parent_run_id": self.parent_run_id,
             "forked_from_span_id": self.forked_from_span_id,
-            "overrides": self.overrides,
+            "overrides": deepcopy(self.overrides),
             "evidence_status": self.evidence_status,
-            "evidence": self.evidence,
-            "metadata": self.metadata,
+            "evidence": deepcopy(self.evidence),
+            "metadata": deepcopy(self.metadata),
             "started_at": self.started_at,
             "finished_at": self.finished_at,
             "latency_ms": round(self.latency_ms, 3),
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
-            "decision": self.decision,
-            "spans": [s.to_dict() for s in self.spans],
+            "decision": deepcopy(self.decision),
+            "spans": [s.to_dict() for s in sorted(self.spans, key=lambda x: x.seq)],
         }
 
 
@@ -217,6 +243,11 @@ class ExecutionStore:
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._migrate()
+
+    def close(self) -> None:
+        if self._memory_conn is not None:
+            self._memory_conn.close()
+            self._memory_conn = None
 
     def _connect(self) -> sqlite3.Connection:
         if self.path == ":memory:":
@@ -262,19 +293,23 @@ class ExecutionStore:
 
     def schema_version(self) -> int:
         with self._tx() as conn:
-            row = conn.execute("SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations").fetchone()
+            row = conn.execute(
+                "SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations"
+            ).fetchone()
             return int(row["v"])
 
     def save_run(self, run: RunRecord) -> None:
+        ordered_spans = sorted(run.spans, key=lambda s: s.seq)
         with self._tx() as conn:
             conn.execute(
                 """
                 INSERT INTO runs (
-                    id, name, status, parent_run_id, forked_from_span_id,
+                    id, name, mode, status, parent_run_id, forked_from_span_id,
                     overrides_json, evidence_status, evidence_json, metadata_json,
                     started_at, finished_at, latency_ms, input_tokens, output_tokens, decision_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
+                    mode=excluded.mode,
                     status=excluded.status,
                     evidence_status=excluded.evidence_status,
                     evidence_json=excluded.evidence_json,
@@ -288,6 +323,7 @@ class ExecutionStore:
                 (
                     run.id,
                     run.name,
+                    run.mode,
                     run.status,
                     run.parent_run_id,
                     run.forked_from_span_id,
@@ -303,7 +339,7 @@ class ExecutionStore:
                     _json_or_none(run.decision),
                 ),
             )
-            for span in run.spans:
+            for span in ordered_spans:
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO spans (
@@ -371,6 +407,7 @@ class ExecutionStore:
         return RunRecord(
             id=row["id"],
             name=row["name"],
+            mode=row["mode"] if "mode" in row.keys() else "recorded",
             status=row["status"],
             parent_run_id=row["parent_run_id"],
             forked_from_span_id=row["forked_from_span_id"],
@@ -402,6 +439,7 @@ class ExecutionStore:
             {
                 "id": r["id"],
                 "name": r["name"],
+                "mode": r["mode"] if "mode" in r.keys() else "recorded",
                 "status": r["status"],
                 "parent_run_id": r["parent_run_id"],
                 "forked_from_span_id": r["forked_from_span_id"],
@@ -418,6 +456,33 @@ class ExecutionStore:
         ]
 
 
+class RunnerRegistry:
+    """Maps run names to executable Python agent functions for true Studio re-execution."""
+
+    def __init__(self) -> None:
+        self._runners: dict[str, Callable[[], Any]] = {}
+
+    def register(self, run_name: str, agent_fn: Callable[[], Any]) -> None:
+        self._runners[run_name] = agent_fn
+
+    def get(self, run_name: str) -> Callable[[], Any] | None:
+        return self._runners.get(run_name)
+
+    def names(self) -> list[str]:
+        return sorted(self._runners.keys())
+
+
+RUNNERS = RunnerRegistry()
+
+
+def register_runner(run_name: str, agent_fn: Callable[[], Any]) -> None:
+    """Register an executable agent callable for true re-execution forks."""
+    RUNNERS.register(run_name, agent_fn)
+
+
+_DIRECT_OVERRIDE_KEYS = {"output", "context", "model", "kwargs", "input"}
+
+
 @dataclass
 class _ReplayPlan:
     source_run: RunRecord
@@ -425,6 +490,7 @@ class _ReplayPlan:
     overrides: dict[str, Any]
     allow_side_effects: bool = False
     _source_by_seq: dict[int, SpanRecord] = field(init=False)
+    _consumed_plain_names: set[str] = field(default_factory=set, init=False)
 
     def __post_init__(self) -> None:
         self._source_by_seq = {s.seq: s for s in self.source_run.spans}
@@ -438,14 +504,31 @@ class _ReplayPlan:
         return None
 
     def override_for(self, seq: int, name: str) -> dict[str, Any] | None:
+        # Upstream steps strictly before fork_seq are never overridden.
+        if seq < self.fork_seq:
+            return None
+        prior = self._source_by_seq.get(seq)
+        # 1. Exact span ID key (unambiguous across repeated tool names)
+        if prior is not None and prior.id in self.overrides and isinstance(self.overrides[prior.id], dict):
+            return deepcopy(self.overrides[prior.id])
+        # 2. Exact "name#seq" or integer/string seq key
+        for exact_key in (f"{name}#{seq}", seq, str(seq)):
+            if exact_key in self.overrides and isinstance(self.overrides[exact_key], dict):
+                return deepcopy(self.overrides[exact_key])
+        # 3. Direct flat override dict applies ONLY to the targeted fork_seq
         if seq == self.fork_seq:
             if name in self.overrides and isinstance(self.overrides[name], dict):
-                return self.overrides[name]
+                self._consumed_plain_names.add(name)
+                return deepcopy(self.overrides[name])
             if "*" in self.overrides and isinstance(self.overrides["*"], dict):
-                return self.overrides["*"]
-            return self.overrides
-        if name in self.overrides and isinstance(self.overrides[name], dict):
-            return self.overrides[name]
+                return deepcopy(self.overrides["*"])
+            if self.overrides and set(self.overrides.keys()).issubset(_DIRECT_OVERRIDE_KEYS):
+                return deepcopy(self.overrides)
+            return None
+        # 4. Downstream span matched by plain name (applied at most once per name, never re-firing earlier spans)
+        if name in self.overrides and name not in self._consumed_plain_names and isinstance(self.overrides[name], dict):
+            self._consumed_plain_names.add(name)
+            return deepcopy(self.overrides[name])
         return None
 
 
@@ -454,11 +537,15 @@ _DEFAULT_STORE: ContextVar[ExecutionStore | None] = ContextVar("vitryc_default_s
 
 
 def start(
-    store: ExecutionStore | str | Path = ".vitryc/traces.sqlite3",
+    store: ExecutionStore | str | Path | None = None,
     *,
     stream_url: str | None = None,
 ) -> ExecutionStore:
     """Configure the active local-first Vitryc execution store."""
+    import os
+
+    if store is None:
+        store = os.getenv("VITRYC_TRACES_DB", ".vitryc/traces.sqlite3")
     instance = store if isinstance(store, ExecutionStore) else ExecutionStore(store)
     _DEFAULT_STORE.set(instance)
     if stream_url:
@@ -481,15 +568,18 @@ class TraceSession:
         metadata: dict[str, Any] | None = None,
         redact: Callable[[Any], Any] | None = None,
         replay_plan: _ReplayPlan | None = None,
+        mode: ExecutionMode = "recorded",
         on_event: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.store = store or _DEFAULT_STORE.get() or ExecutionStore(":memory:")
         self.redact = redact or (lambda v: v)
         self.replay_plan = replay_plan
         self.on_event = on_event
+        self._delegate: TraceSession | None = None
         self.run = RunRecord(
             id=uuid4().hex,
             name=name,
+            mode=mode,
             status="running",
             started_at=_utc_now(),
             parent_run_id=replay_plan.source_run.id if replay_plan else None,
@@ -498,10 +588,11 @@ class TraceSession:
                 if replay_plan and replay_plan.fork_seq in replay_plan._source_by_seq
                 else None
             ),
-            overrides=dict(replay_plan.overrides) if replay_plan else {},
-            metadata=dict(metadata or {}),
+            overrides=deepcopy(replay_plan.overrides) if replay_plan else {},
+            metadata=deepcopy(dict(metadata or {})),
         )
         self._stack: list[str] = []
+        self._next_seq: int = 0
         self._t0 = time.perf_counter()
         self._token: Any = None
 
@@ -510,11 +601,26 @@ class TraceSession:
             self.on_event({"type": event_type, "run_id": self.run.id, "payload": payload})
 
     def __enter__(self) -> TraceSession:
+        outer = _ACTIVE_SESSION.get()
+        # CRITICAL: Never allow a nested `with trace(...)` inside an active `fork_run()`
+        # to replace the replay-guarded session or drop write-tool restrictions!
+        if outer is not None and outer.replay_plan is not None and self.replay_plan is None:
+            self._delegate = outer
+            self.run = outer.run
+            self.store = outer.store
+            return outer
         self._token = _ACTIVE_SESSION.set(self)
-        self._emit("run.started", {"name": self.run.name, "parent_run_id": self.run.parent_run_id})
+        self._emit(
+            "run.started",
+            {"name": self.run.name, "mode": self.run.mode, "parent_run_id": self.run.parent_run_id},
+        )
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Literal[False]:
+        if self._delegate is not None:
+            self._delegate = None
+            return False
+        self.run.spans.sort(key=lambda s: s.seq)
         self.run.finished_at = _utc_now()
         self.run.latency_ms = (time.perf_counter() - self._t0) * 1000.0
         self.run.input_tokens = sum(s.input_tokens for s in self.run.spans)
@@ -539,11 +645,17 @@ class TraceSession:
         return False
 
     def set_decision(self, decision: Any) -> None:
-        self.run.decision = self.redact(decision)
+        if self._delegate is not None:
+            self._delegate.set_decision(decision)
+            return
+        self.run.decision = self.redact(_safe_snapshot(decision))
 
     def attach_evidence(self, status: str, details: dict[str, Any]) -> None:
+        if self._delegate is not None:
+            self._delegate.attach_evidence(status, details)
+            return
         self.run.evidence_status = status
-        self.run.evidence = self.redact(details)
+        self.run.evidence = self.redact(_safe_snapshot(details))
 
     def step(
         self,
@@ -556,22 +668,44 @@ class TraceSession:
         effect: EffectKind = "read",
         model: str | None = None,
         context: Any = None,
+        context_key: str | None = None,
+        serialize_output: Callable[[Any], Any] | None = None,
+        deserialize_output: Callable[[Any], Any] | None = None,
     ) -> Any:
         """Execute (or cassette-replay / override / guard) one recorded step."""
-        args = tuple(fn_args)
-        kwargs = dict(fn_kwargs or {})
-        seq = len(self.run.spans)
+        if self._delegate is not None:
+            return self._delegate.step(
+                name,
+                fn,
+                fn_args=fn_args,
+                fn_kwargs=fn_kwargs,
+                kind=kind,
+                effect=effect,
+                model=model,
+                context=context,
+                context_key=context_key,
+                serialize_output=serialize_output,
+                deserialize_output=deserialize_output,
+            )
+
+        # Allocate seq strictly at entry so nested child spans never collide with parents.
+        seq = self._next_seq
+        self._next_seq += 1
         parent_id = self._stack[-1] if self._stack else None
         span_id = uuid4().hex
 
-        effective_input: dict[str, Any] = {"args": list(args), "kwargs": dict(kwargs)}
-        effective_context = context if context is not None else kwargs.get("context")
+        args = tuple(fn_args)
+        kwargs = dict(fn_kwargs or {})
+        effective_context = context if context is not None else (
+            kwargs.get(context_key) if context_key else kwargs.get("context")
+        )
         effective_model = model if model is not None else kwargs.get("model")
         overridden = False
 
         if self.replay_plan is not None:
             cached = self.replay_plan.cached_span(seq, name)
             if cached is not None:
+                replayed_output = deepcopy(cached.output)
                 replayed = SpanRecord(
                     id=span_id,
                     run_id=self.run.id,
@@ -582,9 +716,9 @@ class TraceSession:
                     effect=cached.effect,
                     status="replayed",
                     model=cached.model,
-                    input=cached.input,
-                    output=cached.output,
-                    context=cached.context,
+                    input=deepcopy(cached.input),
+                    output=deepcopy(replayed_output),
+                    context=deepcopy(cached.context),
                     input_tokens=cached.input_tokens,
                     output_tokens=cached.output_tokens,
                     latency_ms=0.0,
@@ -593,12 +727,19 @@ class TraceSession:
                 )
                 self.run.spans.append(replayed)
                 self._emit("span.replayed", replayed.to_dict())
-                return cached.output
+                return (
+                    deserialize_output(deepcopy(replayed_output))
+                    if deserialize_output is not None
+                    else deepcopy(replayed_output)
+                )
 
             override = self.replay_plan.override_for(seq, name)
             if override:
                 overridden = True
                 if "output" in override:
+                    out_snapshot = _safe_snapshot(override["output"])
+                    in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
+                    ctx_snapshot = _safe_snapshot(override.get("context", effective_context))
                     span = SpanRecord(
                         id=span_id,
                         run_id=self.run.id,
@@ -609,27 +750,36 @@ class TraceSession:
                         effect=effect,
                         status="ok",
                         model=override.get("model", effective_model),
-                        input=self.redact(effective_input),
-                        output=self.redact(override["output"]),
-                        context=self.redact(override.get("context", effective_context)),
+                        input=self.redact(in_snapshot),
+                        output=self.redact(out_snapshot),
+                        context=self.redact(ctx_snapshot),
                         overridden=True,
                     )
                     self.run.spans.append(span)
                     self._emit("span.overridden", span.to_dict())
-                    return override["output"]
+                    return (
+                        deserialize_output(deepcopy(override["output"]))
+                        if deserialize_output is not None
+                        else deepcopy(override["output"])
+                    )
                 if "context" in override:
-                    effective_context = override["context"]
-                    if "context" in kwargs:
-                        kwargs["context"] = effective_context
+                    effective_context = deepcopy(override["context"])
+                    if context_key is not None:
+                        kwargs[context_key] = deepcopy(effective_context)
+                    elif "context" in kwargs:
+                        kwargs["context"] = deepcopy(effective_context)
                 if "model" in override:
                     effective_model = override["model"]
                     if "model" in kwargs:
                         kwargs["model"] = effective_model
                 if "kwargs" in override and isinstance(override["kwargs"], dict):
-                    kwargs.update(override["kwargs"])
-                effective_input = {"args": list(args), "kwargs": dict(kwargs)}
+                    kwargs.update(deepcopy(override["kwargs"]))
+                    if context_key is not None and context_key in override["kwargs"]:
+                        effective_context = deepcopy(kwargs[context_key])
 
             if effect in ("write", "external") and not self.replay_plan.allow_side_effects:
+                in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
+                ctx_snapshot = _safe_snapshot(effective_context)
                 blocked = SpanRecord(
                     id=span_id,
                     run_id=self.run.id,
@@ -640,14 +790,18 @@ class TraceSession:
                     effect=effect,
                     status="blocked",
                     model=effective_model,
-                    input=self.redact(effective_input),
-                    context=self.redact(effective_context),
+                    input=self.redact(in_snapshot),
+                    context=self.redact(ctx_snapshot),
                     error=f"Blocked live {effect} tool during forked replay",
                     overridden=overridden,
                 )
                 self.run.spans.append(blocked)
                 self._emit("span.blocked", blocked.to_dict())
                 raise SideEffectBlocked(name, name)
+
+        # Snapshot inputs BEFORE executing fn so in-place mutations inside fn never alter recorded input.
+        input_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
+        context_snapshot = _safe_snapshot(effective_context)
 
         t0 = time.perf_counter()
         self._stack.append(span_id)
@@ -665,8 +819,8 @@ class TraceSession:
                 effect=effect,
                 status="error",
                 model=effective_model,
-                input=self.redact(effective_input),
-                context=self.redact(effective_context),
+                input=self.redact(input_snapshot),
+                context=self.redact(context_snapshot),
                 error=f"{type(exc).__name__}: {exc}",
                 latency_ms=elapsed,
                 overridden=overridden,
@@ -678,7 +832,12 @@ class TraceSession:
             self._stack.pop()
 
         elapsed = (time.perf_counter() - t0) * 1000.0
-        in_tok, out_tok = _extract_tokens(raw_result)
+        plain_output = (
+            _safe_snapshot(serialize_output(raw_result))
+            if serialize_output is not None
+            else _safe_snapshot(raw_result)
+        )
+        in_tok, out_tok = _extract_tokens(plain_output)
         span = SpanRecord(
             id=span_id,
             run_id=self.run.id,
@@ -689,9 +848,9 @@ class TraceSession:
             effect=effect,
             status="ok",
             model=effective_model,
-            input=self.redact(effective_input),
-            output=self.redact(raw_result),
-            context=self.redact(effective_context),
+            input=self.redact(input_snapshot),
+            output=self.redact(plain_output),
+            context=self.redact(context_snapshot),
             input_tokens=in_tok,
             output_tokens=out_tok,
             latency_ms=elapsed,
@@ -699,6 +858,7 @@ class TraceSession:
         )
         self.run.spans.append(span)
         self._emit("span.completed", span.to_dict())
+        # Return exact native raw_result untouched so application code sees native SDK types!
         return raw_result
 
 
@@ -724,7 +884,7 @@ def trace(
     redact: Callable[[Any], Any] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> TraceSession:
-    """Open a full-payload agent execution trace."""
+    """Open a full-payload agent execution trace (replay-safe if nested inside ``fork_run``)."""
     return TraceSession(name, store=store, metadata=metadata, redact=redact, on_event=on_event)
 
 
@@ -759,6 +919,43 @@ def tool(
     return decorator
 
 
+def resolve_fork_seq(source: RunRecord, from_span: str | int) -> int:
+    """Resolve a span selector (int seq, span id, 'name#seq', or name) to a concrete seq."""
+    if isinstance(from_span, int):
+        fork_seq = from_span
+    elif isinstance(from_span, str):
+        # 1. Exact span ID match
+        by_id = [s.seq for s in source.spans if s.id == from_span]
+        if by_id:
+            fork_seq = by_id[0]
+        # 2. Exact "name#seq" match
+        elif "#" in from_span:
+            name_part, _, seq_part = from_span.rpartition("#")
+            if seq_part.isdigit():
+                target_seq = int(seq_part)
+                matched = [s.seq for s in source.spans if s.seq == target_seq and s.name == name_part]
+                if not matched:
+                    raise KeyError(f"Unknown span '{from_span}' in run '{source.id}'")
+                fork_seq = matched[0]
+            else:
+                raise KeyError(f"Unknown span '{from_span}' in run '{source.id}'")
+        # 3. Numeric string seq
+        elif from_span.isdigit():
+            fork_seq = int(from_span)
+        # 4. Name match
+        else:
+            matches = [s.seq for s in source.spans if s.name == from_span]
+            if not matches:
+                raise KeyError(f"Unknown span '{from_span}' in run '{source.id}'")
+            fork_seq = matches[0]
+    else:
+        raise ValueError("from_span must be an int seq, span id, 'name#seq', or span name")
+
+    if fork_seq < 0 or fork_seq >= len(source.spans):
+        raise ValueError(f"fork_seq {fork_seq} out of range for run with {len(source.spans)} spans")
+    return fork_seq
+
+
 def fork_run(
     store: ExecutionStore,
     run_id: str,
@@ -770,30 +967,23 @@ def fork_run(
     redact: Callable[[Any], Any] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> RunRecord:
-    """Branch a recorded run at ``from_span`` (span ID or sequence index) and replay safely."""
+    """Branch a recorded run at ``from_span`` and truly re-execute downstream steps safely."""
     source = store.get_run(run_id)
     if source is None:
         raise KeyError(f"Unknown run_id: {run_id}")
-    if isinstance(from_span, int):
-        fork_seq = from_span
-    else:
-        matches = [s.seq for s in source.spans if s.id == from_span or s.name == from_span]
-        if not matches:
-            raise KeyError(f"Unknown span '{from_span}' in run '{run_id}'")
-        fork_seq = matches[0]
-    if fork_seq < 0 or fork_seq >= len(source.spans):
-        raise ValueError(f"fork_seq {fork_seq} out of range for run with {len(source.spans)} spans")
+    fork_seq = resolve_fork_seq(source, from_span)
 
     plan = _ReplayPlan(
         source_run=source,
         fork_seq=fork_seq,
-        overrides=dict(overrides or {}),
+        overrides=deepcopy(dict(overrides or {})),
         allow_side_effects=allow_side_effects,
     )
     session = TraceSession(
         source.name,
         store=store,
-        metadata={**source.metadata, "forked": True},
+        mode="reexecution",
+        metadata={**source.metadata, "forked": True, "mode": "reexecution"},
         redact=redact,
         replay_plan=plan,
         on_event=on_event,
@@ -809,7 +999,7 @@ def fork_run(
 
 
 def compare_runs(original: RunRecord, experiment: RunRecord) -> dict[str, Any]:
-    """Compare an original run and a forked experiment across steps, cost, and evidence."""
+    """Compare an original run and a forked experiment across steps, mode, cost, and evidence."""
     orig_by_seq = {s.seq: s for s in original.spans}
     exp_by_seq = {s.seq: s for s in experiment.spans}
     max_seq = max([*orig_by_seq.keys(), *exp_by_seq.keys()], default=-1)
@@ -832,17 +1022,19 @@ def compare_runs(original: RunRecord, experiment: RunRecord) -> dict[str, Any]:
                 "replayed": bool(right and right.status == "replayed"),
                 "overridden": bool(right and right.overridden),
                 "changed_fields": changed_fields,
-                "original_output": left.output if left else None,
-                "experiment_output": right.output if right else None,
+                "original_output": deepcopy(left.output) if left else None,
+                "experiment_output": deepcopy(right.output) if right else None,
             }
         )
 
     return {
         "original_run_id": original.id,
         "experiment_run_id": experiment.id,
+        "mode": experiment.mode,
         "forked_from_span_id": experiment.forked_from_span_id,
-        "overrides": experiment.overrides,
+        "overrides": deepcopy(experiment.overrides),
         "summary": {
+            "mode": {"original": original.mode, "experiment": experiment.mode},
             "decision": {"original": original.decision, "experiment": experiment.decision},
             "status": {"original": original.status, "experiment": experiment.status},
             "evidence": {

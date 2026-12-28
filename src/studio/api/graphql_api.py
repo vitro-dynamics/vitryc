@@ -121,6 +121,8 @@ type ElectricStatus {
 type ExecutionRun {
     id: ID!
     name: String!
+    """Explicit execution mode: recorded, playback, simulation, or reexecution."""
+    mode: String!
     status: String!
     parent_run_id: ID
     forked_from_span_id: ID
@@ -162,6 +164,8 @@ type ExecutionSpan {
 type RunComparison {
     original_run_id: ID!
     experiment_run_id: ID!
+    """Explicit execution mode of the experiment (reexecution or simulation)."""
+    mode: String!
     forked_from_span_id: ID
     replayed_steps: Int!
     diverged_steps: Int!
@@ -227,18 +231,14 @@ input MemberMutationInput {
 
 """Input for forking a recorded execution from a chosen step."""
 input ForkRunInput {
-    """Span ID, span name, or integer sequence index to branch from."""
+    """Exact span ID, 'name#seq', or integer sequence index to branch from."""
     fromSpan: String!
-    """JSON object mapping span names (or fields) to override values (output, context, model)."""
+    """JSON object mapping span IDs / 'name#seq' / names to override values (output, context, model)."""
     overridesJson: String!
-    """Allow live write/external side-effecting tools during replay (default false)."""
+    """Allow live write/external side-effecting tools during re-execution (default false)."""
     allowSideEffects: Boolean
     """Optional custom label for the forked experiment run."""
     name: String
-    """Optional JSON-encoded decision value for the forked experiment."""
-    decisionJson: String
-    """Optional evidence status (clear, unknown, violation)."""
-    evidenceStatus: String
 }
 
 """Metadata-only capture envelope (`vitryc-capture-1`)."""

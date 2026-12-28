@@ -147,6 +147,7 @@ export class Server {
           {
             id: "run-orig",
             name: "refund-agent",
+            mode: "recorded",
             status: "ok",
             parent_run_id: null,
             forked_from_span_id: null,
@@ -227,10 +228,11 @@ export class Server {
           ...structuredClone(src),
           id: "run-fork-1",
           name: `${src.name} (fork)`,
+          mode: "reexecution",
           parent_run_id: src.id,
           forked_from_span_id: "sp-1",
-          decision: vars.input?.decisionJson ? JSON.parse(vars.input.decisionJson) : "approved",
-          evidence_status: vars.input?.evidenceStatus ?? "clear",
+          decision: "approved",
+          evidence_status: "clear",
           input_tokens: 3810,
         };
         forked.spans[0].status = "replayed";
@@ -245,11 +247,13 @@ export class Server {
                 comparison: {
                   original_run_id: src.id,
                   experiment_run_id: forked.id,
+                  mode: "reexecution",
                   forked_from_span_id: "sp-1",
                   replayed_steps: 1,
                   diverged_steps: 1,
                   fingerprint: "fp-1",
                   summaryJson: JSON.stringify({
+                    mode: { original: "recorded", experiment: "reexecution" },
                     decision: { original: src.decision, experiment: forked.decision },
                     status: { original: src.status, experiment: forked.status },
                     evidence: { original: src.evidence_status, experiment: forked.evidence_status },
@@ -274,11 +278,13 @@ export class Server {
               compareRuns: {
                 original_run_id: orig.id,
                 experiment_run_id: exp.id,
+                mode: exp.mode ?? "reexecution",
                 forked_from_span_id: exp.forked_from_span_id,
                 replayed_steps: 1,
                 diverged_steps: 1,
                 fingerprint: "fp-1",
                 summaryJson: JSON.stringify({
+                  mode: { original: orig.mode ?? "recorded", experiment: exp.mode ?? "reexecution" },
                   decision: { original: orig.decision, experiment: exp.decision },
                   status: { original: orig.status, experiment: exp.status },
                   evidence: { original: orig.evidence_status, experiment: exp.evidence_status },

@@ -6,7 +6,7 @@ import json
 from math import isfinite
 
 from vitryc.adapters import _fields, _id, document
-from lab.studies.localization_report import html
+from .localization_report import html
 from .protocol import SPLITS, analyze, attempts, digest, paired, read, variants
 
 

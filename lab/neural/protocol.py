@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from vitryc.adapters import _fields, _id, document
-from lab.studies.localization import localize
+from .localization import localize
 
 SPLITS = ("discovery", "replication")
 LABELS = "ABC"

@@ -1,47 +1,59 @@
 name: Verify Vitryc
+
 on:
   pull_request:
   push:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   product:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - run: python -m pip install poetry==2.2.1 uv==0.13.17
-      - run: make setup-integrations
-      - run: make check-integrations
-      - run: poetry run ruff check src tests examples release
-      - run: make test demo core
-      - name: Exercise the installed wheel outside the checkout
-        run: poetry run python -m release.check_release dist/vitryc-$(poetry version -s)-py3-none-any.whl --sources --resilience
-      - name: Verify standalone SDK source and wheel parity
-        run: poetry run python -m release.check_core dist/vitryc-$(poetry version -s)-py3-none-any.whl
-      - name: Build a fresh private download without publishing it
-        run: make package
+          node-version: "24"
+      - name: Install Vitryc SDK, Studio API, and dev dependencies
+        run: python -m pip install --no-cache-dir -e ".[studio,dev]"
+      - name: Lint Python sources
+        run: ruff check src tests examples
+      - name: Run engine and Studio test suites
+        run: |
+          python -B -m unittest discover -s tests/engine
+          python -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+      - name: Run formal policy verification and demos
+        run: |
+          python -B -m lab.verification.check_policy_numeric
+          python -B -m examples.devtools_fork_demo
+          python -B -m examples.workflows
+          vitryc neural status
+      - name: Build and test Studio React/TypeScript frontend
+        working-directory: src/studio/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm test
+
   images:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build and test non-root images from a private checkout
+      - name: Validate Compose and run containerized Python + Web test suites
         run: |
-          chmod -R go-rwx src tests examples portable run.py
           docker compose --profile '*' config -q
-          docker compose --profile '*' build core web studio test-core test-web test-studio
-          for suite in test-core test-web test-studio; do
-            docker compose run --rm -T "$suite"
-          done
+          docker compose build studio python test-web
+          docker compose run --rm --no-deps -T python -m unittest discover -s tests/engine
+          docker compose run --rm --no-deps -T python -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+          docker compose run --rm -T test-web

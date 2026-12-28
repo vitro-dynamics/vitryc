@@ -213,7 +213,7 @@ export class Api {
       runs: async () => {
         const data = await this.#graphql(
           base,
-          `query { runs { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson } }`,
+          `query { runs { id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson } }`,
         );
         const list = Array.isArray(data.runs) ? data.runs : [];
         return {
@@ -233,7 +233,7 @@ export class Api {
       run: async (runId: string) => {
         const data = await this.#graphql(
           base,
-          `query Run($id: ID!) { run(id: $id) { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
+          `query Run($id: ID!) { run(id: $id) { id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
           { id: runId },
         );
         return unpackRun(data.run);
@@ -241,19 +241,13 @@ export class Api {
       fork: async (runId: string, body: Record<string, unknown>) => {
         const data = await this.#graphql(
           base,
-          `mutation Fork($runId: ID!, $input: ForkRunInput!) { forkRun(runId: $runId, input: $input) { run { id name status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } comparison { original_run_id experiment_run_id forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } } }`,
+          `mutation Fork($runId: ID!, $input: ForkRunInput!) { forkRun(runId: $runId, input: $input) { run { id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } comparison { original_run_id experiment_run_id mode forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } } }`,
           {
             runId,
             input: {
               fromSpan: String(body.from_span ?? ""),
               overridesJson: JSON.stringify(body.overrides ?? {}),
               allowSideEffects: Boolean(body.allow_side_effects ?? false),
-              ...(body.decision !== undefined
-                ? { decisionJson: JSON.stringify(body.decision) }
-                : {}),
-              ...(typeof body.evidence_status === "string"
-                ? { evidenceStatus: body.evidence_status }
-                : {}),
             },
           },
         );
@@ -266,7 +260,7 @@ export class Api {
       compare: async (original: string, experiment: string) => {
         const data = await this.#graphql(
           base,
-          `query Compare($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { original_run_id experiment_run_id forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } }`,
+          `query Compare($o: ID!, $e: ID!) { compareRuns(original: $o, experiment: $e) { original_run_id experiment_run_id mode forked_from_span_id replayed_steps diverged_steps fingerprint summaryJson stepsJson } }`,
           { o: original, e: experiment },
         );
         return unpackComparison(data.compareRuns);

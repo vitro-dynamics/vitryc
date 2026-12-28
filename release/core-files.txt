@@ -119,6 +119,7 @@ tests/engine/rules/test_order_profile.py
 tests/engine/sdk/__init__.py
 tests/engine/sdk/test_capture.py
 tests/engine/sdk/test_execution_fork.py
+tests/engine/sdk/test_phase6_integrity.py
 tests/engine/sdk/test_mcp.py
 tests/engine/sdk/test_playback_sdk.py
 tests/engine/sdk/test_review_sdk.py

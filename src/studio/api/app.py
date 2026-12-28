@@ -242,7 +242,9 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
         seed(store, token, project)
         print("Examples loaded.")
     elif args.command == "start":
-        db_path = getattr(args, "db", None) or Path(".vitryc/traces.sqlite3")
+        db_path = getattr(args, "db", None) or Path(
+            os.getenv("VITRYC_TRACES_DB", ".vitryc/traces.sqlite3")
+        )
         exec_store = ExecutionStore(db_path)
         seed_devtools_runs(exec_store)
         serve(store, profile, args.port, executions=exec_store)

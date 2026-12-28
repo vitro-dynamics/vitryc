@@ -2,7 +2,7 @@
 
 from random import Random
 
-from lab.studies.localization import localize
+from .localization import localize
 
 SITES = tuple(f"channel-{j}" for j in range(8))
 FAMILIES = ("selective", "distributed", "clean", "collateral")

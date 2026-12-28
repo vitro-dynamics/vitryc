@@ -26,6 +26,7 @@ export type DevSpan = {
 export type DevRunSummary = {
   id: string;
   name: string;
+  mode: string;
   status: string;
   parent_run_id: string | null;
   forked_from_span_id: string | null;
@@ -47,10 +48,12 @@ export type DevRunDetail = DevRunSummary & {
 export type RunComparison = {
   original_run_id: string;
   experiment_run_id: string;
+  mode: string;
   forked_from_span_id: string | null;
   replayed_steps: number;
   diverged_steps: number;
   summary: {
+    mode?: { original: unknown; experiment: unknown };
     decision: { original: unknown; experiment: unknown };
     status: { original: unknown; experiment: unknown };
     evidence: { original: unknown; experiment: unknown };
@@ -94,8 +97,6 @@ export function DevToolsView() {
 
   const [showFork, setShowFork] = useState(false);
   const [overrideText, setOverrideText] = useState("{}");
-  const [forkDecision, setForkDecision] = useState("");
-  const [forkEvidence, setForkEvidence] = useState("clear");
   const [allowSideEffects, setAllowSideEffects] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -179,14 +180,10 @@ export function DevToolsView() {
     if (!span) return;
     setShowFork(true);
     setError("");
-    setForkDecision(
-      typeof detail?.decision === "string" ? detail.decision : "approved",
-    );
-    setForkEvidence(detail?.evidence_status ?? "clear");
     setOverrideText(
       JSON.stringify(
         {
-          [span.name]: {
+          [`${span.name}#${span.seq}`]: {
             output: span.output ?? {},
             ...(span.model ? { model: span.model } : {}),
           },
@@ -213,18 +210,18 @@ export function DevToolsView() {
     setError("");
     try {
       const result = await api.fork(detail.id, {
-        from_span: span.name,
+        from_span: span.id,
         overrides: parsed,
         allow_side_effects: allowSideEffects,
-        decision: forkDecision || undefined,
-        evidence_status: forkEvidence || undefined,
       });
       const forkedRun = result.run as DevRunDetail;
       const cmp = result.comparison as RunComparison;
       setComparison(cmp);
       setShowFork(false);
       await loadRuns(forkedRun.id);
-      notify(`Forked from ${span.name} (${cmp.replayed_steps} upstream step(s) replayed).`);
+      notify(
+        `Created ${forkedRun.mode} branch from ${span.name}#${span.seq} (${cmp.replayed_steps} upstream step(s) replayed).`,
+      );
     } catch (cause) {
       setError(
         cause instanceof ApiError
@@ -301,7 +298,7 @@ export function DevToolsView() {
                       <span className={`pill ${item.status}`}>{item.status}</span>
                     </div>
                     <div className="run-row-meta mono">
-                      <span>{item.parent_run_id ? "Fork" : "Original"}</span>
+                      <span className="pill">{item.mode || (item.parent_run_id ? "reexecution" : "recorded")}</span>
                       <span>{item.input_tokens + item.output_tokens} tok</span>
                       {item.evidence_status && (
                         <span className={`pill ${item.evidence_status}`}>
@@ -376,24 +373,6 @@ export function DevToolsView() {
                       onChange={(e) => setOverrideText(e.target.value)}
                     />
                     <div className="fork-row">
-                      <label>
-                        Expected decision
-                        <input
-                          value={forkDecision}
-                          onChange={(e) => setForkDecision(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Evidence status
-                        <select
-                          value={forkEvidence}
-                          onChange={(e) => setForkEvidence(e.target.value)}
-                        >
-                          <option value="clear">clear</option>
-                          <option value="unknown">unknown</option>
-                          <option value="violation">violation</option>
-                        </select>
-                      </label>
                       <label className="check">
                         <input
                           type="checkbox"
@@ -403,6 +382,11 @@ export function DevToolsView() {
                         Allow live write side effects
                       </label>
                     </div>
+                    <p className="minor">
+                      Decisions and evidence findings are computed independently by a registered
+                      runner (<code>reexecution</code>). If no runner is registered, downstream
+                      steps are marked <code>uncomputed</code> (<code>simulation</code>).
+                    </p>
                     <div className="fork-buttons">
                       <button
                         className="button primary"
@@ -468,6 +452,11 @@ export function DevToolsView() {
                         </tr>
                       </thead>
                       <tbody>
+                        <tr>
+                          <td>Mode</td>
+                          <td>{shortVal(comparison.summary.mode?.original ?? "recorded")}</td>
+                          <td>{shortVal(comparison.summary.mode?.experiment ?? comparison.mode)}</td>
+                        </tr>
                         <tr>
                           <td>Decision</td>
                           <td>{shortVal(comparison.summary.decision.original)}</td>
