@@ -6,7 +6,7 @@ labelled ``read``. This is not a sandbox. Code that is not wrapped can do anythi
 can a program the agent starts without the guard's environment variable.
 
 ``unsafe_in_process`` runs the fork in the caller's process instead. Python cannot say which
-fork a thread is working for, so every labelled write in the process is refused meanwhile,
+fork a thread is working for, so every tool not labelled ``read`` is refused in the whole process meanwhile,
 and work that starts earlier or ends later can get past. It is a convenience for notebooks
 and closures, not a safety boundary.
 
@@ -93,7 +93,7 @@ _start_process: Any = None
 
 @contextmanager
 def guarded(session: TraceSession) -> Iterator[None]:
-    """Refuse labelled writes and new worker processes here while ``session`` runs."""
+    """Refuse tools not labelled ``read`` and new worker processes here while ``session`` runs."""
     global _start_process
     from multiprocessing.process import BaseProcess
 
@@ -162,9 +162,9 @@ def run_in_own_process(
     refused, saved, events, error = json.loads(done.stdout)
     if refused:
         raise ForkUnavailable(
-            f"The fork's process could not import the agent ({refused}). Define it at the top "
-            "level of an importable module, not in the script you run or a notebook. See "
-            "unsafe_in_process in docs/validation.md if that is not possible."
+            f"The fork's process could not load the agent ({refused}). If it was not found, "
+            "define it at the top level of an importable module, not in the script you run or a "
+            "notebook. If it was blocked, move that work out of the code that runs on import."
         )
     if saved is not None:
         run = RunRecord(**{**saved, "spans": [SpanRecord(**s) for s in saved["spans"]]})

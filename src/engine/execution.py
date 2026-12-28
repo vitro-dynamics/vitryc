@@ -1164,11 +1164,11 @@ def fork_run(
     blocked unless labelled ``read``. Code that is not wrapped is not blocked: this is not a
     sandbox. ``agent_fn`` must be importable and starts from freshly imported modules,
     ``on_event`` receives the events here, unguarded, when the fork ends, and an exception
-    that isn't a Python builtin arrives as ``ReplayedStepError``.
+    is rebuilt from its type name and text, or arrives as ``ReplayedStepError``.
 
     ``unsafe_in_process=True`` runs the fork in this process, for closures and notebooks. It
     is not a safety boundary: work started before the fork or left running after it can
-    still write, and unrelated labelled writes here fail until the fork ends.
+    still write, and unrelated tools not labelled ``read`` fail here until the fork ends.
 
     ``allow_side_effects=True`` turns the guard off and runs the fork in this process.
     """

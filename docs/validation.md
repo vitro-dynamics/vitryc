@@ -27,9 +27,9 @@
 - Work handed to something outside the fork, such as a job queue or another service.
 - An agent that deliberately changes Vitryc's own internals.
 
-Your own process is not guarded. Preparing a fork (pickling the agent, overrides and `redact`) and `on_event` both run there.
+Your own process is not guarded by a fork that runs separately. Preparing the fork (pickling the agent, overrides and `redact`) and `on_event` both run there.
 
-If an agent hides a blocked write, the run still ends as `blocked`, or as `error` if it then fails for another reason. A nested fork is a separate run and reports its own block.
+If an agent hides a blocked write during the run, the run still ends as `blocked`, or as `error` if it then fails for another reason. Some blocks are not reported on the run, which can then end as `ok`: those hidden while the agent is imported, in an `os.fork` child or another program, or in a thread still running when the fork ends. A nested fork is a separate run and reports its own block.
 
 ### What a fork needs
 
@@ -37,13 +37,13 @@ The agent and any `redact` function must be at the top level of an importable mo
 
 - imports its modules afresh, so it sees none of your process's in-memory state, and code they run on import runs again;
 - sends its events to `on_event` when it ends, not as they happen;
-- reports an exception that isn't a Python builtin as `ReplayedStepError`, because rebuilding the agent's own exception in your process would run its code unguarded.
+- reports an exception by its type name and text. Most Python builtins arrive as that type. Anything else arrives as `ReplayedStepError`, because rebuilding the agent's own exception in your process would run its code unguarded.
 
 ### `unsafe_in_process=True` is not a safety boundary
 
 This opt-in runs the fork in your process, for closures and notebooks where a separate process isn't possible. Use it only when an accidental write would do no harm. It blocks labelled and unlabelled tools in the whole process while the fork runs, so unrelated writes fail too and mark the fork `blocked`. Beyond the limits above, these can write:
 
-- Threads the fork leaves running, once it ends, and callbacks or cleanup hooks (`atexit`, `__del__`) that run after it.
+- Anything the fork leaves for later, once it ends: threads still running, an `async` tool called but not yet awaited, and callbacks or cleanup hooks (`atexit`, `__del__`) that run after it.
 - Threads and worker processes that already existed, if the fork hands them work they do later or elsewhere.
 - A worker process whose `start` function was saved before the fork, for example `start = Process(...).start`.
 - A tool called before the fork that hands back its work instead of doing it, if that work runs inside the fork: a generator, an async generator, or a plain function that returns a coroutine.
@@ -66,7 +66,7 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 ### How it is checked
 
 - `check_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination. For speed it uses in-process forks, so it checks the rules both modes share, not the separate process.
-- `tests/engine/sdk/test_fork_guard.py` tries 16 ways to write from a fork's own process, plus all of them during import and cleanup, and checks that each one does write when nothing stops it.
+- `tests/engine/sdk/test_fork_guard.py` tries 16 ways to write from a fork's own process, plus all of them while the agent is being unpickled and during cleanup, and checks that each one does write when nothing stops it.
 - `check_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
 - `check_guard_removal.py` removes each of 18 guards from a copy of the source and requires the tests to fail.
 - `prove_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
