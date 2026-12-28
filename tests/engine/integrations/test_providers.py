@@ -3,7 +3,6 @@
 from types import SimpleNamespace
 from unittest import TestCase
 
-import vitryc
 from vitryc.execution import ExecutionStore, compare_runs, fork_run, tool, trace
 from vitryc.integrations.providers import (
     DevToolsLangChainRecorder,

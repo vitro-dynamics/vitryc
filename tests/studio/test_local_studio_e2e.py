@@ -7,6 +7,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+from lab.verification import check_replay_live, check_replay_math
 from vitryc.capture import observe
 from vitryc.execution import ExecutionStore
 from src.studio.api.devtools import seed_devtools_runs
@@ -287,3 +288,17 @@ class LocalStudioE2ETests(unittest.TestCase):
         )
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["data"]["compareRuns"]["mode"], "reexecution")
+
+
+class ReplayVerificationTests(unittest.TestCase):
+    """Quick form of the formal checks. ``make verify-replay`` runs the full model audit."""
+
+    def test_engine_matches_the_replay_model(self) -> None:
+        agents = check_replay_math.programs(limit=2, sampled=20)
+        found = [item for item in check_replay_math.disagreements(agents) if item[0]]
+        self.assertEqual(found[:1], [])
+
+    def test_live_studio_keeps_the_replay_guarantees(self) -> None:
+        result = check_replay_live.embedded()
+        self.assertEqual(result.get("guarded live writes"), 0)
+        self.assertGreater(result["forks"], 0)

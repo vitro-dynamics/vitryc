@@ -22,4 +22,14 @@ From the repository root (with `vitryc` installed in `.venv`):
 .venv/bin/python -m lab.verification.check_policy_math
 .venv/bin/python -m lab.verification.check_policy_numeric
 .venv/bin/python -m lab.verification.check_gate_math
+.venv/bin/python -m lab.verification.check_replay_math   # about a minute
+.venv/bin/python -m lab.verification.check_replay_live   # starts its own Studio
+.venv/bin/python -m lab.verification.prove_integrity     # needs pip install -e ".[verify]"
+```
+
+To audit a Studio that is already running, pass its address and owner token. This adds fork
+records to that Studio's database; write tools stay blocked.
+
+```sh
+VITRYC_TOKEN=... .venv/bin/python -m lab.verification.check_replay_live --url http://127.0.0.1:8129
 ```

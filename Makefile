@@ -5,7 +5,7 @@ CONFIG ?= $(if $(VITRYC_CONFIG),$(VITRYC_CONFIG),vitryc.json)
 PY_RUN := docker compose run --rm --no-deps python
 export SOURCE_DATE_EPOCH := 1577836800
 
-.PHONY: help build up down logs studio studio-sqlite py shell demo verify-math test test-core test-studio test-web config
+.PHONY: help build up down logs studio studio-sqlite py shell demo verify-math verify-replay test test-core test-studio test-web config
 
 help:
 	@echo 'make build          Build the local Python + Studio Docker images'
@@ -17,6 +17,7 @@ help:
 	@echo 'make shell          Open an interactive bash shell inside the Python container'
 	@echo 'make demo           Run the Fork & Replay + offline workflows demos in Docker'
 	@echo 'make verify-math    Run lab formal policy math checks in Docker'
+	@echo 'make verify-replay  Check Fork & Replay against its model and a live Studio in Docker'
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
 
 build:
@@ -47,6 +48,10 @@ demo:
 
 verify-math:
 	$(PY_RUN) -m lab.verification.check_policy_numeric
+
+verify-replay:
+	$(PY_RUN) -m lab.verification.check_replay_math
+	$(PY_RUN) -m lab.verification.check_replay_live
 
 config:
 	$(PY_RUN) -m vitryc.commands.cli config --config "$(CONFIG)"

@@ -15,6 +15,7 @@ Provides:
 
 from __future__ import annotations
 
+import builtins
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
@@ -24,6 +25,7 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import threading
 import time
 from typing import Any, Callable, Iterator, Literal
 from uuid import uuid4
@@ -110,6 +112,24 @@ class SideEffectBlocked(RuntimeError):
         )
 
 
+class ReplayedStepError(RuntimeError):
+    """Stands in for a recorded step error whose original exception type is not a builtin."""
+
+
+def _replayed_error(name: str, message: str) -> Exception:
+    """Rebuild a recorded ``Type: detail`` error so replay fails the way the original did."""
+    kind, _, detail = message.partition(": ")
+    if kind == SideEffectBlocked.__name__:
+        return SideEffectBlocked(name, name)
+    cls = getattr(builtins, kind, None)
+    if isinstance(cls, type) and issubclass(cls, Exception):
+        try:
+            return cls(detail)
+        except TypeError:  # e.g. UnicodeDecodeError needs structured arguments
+            pass
+    return ReplayedStepError(message)
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -132,6 +152,11 @@ def _safe_snapshot(value: Any) -> Any:
         return json.loads(json.dumps(copied, ensure_ascii=False, default=repr))
     except Exception:
         return repr(copied)
+
+
+def _safe_mapping(value: dict[Any, Any]) -> dict[str, Any]:
+    """JSON-safe copy with string keys, so saving a run can never fail on key types."""
+    return {str(k): _safe_snapshot(v) for k, v in value.items()}
 
 
 def _json_or_none(value: Any) -> str | None:
@@ -311,6 +336,7 @@ class ExecutionStore:
                 ON CONFLICT(id) DO UPDATE SET
                     mode=excluded.mode,
                     status=excluded.status,
+                    name=excluded.name,
                     evidence_status=excluded.evidence_status,
                     evidence_json=excluded.evidence_json,
                     metadata_json=excluded.metadata_json,
@@ -490,24 +516,50 @@ class _ReplayPlan:
     overrides: dict[str, Any]
     allow_side_effects: bool = False
     _source_by_seq: dict[int, SpanRecord] = field(init=False)
+    _fork_ancestors: set[str] = field(default_factory=set, init=False)
     _consumed_plain_names: set[str] = field(default_factory=set, init=False)
 
     def __post_init__(self) -> None:
         self._source_by_seq = {s.seq: s for s in self.source_run.spans}
+        by_id = {s.id: s for s in self.source_run.spans}
+        target = self._source_by_seq.get(self.fork_seq)
+        parent_id = target.parent_id if target is not None else None
+        while parent_id in by_id and parent_id not in self._fork_ancestors:
+            self._fork_ancestors.add(parent_id)
+            parent_id = by_id[parent_id].parent_id
 
     def cached_span(self, seq: int, name: str) -> SpanRecord | None:
         if seq >= self.fork_seq:
             return None
         prior = self._source_by_seq.get(seq)
-        if prior is not None and prior.name == name:
-            return prior
-        return None
+        if prior is None or prior.name != name:
+            return None
+        # A step enclosing the fork point must run again, or the fork point is never reached.
+        # Blocked and uncomputed steps have no recorded result to replay.
+        if prior.id in self._fork_ancestors or prior.status in ("blocked", "uncomputed"):
+            return None
+        return prior
+
+    def skipped_children(self, seq: int, name: str) -> list[SpanRecord]:
+        """Recorded descendants that do not run when the step at ``seq`` is not executed."""
+        prior = self._source_by_seq.get(seq)
+        if prior is None or prior.name != name:
+            return []
+        inside = {prior.id}
+        found: list[SpanRecord] = []
+        for span in sorted(self.source_run.spans, key=lambda s: s.seq):
+            if span.seq > seq and span.parent_id in inside:
+                inside.add(span.id)
+                found.append(span)
+        return found
 
     def override_for(self, seq: int, name: str) -> dict[str, Any] | None:
         # Upstream steps strictly before fork_seq are never overridden.
         if seq < self.fork_seq:
             return None
         prior = self._source_by_seq.get(seq)
+        if prior is not None and prior.name != name:
+            prior = None  # Execution diverged: this is not the step that span ID refers to.
         # 1. Exact span ID key (unambiguous across repeated tool names)
         if prior is not None and prior.id in self.overrides and isinstance(self.overrides[prior.id], dict):
             return deepcopy(self.overrides[prior.id])
@@ -534,6 +586,24 @@ class _ReplayPlan:
 
 _ACTIVE_SESSION: ContextVar[TraceSession | None] = ContextVar("vitryc_active_session", default=None)
 _DEFAULT_STORE: ContextVar[ExecutionStore | None] = ContextVar("vitryc_default_store", default=None)
+
+
+# Guarded forks currently running in this process. New threads do not inherit context
+# variables, so a write tool called from a worker thread has no session to consult.
+_GUARDED_FORKS: list[TraceSession] = []
+_GUARDED_FORKS_LOCK = threading.Lock()
+
+
+def _block_untraced_write(name: str) -> None:
+    """Fail closed when a write runs outside any session while a guarded fork is active."""
+    with _GUARDED_FORKS_LOCK:
+        if not _GUARDED_FORKS:
+            return
+        blocked = SideEffectBlocked(name, name)
+        # The owning fork is unknown from here, so no active fork may report a clean "ok".
+        for session in _GUARDED_FORKS:
+            session._untraced_block = str(blocked)
+    raise blocked
 
 
 def start(
@@ -573,6 +643,9 @@ class TraceSession:
     ) -> None:
         self.store = store or _DEFAULT_STORE.get() or ExecutionStore(":memory:")
         self.redact = redact or (lambda v: v)
+        self._has_redact = redact is not None
+        self._outer_redact: Callable[[Any], Any] | None = None
+        self._untraced_block: str | None = None
         self.replay_plan = replay_plan
         self.on_event = on_event
         self._delegate: TraceSession | None = None
@@ -588,8 +661,8 @@ class TraceSession:
                 if replay_plan and replay_plan.fork_seq in replay_plan._source_by_seq
                 else None
             ),
-            overrides=deepcopy(replay_plan.overrides) if replay_plan else {},
-            metadata=deepcopy(dict(metadata or {})),
+            overrides=_safe_mapping(replay_plan.overrides) if replay_plan else {},
+            metadata=_safe_mapping(dict(metadata or {})),
         )
         self._stack: list[str] = []
         self._next_seq: int = 0
@@ -608,18 +681,38 @@ class TraceSession:
             self._delegate = outer
             self.run = outer.run
             self.store = outer.store
+            if self._has_redact:
+                # The agent's own redaction must keep applying to what the fork records.
+                outer_redact, inner_redact = outer.redact, self.redact
+                outer.redact = lambda v: outer_redact(inner_redact(v))
+                self._outer_redact = outer_redact
             return outer
-        self._token = _ACTIVE_SESSION.set(self)
+        # Emit first: if the subscriber raises, no session is left active.
         self._emit(
             "run.started",
             {"name": self.run.name, "mode": self.run.mode, "parent_run_id": self.run.parent_run_id},
         )
+        self._token = _ACTIVE_SESSION.set(self)
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Literal[False]:
         if self._delegate is not None:
+            if self._outer_redact is not None:
+                self._delegate.redact = self._outer_redact
+                self._outer_redact = None
             self._delegate = None
             return False
+        try:
+            self._finalize(exc_type, exc)
+        finally:
+            # Always release the session. A failed save must not leave its replay
+            # guard active for unrelated calls that follow.
+            if self._token is not None:
+                _ACTIVE_SESSION.reset(self._token)
+                self._token = None
+        return False
+
+    def _finalize(self, exc_type: Any, exc: Any) -> None:
         self.run.spans.sort(key=lambda s: s.seq)
         self.run.finished_at = _utc_now()
         self.run.latency_ms = (time.perf_counter() - self._t0) * 1000.0
@@ -632,17 +725,23 @@ class TraceSession:
             else:
                 self.run.status = "error"
                 self.run.metadata["error"] = f"{exc_type.__name__}: {exc}"
+        elif self._untraced_block is not None:
+            self.run.status = "blocked"
+            self.run.metadata["blocked"] = self._untraced_block
         elif any(s.status == "blocked" for s in self.run.spans):
             self.run.status = "blocked"
-        elif any(s.status == "error" for s in self.run.spans):
+        elif any(s.error is not None and s.status in ("error", "replayed") for s in self.run.spans):
             self.run.status = "error"
         else:
             self.run.status = "ok"
         self.store.save_run(self.run)
         self._emit("run.finished", self.run.to_dict())
-        if self._token is not None:
-            _ACTIVE_SESSION.reset(self._token)
-        return False
+
+    def _skip_children(self, seq: int, name: str) -> None:
+        """Reserve the sequence numbers of nested steps that will not run in this fork."""
+        assert self.replay_plan is not None
+        for child in self.replay_plan.skipped_children(seq, name):
+            self._next_seq = max(self._next_seq, child.seq + 1)
 
     def set_decision(self, decision: Any) -> None:
         if self._delegate is not None:
@@ -706,27 +805,42 @@ class TraceSession:
             cached = self.replay_plan.cached_span(seq, name)
             if cached is not None:
                 replayed_output = deepcopy(cached.output)
-                replayed = SpanRecord(
-                    id=span_id,
-                    run_id=self.run.id,
-                    seq=seq,
-                    parent_id=parent_id,
-                    name=name,
-                    kind=cached.kind,
-                    effect=cached.effect,
-                    status="replayed",
-                    model=cached.model,
-                    input=deepcopy(cached.input),
-                    output=deepcopy(replayed_output),
-                    context=deepcopy(cached.context),
-                    input_tokens=cached.input_tokens,
-                    output_tokens=cached.output_tokens,
-                    latency_ms=0.0,
-                    replayed_from_span_id=cached.id,
-                    overridden=False,
-                )
-                self.run.spans.append(replayed)
-                self._emit("span.replayed", replayed.to_dict())
+                # The cached step's nested steps do not run again. Copy them so the fork stays
+                # complete and every later step keeps its recorded sequence number.
+                new_ids = {cached.id: span_id}
+                for source in [cached, *self.replay_plan.skipped_children(seq, name)]:
+                    new_id = new_ids.setdefault(source.id, uuid4().hex)
+                    replayed = SpanRecord(
+                        id=new_id,
+                        run_id=self.run.id,
+                        seq=source.seq,
+                        parent_id=(
+                            parent_id if source is cached else new_ids.get(source.parent_id or "")
+                        ),
+                        name=source.name,
+                        kind=source.kind,
+                        effect=source.effect,
+                        status=(
+                            source.status
+                            if source.status in ("blocked", "uncomputed")
+                            else "replayed"
+                        ),
+                        model=source.model,
+                        input=deepcopy(source.input),
+                        output=deepcopy(source.output),
+                        context=deepcopy(source.context),
+                        error=source.error,
+                        input_tokens=source.input_tokens,
+                        output_tokens=source.output_tokens,
+                        latency_ms=0.0,
+                        replayed_from_span_id=source.id,
+                        overridden=False,
+                    )
+                    self.run.spans.append(replayed)
+                    self._next_seq = max(self._next_seq, source.seq + 1)
+                    self._emit("span.replayed", replayed.to_dict())
+                if cached.error is not None:
+                    raise _replayed_error(name, cached.error)
                 return (
                     deserialize_output(deepcopy(replayed_output))
                     if deserialize_output is not None
@@ -737,6 +851,7 @@ class TraceSession:
             if override:
                 overridden = True
                 if "output" in override:
+                    self._skip_children(seq, name)
                     out_snapshot = _safe_snapshot(override["output"])
                     in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
                     ctx_snapshot = _safe_snapshot(override.get("context", effective_context))
@@ -778,6 +893,7 @@ class TraceSession:
                         effective_context = deepcopy(kwargs[context_key])
 
             if effect in ("write", "external") and not self.replay_plan.allow_side_effects:
+                self._skip_children(seq, name)
                 in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
                 ctx_snapshot = _safe_snapshot(effective_context)
                 blocked = SpanRecord(
@@ -902,6 +1018,8 @@ def tool(
         def wrapped(*args: Any, **kwargs: Any) -> Any:
             session = current_session()
             if session is None:
+                if effect in ("write", "external"):
+                    _block_untraced_write(span_name)
                 return fn(*args, **kwargs)
             return session.step(
                 span_name,
@@ -951,8 +1069,9 @@ def resolve_fork_seq(source: RunRecord, from_span: str | int) -> int:
     else:
         raise ValueError("from_span must be an int seq, span id, 'name#seq', or span name")
 
-    if fork_seq < 0 or fork_seq >= len(source.spans):
-        raise ValueError(f"fork_seq {fork_seq} out of range for run with {len(source.spans)} spans")
+    # Forks can have gaps where nested steps were skipped, so check membership, not length.
+    if all(s.seq != fork_seq for s in source.spans):
+        raise ValueError(f"fork_seq {fork_seq} is not a recorded step of run '{source.id}'")
     return fork_seq
 
 
@@ -973,6 +1092,13 @@ def fork_run(
         raise KeyError(f"Unknown run_id: {run_id}")
     fork_seq = resolve_fork_seq(source, from_span)
 
+    # A fork started inside a guarded fork cannot grant itself live side effects.
+    outer = current_session()
+    if outer is not None and outer.replay_plan is not None:
+        allow_side_effects = allow_side_effects and outer.replay_plan.allow_side_effects
+
+    # Outcome notes describe the source run, not this one.
+    inherited = {k: v for k, v in source.metadata.items() if k not in ("blocked", "error")}
     plan = _ReplayPlan(
         source_run=source,
         fork_seq=fork_seq,
@@ -983,11 +1109,14 @@ def fork_run(
         source.name,
         store=store,
         mode="reexecution",
-        metadata={**source.metadata, "forked": True, "mode": "reexecution"},
+        metadata={**inherited, "forked": True, "mode": "reexecution"},
         redact=redact,
         replay_plan=plan,
         on_event=on_event,
     )
+    if not allow_side_effects:
+        with _GUARDED_FORKS_LOCK:
+            _GUARDED_FORKS.append(session)
     try:
         with session:
             result = agent_fn()
@@ -995,6 +1124,10 @@ def fork_run(
                 session.set_decision(result)
     except SideEffectBlocked:
         pass
+    finally:
+        if not allow_side_effects:
+            with _GUARDED_FORKS_LOCK:
+                _GUARDED_FORKS.remove(session)
     return session.run
 
 

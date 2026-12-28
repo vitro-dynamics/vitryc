@@ -1,6 +1,6 @@
 """Machine-check the abstract integrity formulas. No production dependency on Z3.
 
-uv run --no-project --with z3-solver==4.13.3.0 python tools/prove_integrity.py
+python -m pip install -e ".[verify]" && python -B -m lab.verification.prove_integrity
 """
 
 import z3 as z
@@ -66,8 +66,58 @@ def runtime_invariants():
     )
 
 
+def replay_invariants():
+    """Fork & Replay rules for any nesting depth and any number of steps.
+
+    These are statements about the rules. check_replay_math ties them to the engine.
+    """
+    # Nested forks: effective permission is the conjunction of every enclosing opt-in.
+    # "ok" is the inductive claim that permission implies all enclosing forks opted in.
+    allowed, all_opted_in, asks = z.Bools("allowed all_opted_in asks")
+    claim = z.Implies(allowed, all_opted_in)
+    step = z.And(asks, all_opted_in)
+    check("fork nesting: base", z.Not(z.Implies(asks, asks)))
+    check(
+        "fork nesting: induction",
+        z.And(claim, z.Not(z.Implies(z.And(asks, allowed), step))),
+    )
+    check(
+        "fork nesting: inner fork grants itself control",
+        z.And(claim, z.Not(z.Implies(asks, step))),
+        z.sat,
+    )
+
+    # One step takes exactly one path. A write reaches the live path only by opt-in.
+    seq, fork = z.Ints("seq fork")
+    recorded, encloses, mocked, write = z.Bools("recorded encloses mocked write")
+    replay = z.And(seq < fork, recorded, z.Not(encloses))
+    override = z.And(z.Not(replay), seq >= fork, mocked)
+    block = z.And(z.Not(replay), z.Not(override), write, z.Not(allowed))
+    live = z.Not(z.Or(replay, override, block))
+    check("step: live write without opt-in", z.And(live, write, z.Not(allowed)))
+    check("step: fork point replayed", z.And(replay, seq >= fork))
+    check("step: enclosing step replayed", z.And(replay, encloses))
+
+    # Numbering: a recorded subtree of size n occupies [seq, seq + n). Running it live
+    # advances 1 + the sizes of its children; skipping it must land on the same number.
+    size, before, child = z.Ints("size before child")
+    aligned = z.And(size >= 1, before >= 0, child >= 1)
+    check(
+        "numbering: live children induction",
+        z.And(aligned, (seq + 1 + before) + child != seq + 1 + (before + child)),
+    )
+    skipped = z.If(seq + size > seq + 1, seq + size, seq + 1)
+    check("numbering: skipped step", z.And(aligned, skipped != seq + size))
+    check(
+        "numbering: nested steps not counted control",
+        z.And(aligned, seq + 1 != seq + size),
+        z.sat,
+    )
+
+
 def main():
     runtime_invariants()
+    replay_invariants()
     # Each independent Boolean premise has a known bit and a truth bit.
     # A world agrees on known bits, and is otherwise unrestricted.
     for n in (2, 6, 7):
