@@ -47,6 +47,7 @@ src/engine/integrations/git_evidence.py
 src/engine/integrations/langchain.py
 src/engine/integrations/mcp.py
 src/engine/integrations/otel.py
+src/engine/integrations/providers.py
 src/engine/journal/__init__.py
 src/engine/journal/admission.py
 src/engine/journal/approval.py
@@ -101,6 +102,7 @@ tests/engine/evaluation/test_tuning.py
 tests/engine/integrations/__init__.py
 tests/engine/integrations/test_config.py
 tests/engine/integrations/test_langchain.py
+tests/engine/integrations/test_providers.py
 tests/engine/journal/__init__.py
 tests/engine/journal/test_checkpoint.py
 tests/engine/journal/test_concurrent.py

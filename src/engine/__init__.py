@@ -14,6 +14,11 @@ from vitryc.execution import (
     trace,
 )
 from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubRun
+from vitryc.integrations.providers import (
+    DevToolsLangChainRecorder,
+    instrument_anthropic,
+    instrument_openai,
+)
 from vitryc.journal import operations
 from vitryc.journal.archive import VersionConflict
 from vitryc.observation.claims import verify_field
@@ -41,6 +46,9 @@ __all__ = [
     "fork_run",
     "compare_runs",
     "DurableStreamClient",
+    "instrument_openai",
+    "instrument_anthropic",
+    "DevToolsLangChainRecorder",
     "VersionConflict",
     "EvidenceAdapter",
     "EventExport",
