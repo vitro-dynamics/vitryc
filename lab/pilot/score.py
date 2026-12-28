@@ -316,7 +316,7 @@ def score(export: Export, found: dict[str, dict[str, str]] | None = None) -> dic
         for c, roles in ((c, export.labels.get(c, {})) for c in refs)
     }
     disputed = {c for c, r in before.items() if r and any(found[m][c] != r for m in METHODS)}
-    checked = {c for c, roles in export.labels.items() if "recheck" in roles}
+    checked = {c for c in refs if "recheck" in export.labels.get(c, {})}
     settled = {c for c, r in before.items() if r}
     controls = checked - disputed
     # A rebuilt case with a hidden record tests "unknown" only; it isn't a sampled refund.
