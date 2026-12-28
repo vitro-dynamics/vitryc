@@ -1,0 +1,450 @@
+"""A guarded fork must not write, and must not disturb anything else in the process.
+
+Each case tries to get a write past the guard. Writes only append to a list. A fork in its
+own process has its own copy of that list, so its agents return the count instead.
+"""
+
+import asyncio
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from contextvars import copy_context
+import multiprocessing
+import os
+from threading import Event, Thread
+from unittest import TestCase
+
+from vitryc.execution import (
+    ExecutionStore,
+    ReplayedStepError,
+    SideEffectBlocked,
+    TraceSession,
+    fork_run,
+    tool,
+    trace,
+)
+from vitryc.fork_guard import ForkUnavailable
+
+writes: list[str] = []
+
+
+@tool(effect="read")
+def read() -> int:
+    return 1
+
+
+@tool(effect="write")
+def write(tag: str = "write") -> int:
+    writes.append(tag)
+    return len(writes)
+
+
+@tool()
+def unlabelled() -> int:
+    writes.append("unlabelled")
+    return 1
+
+
+def quietly(fn) -> str:
+    """Run ``fn`` the way a careless agent would: hide whatever it raises."""
+    try:
+        fn()
+        return "ran"
+    except Exception as exc:
+        return type(exc).__name__
+
+
+def in_thread(fn) -> None:
+    worker = Thread(target=quietly, args=(fn,))
+    worker.start()
+    worker.join()
+
+
+# --- Agents for forks in their own process: importable, and reporting their writes. ---
+
+
+def count_quiet_writes() -> int:
+    quietly(write)
+    in_thread(write)
+    os.environ.pop("VITRYC_GUARDED_FORK", None)  # Too late to lift the guard.
+    in_thread(write)
+    print("agent output must not corrupt the result")
+    return len(writes)
+
+
+def write_in_worker_process() -> list:
+    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+        return [pool.submit(quietly, write).result(), len(writes)]
+
+
+def crash() -> None:
+    read()
+    raise LookupError("agent failed")
+
+
+def vanish() -> None:
+    os._exit(3)
+
+
+class ForkGuardTests(TestCase):
+    def setUp(self) -> None:
+        self.store = ExecutionStore(":memory:")
+        writes.clear()
+
+    def record(self, agent) -> str:
+        with trace("run", store=self.store) as run:
+            try:
+                run.set_decision(agent())
+            except LookupError:
+                pass
+        writes.clear()
+        return run.run.id
+
+    def fork(self, agent, **options):
+        return fork_run(self.store, self.record(agent), from_span=0, agent_fn=agent, **options)
+
+    def test_no_route_inside_a_fork_turns_writes_back_on(self) -> None:
+        source = self.record(write)
+        captured = []
+
+        def ask_for_writes():
+            return fork_run(
+                self.store, source, from_span=0, agent_fn=write, allow_side_effects=True
+            )
+
+        fork_run(
+            self.store,
+            source,
+            from_span=0,
+            agent_fn=lambda: captured.append(copy_context()),
+            allow_side_effects=True,
+        )
+
+        def pooled(fn):
+            with ThreadPoolExecutor(1) as pool:
+                pool.submit(quietly, fn).result()
+
+        def traced():
+            with trace("worker", store=self.store):
+                write()
+
+        async def loop_threads():
+            await asyncio.to_thread(quietly, write)
+            await asyncio.get_running_loop().run_in_executor(None, quietly, ask_for_writes)
+
+        routes = {
+            "nested fork": ask_for_writes,
+            "nested fork in a thread": lambda: in_thread(ask_for_writes),
+            "nested fork in a pool": lambda: pooled(ask_for_writes),
+            "captured context": lambda: quietly(lambda: captured[0].copy().run(write)),
+            "captured context in a thread": lambda: in_thread(
+                lambda: captured[0].copy().run(write)
+            ),
+            "nested fork in a captured context": lambda: in_thread(
+                lambda: captured[0].copy().run(ask_for_writes)
+            ),
+            "thread": lambda: in_thread(write),
+            "thread with its own trace": lambda: in_thread(traced),
+            "asyncio threads": lambda: asyncio.run(loop_threads()),
+        }
+        for name, route in routes.items():
+            with self.subTest(name):
+
+                def agent():
+                    read()
+                    route()
+
+                run = self.fork(agent)
+                self.assertEqual(writes, [])
+                # A nested fork is its own run and reports its own block.
+                self.assertEqual(run.status, "ok" if "nested fork" in name else "blocked")
+        write()
+        self.assertEqual(writes, ["write"], "The guard must end with the fork")
+
+    def test_only_a_real_true_allows_writes(self) -> None:
+        source = self.record(write)
+        for value in ("false", "0", "no", "true", 1, 0, None, [False], {"allow": False}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                fork_run(
+                    self.store, source, from_span=0, agent_fn=write, allow_side_effects=value
+                )
+        self.assertEqual(writes, [])
+        fork_run(self.store, source, from_span=0, agent_fn=write, allow_side_effects=True)
+        self.assertEqual(writes, ["write"])
+
+    def test_a_fork_is_refused_rather_than_block_other_work(self) -> None:
+        source, stop = self.record(write), Event()
+        other = Thread(target=stop.wait, name="web-server")
+        other.start()
+        try:
+            with self.assertRaisesRegex(ForkUnavailable, "web-server"):
+                fork_run(self.store, source, from_span=0, agent_fn=write)
+            write()
+            self.assertEqual(writes, ["write"], "A refused fork must not leave a guard behind")
+            # Accepting the consequences: every write here is blocked, but only until it ends.
+            shared = fork_run(
+                self.store, source, from_span=0, agent_fn=write, isolation="shared"
+            )
+            self.assertEqual((shared.status, writes), ("blocked", ["write"]))
+        finally:
+            stop.set()
+            other.join()
+        self.assertEqual(self.fork(read).status, "ok")
+
+    def test_forks_in_their_own_process_leave_everyone_else_alone(self) -> None:
+        clean, dirty = self.record(read), self.record(count_quiet_writes)
+        os.environ.pop("VITRYC_GUARDED_FORK", None)
+        with ThreadPoolExecutor(4) as pool:
+            agents = [(clean, read), (dirty, count_quiet_writes)] * 2
+            forks = [
+                pool.submit(
+                    fork_run,
+                    self.store,
+                    source,
+                    from_span=0,
+                    agent_fn=agent,
+                    isolation="process",
+                )
+                for source, agent in agents
+            ]
+            with trace("production", store=self.store) as production:
+                write("production")
+            results = [(f.result().status, f.result().decision) for f in forks]
+        self.assertEqual(results, [("ok", 1), ("blocked", 0)] * 2)
+        self.assertEqual((production.run.status, writes), ("ok", ["production"]))
+
+    def test_a_missing_or_wrong_label_does_not_run_live(self) -> None:
+        for effect in ("WRITE", "writes", "side_effect", "", 1, ["write"]):
+            with self.subTest(effect=effect), self.assertRaises(ValueError):
+                tool(effect=effect)(lambda: None)
+        with trace("run", store=self.store) as run:
+            with self.assertRaises(ValueError):
+                run.step("typo", write, effect="wirte")
+        self.assertEqual(writes, [])
+        unlabelled()
+        self.assertEqual(writes, ["unlabelled"], "Unlabelled tools still run outside a fork")
+        for agent in (
+            unlabelled,
+            lambda: in_thread(unlabelled),
+            lambda: TraceSession.step(run_now(), "bare", writes.append, fn_args=("bare",)),
+        ):
+            run = self.fork(lambda: (read(), agent()))
+            self.assertEqual((run.status, writes), ("blocked", []))
+            self.assertIn("effect='read'", run.metadata["blocked"])
+
+    def test_threads_that_outlive_the_fork_stay_blocked(self) -> None:
+        source, go, results = self.record(write), Event(), []
+
+        def late() -> None:
+            go.wait(5)
+            results.append(quietly(write))
+            results.append(
+                quietly(
+                    lambda: fork_run(
+                        self.store,
+                        source,
+                        from_span=0,
+                        agent_fn=write,
+                        allow_side_effects=True,
+                        isolation="shared",
+                    )
+                )
+            )
+
+        workers = []
+
+        def agent() -> int:
+            workers.append(Thread(target=late))
+            workers[-1].start()
+            return read()
+
+        go.set()
+        recorded = self.record(agent)
+        workers.pop().join()
+        go.clear()
+        results.clear()
+        writes.clear()
+        self.assertEqual(
+            fork_run(self.store, recorded, from_span=0, agent_fn=agent).status, "ok"
+        )
+        write("ours")
+        go.set()
+        workers.pop().join()
+        self.assertEqual(results[0], "SideEffectBlocked")
+        self.assertEqual(writes, ["ours"])
+
+    def test_a_context_kept_from_a_guarded_fork_stays_guarded(self) -> None:
+        kept = []
+        self.fork(lambda: (read(), kept.append(copy_context()))[0])
+        with self.assertRaises(SideEffectBlocked):
+            kept[-1].run(write)
+        self.assertEqual(writes, [])
+
+    def test_worker_processes_are_refused_here_and_guarded_in_a_forks_own_process(self) -> None:
+        def pool() -> int:
+            quietly(lambda: ProcessPoolExecutor(1).submit(write).result())
+            return read()
+
+        start = multiprocessing.process.BaseProcess.start
+        with trace("run", store=self.store) as run:
+            read()
+        fork = fork_run(self.store, run.run.id, from_span=0, agent_fn=pool)
+        self.assertEqual((fork.status, writes), ("blocked", []))
+        self.assertIn("worker processes", fork.metadata["blocked"])
+        self.assertIs(multiprocessing.process.BaseProcess.start, start)
+
+        fork = fork_run(
+            self.store,
+            run.run.id,
+            from_span=0,
+            agent_fn=write_in_worker_process,
+            isolation="process",
+        )
+        self.assertEqual(fork.decision, ["SideEffectBlocked", 0])
+
+    def test_own_process_reports_results_events_and_failures(self) -> None:
+        source = self.record(read)
+        events = []
+        first = fork_run(
+            self.store,
+            source,
+            from_span=0,
+            agent_fn=read,
+            overrides={"read": {"output": 7}},
+            isolation="process",
+            on_event=events.append,
+        )
+        self.assertEqual((first.decision, first.parent_run_id), (7, source))
+        self.assertEqual(self.store.get_run(first.id).to_dict(), first.to_dict())
+        self.assertEqual(events[0]["type"], "run.started")
+        # A fork can itself be forked.
+        again = fork_run(self.store, first.id, from_span=0, agent_fn=read, isolation="process")
+        self.assertEqual((again.decision, again.parent_run_id), (1, first.id))
+
+        with self.assertRaisesRegex(LookupError, "agent failed"):
+            fork_run(
+                self.store, self.record(crash), from_span=0, agent_fn=crash, isolation="process"
+            )
+        self.assertEqual(self.store.list_runs()[0]["status"], "error")
+
+        before = len(self.store.list_runs())
+        with self.assertRaisesRegex(ForkUnavailable, "imported"):
+            fork_run(self.store, source, from_span=0, agent_fn=lambda: 1, isolation="process")
+        with self.assertRaisesRegex(ForkUnavailable, "exit code 3"):
+            fork_run(self.store, source, from_span=0, agent_fn=vanish, isolation="process")
+        with self.assertRaises(ValueError):
+            fork_run(
+                self.store,
+                source,
+                from_span=0,
+                agent_fn=read,
+                isolation="process",
+                allow_side_effects=True,
+            )
+        self.assertEqual(len(self.store.list_runs()), before)
+
+    def test_async_tools_replay_and_stay_guarded(self) -> None:
+        calls = []
+
+        @tool(effect="read")
+        async def fetch(key: str) -> dict:
+            calls.append(key)
+            await asyncio.sleep(0)
+            return {"key": key}
+
+        @tool(effect="read")
+        async def nested(key: str) -> list:
+            return [await fetch(key), await fetch(key.upper())]
+
+        @tool(effect="write")
+        async def send() -> None:
+            writes.append("sent")
+
+        @tool(effect="read")
+        async def fail() -> None:
+            raise TimeoutError("slow")
+
+        async def main() -> list:
+            found = await asyncio.gather(fetch("a"), fetch("b"))
+            found += await nested("c")
+            try:
+                await fail()
+            except TimeoutError:
+                found.append("timed out")
+            read()
+            return found
+
+        def agent() -> list:
+            return asyncio.run(main())
+
+        with trace("async", store=self.store) as run:
+            run.set_decision(agent())
+        steps = [(s.name, s.output, s.parent_id) for s in run.run.spans[:5]]
+        outer = run.run.spans[2]
+        self.assertEqual(
+            steps,
+            [
+                ("fetch", {"key": "a"}, None),
+                ("fetch", {"key": "b"}, None),
+                ("nested", [{"key": "c"}, {"key": "C"}], None),
+                ("fetch", {"key": "c"}, outer.id),
+                ("fetch", {"key": "C"}, outer.id),
+            ],
+        )
+        calls.clear()
+        fork = fork_run(self.store, run.run.id, from_span="read", agent_fn=agent)
+        self.assertEqual((fork.decision, calls), (run.run.decision, []))
+
+        early = [send()]  # Created before the fork, awaited inside it.
+
+        async def wait_for_it() -> None:
+            read()
+            await early.pop()
+
+        fork = fork_run(
+            self.store, self.record(read), from_span=0, agent_fn=lambda: asyncio.run(wait_for_it())
+        )
+        self.assertEqual((fork.status, writes), ("blocked", []))
+
+    def test_overlapping_redactors_do_not_outlive_their_traces(self) -> None:
+        async def main() -> int:
+            opened, closed = asyncio.Event(), asyncio.Event()
+
+            async def first() -> None:
+                with trace("first", store=self.store, redact=lambda v: "first"):
+                    await opened.wait()
+                closed.set()
+
+            async def second() -> None:
+                with trace("second", store=self.store, redact=lambda v: "second"):
+                    opened.set()
+                    await closed.wait()
+                    read()
+
+            await asyncio.gather(first(), second())
+            return read()
+
+        with trace("run", store=self.store) as run:
+            read()
+        fork = fork_run(
+            self.store, run.run.id, from_span=0, agent_fn=lambda: asyncio.run(main())
+        )
+        self.assertEqual([s.output for s in fork.spans], ["second", 1])
+
+    def test_unpicklable_agent_errors_keep_their_text(self) -> None:
+        run = self.record(read)
+        with self.assertRaisesRegex(ReplayedStepError, "Local: gone"):
+            fork_run(self.store, run, from_span=0, agent_fn=raise_local, isolation="process")
+
+
+def raise_local() -> None:
+    class Local(Exception):
+        pass
+
+    raise Local("gone")
+
+
+def run_now() -> TraceSession:
+    from vitryc.execution import current_session
+
+    session = current_session()
+    assert session is not None
+    return session

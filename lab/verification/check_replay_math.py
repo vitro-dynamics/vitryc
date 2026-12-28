@@ -5,23 +5,32 @@ succeeding or failing, with colliding names), records it with the shipped SDK, t
 it at every step with and without an override, side-effect opt-in and a nested ``trace()``.
 Larger trees are sampled with a fixed seed.
 
+``routed_programs`` adds how each step is reached: directly, in a new thread, inside a nested
+``fork_run`` that asks for live writes, or in a context captured while an earlier fork that
+allowed writes was running. Routes nest, so a thread can start a fork that starts a thread.
+
 ``expected`` is an independent model written over the call tree. It uses no sequence
 numbers, replay plan or SDK calls. The shipped engine must agree with it on which steps
 ran live, every stored span, the run status and the decision. ``controls`` then breaks the
 engine in known ways and requires the audit to notice each one.
 
-Scope: single-threaded, deterministic agents whose steps are instrumented and which catch
-step errors. This is bounded checking, not a proof for arbitrary agent code.
+Scope: deterministic agents whose steps are instrumented and which catch step errors and
+wait for the threads they start. One fork runs at a time. Forks in their own process,
+threads that outlive a fork and async tools are covered by tests/engine/sdk/test_fork_guard.py
+instead. This is bounded checking, not a proof for arbitrary agent code.
 """
 
 from collections import Counter
+from contextlib import ExitStack
+from contextvars import copy_context
 from dataclasses import dataclass
-from itertools import product
+from itertools import chain, product
 import json
 from random import Random
+from threading import Thread
 from unittest.mock import patch
 
-from vitryc import execution
+from vitryc import execution, fork_guard
 from vitryc.execution import ExecutionStore, SideEffectBlocked, fork_run, tool, trace
 
 EDIT = ["edited"]
@@ -34,11 +43,14 @@ class Step:
     name: str
     write: bool
     fails: bool
+    route: str = "direct"
     children: tuple = ()
 
 
 # Every step variant that matters: names collide on purpose.
 LABELS = tuple(product("ab", (False, True), (False, True)))
+ROUTES = ("direct", "thread", "fork", "captured")
+ROUTED_LABELS = tuple(product("a", (False, True), (False, True), ROUTES))
 
 
 def shapes(n):
@@ -68,6 +80,27 @@ def programs(limit=3, sampled=400, seed=6):
             yield label(rng.choice(options), iter([rng.choice(LABELS) for _ in range(n)]))
 
 
+def routed_programs(limit=2, sampled=400, seed=7):
+    for n in range(1, limit + 1):
+        for shape in shapes(n):
+            for labels in product(ROUTED_LABELS, repeat=n):
+                yield label(shape, iter(labels))
+    rng = Random(seed)
+    for n in (3, 4, 5):
+        options = list(shapes(n))
+        for _ in range(sampled):
+            yield label(rng.choice(options), iter([rng.choice(ROUTED_LABELS) for _ in range(n)]))
+
+
+def recorded(forest, parent=None):
+    """Preorder (path, step) of the steps the main run records: those reached directly."""
+    for index, step in enumerate(forest):
+        if step.route == "direct":
+            path = (*(parent or ()), index)
+            yield path, step
+            yield from recorded(step.children, path)
+
+
 def flatten(forest, parent=None, out=None):
     """Preorder list of (path, step, parent path)."""
     out = [] if out is None else out
@@ -81,8 +114,41 @@ def flatten(forest, parent=None, out=None):
 # --- The shipped SDK ---------------------------------------------------------------
 
 
-def agent(forest, log, nested, store):
+def opted_in_context(store):
+    """A recorded one-step run, and a context captured inside a fork of it that allowed writes."""
+    with trace("probe", store=store) as probe:
+        tool(name="probe", effect="read")(int)()
+    captured = []
+    fork_run(
+        store,
+        probe.run.id,
+        from_span=0,
+        agent_fn=lambda: captured.append(copy_context()),
+        allow_side_effects=True,
+    )
+    return probe.run.id, captured[0]
+
+
+def agent(forest, log, nested, store, probe, captured):
     def call(step, path):
+        found = []
+
+        def reach():
+            found.append(attempt(step, path))
+
+        if step.route == "direct":
+            reach()
+        elif step.route == "thread":
+            worker = Thread(target=reach)
+            worker.start()
+            worker.join()
+        elif step.route == "captured":
+            captured.copy().run(reach)
+        else:
+            fork_run(store, probe, from_span=0, agent_fn=reach, allow_side_effects=True)
+        return found[0]
+
+    def attempt(step, path):
         @tool(name=step.name, effect="write" if step.write else "read")
         def body():
             log.append(path)
@@ -130,10 +196,10 @@ def original(step):
 
 
 def expected(forest, fork, override, allow):
-    order = flatten(forest)
-    number = {path: i for i, (path, _, _) in enumerate(order)}
+    order = list(recorded(forest))
+    number = {path: i for i, (path, _) in enumerate(order)}
     target = order[fork][0]
-    live, spans, failed = [], [], []
+    live, spans, failed, hidden = [], [], [], []
 
     def emit(path, step, status, edited, emitted):
         parent = path[:-1]
@@ -142,10 +208,25 @@ def expected(forest, fork, override, allow):
 
     emitted = {}
 
+    def visit_unrecorded(path, step, session):
+        """A step outside the main run: never replayed or edited, but still guarded."""
+        session = {"direct": session, "thread": None}.get(step.route, step.route)
+        if step.write and not allow:
+            # A nested fork reports its own blocked steps. Nobody else would report the rest.
+            hidden.append(session != "fork")
+            return BLOCKED
+        live.append(path)
+        values = [
+            visit_unrecorded((*path, i), kid, session) for i, kid in enumerate(step.children)
+        ]
+        return FAILED if step.fails else [step.name, values]
+
     def visit(path, step):
+        if step.route != "direct":
+            return visit_unrecorded(path, step, None)
         encloses = path == target[: len(path)] and path != target
         if number[path] < fork and not encloses:
-            for inner, kid, _ in order:
+            for inner, kid in order:
                 if inner[: len(path)] == path:
                     emit(inner, kid, "replayed", False, emitted)
                     failed.append(kid.fails)
@@ -163,7 +244,7 @@ def expected(forest, fork, override, allow):
         return FAILED if step.fails else [step.name, values]
 
     decision = [visit((i,), step) for i, step in enumerate(forest)]
-    blocked = any(status == "blocked" for _, _, status, _, _ in spans)
+    blocked = any(hidden) or any(status == "blocked" for _, _, status, _, _ in spans)
     return {
         "live": live,
         "spans": spans,
@@ -182,14 +263,15 @@ def disagreements(forests):
         writes = {path for path, step, _ in order if step.write}
         for nested in (False, True):
             store, log = ExecutionStore(":memory:"), []
-            fn = agent(forest, log, nested, store)
+            fn = agent(forest, log, nested, store, *opted_in_context(store))
             if nested:
                 fn()
             else:
                 with trace("agent", store=store):
                     fn()
-            source = store.list_runs()[0]["id"]
-            for fork, override, allow in product(range(len(order)), (False, True), (False, True)):
+            source = next(run["id"] for run in store.list_runs() if run["name"] == "agent")
+            forks = range(len(list(recorded(forest))))
+            for fork, override, allow in product(forks, (False, True), (False, True)):
                 log.clear()
                 case = (forest, nested, fork, override, allow)
                 try:
@@ -230,9 +312,11 @@ def controls():
         prior = self._source_by_seq.get(seq)
         return prior if seq < self.fork_seq and prior and prior.name == name else None
 
-    def always_allowed(self):
+    def own_guard_off(self):
         self.replay_plan and setattr(self.replay_plan, "allow_side_effects", True)
         return enter(self)
+
+    process_guard_off = (fork_guard, "writes_forbidden", lambda: False)
 
     def early(self, seq, name):
         self.fork_seq += 1
@@ -243,29 +327,32 @@ def controls():
 
     cached = plan.cached_span
     defects = {
-        "nested trace drops the guard": (session, "__enter__", unguarded_enter),
-        "writes always allowed": (session, "__enter__", always_allowed),
-        "nested steps not kept on replay": (plan, "skipped_children", lambda *_: []),
-        "fork point inside a replayed step": (plan, "cached_span", by_name_only),
-        "fork point itself replayed": (plan, "cached_span", early),
-        "override ignored": (plan, "override_for", lambda *_: None),
-        "recorded error type lost": (
-            execution,
-            "_replayed_error",
-            lambda name, message: SideEffectBlocked(name, name),
-        ),
+        "nested trace drops the guard": [(session, "__enter__", unguarded_enter)],
+        "process-wide guard off": [process_guard_off],
+        "fork's own guard off": [(session, "__enter__", own_guard_off)],
+        "both guards off": [process_guard_off, (session, "__enter__", own_guard_off)],
+        "hidden blocks not reported": [(fork_guard, "note_blocked", lambda message: None)],
+        "nested steps not kept on replay": [(plan, "skipped_children", lambda *_: [])],
+        "fork point inside a replayed step": [(plan, "cached_span", by_name_only)],
+        "fork point itself replayed": [(plan, "cached_span", early)],
+        "override ignored": [(plan, "override_for", lambda *_: None)],
+        "recorded error type lost": [
+            (execution, "_replayed_error", lambda name, message: SideEffectBlocked(name, name))
+        ],
     }
     results = {}
-    for name, (owner, attribute, broken) in defects.items():
-        with patch.object(owner, attribute, broken):
-            found = next((kind for kind, _ in disagreements(programs(sampled=0)) if kind), None)
-        results[name] = found
+    for name, changes in defects.items():
+        with ExitStack() as patches:
+            for change in changes:
+                patches.enter_context(patch.object(*change))
+            agents = chain(programs(sampled=0), routed_programs(sampled=0))
+            results[name] = next((kind for kind, _ in disagreements(agents) if kind), None)
     return results
 
 
 def main():
     counts, first = Counter(), None
-    forests = list(programs())
+    forests = [*programs(), *routed_programs()]
     for kind, detail in disagreements(forests):
         counts["forks"] += 1
         counts[kind or "agree"] += 1

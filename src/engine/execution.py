@@ -16,12 +16,14 @@ Provides:
 from __future__ import annotations
 
 import builtins
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import wraps
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import sqlite3
@@ -30,8 +32,13 @@ import time
 from typing import Any, Callable, Iterator, Literal
 from uuid import uuid4
 
+from vitryc import fork_guard
+from vitryc.fork_guard import Isolation, SideEffectBlocked
+
 SpanKind = Literal["agent", "model", "tool", "retrieval", "evidence", "custom"]
-EffectKind = Literal["read", "write", "external"]
+# "unknown" is a step nobody labelled. A guarded fork blocks it like a write.
+EffectKind = Literal["read", "write", "external", "unknown"]
+EFFECTS = ("read", "write", "external", "unknown")
 SpanStatus = Literal["ok", "error", "blocked", "replayed", "uncomputed"]
 ExecutionMode = Literal["recorded", "playback", "simulation", "reexecution"]
 
@@ -98,18 +105,6 @@ _MIGRATIONS: list[tuple[int, str]] = [
         """,
     ),
 ]
-
-
-class SideEffectBlocked(RuntimeError):
-    """Raised when a forked replay attempts a live write/external tool call."""
-
-    def __init__(self, tool_name: str, span_name: str) -> None:
-        self.tool_name = tool_name
-        self.span_name = span_name
-        super().__init__(
-            f"Blocked live side-effecting tool '{tool_name}' during forked replay "
-            f"(span '{span_name}'). Pass allow_side_effects=True or provide a mock override."
-        )
 
 
 class ReplayedStepError(RuntimeError):
@@ -265,6 +260,7 @@ class ExecutionStore:
     def __init__(self, path: str | Path = ":memory:") -> None:
         self.path = str(path)
         self._memory_conn: sqlite3.Connection | None = None
+        self._memory_lock = threading.RLock()  # Threads share the one in-memory connection.
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._migrate()
@@ -290,13 +286,16 @@ class ExecutionStore:
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
+        if self.path == ":memory:":
+            with self._memory_lock, self._connect() as conn:
+                yield conn
+            return
         conn = self._connect()
         try:
             with conn:
                 yield conn
         finally:
-            if self.path != ":memory:":
-                conn.close()
+            conn.close()
 
     def _migrate(self) -> None:
         with self._tx() as conn:
@@ -586,24 +585,10 @@ class _ReplayPlan:
 
 _ACTIVE_SESSION: ContextVar[TraceSession | None] = ContextVar("vitryc_active_session", default=None)
 _DEFAULT_STORE: ContextVar[ExecutionStore | None] = ContextVar("vitryc_default_store", default=None)
-
-
-# Guarded forks currently running in this process. New threads do not inherit context
-# variables, so a write tool called from a worker thread has no session to consult.
-_GUARDED_FORKS: list[TraceSession] = []
-_GUARDED_FORKS_LOCK = threading.Lock()
-
-
-def _block_untraced_write(name: str) -> None:
-    """Fail closed when a write runs outside any session while a guarded fork is active."""
-    with _GUARDED_FORKS_LOCK:
-        if not _GUARDED_FORKS:
-            return
-        blocked = SideEffectBlocked(name, name)
-        # The owning fork is unknown from here, so no active fork may report a clean "ok".
-        for session in _GUARDED_FORKS:
-            session._untraced_block = str(blocked)
-    raise blocked
+# The step now running, with its session. Concurrent async steps each see their own.
+_PARENT_STEP: ContextVar[tuple[TraceSession, str] | None] = ContextVar(
+    "vitryc_parent_step", default=None
+)
 
 
 def start(
@@ -627,6 +612,24 @@ def current_session() -> TraceSession | None:
     return _ACTIVE_SESSION.get()
 
 
+@dataclass
+class _LiveStep:
+    """A step that passed the guard and is about to run."""
+
+    span: SpanRecord
+    args: tuple[Any, ...]
+    kwargs: dict[str, Any]
+    outer: tuple[TraceSession, str] | None
+    t0: float
+
+
+@dataclass
+class _SkippedStep:
+    """A step whose result came from the recording or an override."""
+
+    value: Any
+
+
 class TraceSession:
     """Records a full agent execution tree and supports deterministic cassette replay."""
 
@@ -642,10 +645,10 @@ class TraceSession:
         on_event: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.store = store or _DEFAULT_STORE.get() or ExecutionStore(":memory:")
-        self.redact = redact or (lambda v: v)
-        self._has_redact = redact is not None
-        self._outer_redact: Callable[[Any], Any] | None = None
-        self._untraced_block: str | None = None
+        self._redact = redact
+        # Redactors of traces now open inside this fork, keyed by trace, outermost first.
+        self._inner_redacts: dict[int, Callable[[Any], Any]] = {}
+        self._hidden_block: str | None = None
         self.replay_plan = replay_plan
         self.on_event = on_event
         self._delegate: TraceSession | None = None
@@ -664,7 +667,6 @@ class TraceSession:
             overrides=_safe_mapping(replay_plan.overrides) if replay_plan else {},
             metadata=_safe_mapping(dict(metadata or {})),
         )
-        self._stack: list[str] = []
         self._next_seq: int = 0
         self._t0 = time.perf_counter()
         self._token: Any = None
@@ -672,6 +674,12 @@ class TraceSession:
     def _emit(self, event_type: str, payload: dict[str, Any]) -> None:
         if self.on_event is not None:
             self.on_event({"type": event_type, "run_id": self.run.id, "payload": payload})
+
+    def redact(self, value: Any) -> Any:
+        """Apply every redactor in force. Overlapping async traces redact more, never less."""
+        for inner in reversed(list(self._inner_redacts.values())):
+            value = inner(value)
+        return self._redact(value) if self._redact is not None else value
 
     def __enter__(self) -> TraceSession:
         outer = _ACTIVE_SESSION.get()
@@ -681,11 +689,9 @@ class TraceSession:
             self._delegate = outer
             self.run = outer.run
             self.store = outer.store
-            if self._has_redact:
+            if self._redact is not None:
                 # The agent's own redaction must keep applying to what the fork records.
-                outer_redact, inner_redact = outer.redact, self.redact
-                outer.redact = lambda v: outer_redact(inner_redact(v))
-                self._outer_redact = outer_redact
+                outer._inner_redacts[id(self)] = self._redact
             return outer
         # Emit first: if the subscriber raises, no session is left active.
         self._emit(
@@ -697,9 +703,7 @@ class TraceSession:
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Literal[False]:
         if self._delegate is not None:
-            if self._outer_redact is not None:
-                self._delegate.redact = self._outer_redact
-                self._outer_redact = None
+            self._delegate._inner_redacts.pop(id(self), None)
             self._delegate = None
             return False
         try:
@@ -725,9 +729,9 @@ class TraceSession:
             else:
                 self.run.status = "error"
                 self.run.metadata["error"] = f"{exc_type.__name__}: {exc}"
-        elif self._untraced_block is not None:
+        elif self._hidden_block is not None:
             self.run.status = "blocked"
-            self.run.metadata["blocked"] = self._untraced_block
+            self.run.metadata["blocked"] = self._hidden_block
         elif any(s.status == "blocked" for s in self.run.spans):
             self.run.status = "blocked"
         elif any(s.error is not None and s.status in ("error", "replayed") for s in self.run.spans):
@@ -764,7 +768,7 @@ class TraceSession:
         fn_args: tuple[Any, ...] = (),
         fn_kwargs: dict[str, Any] | None = None,
         kind: SpanKind = "tool",
-        effect: EffectKind = "read",
+        effect: EffectKind = "unknown",
         model: str | None = None,
         context: Any = None,
         context_key: str | None = None,
@@ -786,11 +790,64 @@ class TraceSession:
                 serialize_output=serialize_output,
                 deserialize_output=deserialize_output,
             )
+        step = self._begin_step(
+            name, fn_args, fn_kwargs, kind, effect, model, context, context_key, deserialize_output
+        )
+        if isinstance(step, _SkippedStep):
+            return step.value
+        try:
+            raw_result = fn(*step.args, **step.kwargs)
+        except Exception as exc:
+            self._end_step(step, error=exc)
+            raise
+        finally:
+            _PARENT_STEP.set(step.outer)
+        self._end_step(step, raw_result, serialize_output)
+        # Return exact native raw_result untouched so application code sees native SDK types!
+        return raw_result
 
+    async def _step_async(
+        self,
+        name: str,
+        fn: Callable[..., Any],
+        fn_args: tuple[Any, ...],
+        fn_kwargs: dict[str, Any],
+        kind: SpanKind,
+        effect: EffectKind,
+    ) -> Any:
+        """``step`` for an ``async def`` tool: record what it returns, not the coroutine."""
+        step = self._begin_step(name, fn_args, fn_kwargs, kind, effect)
+        if isinstance(step, _SkippedStep):
+            return step.value
+        try:
+            raw_result = await fn(*step.args, **step.kwargs)
+        except Exception as exc:
+            self._end_step(step, error=exc)
+            raise
+        finally:
+            _PARENT_STEP.set(step.outer)
+        self._end_step(step, raw_result)
+        return raw_result
+
+    def _begin_step(
+        self,
+        name: str,
+        fn_args: tuple[Any, ...],
+        fn_kwargs: dict[str, Any] | None,
+        kind: SpanKind,
+        effect: EffectKind,
+        model: str | None = None,
+        context: Any = None,
+        context_key: str | None = None,
+        deserialize_output: Callable[[Any], Any] | None = None,
+    ) -> _LiveStep | _SkippedStep:
+        """Replay, override or block a step, or clear it to run."""
+        _check_effect(effect)
         # Allocate seq strictly at entry so nested child spans never collide with parents.
         seq = self._next_seq
         self._next_seq += 1
-        parent_id = self._stack[-1] if self._stack else None
+        outer = _PARENT_STEP.get()
+        parent_id = outer[1] if outer is not None and outer[0] is self else None
         span_id = uuid4().hex
 
         args = tuple(fn_args)
@@ -841,7 +898,7 @@ class TraceSession:
                     self._emit("span.replayed", replayed.to_dict())
                 if cached.error is not None:
                     raise _replayed_error(name, cached.error)
-                return (
+                return _SkippedStep(
                     deserialize_output(deepcopy(replayed_output))
                     if deserialize_output is not None
                     else deepcopy(replayed_output)
@@ -872,7 +929,7 @@ class TraceSession:
                     )
                     self.run.spans.append(span)
                     self._emit("span.overridden", span.to_dict())
-                    return (
+                    return _SkippedStep(
                         deserialize_output(deepcopy(override["output"]))
                         if deserialize_output is not None
                         else deepcopy(override["output"])
@@ -892,66 +949,14 @@ class TraceSession:
                     if context_key is not None and context_key in override["kwargs"]:
                         effective_context = deepcopy(kwargs[context_key])
 
-            if effect in ("write", "external") and not self.replay_plan.allow_side_effects:
+        # Two guards: this session's own, and the process-wide one, which also covers sessions
+        # opened in worker threads or carried in from an earlier fork that allowed writes.
+        own_guard = self.replay_plan is not None and self.replay_plan.allow_side_effects is not True
+        if effect != "read" and (own_guard or fork_guard.writes_forbidden()):
+            if self.replay_plan is not None:
                 self._skip_children(seq, name)
-                in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
-                ctx_snapshot = _safe_snapshot(effective_context)
-                blocked = SpanRecord(
-                    id=span_id,
-                    run_id=self.run.id,
-                    seq=seq,
-                    parent_id=parent_id,
-                    name=name,
-                    kind=kind,
-                    effect=effect,
-                    status="blocked",
-                    model=effective_model,
-                    input=self.redact(in_snapshot),
-                    context=self.redact(ctx_snapshot),
-                    error=f"Blocked live {effect} tool during forked replay",
-                    overridden=overridden,
-                )
-                self.run.spans.append(blocked)
-                self._emit("span.blocked", blocked.to_dict())
-                raise SideEffectBlocked(name, name)
-        elif effect in ("write", "external"):
-            # Even if a worker thread opens its own trace() without inheriting the
-            # ContextVar, block live writes while any guarded fork is active in-process.
-            try:
-                _block_untraced_write(name)
-            except SideEffectBlocked:
-                in_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
-                ctx_snapshot = _safe_snapshot(effective_context)
-                blocked = SpanRecord(
-                    id=span_id,
-                    run_id=self.run.id,
-                    seq=seq,
-                    parent_id=parent_id,
-                    name=name,
-                    kind=kind,
-                    effect=effect,
-                    status="blocked",
-                    model=effective_model,
-                    input=self.redact(in_snapshot),
-                    context=self.redact(ctx_snapshot),
-                    error=f"Blocked live {effect} tool during active guarded fork",
-                    overridden=False,
-                )
-                self.run.spans.append(blocked)
-                self._emit("span.blocked", blocked.to_dict())
-                raise
-
-        # Snapshot inputs BEFORE executing fn so in-place mutations inside fn never alter recorded input.
-        input_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
-        context_snapshot = _safe_snapshot(effective_context)
-
-        t0 = time.perf_counter()
-        self._stack.append(span_id)
-        try:
-            raw_result = fn(*args, **kwargs)
-        except Exception as exc:
-            elapsed = (time.perf_counter() - t0) * 1000.0
-            span = SpanRecord(
+            error = SideEffectBlocked(name, name, effect)
+            blocked = SpanRecord(
                 id=span_id,
                 run_id=self.run.id,
                 seq=seq,
@@ -959,27 +964,24 @@ class TraceSession:
                 name=name,
                 kind=kind,
                 effect=effect,
-                status="error",
+                status="blocked",
                 model=effective_model,
-                input=self.redact(input_snapshot),
-                context=self.redact(context_snapshot),
-                error=f"{type(exc).__name__}: {exc}",
-                latency_ms=elapsed,
+                input=self.redact(_safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})),
+                context=self.redact(_safe_snapshot(effective_context)),
+                error=str(error),
                 overridden=overridden,
             )
-            self.run.spans.append(span)
-            self._emit("span.error", span.to_dict())
-            raise
-        finally:
-            self._stack.pop()
+            self.run.spans.append(blocked)
+            self._emit("span.blocked", blocked.to_dict())
+            if not own_guard or self.run.status != "running":
+                # Not a step of the running fork, so its spans alone would not show this.
+                fork_guard.note_blocked(str(error))
+            raise error
 
-        elapsed = (time.perf_counter() - t0) * 1000.0
-        plain_output = (
-            _safe_snapshot(serialize_output(raw_result))
-            if serialize_output is not None
-            else _safe_snapshot(raw_result)
-        )
-        in_tok, out_tok = _extract_tokens(plain_output)
+        # Snapshot inputs BEFORE executing fn so in-place mutations inside fn never alter recorded input.
+        input_snapshot = _safe_snapshot({"args": list(args), "kwargs": dict(kwargs)})
+        context_snapshot = _safe_snapshot(effective_context)
+
         span = SpanRecord(
             id=span_id,
             run_id=self.run.id,
@@ -988,20 +990,41 @@ class TraceSession:
             name=name,
             kind=kind,
             effect=effect,
-            status="ok",
             model=effective_model,
             input=self.redact(input_snapshot),
-            output=self.redact(plain_output),
             context=self.redact(context_snapshot),
-            input_tokens=in_tok,
-            output_tokens=out_tok,
-            latency_ms=elapsed,
             overridden=overridden,
         )
+        _PARENT_STEP.set((self, span_id))
+        return _LiveStep(span, args, kwargs, outer, time.perf_counter())
+
+    def _end_step(
+        self,
+        step: _LiveStep,
+        raw_result: Any = None,
+        serialize_output: Callable[[Any], Any] | None = None,
+        *,
+        error: Exception | None = None,
+    ) -> None:
+        """Record how a live step finished."""
+        span = step.span
+        span.latency_ms = (time.perf_counter() - step.t0) * 1000.0
+        if error is not None:
+            span.status = "error"
+            span.error = f"{type(error).__name__}: {error}"
+        else:
+            plain_output = _safe_snapshot(
+                serialize_output(raw_result) if serialize_output is not None else raw_result
+            )
+            span.input_tokens, span.output_tokens = _extract_tokens(plain_output)
+            span.output = self.redact(plain_output)
         self.run.spans.append(span)
-        self._emit("span.completed", span.to_dict())
-        # Return exact native raw_result untouched so application code sees native SDK types!
-        return raw_result
+        self._emit("span.error" if error is not None else "span.completed", span.to_dict())
+
+
+def _check_effect(effect: Any) -> None:
+    if effect not in EFFECTS:
+        raise ValueError(f"effect must be 'read', 'write' or 'external', not {effect!r}")
 
 
 def _extract_tokens(result: Any) -> tuple[int, int]:
@@ -1034,18 +1057,36 @@ def tool(
     *,
     name: str | None = None,
     kind: SpanKind = "tool",
-    effect: EffectKind = "read",
+    effect: EffectKind | None = None,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Instrument any Python callable for DevTools inspection and Fork & Replay."""
+    """Instrument any Python callable for DevTools inspection and Fork & Replay.
+
+    Label every tool: ``read`` if it is safe to repeat, ``write`` or ``external`` if not.
+    A tool with no label runs normally, but a guarded fork blocks it like a write.
+    """
+    label: EffectKind = "unknown" if effect is None else effect
+    _check_effect(label)
 
     def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
         span_name = name or fn.__name__
 
+        if inspect.iscoroutinefunction(fn):
+
+            @wraps(fn)
+            async def wrapped_async(*args: Any, **kwargs: Any) -> Any:
+                session = current_session()
+                if session is None:
+                    fork_guard.refuse_write(span_name, label)
+                    return await fn(*args, **kwargs)
+                return await session._step_async(span_name, fn, args, kwargs, kind, label)
+
+            return wrapped_async
+
+        @wraps(fn)
         def wrapped(*args: Any, **kwargs: Any) -> Any:
             session = current_session()
             if session is None:
-                if effect in ("write", "external"):
-                    _block_untraced_write(span_name)
+                fork_guard.refuse_write(span_name, label)
                 return fn(*args, **kwargs)
             return session.step(
                 span_name,
@@ -1053,11 +1094,9 @@ def tool(
                 fn_args=args,
                 fn_kwargs=kwargs,
                 kind=kind,
-                effect=effect,
+                effect=label,
             )
 
-        wrapped.__name__ = fn.__name__
-        wrapped.__doc__ = fn.__doc__
         return wrapped
 
     return decorator
@@ -1065,7 +1104,7 @@ def tool(
 
 def resolve_fork_seq(source: RunRecord, from_span: str | int) -> int:
     """Resolve a span selector (int seq, span id, 'name#seq', or name) to a concrete seq."""
-    if isinstance(from_span, int):
+    if type(from_span) is int:  # Not isinstance: True and False are ints too.
         fork_seq = from_span
     elif isinstance(from_span, str):
         # 1. Exact span ID match
@@ -1111,8 +1150,21 @@ def fork_run(
     allow_side_effects: bool = False,
     redact: Callable[[Any], Any] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
+    isolation: Isolation = "alone",
 ) -> RunRecord:
-    """Branch a recorded run at ``from_span`` and truly re-execute downstream steps safely."""
+    """Branch a recorded run at ``from_span`` and truly re-execute downstream steps safely.
+
+    Unless ``allow_side_effects`` is True, no labelled write runs. That needs a process with
+    nothing else going on, so by default the fork is refused (``ForkUnavailable``) if other
+    threads or worker processes are alive. ``isolation="process"`` gives the fork a process
+    of its own; ``agent_fn`` must then be importable, starts from freshly imported modules,
+    and ``on_event`` receives the events when the fork ends. ``isolation="shared"`` runs it
+    here anyway and blocks every labelled write in the process until it ends.
+    """
+    if type(allow_side_effects) is not bool:  # bool("false") is True and would run live writes.
+        raise ValueError("allow_side_effects must be True or False")
+    if isolation not in fork_guard.ISOLATIONS:
+        raise ValueError(f"isolation must be one of {fork_guard.ISOLATIONS}")
     source = store.get_run(run_id)
     if source is None:
         raise KeyError(f"Unknown run_id: {run_id}")
@@ -1120,8 +1172,24 @@ def fork_run(
 
     # A fork started inside a guarded fork cannot grant itself live side effects.
     outer = current_session()
-    if outer is not None and outer.replay_plan is not None:
-        allow_side_effects = allow_side_effects and outer.replay_plan.allow_side_effects
+    if fork_guard.writes_forbidden() or (
+        outer is not None
+        and outer.replay_plan is not None
+        and outer.replay_plan.allow_side_effects is not True
+    ):
+        allow_side_effects = False
+    if isolation == "process":
+        if allow_side_effects:
+            raise ValueError("isolation='process' is only for forks that do not allow writes")
+        return fork_guard.run_in_own_process(
+            store,
+            source,
+            fork_seq,
+            agent_fn=agent_fn,
+            overrides=dict(overrides or {}),
+            redact=redact,
+            on_event=on_event,
+        )
 
     # Outcome notes describe the source run, not this one.
     inherited = {k: v for k, v in source.metadata.items() if k not in ("blocked", "error")}
@@ -1140,20 +1208,15 @@ def fork_run(
         replay_plan=plan,
         on_event=on_event,
     )
-    if not allow_side_effects:
-        with _GUARDED_FORKS_LOCK:
-            _GUARDED_FORKS.append(session)
-    try:
-        with session:
-            result = agent_fn()
-            if session.run.decision is None and result is not None:
-                session.set_decision(result)
-    except SideEffectBlocked:
-        pass
-    finally:
-        if not allow_side_effects:
-            with _GUARDED_FORKS_LOCK:
-                _GUARDED_FORKS.remove(session)
+    guard = nullcontext() if allow_side_effects else fork_guard.guarded(session, isolation)
+    with guard:
+        try:
+            with session:
+                result = agent_fn()
+                if session.run.decision is None and result is not None:
+                    session.set_decision(result)
+        except SideEffectBlocked:
+            pass
     return session.run
 
 

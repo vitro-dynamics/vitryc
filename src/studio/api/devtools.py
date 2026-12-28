@@ -31,6 +31,7 @@ from vitryc.execution import (
 )
 
 DEMO_RUN_NAME = "refund-investigation-agent"
+_NOT_RECOMPUTED = "Not recomputed (simulation only; register a runner for live re-execution)"
 
 
 @tool(name="db_lookup", kind="tool", effect="read")
@@ -137,6 +138,7 @@ def seed_devtools_runs(store: ExecutionStore) -> tuple[str, str]:
                 "output": {"refund_id": "mock_rf_dryrun", "order_id": "S17", "amount_cents": 4200}
             },
         },
+        isolation="process",
     )
     return orig.run.id, forked.id
 
@@ -189,6 +191,8 @@ def fork_stored_run(
                 agent_fn=runner,
                 overrides=overrides,
                 allow_side_effects=allow_side_effects,
+                # Studio serves requests on threads, so a guarded fork needs its own process.
+                isolation="alone" if allow_side_effects else "process",
                 on_event=lambda e: started.append(e["run_id"]) if e["type"] == "run.started" else None,
             )
         except Exception:
@@ -211,7 +215,8 @@ def fork_stored_run(
     new_spans: list[SpanRecord] = []
 
     for span in sorted(source.spans, key=lambda s: s.seq):
-        if span.seq < fork_seq:
+        # A step enclosing the fork point would run again, so its old output is not a result.
+        if span.seq < fork_seq and span.id not in plan._fork_ancestors:
             new_spans.append(
                 SpanRecord(
                     id=new_ids[span.id],
@@ -238,6 +243,9 @@ def fork_stored_run(
         elif span.seq == fork_seq:
             override = plan.override_for(span.seq, span.name) or {}
             has_ov = bool(override)
+            mocked = "output" in override
+            # Editing only the step's inputs leaves its output unknown: nothing ran.
+            stale = has_ov and not mocked
             new_spans.append(
                 SpanRecord(
                     id=new_ids[span.id],
@@ -247,11 +255,12 @@ def fork_stored_run(
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
-                    status="ok",
+                    status="ok" if mocked else "uncomputed" if stale else span.status,
                     model=override.get("model", span.model) if has_ov else span.model,
                     input=override.get("input", span.input) if has_ov else span.input,
-                    output=override.get("output", span.output) if has_ov else span.output,
+                    output=override["output"] if mocked else None if stale else span.output,
                     context=override.get("context", span.context) if has_ov else span.context,
+                    error=None if mocked else _NOT_RECOMPUTED if stale else span.error,
                     input_tokens=span.input_tokens,
                     output_tokens=span.output_tokens,
                     latency_ms=0.0,
@@ -274,17 +283,26 @@ def fork_stored_run(
                     input=None,
                     output=None,
                     context=None,
-                    error="Not recomputed (simulation only; register a runner for live re-execution)",
+                    error=_NOT_RECOMPUTED,
                     overridden=False,
                     created_at=now,
                 )
             )
 
+    # As for a real fork: a blocked or failed step means the run did not simply succeed.
+    known = [s for s in new_spans if s.status != "uncomputed"]
+    status = (
+        "blocked"
+        if any(s.status == "blocked" for s in known)
+        else "error"
+        if any(s.error is not None for s in known)
+        else "ok"
+    )
     simulated = RunRecord(
         id=fork_id,
         name=custom_name or f"{source.name} (simulation)",
         mode="simulation",
-        status="ok",
+        status=status,
         parent_run_id=source.id,
         forked_from_span_id=next(s.id for s in source.spans if s.seq == fork_seq),
         overrides=overrides,

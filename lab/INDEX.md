@@ -9,8 +9,9 @@ This index tracks the consolidated research workspace inside `lab/` after prunin
    - `check_policy_numeric.py`: Differential numeric-predicate soundness & `next`-field sufficiency check.
    - `check_gate_math.py`: Independent 15,000-case truth table for two-clock (`at` / `seen`) contract evaluation.
    - `assurance/`: Four-node graph gate checks (58,428 cases), integer-order checks (7,960 cases), and mutation controls.
-   - `check_replay_math.py`: Every agent of up to three steps (plus sampled larger ones), forked at every step and compared with an independent model of Fork & Replay (111,552 forks, seven defect controls).
+   - `check_replay_math.py`: Every agent of up to three steps (plus sampled larger ones), forked at every step and compared with an independent model of Fork & Replay, including steps reached through threads, nested forks and captured contexts (119,016 forks, ten defect controls).
    - `check_replay_live.py`: The same guarantees judged over HTTP from a live Studio, through REST, GraphQL and SQLite.
+   - `check_guard_removal.py`: Removes each fork guard from a copy of the source and requires the tests to notice.
    - `prove_integrity.py`: Optional Z3 checks on runtime call conservation and on the replay rules (guard inheritance, live-write precondition, step numbering). It proves the rules, not the code.
 2. **Neural Experimentation ([neural/](neural/))**
    - Standalone local open-weight model inspection, KV-cache intervention, sensitivity, and canvas kit. Kept strictly optional and decoupled from core Vitryc product dependencies.

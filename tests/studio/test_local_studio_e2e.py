@@ -1,7 +1,10 @@
 """End-to-end HTTP tests for zero-Docker SQLite LocalStore, GraphQL SDL docs, and DevTools Fork & Replay."""
 
+from concurrent.futures import ThreadPoolExecutor
+from itertools import chain
 import json
 from threading import Thread
+import time
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -9,8 +12,8 @@ from uuid import uuid4
 
 from lab.verification import check_replay_live, check_replay_math
 from vitryc.capture import observe
-from vitryc.execution import ExecutionStore
-from src.studio.api.devtools import seed_devtools_runs
+from vitryc.execution import ExecutionStore, RunnerRegistry, trace
+from src.studio.api.devtools import fork_stored_run, seed_devtools_runs
 from src.studio.api.local_store import LocalStore
 from src.studio.api.server import Server
 
@@ -294,7 +297,10 @@ class ReplayVerificationTests(unittest.TestCase):
     """Quick form of the formal checks. ``make verify-replay`` runs the full model audit."""
 
     def test_engine_matches_the_replay_model(self) -> None:
-        agents = check_replay_math.programs(limit=2, sampled=20)
+        agents = chain(
+            check_replay_math.programs(limit=2, sampled=20),
+            check_replay_math.routed_programs(limit=1, sampled=100),
+        )
         found = [item for item in check_replay_math.disagreements(agents) if item[0]]
         self.assertEqual(found[:1], [])
 
@@ -302,3 +308,56 @@ class ReplayVerificationTests(unittest.TestCase):
         result = check_replay_live.embedded()
         self.assertEqual(result.get("guarded live writes"), 0)
         self.assertGreater(result["forks"], 0)
+
+
+class StudioForkIsolationTests(unittest.TestCase):
+    """The same checks without HTTP: forks requested on threads, as Studio's server does."""
+
+    def test_concurrent_forks_and_writes_do_not_affect_each_other(self) -> None:
+        store, agents = ExecutionStore(":memory:"), check_replay_live
+        runners, sources = RunnerRegistry(), {}
+        for name in ("calm", "threaded"):
+            with trace(name, store=store) as run:
+                getattr(agents, name)()
+            runners.register(name, getattr(agents, name))
+            sources[name] = run.run.id
+        agents.writes.clear()
+        with ThreadPoolExecutor(4) as pool:
+            names = ["calm", "threaded"] * 2
+            body = {"from_span": 0, "overrides": {}}
+            replies = pool.map(
+                lambda name: fork_stored_run(store, sources[name], body, runners=runners), names
+            )
+            time.sleep(0.1)  # Let the forks start.
+            with trace("unrelated", store=store) as unrelated:
+                agents.refund(7)
+            statuses = [reply["run"]["status"] for reply in replies]
+        self.assertEqual(statuses, ["ok", "blocked"] * 2)
+        self.assertEqual((unrelated.run.status, agents.writes), ("ok", [7, "refunded"]))
+
+    def test_a_simulation_keeps_failures_and_does_not_invent_results(self) -> None:
+        store = ExecutionStore(":memory:")
+        with trace("unregistered", store=store) as run:
+            try:
+                check_replay_live.flaky()
+            except TimeoutError:
+                pass
+            check_replay_live.gather()
+
+        def simulate(step, overrides):
+            body = {"from_span": step, "overrides": overrides}
+            reply = fork_stored_run(store, run.run.id, body)["run"]
+            return reply["status"], [(s["status"], s["output"]) for s in reply["spans"]]
+
+        waiting = ("uncomputed", None)
+        self.assertEqual(simulate(0, {}), ("error", [("error", None), waiting, waiting]))
+        self.assertEqual(
+            simulate(0, {"flaky": {"output": 1}}), ("ok", [("ok", 1), waiting, waiting])
+        )
+        # New inputs with no new output: the step's result is unknown, not its old one.
+        self.assertEqual(simulate(0, {"flaky": {"model": "b"}}), ("ok", [waiting] * 3))
+        # ``gather`` encloses the fork point, so its recorded output no longer holds.
+        self.assertEqual(
+            simulate("fetch", {"fetch": {"output": 2}}),
+            ("error", [("replayed", None), waiting, ("ok", 2)]),
+        )

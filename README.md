@@ -59,7 +59,8 @@ with vitryc.trace("refund-agent", store=store) as orig:
     orig.set_decision(run_agent())
 
 # Fork at retrieve_policy: db_lookup is replayed from cassette (0 ms, never re-called),
-# and any effect="write" tools are blocked by default unless explicitly allowed.
+# and any tool labelled effect="write" or "external", or not labelled, is blocked.
+# In a program with other threads, pass isolation="process". See docs/validation.md.
 forked = vitryc.fork_run(
     store,
     orig.run.id,

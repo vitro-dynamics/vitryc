@@ -17,6 +17,7 @@ from vitryc.execution import (
     tool,
     trace,
 )
+from vitryc.fork_guard import ForkUnavailable
 from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubRun
 from vitryc.integrations.providers import (
     DevToolsLangChainRecorder,
@@ -46,6 +47,7 @@ __all__ = [
     "SpanRecord",
     "TraceSession",
     "ReplayedStepError",
+    "ForkUnavailable",
     "SideEffectBlocked",
     "start",
     "trace",

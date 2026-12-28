@@ -22,6 +22,8 @@ from graphql import (
     validate,
 )
 
+from vitryc.fork_guard import ForkUnavailable
+
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
 
 Json = dict[str, Any]
@@ -345,7 +347,7 @@ def execute(body: Json, role: str, root: Json) -> Json:
             return invalid  # Variable coercion or operation selection failed.
         # Only forward known client errors to Studio's HTTP status mapping.
         cause = error.original_error
-        if isinstance(cause, (Unauthorized, Forbidden, NotFound, Conflict, ValueError)):
+        if isinstance(cause, (Unauthorized, Forbidden, NotFound, Conflict, ForkUnavailable, ValueError)):
             raise cause
         raise RuntimeError("Studio resolver unavailable") from None
     return {"data": result.data}

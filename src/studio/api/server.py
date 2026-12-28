@@ -14,6 +14,7 @@ from uuid import UUID
 from vitryc.adapters import document
 from vitryc.capture import validate
 from vitryc.execution import ExecutionStore, compare_runs
+from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 
 from . import devtools, electric_proxy
@@ -367,7 +368,7 @@ class Handler(BaseHTTPRequestHandler):
                     "overrides": overrides,
                     "allow_side_effects": bool(input.get("allowSideEffects", False)),
                 }
-                if input.get("name"):
+                if input.get("name") is not None:
                     req_body["name"] = input["name"]
                 try:
                     res = devtools.fork_stored_run(executions, runId, req_body)
@@ -454,6 +455,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.error(409, "Record or revision conflict. Refresh before resubmitting.")
         except OverflowError:
             return self.error(413, "Request exceeds the limit")
+        except ForkUnavailable as exc:
+            return self.error(422, str(exc))
         except (ValueError, TypeError, KeyError, IndexError, RecursionError):
             return self.error(400, "Invalid input. Check the schema, scope and evidence.")
         except _STORAGE_ERRORS:
