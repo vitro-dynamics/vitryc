@@ -7,11 +7,12 @@ Studio rebuilds the finding with its own limits. The pin proves both used the sa
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import closing
+from http.client import HTTPConnection
 import json
 from pathlib import Path
 from typing import Any, NamedTuple
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
 from lab.pilot.intake import Export, outside_git, write_private
 from vitryc import Vitryc
@@ -79,7 +80,7 @@ def _facts(
 def _utc(value: int) -> str:
     from datetime import datetime, timezone
 
-    return datetime.fromtimestamp(value, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return datetime.fromtimestamp(value, timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def _request(
@@ -232,12 +233,16 @@ def send(folder: Path, url: str, token: str) -> int:
     parts = urlsplit(url)
     if parts.scheme != "http" or parts.hostname != "127.0.0.1" or not parts.port:
         raise ValueError("Send only to Studio on this computer: http://127.0.0.1:PORT")
-    base = f"http://127.0.0.1:{parts.port}"
 
     def call(path: str, body: Any = None) -> Any:
         headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         data = None if body is None else json.dumps(body).encode()
-        with urlopen(Request(base + path, data, headers), timeout=30) as reply:
+        # Not urlopen: it would send private cases through a proxy or follow a redirect.
+        with closing(HTTPConnection("127.0.0.1", parts.port, timeout=30)) as studio:
+            studio.request("GET" if data is None else "POST", path, data, headers)
+            reply = studio.getresponse()
+            if reply.status >= 300:
+                raise ValueError(f"Studio answered {reply.status}: {reply.read(300).decode()}")
             return json.load(reply)
 
     pins = json.loads((folder / "pins.json").read_text(encoding="utf-8"))

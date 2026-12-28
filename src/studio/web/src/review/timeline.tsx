@@ -37,7 +37,12 @@ export function Timeline({
   const column = new Map(axis.map((time, index) => [time, index + 2]));
   const col = (time: number) => column.get(time)!;
   // Every lane needs the same explicit width, or its columns would drift from the axis.
-  const step = Math.max(56, String(axis.at(-1)).length * 7 + 18);
+  // A date wraps onto two lines; its longer half is "HH:MM:SS UTC".
+  const last = clock(axis.at(-1)!);
+  const step = Math.max(
+    56,
+    (last.startsWith("T") ? last.length : 12) * 7 + 18,
+  );
   const grid: CSSProperties = {
     gridTemplateColumns: `var(--gutter) repeat(${axis.length}, minmax(${step}px, 1fr))`,
     minWidth: `calc(var(--gutter) + ${axis.length * step}px)`,

@@ -386,9 +386,7 @@ def main(argv=None):
         paths = {
             case: args.out / f"{case}.txt" for (case,) in db.execute("SELECT case_id FROM cases")
         }
-        if any(p.exists() or p.is_symlink() for p in paths.values()):
-            parser.error("Refusing to overwrite existing sheets")
-        args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
+        args.out.mkdir(mode=0o700, parents=True)
         rows = _query(db, **policy, detail=True)
         for case, group in groupby(rows, itemgetter("case_id")):
             text = _render(list(group), **policy)
@@ -396,7 +394,3 @@ def main(argv=None):
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(text)
     return 0
-
-
-if __name__ == "__main__":
-    main()

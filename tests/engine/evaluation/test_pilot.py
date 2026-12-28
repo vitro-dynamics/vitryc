@@ -81,6 +81,16 @@ class Pilot(TestCase):
         few = timed._replace(reviews=[r for r in timed.reviews if r["sequence"] <= 12])
         self.assertEqual(score.score(few)["decision"], "not_enough_evidence")
 
+    def test_a_case_nobody_labeled_counts_against_a_firm_answer(self):
+        export = load(self.root / "demo/past-holds/export")
+        found = score.findings(export)
+        clear = [c["case_id"] for c in export.cases if c["stratum"] == "never-checked"]
+        clear = [c for c in clear if found["vitryc"][c] == "clear"][:5]
+        labels = {c: r for c, r in export.labels.items() if c not in clear}
+        result = score.score(export._replace(labels=labels), found)
+        self.assertEqual(result["decision"], "not_enough_evidence")
+        self.assertIn("unsettled", result["because"])
+
     def test_unchecked_refunds_never_support_the_error_limit(self):
         export = load(self.root / "demo/past-holds/export")
         result = score.score(export)

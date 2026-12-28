@@ -103,7 +103,7 @@ Run `python -m lab.pilot sizes` for every table.
 
 ## Rules fixed in advance
 
-**Unsettled cases.** If the two labels differ, a third person decides. If they can't, the case stays in the report. It counts against a method whose answer either labeler contradicted. If more than 10% of the drawn cases are unsettled, there is no verdict. In the timed stage nobody can defend an unsettled case, so all three methods get the full time.
+**Unsettled cases.** If the two labels differ, a third person decides. If they can't, the case stays in the report. It counts against a method whose answer either labeler contradicted, or against any firm answer if nobody labeled it. If more than 10% of the drawn cases are unsettled, there is no verdict. In the timed stage nobody can defend an unsettled case, so all three methods get the full time.
 
 **Stopping early.** Stop Stage 1 when errors pass the limit and the recheck confirms them. In Stage 2, look once, after half the fresh blocks: stop if Vitryc is no faster than either rival so far. Never stop early because it's winning. Stopping only for bad news can't raise the chance of a false pass, but **it doesn't prove there's no saving**. Stop at once for a privacy problem, missing permission or records that turn out to be incomplete.
 

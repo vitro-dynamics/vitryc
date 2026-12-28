@@ -257,7 +257,7 @@ test("a trace that uses real time reads as UTC dates, not raw seconds", async ()
   const id = server.add(main, "sal", "Dated refund", "import", dated).id;
   await login();
   go("case", id);
-  await see("Known by 2025-10-09 09:08 UTC");
+  await see("Known by 2025-10-09 09:08:20 UTC");
   assert.doesNotMatch(page(), /T?17600\d{5}/);
 });
 

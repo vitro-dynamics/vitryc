@@ -100,7 +100,7 @@ def collect(text: str, tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     last = max((block for block, _ in done), default=0)
     if skipped and min(skipped) <= last:
         raise ValueError("Review sheet: blocks must be finished in order, with no gaps")
-    names = "case_id arm reviewer sequence active_seconds label supported".split()
+    names = "case_id arm reviewer block sequence active_seconds label supported".split()
     return [{name: row[name] for name in names} for _, row in done]
 
 

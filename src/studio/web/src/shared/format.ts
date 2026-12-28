@@ -20,7 +20,7 @@ export const kindLabel: Record<Item["kind"], string> = {
 /** Traces may use any integer clock. From 2001 on, Unix seconds read as a UTC date. */
 export const clock = (t: number) =>
   t >= 1e9 && t < 1e11
-    ? `${new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`
+    ? `${new Date(t * 1000).toISOString().slice(0, 19).replace("T", " ").replace(/:00$/, "")} UTC`
     : `T${t}`;
 
 export const needsAttention = (item: Item) =>

@@ -21,7 +21,7 @@ FIELDS = {
     "coverage.csv": "order_id complete_through seen_at",
     "cases.csv": "case_id order_id refund_id known_at stratum",
     "adjudications.csv": "case_id role label",
-    "reviews.csv": "case_id arm reviewer sequence active_seconds label supported",
+    "reviews.csv": "case_id arm reviewer block sequence active_seconds label supported",
 }
 OPTIONAL = ("adjudications.csv", "reviews.csv")
 LABELS = {"clear", "violation", "unknown"}
@@ -216,7 +216,7 @@ def load(directory: Path) -> Export:
         roles[row["role"]] = row["label"]
 
     reviews = read["reviews.csv"]
-    _integers(reviews, "sequence", "active_seconds")
+    _integers(reviews, "block", "sequence", "active_seconds")
     _need(reviews, *FIELDS["reviews.csv"].split())
     seen: set[tuple[Any, ...]] = set()
     for row in reviews:

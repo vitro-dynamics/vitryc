@@ -50,9 +50,10 @@ def recheck(export: Export, seed: int) -> list[str]:
 
 
 def _maybe_wrong(export: Export, case: str, answer: str) -> bool:
-    """An unsettled case counts against an answer only if someone gave the opposite one."""
+    """An unsettled case counts against an answer if someone gave the opposite, or nobody looked."""
     opposite = {"clear": "violation", "violation": "clear"}.get(answer)
-    return opposite in export.labels.get(case, {}).values()
+    given = export.labels.get(case, {}).values()
+    return opposite is not None and (not given or opposite in given)
 
 
 def _rate(errors: int, total: int) -> dict[str, Any]:
@@ -152,14 +153,12 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
         wrong = refs[case] == "violation" if refs[case] else _maybe_wrong(export, case, answer)
         return answer == "clear" and wrong
 
-    # Rebuild blocks from the assignment itself: consecutive triples in each reviewer's order.
-    blocks: dict[tuple[Any, ...], list[str]] = {}
+    blocks: dict[int, list[str]] = {}
     for case, rows in by_case.items():
-        block = {(r["sequence"] - 1) // len(ARMS) for r in rows.values()}
-        if len(block) != 1:
-            raise ValueError("reviews.csv: sequence does not match the registered blocks")
-        people = tuple(sorted(r["reviewer"] for r in rows.values()))
-        blocks.setdefault((block.pop(), people), []).append(case)
+        numbers = {r["block"] for r in rows.values()}
+        if len(numbers) != 1:
+            raise ValueError("reviews.csv: a case belongs to one block")
+        blocks.setdefault(numbers.pop(), []).append(case)
     for cases in blocks.values():
         used = {(by_case[c][a]["reviewer"], a) for c in cases for a in ARMS}
         if len(cases) != len(ARMS) or len(used) != len(ARMS) ** 2:
