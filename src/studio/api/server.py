@@ -15,7 +15,7 @@ from vitryc.capture import validate
 from vitryc.execution import ExecutionStore, compare_runs
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 
-from . import electric_proxy
+from . import devtools, electric_proxy
 from .analytics import report
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
 from .evidence import playback, template
@@ -44,7 +44,7 @@ Store = Any
 ROUTE = re.compile(
     r"/api/projects/([0-9a-f-]{36})/"
     r"(graphql(?:/schema)?|overview|template|members|activity|revision|report|captures|playbacks"
-    r"|runs(?:/([A-Za-z0-9_-]{1,128}))?|compare|electric/status|shapes/([a-z_]{1,32})"
+    r"|runs(?:/([A-Za-z0-9_-]{1,128})(/fork)?)?|compare|electric/status|shapes/([a-z_]{1,32})"
     r"|cases/([0-9a-f-]{36})(/reviews)?)"
 )
 TYPES = {
@@ -257,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
         m = ROUTE.fullmatch(path)
         if not m:
             raise NotFound
-        project, action, run_id, shape_table, case, review = m.groups()
+        project, action, run_id, run_fork, shape_table, case, review = m.groups()
         if str(UUID(project)) != project or (case and str(UUID(case)) != case):
             raise NotFound
         if shape_table is not None:
@@ -274,6 +274,14 @@ class Handler(BaseHTTPRequestHandler):
                 graphql_api.schema_sdl().encode("utf-8"),
                 {"_mime": "text/plain; charset=utf-8"},
             )
+        if run_fork:
+            if self.command != "POST" or self.server.executions is None or not run_id:
+                raise NotFound
+            access(store, token, project, {"owner", "reviewer"})
+            try:
+                return devtools.fork_stored_run(self.server.executions, run_id, self.body(MAX_BYTES))
+            except KeyError as exc:
+                raise NotFound from exc
         post = (
             action in ("playbacks", "captures", "graphql")
             or bool(review)

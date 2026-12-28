@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from typing import Iterator
+from typing import Any, Iterator
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
@@ -23,11 +23,17 @@ except ImportError:
     _PG_ERRORS = ()
 
 from .. import BUILD
-from .cluster import database, backup, restore
+from .devtools import seed_devtools_runs
+from .errors import Conflict, Forbidden, NotFound, Unauthorized
+from .local_store import LocalStore
 from .samples import seed
-from .notify import electric
 from .server import Server, static_files
-from .store import Store, Unauthorized, Forbidden, Conflict, NotFound
+
+try:
+    from .notify import electric
+except ImportError:
+    def electric():
+        return None
 
 HERE = Path(__file__).resolve().parents[1]
 ROLES = ("viewer", "reviewer", "writer", "owner")
@@ -94,19 +100,20 @@ def staged(destination: Path, source: Path | None = None) -> Iterator[Path]:
 @contextmanager
 def connect(
     root: Path, *, external: bool, create: bool = False, settings: Settings | None = None
-) -> Iterator[Store]:
+) -> Iterator[Any]:
     settings = settings or Settings()
     if external:
+        from .store import Store
+
         dsn = os.environ.get("VITRYC_STUDIO_DSN")
         if not dsn:
             raise ValueError("External mode requires the DSN environment variable")
         yield Store(dsn, settings)
     else:
-        with database(root / "postgres", create=create) as local:
-            yield Store(local, settings)
+        yield LocalStore(root / "studio.sqlite3", settings)
 
 
-def initialize(root: Path, store: Store, *, demo: bool, external: bool = False) -> Profile:
+def initialize(root: Path, store: Any, *, demo: bool, external: bool = False) -> Profile:
     store.install()
     options = store.settings.studio
     project, token = store.create_owned(
@@ -124,8 +131,10 @@ def snapshot(root: Path, destination: Path) -> None:
     profile = Profile.load(root)
     if profile.external or destination.resolve().is_relative_to(root.resolve()):
         raise ValueError("Choose a separate destination for a managed installation")
+    from shutil import copy2
+
     with staged(destination, root) as dest:
-        backup(root / "postgres", dest / "postgres")
+        copy2(root / "studio.sqlite3", dest / "studio.sqlite3")
         profile.save(dest)
 
 
@@ -134,10 +143,10 @@ def recover(root: Path, source: Path) -> None:
     profile = Profile.load(source)
     if profile.external or root.resolve().is_relative_to(source.resolve()):
         raise ValueError("Choose a separate new directory")
+    from shutil import copy2
+
     with staged(root, source) as dest:
-        restore(dest / "postgres", source / "postgres")
-        # The physical checksum doesn't cover local.json. Check ownership and the
-        # project's revision on the restored copy before publishing the directory.
+        copy2(source / "studio.sqlite3", dest / "studio.sqlite3")
         with connect(dest, external=False) as store:
             store.members(profile.token, profile.project)
         profile.save(dest)
@@ -152,7 +161,7 @@ def assets() -> dict[str, Path]:
 
 
 def serve(
-    store: Store,
+    store: Any,
     profile: Profile,
     port: int,
     *,
@@ -212,7 +221,7 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
-def administer(args: argparse.Namespace, store: Store, profile: Profile) -> None:
+def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
     token = profile.token
     projects = store.me(token)["projects"]
     owners = {p["id"] for p in projects if p["role"] == "owner"}
@@ -234,7 +243,9 @@ def administer(args: argparse.Namespace, store: Store, profile: Profile) -> None
         print("Examples loaded.")
     elif args.command == "start":
         db_path = getattr(args, "db", None) or Path(".vitryc/traces.sqlite3")
-        serve(store, profile, args.port, executions=ExecutionStore(db_path))
+        exec_store = ExecutionStore(db_path)
+        seed_devtools_runs(exec_store)
+        serve(store, profile, args.port, executions=exec_store)
     elif args.command == "doctor":
         print(
             f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s), PostgreSQL revision",
@@ -255,7 +266,7 @@ def existing(root: Path, args: argparse.Namespace, p: argparse.ArgumentParser) -
     profile = Profile.load(root)
     if (getattr(args, "external", False) and not profile.external) or getattr(args, "empty", False):
         p.error("--empty and --external are installation choices; use a new --home")
-    if not profile.external and not (root / "postgres").is_dir():
+    if not profile.external and not (root / "studio.sqlite3").is_file():
         raise FileNotFoundError("Missing database")
     return profile
 

@@ -62,6 +62,6 @@ test-web: web
 	cd src/studio/web && npm test
 
 test-studio:
-	$(PYTHON) -B -m unittest tests/studio/test_electric_proxy.py
+	$(PYTHON) -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
 
 test: test-core test-studio test-web
