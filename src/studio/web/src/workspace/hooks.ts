@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiError } from "../client/api";
 
 export type View =
-  "overview" | "cases" | "case" | "activity" | "import" | "connect";
+  "overview" | "devtools" | "cases" | "case" | "activity" | "import" | "connect";
 const views: readonly string[] = [
   "overview",
+  "devtools",
   "cases",
   "case",
   "activity",

@@ -106,6 +106,39 @@ export class Api {
     return data;
   }
 
+  async #sendText(path: string): Promise<string> {
+    if (tour) {
+      throw new ApiError(404, "Not available in the read-only tour.");
+    }
+    const signal = AbortSignal.any([
+      this.#session.signal,
+      AbortSignal.timeout(this.#timeout),
+    ]);
+    let status = 0;
+    let text = "";
+    try {
+      const response = await fetch(path, {
+        method: "GET",
+        headers: {
+          Accept: "text/plain",
+          Authorization: `Bearer ${this.#token}`,
+        },
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        signal,
+      });
+      status = response.status;
+      text = await response.text();
+    } catch {
+      throw new ApiError(0, "Studio did not answer. Check that it is running.");
+    }
+    if (status < 200 || status > 299) {
+      throw new ApiError(status, `Studio returned HTTP ${status}.`);
+    }
+    return text;
+  }
+
   async me() {
     const me = await this.#send("/api/me", isMe);
     this.#timeout = me.settings.requestTimeoutMs;
@@ -149,6 +182,22 @@ export class Api {
       capture: (raw: string) => this.#send(`${base}/captures`, isReceipt, raw),
       playback: (raw: string) =>
         this.#send(`${base}/playbacks`, isReceipt, raw),
+      runs: () => this.#send(`${base}/runs`, isRecord),
+      run: (runId: string) =>
+        this.#send(`${base}/runs/${enc(runId)}`, isRecord),
+      fork: (runId: string, body: Record<string, unknown>) =>
+        this.#send(
+          `${base}/runs/${enc(runId)}/fork`,
+          isRecord,
+          JSON.stringify(body),
+        ),
+      compare: (original: string, experiment: string) =>
+        this.#send(
+          `${base}/compare?original=${enc(original)}&experiment=${enc(experiment)}`,
+          isRecord,
+        ),
+      electricStatus: () => this.#send(`${base}/electric/status`, isRecord),
+      graphqlSchema: () => this.#sendText(`${base}/graphql/schema`),
     };
   }
 }

@@ -3,6 +3,7 @@ import { tour, type Api } from "../client/api";
 import { ActivityView, OverviewView } from "../review/overview";
 import { CasesView, Search } from "../review/cases";
 import { CaseView } from "../review/case";
+import { DevToolsView } from "../devtools/devtools";
 import { ConnectView } from "../connect/connect";
 import type { Drafts } from "../review/drafts";
 import { everything, needsAttention, type Filter } from "../shared/format";
@@ -46,6 +47,7 @@ export function Shell({
 
   const allowed: Record<View, boolean> = {
     overview: can.read,
+    devtools: can.read && !tour,
     cases: can.read,
     case: can.read && route.id !== "",
     activity: can.read,
@@ -60,6 +62,7 @@ export function Shell({
         : "import";
   const title = {
     overview: "Overview",
+    devtools: "DevTools",
     cases: "Cases",
     case: items.find((item) => item.id === route.id)?.title ?? "Case",
     activity: "Activity",
@@ -179,6 +182,7 @@ export function Shell({
           </div>
           <nav aria-label="Workspace">
             {nav("overview", "overview", "Overview")}
+            {nav("devtools", "devtools", "DevTools")}
             {nav(
               "cases",
               "cases",
@@ -277,6 +281,8 @@ export function Shell({
               </Empty>
             ) : view === "overview" ? (
               <OverviewView />
+            ) : view === "devtools" ? (
+              <DevToolsView />
             ) : view === "cases" ? (
               <CasesView />
             ) : view === "case" ? (

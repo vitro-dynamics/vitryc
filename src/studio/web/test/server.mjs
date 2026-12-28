@@ -120,7 +120,8 @@ export class Server {
           }),
         },
       ];
-    const [, , , id, part, caseId, reviews] = path.split("/");
+    const [cleanPath, queryStr = ""] = path.split("?");
+    const [, , , id, part, caseId, reviews] = cleanPath.split("/");
     const role = user.roles[id];
     if (!role) return [404, { error: "Not found" }];
     const project = this.projects.get(id);
@@ -128,12 +129,147 @@ export class Server {
     const allowed = post
       ? {
           reviews: ["owner", "reviewer"],
+          fork: ["owner", "reviewer"],
           captures: ["owner", "writer"],
           playbacks: ["owner"],
         }[reviews ?? part]
       : ["owner", "reviewer", "viewer"];
     if (!allowed?.includes(role)) return [403, { error: "Not allowed" }];
     const body = post ? JSON.parse(init.body) : null;
+    if (part === "electric" && caseId === "status") {
+      return [200, { enabled: true, origin: "http://127.0.0.1:3000", tables: ["runs", "spans"] }];
+    }
+    if (part === "graphql" && caseId === "schema") {
+      return [200, '"""Recorded DevTools agent executions"""\ntype Query { runs: [ExecutionRun!]! }\n', "text/plain"];
+    }
+    if (!project.devtoolsRuns) {
+      project.devtoolsRuns = new Map([
+        [
+          "run-orig",
+          {
+            id: "run-orig",
+            name: "refund-agent",
+            status: "ok",
+            parent_run_id: null,
+            forked_from_span_id: null,
+            overrides: {},
+            evidence_status: "violation",
+            evidence: { rule: "payment-review-v1" },
+            started_at: "2026-12-28T00:00:00Z",
+            latency_ms: 42.5,
+            input_tokens: 4280,
+            output_tokens: 40,
+            decision: "rejected",
+            span_count: 2,
+            spans: [
+              {
+                id: "sp-0",
+                seq: 0,
+                parent_id: null,
+                name: "db_lookup",
+                kind: "tool",
+                effect: "read",
+                status: "ok",
+                model: null,
+                input: { order_id: "S17" },
+                output: { paid_cents: 4200 },
+                context: null,
+                error: null,
+                input_tokens: 0,
+                output_tokens: 0,
+                latency_ms: 12.0,
+                replayed_from_span_id: null,
+                overridden: false,
+              },
+              {
+                id: "sp-1",
+                seq: 1,
+                parent_id: null,
+                name: "retrieve_policy",
+                kind: "retrieval",
+                effect: "read",
+                status: "ok",
+                model: null,
+                input: { topic: "refunds" },
+                output: { limit: 2000 },
+                context: null,
+                error: null,
+                input_tokens: 4280,
+                output_tokens: 40,
+                latency_ms: 30.5,
+                replayed_from_span_id: null,
+                overridden: false,
+              },
+            ],
+          },
+        ],
+      ]);
+    }
+    if (part === "runs" && !caseId) {
+      return [200, { runs: [...project.devtoolsRuns.values()] }];
+    }
+    if (part === "runs" && caseId && !reviews) {
+      const foundRun = project.devtoolsRuns.get(caseId);
+      return foundRun ? [200, foundRun] : [404, { error: "Run not found" }];
+    }
+    if (part === "runs" && caseId && reviews === "fork" && post) {
+      const src = project.devtoolsRuns.get(caseId);
+      const forked = {
+        ...structuredClone(src),
+        id: "run-fork-1",
+        name: `${src.name} (fork)`,
+        parent_run_id: src.id,
+        forked_from_span_id: "sp-1",
+        decision: body.decision ?? "approved",
+        evidence_status: body.evidence_status ?? "clear",
+        input_tokens: 3810,
+      };
+      forked.spans[0].status = "replayed";
+      forked.spans[1].overridden = true;
+      project.devtoolsRuns.set(forked.id, forked);
+      const comparison = {
+        original_run_id: src.id,
+        experiment_run_id: forked.id,
+        forked_from_span_id: "sp-1",
+        replayed_steps: 1,
+        diverged_steps: 1,
+        summary: {
+          decision: { original: src.decision, experiment: forked.decision },
+          status: { original: src.status, experiment: forked.status },
+          evidence: { original: src.evidence_status, experiment: forked.evidence_status },
+          input_tokens: { original: 4280, experiment: 3810, delta: -470 },
+          output_tokens: { original: 40, experiment: 40, delta: 0 },
+          latency_ms: { original: 42.5, experiment: 30.5, delta: -12.0 },
+        },
+        steps: [],
+      };
+      return [200, { run: forked, comparison }];
+    }
+    if (part === "compare") {
+      const qs = new URLSearchParams(queryStr);
+      const orig = project.devtoolsRuns.get(qs.get("original"));
+      const exp = project.devtoolsRuns.get(qs.get("experiment"));
+      if (!orig || !exp) return [404, { error: "Run not found" }];
+      return [
+        200,
+        {
+          original_run_id: orig.id,
+          experiment_run_id: exp.id,
+          forked_from_span_id: exp.forked_from_span_id,
+          replayed_steps: 1,
+          diverged_steps: 1,
+          summary: {
+            decision: { original: orig.decision, experiment: exp.decision },
+            status: { original: orig.status, experiment: exp.status },
+            evidence: { original: orig.evidence_status, experiment: exp.evidence_status },
+            input_tokens: { original: orig.input_tokens, experiment: exp.input_tokens, delta: exp.input_tokens - orig.input_tokens },
+            output_tokens: { original: orig.output_tokens, experiment: exp.output_tokens, delta: 0 },
+            latency_ms: { original: orig.latency_ms, experiment: exp.latency_ms, delta: 0 },
+          },
+          steps: [],
+        },
+      ];
+    }
     if (post && reviews) return this.review(id, caseId, user.actor, body);
     if (part === "captures")
       return [200, this.add(id, user.actor, body.run, body.source, body)];
@@ -167,6 +303,12 @@ export class Server {
     this.calls.push({ path, init });
     const answer = (await this.hook?.(path, init)) ?? this.handle(path, init);
     // A fresh copy, as a real network response would be.
+    if (answer[2] === "text/plain") {
+      return new Response(String(answer[1]), {
+        status: answer[0],
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
     return Response.json(structuredClone(answer[1]), { status: answer[0] });
   };
 }

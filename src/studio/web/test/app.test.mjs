@@ -551,3 +551,26 @@ test("connect gives a ready Python example and links the offline tools", async (
       : [],
   );
 });
+
+test("devtools inspects executions, opens embedded GraphQL docs, and forks with diff", async () => {
+  await login();
+  go("devtools");
+  await see("Inspect, Fork & Verify");
+  await see("Electric Sync: Live");
+  await see("refund-agent");
+  await see("db_lookup");
+
+  // Open embedded GraphQL Schema Docs
+  await click("GraphQL Schema Docs");
+  await see("Embedded GraphQL Schema Documentation");
+  await see("Recorded DevTools agent executions");
+
+  // Select retrieve_policy step and fork from it
+  document.querySelectorAll(".span-node")[1].click();
+  await click("Fork from retrieve_policy");
+  await see("Fork from step #1: retrieve_policy");
+  await click("Run Fork & Compare");
+  await see("Original vs. Fork Comparison");
+  assert.match(page(), /1 replayed · 1 diverged/);
+  assert.match(page(), /3810 \(-470\)/);
+});

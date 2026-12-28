@@ -13,6 +13,7 @@ import {
   Copy as CopyIcon,
   Download,
   ExternalLink,
+  GitBranch,
   LayoutDashboard,
   List,
   LogOut,
@@ -27,6 +28,7 @@ import {
 
 const icons = {
   overview: LayoutDashboard,
+  devtools: GitBranch,
   cases: List,
   activity: Activity,
   import: Upload,
