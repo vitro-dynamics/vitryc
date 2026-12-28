@@ -91,6 +91,76 @@ class Pilot(TestCase):
         self.assertEqual(result["decision"], "not_enough_evidence")
         self.assertIn("unsettled", result["because"])
 
+    def test_an_unsettled_case_with_an_unknown_label_can_block_the_error_limit(self):
+        export = load(self.root / "demo/past-holds/export")
+        found = score.findings(export)
+        firm = [c["case_id"] for c in export.cases if c["stratum"] == "never-checked"]
+        firm = [c for c in firm if found["vitryc"][c] == "clear"][:2]
+        split = {"reviewer_a": "clear", "reviewer_b": "unknown"}
+        result = score.score(export._replace(labels=export.labels | dict.fromkeys(firm, split)), found)
+        self.assertEqual(result["decision"], "not_enough_evidence")
+        self.assertIn("unsettled", result["because"])
+
+    def test_rechecking_an_unsettled_case_does_not_reopen_every_label(self):
+        export = load(self.root / "demo/past-holds/export")
+        before = score.score(export)["labels"]
+        case = next(c for c, roles in export.labels.items() if score.reference(roles) is None)
+        labels = export.labels | {case: export.labels[case] | {"recheck": "clear"}}
+        after = score.score(export._replace(labels=labels))["labels"]
+        for key in ("changed_by_recheck", "changed_though_undisputed"):
+            self.assertEqual(after[key], before[key])
+
+    def _answers(self, changes, unsettled=()):
+        """The winning timed test, with the answers on some fresh cases replaced."""
+        export = load(self.root / "demo/fresh-vitryc-faster/export")
+        rows = [
+            r | {"label": changes[r["case_id"]][r["arm"]], "supported": "yes"}
+            if r["case_id"] in changes
+            else r
+            for r in export.reviews
+        ]
+        split = {"reviewer_a": "violation", "reviewer_b": "clear"}
+        labels = export.labels | dict.fromkeys(unsettled, split)
+        return export._replace(reviews=rows, labels=labels)
+
+    def _fresh_cases(self, truth):
+        export = load(self.root / "demo/fresh-vitryc-faster/export")
+        order = {r["case_id"]: r["sequence"] for r in export.reviews}
+        drawn = [c["case_id"] for c in export.cases if c["stratum"] != WITHHELD]
+        drawn = [c for c in drawn if score.reference(export.labels[c]) == truth and c in order]
+        return sorted(drawn, key=order.get)
+
+    def test_unsettled_cases_neither_excuse_nor_convict_vitryc(self):
+        arms = ("vitryc", "sql", "current")
+        violations, clear = self._fresh_cases("violation"), self._fresh_cases("clear")[0]
+        right = {c: dict.fromkeys(arms, "violation") for c in violations}
+
+        # Vitryc clears a real violation; the rivals' doubtful clears must not cancel it.
+        missed = right | {violations[0]: dict(vitryc="clear", sql="violation", current="violation")}
+        missed[clear] = dict(vitryc="unknown", sql="clear", current="clear")
+        result = score.score(self._answers(missed, unsettled=[clear]))
+        self.assertEqual(result["decision"], "stop")
+
+        # Vitryc's only clear is a doubtful one: no pass, but no verdict against it either.
+        doubtful = right | {clear: dict(vitryc="clear", sql="unknown", current="unknown")}
+        result = score.score(self._answers(doubtful, unsettled=[clear]))
+        self.assertEqual(result["decision"], "not_enough_evidence")
+
+        # The same doubtful answer from everyone tells the methods apart no better.
+        shared = right | {clear: dict.fromkeys(arms, "clear")}
+        result = score.score(self._answers(shared, unsettled=[clear]))
+        self.assertEqual(result["decision"], "discuss_paid_use")
+
+    def test_a_cleared_violation_waits_for_the_planned_reviews(self):
+        violations = self._fresh_cases("violation")
+        changes = {c: dict.fromkeys(("vitryc", "sql", "current"), "violation") for c in violations}
+        changes[violations[0]]["vitryc"] = "clear"
+        full = self._answers(changes)
+        self.assertEqual(score.score(full)["decision"], "stop")
+        block = next(r["block"] for r in full.reviews if r["case_id"] == violations[0])
+        part = full._replace(reviews=[r for r in full.reviews if r["block"] <= block])
+        self.assertEqual(score.score(part)["decision"], "not_enough_evidence")
+
     def test_unchecked_refunds_never_support_the_error_limit(self):
         export = load(self.root / "demo/past-holds/export")
         result = score.score(export)

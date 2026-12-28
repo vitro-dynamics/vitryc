@@ -70,6 +70,10 @@ def _accuracy(
         found[c] for c in cases if refs[c] is None and _maybe_wrong(export, c, found[c])
     )
     open_clear, open_flag = unsettled["clear"], unsettled["violation"]
+    labels = {c: export.labels.get(c, {}).values() for c in cases if refs[c] is None}
+    open_firm = sum(
+        found[c] != "unknown" and (not given or "unknown" in given) for c, given in labels.items()
+    )
     violations, clean, missing = (total(label) for label in ("violation", "clear", "unknown"))
     return {
         "missed_violations": _rate(answer["violation", "clear"], violations),
@@ -83,6 +87,9 @@ def _accuracy(
         "if_unsettled_cases_go_against_it": {
             "missed_violations": _rate(answer["violation", "clear"] + open_clear, violations + open_clear),
             "false_alarms": _rate(answer["clear", "violation"] + open_flag, clean + open_flag),
+            "answers_without_enough_evidence": _rate(
+                missing - answer["unknown", "unknown"] + open_firm, missing + open_firm
+            ),
         },
     }  # fmt: skip
 
@@ -149,9 +156,12 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
         return by_case[case][arm]["active_seconds"] if defended(case, arm) else limit
 
     def cleared(case: str, arm: str) -> bool:
-        answer = by_case[case][arm]["label"]
-        wrong = refs[case] == "violation" if refs[case] else _maybe_wrong(export, case, answer)
-        return answer == "clear" and wrong
+        return refs[case] == "violation" and by_case[case][arm]["label"] == "clear"
+
+    def only_first_may_have_cleared(case: str, ours: str, other: str) -> bool:
+        """An unsettled case never excuses a rival; it can only count against the first method."""
+        mine, theirs = (by_case[case][arm]["label"] for arm in (ours, other))
+        return refs[case] is None and mine == "clear" != theirs and _maybe_wrong(export, case, mine)
 
     blocks: dict[int, list[str]] = {}
     for case, rows in by_case.items():
@@ -203,10 +213,11 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
         fewer_unknown = theirs["correctly_said_unknown"] - mine["correctly_said_unknown"]
         wins = sum(defended(c, ours) and not defended(c, other) for c in masked)
         losses = sum(defended(c, other) and not defended(c, ours) for c in masked)
+        open_clears = sum(only_first_may_have_cleared(c, ours, other) for c in natural)
         kept = (
             fewer <= design.FEWER_ANSWERS * len(natural)
             and fewer_unknown <= 2 * design.FEWER_ANSWERS * len(masked)
-            and mine["violations_cleared"] <= theirs["violations_cleared"]
+            and mine["violations_cleared"] + open_clears <= theirs["violations_cleared"]
         )
         result["comparisons"][f"{ours}_vs_{other}"] = {
             "typical_time_saved": typical and {k: round(v, 3) for k, v in typical.items()},
@@ -269,7 +280,7 @@ def _past(export: Export, result: dict[str, Any]) -> Verdict:
             result[g]["vitryc"]["if_unsettled_cases_go_against_it"][kind]["errors"]
             for g in ("confirmed", "never_checked")
         )
-        for kind in ("missed_violations", "false_alarms")
+        for kind in kinds
     ]
     if max(worst) > size.allowed:
         return "not_enough_evidence", "It passes only if the unsettled cases go its way."
@@ -290,7 +301,10 @@ def _fresh(export: Export, result: dict[str, Any]) -> Verdict:
         for name in ("vitryc_vs_current", "vitryc_vs_sql", "sql_vs_current")
     )
     cleared = {arm: row["violations_cleared"] for arm, row in timing["methods"].items()}
-    if cleared["vitryc"] > min(cleared["sql"], cleared["current"]):
+    # Rivals can still catch up in the blocks to come, so this waits for the last one.
+    if timing["all_planned_reviews_done"] and cleared["vitryc"] > min(
+        cleared["sql"], cleared["current"]
+    ):
         return "stop", "Reviewers using Vitryc cleared more violations than with another method."
     if today["worthwhile_saving_ruled_out"] or sql["worthwhile_saving_ruled_out"]:
         fallback = "use_sql" if query["worthwhile_saving_shown"] else "keep_current"
@@ -303,7 +317,7 @@ def _fresh(export: Export, result: dict[str, Any]) -> Verdict:
     if today["worthwhile_saving_shown"] and sql["worthwhile_saving_shown"]:
         return "discuss_paid_use", "Faster than both rivals, with answers as good."
     if not (today["answers_as_good"] and sql["answers_as_good"]):
-        return "not_enough_evidence", "Vitryc gave fewer defensible answers than a rival."
+        return "not_enough_evidence", "Vitryc's answers were not shown to be as good as a rival's."
     return "not_enough_evidence", "The time saving is too uncertain to call either way."
 
 
@@ -317,7 +331,7 @@ def score(export: Export, found: dict[str, dict[str, str]] | None = None) -> dic
     disputed = {c for c, r in before.items() if r and any(found[m][c] != r for m in METHODS)}
     checked = {c for c in refs if "recheck" in export.labels.get(c, {})}
     settled = {c for c, r in before.items() if r}
-    controls = checked - disputed
+    controls = (checked & settled) - disputed  # An unsettled case had no label to change.
     # A rebuilt case with a hidden record tests "unknown" only; it isn't a sampled refund.
     drawn = [c["case_id"] for c in export.cases if c["stratum"] != WITHHELD]
     confirmed = [c for c in drawn if "verified" in export.labels.get(c, {})]
@@ -338,11 +352,11 @@ def score(export: Export, found: dict[str, dict[str, str]] | None = None) -> dic
             "settled": dict(Counter(refs[c] or "unsettled" for c in drawn)),
             "too_many_unsettled": unsettled > design.UNRESOLVED * len(drawn),
             "disputed_before_recheck": len(disputed),
-            "changed_by_recheck": sum(refs[c] != before[c] for c in checked),
+            "changed_by_recheck": sum(refs[c] != before[c] for c in checked & settled),
             "changed_though_undisputed": sum(refs[c] != before[c] for c in controls),
             "everything_rechecked": settled <= checked,
             "blind_recheck_done": disputed <= checked
-            and len(controls & settled) >= min(max(10, len(disputed)), len(settled - disputed)),
+            and len(controls) >= min(max(10, len(disputed)), len(settled - disputed)),
         },
         # Only confirmed cases support the published error limits. The never-checked group
         # is a different population, so it is counted apart and weighted below.
