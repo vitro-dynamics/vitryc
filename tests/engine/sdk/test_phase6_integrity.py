@@ -11,13 +11,22 @@ f374cbc engineering review:
    single-step override -> recompute downstream -> independently verified outcome.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
-import vitryc
-from vitryc.execution import ExecutionStore, compare_runs, fork_run, tool, trace
+from vitryc.execution import (
+    ExecutionStore,
+    ReplayedStepError,
+    SideEffectBlocked,
+    current_session,
+    fork_run,
+    tool,
+    trace,
+)
 from vitryc.integrations.providers import instrument_anthropic, instrument_openai
 
 
@@ -264,6 +273,120 @@ class Phase6ExecutionIntegrityTests(TestCase):
         )
         self.assertEqual(anth_received[1][0]["content"], "patched")
         self.assertEqual(a_fork.decision, "patched")
+
+    def test_guard_holds_in_worker_threads_and_nested_forks(self) -> None:
+        store = ExecutionStore(":memory:")
+        writes: list[int] = []
+
+        @tool(effect="read")
+        def read() -> int:
+            return 1
+
+        @tool(effect="write")
+        def write() -> int:
+            writes.append(1)
+            return 1
+
+        with trace("inner", store=store) as inner:
+            write()
+
+        def threaded() -> int:
+            with ThreadPoolExecutor(1) as pool:
+                try:
+                    pool.submit(write).result()
+                except SideEffectBlocked:
+                    pass  # Even an agent that hides the block cannot make the fork look clean.
+            return read()
+
+        def threaded_traced() -> int:
+            def worker() -> None:
+                with trace("worker-thread", store=store):
+                    write()
+
+            with ThreadPoolExecutor(1) as pool:
+                try:
+                    pool.submit(worker).result()
+                except SideEffectBlocked:
+                    pass
+            return read()
+
+        def nested() -> int:
+            fork_run(store, inner.run.id, from_span=0, agent_fn=write, allow_side_effects=True)
+            return read()
+
+        for agent, status in ((threaded, "blocked"), (threaded_traced, "blocked"), (nested, "ok")):
+            with trace("outer", store=store) as orig:
+                agent()
+            writes.clear()
+            forked = fork_run(store, orig.run.id, from_span="read", agent_fn=agent)
+            self.assertEqual(writes, [], agent.__name__)
+            self.assertEqual(forked.status, status)
+        write()
+        self.assertEqual(writes, [1], "The guard must end with the fork")
+        import vitryc
+        self.assertIs(vitryc.ReplayedStepError, ReplayedStepError)
+
+    def test_failed_save_releases_the_guarded_session(self) -> None:
+        store = ExecutionStore(":memory:")
+
+        @tool(effect="read")
+        def read() -> int:
+            return 1
+
+        with trace("run", store=store) as orig:
+            read()
+        with patch.object(store, "save_run", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                fork_run(store, orig.run.id, from_span=0, agent_fn=read)
+        self.assertIsNone(current_session())
+        # Mixed integer and string keys used to be what broke the save.
+        mixed = {0: {"output": 2}, "read#1": {"output": 3}}
+        self.assertEqual(fork_run(store, orig.run.id, from_span=0, agent_fn=read, overrides=mixed).decision, 2)
+
+    def test_upstream_errors_replay_as_errors(self) -> None:
+        class ProviderDown(Exception):
+            pass
+
+        for error, expected in ((TimeoutError, TimeoutError), (ProviderDown, ReplayedStepError)):
+            store = ExecutionStore(":memory:")
+
+            @tool(effect="read")
+            def call_provider(error=error) -> None:
+                raise error("down")
+
+            @tool(effect="read")
+            def after() -> int:
+                return 1
+
+            seen: list[type] = []
+
+            def agent() -> int:
+                try:
+                    call_provider()
+                except Exception as exc:
+                    seen.append(type(exc))
+                return after()
+
+            with trace("fails", store=store) as orig:
+                agent()
+            forked = fork_run(store, orig.run.id, from_span="after", agent_fn=agent)
+            self.assertEqual(seen, [error, expected])
+            self.assertEqual(forked.status, "error")
+
+    def test_agents_own_redaction_applies_inside_a_fork(self) -> None:
+        store = ExecutionStore(":memory:")
+
+        @tool(effect="read")
+        def secret() -> str:
+            return "sk-live"
+
+        def agent() -> None:
+            with trace("private", store=store, redact=lambda value: "[hidden]"):
+                secret()
+
+        agent()
+        forked = fork_run(store, store.list_runs()[0]["id"], from_span=0, agent_fn=agent)
+        self.assertEqual(forked.spans[0].output, "[hidden]")
 
     def test_neural_lab_modules_import_cleanly(self) -> None:
         import lab.neural.calibration

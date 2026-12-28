@@ -21,6 +21,7 @@ from vitryc.execution import (
     RunRecord,
     RunnerRegistry,
     SpanRecord,
+    _ReplayPlan,
     compare_runs,
     current_session,
     fork_run,
@@ -167,45 +168,65 @@ def fork_stored_run(
     overrides = body.get("overrides")
     if not isinstance(overrides, dict):
         raise ValueError("overrides must be a JSON object")
-    allow_side_effects = bool(body.get("allow_side_effects", False))
+    custom_name = body.get("name")
+    if custom_name is not None and (not isinstance(custom_name, str) or not custom_name.strip()):
+        raise ValueError("name must be a non-empty string")
+    allow_side_effects = body.get("allow_side_effects", False)
+    if type(allow_side_effects) is not bool:  # bool("false") is True and would run live writes
+        raise ValueError("allow_side_effects must be true or false")
 
     # Path 1: True execution-based re-execution when a runner is registered!
-    runner = runners.get(source.name)
+    # A labelled fork keeps its runner's name in metadata so it can be forked again.
+    runner_name = str(source.metadata.get("vitryc_runner") or source.name)
+    runner = runners.get(runner_name)
     if runner is not None:
-        forked = fork_run(
-            store,
-            run_id,
-            from_span=fork_seq,
-            agent_fn=runner,
-            overrides=overrides,
-            allow_side_effects=allow_side_effects,
-        )
-        if body.get("name"):
-            forked.name = str(body["name"])
+        started: list[str] = []
+        try:
+            forked = fork_run(
+                store,
+                run_id,
+                from_span=fork_seq,
+                agent_fn=runner,
+                overrides=overrides,
+                allow_side_effects=allow_side_effects,
+                on_event=lambda e: started.append(e["run_id"]) if e["type"] == "run.started" else None,
+            )
+        except Exception:
+            # An agent that fails again is a result to inspect, not a Studio outage.
+            failed = store.get_run(started[0]) if started else None
+            if failed is None or failed.status != "error":
+                raise
+            forked = failed
+        if custom_name is not None:
+            forked.name = custom_name
+            forked.metadata["vitryc_runner"] = runner_name
             store.save_run(forked)
         return {"run": forked.to_dict(), "comparison": compare_runs(source, forked)}
 
     # Path 2: Explicit simulation mode — downstream steps are honestly marked 'uncomputed'.
     now = datetime.now(timezone.utc).isoformat()
     fork_id = uuid4().hex
+    new_ids = {span.id: uuid4().hex for span in source.spans}
+    plan = _ReplayPlan(source_run=source, fork_seq=fork_seq, overrides=overrides)
     new_spans: list[SpanRecord] = []
 
     for span in sorted(source.spans, key=lambda s: s.seq):
         if span.seq < fork_seq:
             new_spans.append(
                 SpanRecord(
-                    id=uuid4().hex,
+                    id=new_ids[span.id],
                     run_id=fork_id,
                     seq=span.seq,
-                    parent_id=span.parent_id,
+                    parent_id=new_ids.get(span.parent_id or ""),
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
-                    status="replayed",
+                    status=span.status if span.status in ("blocked", "uncomputed") else "replayed",
                     model=span.model,
                     input=span.input,
                     output=span.output,
                     context=span.context,
+                    error=span.error,
                     input_tokens=span.input_tokens,
                     output_tokens=span.output_tokens,
                     latency_ms=0.0,
@@ -215,19 +236,14 @@ def fork_stored_run(
                 )
             )
         elif span.seq == fork_seq:
-            override = (
-                overrides.get(span.id)
-                or overrides.get(f"{span.name}#{span.seq}")
-                or overrides.get(span.name)
-                or overrides
-            )
-            has_ov = isinstance(override, dict) and bool(override)
+            override = plan.override_for(span.seq, span.name) or {}
+            has_ov = bool(override)
             new_spans.append(
                 SpanRecord(
-                    id=uuid4().hex,
+                    id=new_ids[span.id],
                     run_id=fork_id,
                     seq=span.seq,
-                    parent_id=span.parent_id,
+                    parent_id=new_ids.get(span.parent_id or ""),
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
@@ -246,10 +262,10 @@ def fork_stored_run(
         else:
             new_spans.append(
                 SpanRecord(
-                    id=uuid4().hex,
+                    id=new_ids[span.id],
                     run_id=fork_id,
                     seq=span.seq,
-                    parent_id=span.parent_id,
+                    parent_id=new_ids.get(span.parent_id or ""),
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
@@ -266,11 +282,11 @@ def fork_stored_run(
 
     simulated = RunRecord(
         id=fork_id,
-        name=body.get("name") or f"{source.name} (simulation)",
+        name=custom_name or f"{source.name} (simulation)",
         mode="simulation",
         status="ok",
         parent_run_id=source.id,
-        forked_from_span_id=source.spans[fork_seq].id if fork_seq < len(source.spans) else None,
+        forked_from_span_id=next(s.id for s in source.spans if s.seq == fork_seq),
         overrides=overrides,
         evidence_status="unknown",
         evidence={

@@ -10,7 +10,6 @@ from unittest import TestCase
 import vitryc
 from vitryc.execution import (
     ExecutionStore,
-    SideEffectBlocked,
     compare_runs,
     fork_run,
     tool,

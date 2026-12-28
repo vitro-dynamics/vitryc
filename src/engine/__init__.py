@@ -3,6 +3,7 @@
 from vitryc.execution import (
     RUNNERS,
     ExecutionStore,
+    ReplayedStepError,
     RunRecord,
     RunnerRegistry,
     SideEffectBlocked,
@@ -44,6 +45,7 @@ __all__ = [
     "RunRecord",
     "SpanRecord",
     "TraceSession",
+    "ReplayedStepError",
     "SideEffectBlocked",
     "start",
     "trace",
