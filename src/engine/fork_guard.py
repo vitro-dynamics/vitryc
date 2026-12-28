@@ -40,7 +40,6 @@ _PROCESS_GUARDED = bool(os.environ.get(_ENV))
 _LOCK = threading.Lock()
 _ACTIVE: list[TraceSession] = []  # The guarded fork and any forks nested inside it.
 _LEFT_BEHIND: WeakSet[threading.Thread] = WeakSet()
-_LEFT_BEHIND_RAW: set[int] = set()  # Started with _thread, so there is no Thread to hold.
 
 
 class SideEffectBlocked(RuntimeError):
@@ -69,12 +68,7 @@ class ForkUnavailable(RuntimeError):
 
 def writes_forbidden() -> bool:
     """True when the current thread may be doing work for a guarded fork."""
-    if _PROCESS_GUARDED or _ACTIVE:
-        return True
-    thread = threading.current_thread()
-    # Python reuses thread numbers, so a number only counts for another raw thread.
-    raw = isinstance(thread, threading._DummyThread) and thread.ident in _LEFT_BEHIND_RAW
-    return raw or thread in _LEFT_BEHIND
+    return _PROCESS_GUARDED or bool(_ACTIVE) or threading.current_thread() in _LEFT_BEHIND
 
 
 def note_blocked(message: str) -> None:
@@ -92,16 +86,13 @@ def refuse_write(name: str, effect: str) -> None:
         raise blocked
 
 
-def _raw_threads() -> set[int]:
-    """Threads that ``threading`` does not know about."""
-    return sys._current_frames().keys() - {t.ident for t in threading.enumerate()}
-
-
 def _others_alive() -> list[str]:
     """Threads and worker processes that could be doing work unrelated to this fork."""
     me = threading.current_thread()
-    found = [t.name for t in threading.enumerate() if t is not me]
-    found += [f"thread {ident}" for ident in _raw_threads()]
+    threads = threading.enumerate()
+    found = [t.name for t in threads if t is not me]
+    known = {t.ident for t in threads}  # Threads started with _thread have no name.
+    found += [f"thread {ident}" for ident in sys._current_frames() if ident not in known]
     multiprocessing = sys.modules.get("multiprocessing")
     if multiprocessing is not None:
         found += [p.name for p in multiprocessing.active_children()]
@@ -118,17 +109,22 @@ def _no_worker_processes(self: Any) -> None:
 
 
 _start_process: Any = None
+_shared = False  # Whether the outermost active fork lets unrelated work run beside it.
 
 
 @contextmanager
 def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
     """Forbid labelled writes in this whole process while ``session`` runs."""
-    global _start_process
+    global _shared, _start_process
     from multiprocessing.process import BaseProcess
+
+    from vitryc.execution import current_session
 
     with _LOCK:
         outermost = not _ACTIVE
-        if outermost:  # Otherwise this fork is nested, and the process is already guarded.
+        # A fork started inside another is covered by it. Beside a shared fork, though, this
+        # may be unrelated work, so it has to meet the same condition as any other.
+        if outermost or (_shared and current_session() not in _ACTIVE):
             others = [] if isolation == "shared" or _PROCESS_GUARDED else _others_alive()
             if others:
                 raise ForkUnavailable(
@@ -136,7 +132,9 @@ def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
                     "here could block its writes. Use isolation='process' to run the fork in "
                     "its own process, or isolation='shared' to accept that."
                 )
+        if outermost:
             before = set(threading.enumerate())
+            _shared = isolation == "shared"
             _start_process = BaseProcess.start
             BaseProcess.start = _no_worker_processes  # type: ignore[method-assign]
         _ACTIVE.append(session)
@@ -148,7 +146,6 @@ def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
                 # Threads the fork left running still belong to it, so they never get to write.
                 # A shared fork can't tell them from unrelated threads started meanwhile.
                 _LEFT_BEHIND.update(t for t in threading.enumerate() if t not in before)
-                _LEFT_BEHIND_RAW.update(_raw_threads())
                 _ACTIVE.clear()  # Nested forks still running are in those threads.
             elif session in _ACTIVE:
                 _ACTIVE.remove(session)
@@ -229,6 +226,10 @@ def _child() -> None:
         os.register_at_fork(after_in_child=result.close)
     from vitryc.execution import ExecutionStore, fork_run
 
+    from multiprocessing.process import BaseProcess
+
+    # For good, not just during the fork: imports and cleanup code run here too.
+    BaseProcess.start = _no_worker_processes  # type: ignore[method-assign]
     refused = saved = error = None
     events: list[dict[str, Any]] = []
     try:

@@ -34,13 +34,13 @@ With `"process"`, the agent and any `redact` function must be at the top level o
 
 ### Label every tool
 
-`effect` must be `read`, `write` or `external`. Anything else raises `ValueError` where the tool is defined.
+`effect` must be `read`, `write` or `external` (`unknown` means the same as leaving it out). Anything else raises `ValueError` where the tool is defined.
 
 **Changed:** a tool with no `effect` used to count as `read`. It still runs normally, but it is recorded as `unknown` and a guarded fork blocks it. If a fork that used to work now stops at such a tool, add `effect="read"` if it is safe to repeat. The same applies to `TraceSession.step()`.
 
 ### What it does not stop
 
-The guard is not a sandbox. These can still write during a fork:
+The guard is not a sandbox. `"process"` is the strongest mode, because leftover threads end with the process. These can still write:
 
 - Code that isn't wrapped in `@vitryc.tool`, or that is wrongly labelled `read`. This includes work done when a module is imported.
 - Tools seen only through the LangChain recorder, which observes calls and cannot block them.
@@ -48,7 +48,7 @@ The guard is not a sandbox. These can still write during a fork:
 - Work handed to something outside the fork that does it later or elsewhere, such as a job queue, another service or, with `"shared"`, a worker thread or process that already existed.
 - Work that outlives the fork:
   - With `"process"`, its threads end with it. A child made with `os.fork` stays guarded.
-  - With `"alone"`, threads it leaves running stay blocked for good. A thread or process *they* start afterwards is not.
+  - With `"alone"`, threads it leaves running stay blocked for good. A thread or process *they* start afterwards is not, even from a nested fork that is still running. Nor is a thread started with the low-level `_thread` module.
   - With `"shared"`, threads it leaves running can write once it ends, because they can't be told from unrelated ones.
   - With either of those, a generator, callback or cleanup hook (`atexit`, `__del__`) that runs after the fork is not blocked.
 - A write tool that hands back its work instead of doing it, if it was called before the fork and the work runs inside it. That means generator functions, async generators and plain functions that return a coroutine. Ordinary `async def` tools are checked when awaited.
@@ -61,7 +61,7 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 - `check_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination.
 - `check_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
-- `check_guard_removal.py` removes each of 22 guards from a copy of the source and requires the tests to fail.
+- `check_guard_removal.py` removes each of 23 guards from a copy of the source and requires the tests to fail.
 - `prove_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
 
 ---

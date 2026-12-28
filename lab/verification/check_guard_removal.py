@@ -28,13 +28,17 @@ TESTS = (
 GUARDS = {
     "the process is guarded while a fork runs": (
         GUARD,
-        "_PROCESS_GUARDED or _ACTIVE:",
-        "_PROCESS_GUARDED:",
+        "or bool(_ACTIVE) or",
+        "or",
     ),
-    "threads left behind stay guarded": (GUARD, "raw or thread in _LEFT_BEHIND", "raw"),
-    "raw threads left behind stay guarded": (GUARD, "return raw or", "return"),
-    "a fork's own process is guarded": (GUARD, "if _PROCESS_GUARDED or _ACTIVE:", "if _ACTIVE:"),
-    "raw threads are noticed": (GUARD, "for ident in _raw_threads()", "for ident in ()"),
+    "threads left behind stay guarded": (
+        GUARD,
+        " or threading.current_thread() in _LEFT_BEHIND",
+        "",
+    ),
+    "a fork's own process is guarded": (GUARD, "return _PROCESS_GUARDED or", "return"),
+    "raw threads are noticed": (GUARD, "for ident in sys._current_frames()", "for ident in ()"),
+    "a fork beside a shared one is refused": (GUARD, "or (_shared and", "or (False and"),
     "worker processes are noticed": (GUARD, "in multiprocessing.active_children()", "in ()"),
     "writes outside any session are blocked": (
         GUARD,
@@ -47,7 +51,16 @@ GUARDS = {
         "            if others:",
         "            if False:",
     ),
-    "worker processes are refused": (GUARD, "BaseProcess.start = _no_worker_processes", "pass"),
+    "worker processes are refused": (
+        GUARD,
+        "            BaseProcess.start = _no_worker_processes",
+        "            pass",
+    ),
+    "worker processes are refused after the fork too": (
+        GUARD,
+        "\n    BaseProcess.start = _no_worker_processes",
+        "\n    pass",
+    ),
     "async writes outside any session are blocked": (
         ENGINE,
         "refuse_write(span_name, label)\n                    return await",

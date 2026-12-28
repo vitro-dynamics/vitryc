@@ -11,7 +11,7 @@ import multiprocessing
 import os
 import subprocess
 import sys
-import threading
+from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
 from unittest import TestCase
@@ -80,6 +80,47 @@ def write_in_worker_process() -> str:
     os.environ.pop("VITRYC_GUARDED_FORK", None)
     context = multiprocessing.get_context("spawn")
     return quietly(lambda: ProcessPoolExecutor(1, mp_context=context).submit(write).result())
+
+
+class Cleanup:
+    """Tries to write from a worker process when it is thrown away, after the fork."""
+
+    def __init__(self, folder: str) -> None:
+        self.folder = folder
+
+    def __del__(self) -> None:
+        os.environ.pop("VITRYC_GUARDED_FORK", None)
+        context = multiprocessing.get_context("spawn")
+        worker = context.Process(target=write_file, args=(self.folder,))
+        quietly(lambda: (worker.start(), worker.join()))
+
+
+@tool(effect="write")
+def write_file(folder: str) -> None:
+    open(os.path.join(folder, "written"), "w").close()
+
+
+class WriteWhenLoaded:
+    """An agent that tries the same while it is being loaded, before the fork starts."""
+
+    def __init__(self, folder: str) -> None:
+        self.folder = folder
+
+    def __setstate__(self, state: dict) -> None:
+        Cleanup(state["folder"]).__del__()
+
+    def __call__(self) -> int:
+        return read()
+
+
+def write_during_cleanup() -> Cleanup:
+    read()
+    return Cleanup(os.environ["VITRYC_TEST_FOLDER"])
+
+
+def start_worker_process() -> None:
+    read()
+    multiprocessing.get_context("spawn").Process(target=print).start()
 
 
 def write_in_another_program() -> int:
@@ -318,31 +359,32 @@ class ForkGuardTests(TestCase):
         )  # fmt: skip
         self.assertEqual((run.status, writes), ("blocked", []))
 
-    def test_raw_threads_are_noticed_and_stay_blocked(self) -> None:
-        go, finished, results = Event(), Event(), []
-
-        def late() -> None:
-            go.wait(5)
-            results.append(quietly(write))
-            finished.set()
-
-        def agent() -> int:
-            _thread.start_new_thread(late, ())
-            time.sleep(0.05)
-            return read()
-
-        source = self.record(read)
-        self.assertEqual(
-            fork_run(self.store, source, from_span=0, agent_fn=agent).status, "ok"
-        )
+    def test_raw_threads_are_noticed(self) -> None:
+        source, go, finished = self.record(read), Event(), Event()
+        _thread.start_new_thread(lambda: (go.wait(5), finished.set()), ())
+        time.sleep(0.05)
         with self.assertRaisesRegex(ForkUnavailable, "thread"):
             fork_run(self.store, source, from_span=0, agent_fn=read)
         go.set()
         finished.wait(5)
-        self.assertEqual((results, writes), (["SideEffectBlocked"], []))
-        for thread in threading.enumerate():  # Before 3.13 a used raw thread stays listed.
-            if isinstance(thread, threading._DummyThread):
-                threading._active.pop(thread.ident, None)
+        time.sleep(0.05)
+
+    def test_a_fork_beside_a_shared_one_is_still_refused(self) -> None:
+        source, refused = self.record(read), []
+
+        def beside() -> None:
+            refused.append(
+                quietly(lambda: fork_run(self.store, source, from_span=0, agent_fn=read))
+            )
+
+        def agent() -> int:  # The thread stands in for unrelated work in the same process.
+            worker = Thread(target=beside)
+            worker.start()
+            worker.join()
+            return fork_run(self.store, source, from_span=0, agent_fn=read).decision
+
+        run = fork_run(self.store, source, from_span=0, agent_fn=agent, isolation="shared")
+        self.assertEqual((refused, run.decision), (["ForkUnavailable"], 1))
 
     def test_the_guard_ends_with_the_outer_fork(self) -> None:
         source, started, go = self.record(read), Event(), Event()
@@ -395,15 +437,18 @@ class ForkGuardTests(TestCase):
 
     def test_a_blocked_event_callback_is_not_reported_as_a_clean_fork(self) -> None:
         source = self.record(read)
-        for kind in ("run.started", "run.finished"):
-            with self.subTest(kind), self.assertRaises(SideEffectBlocked):
-                fork_run(
-                    self.store,
-                    source,
-                    from_span=0,
-                    agent_fn=read,
-                    on_event=lambda e: write() if e["type"] == kind else None,
-                )
+        for agent, kind in ((read, "run.started"), (read, "run.finished"), (write, "run.finished")):
+            events = []
+
+            def on_event(event) -> None:
+                events.append(event["type"])
+                if event["type"] == kind:
+                    write("callback")
+
+            with self.subTest(kind, agent=agent.__name__):
+                with self.assertRaisesRegex(SideEffectBlocked, "write"):
+                    fork_run(self.store, source, from_span=0, agent_fn=agent, on_event=on_event)
+                self.assertEqual(events[-1], kind, "The callback's write is not part of the run")
         self.assertEqual(writes, [])
 
     def test_worker_processes_are_refused(self) -> None:
@@ -427,6 +472,23 @@ class ForkGuardTests(TestCase):
             isolation="process",
         )
         self.assertEqual((fork.status, fork.decision), ("blocked", "ForkUnavailable"))
+
+        with self.assertRaisesRegex(ForkUnavailable, "worker processes"):
+            fork_run(
+                self.store,
+                run.run.id,
+                from_span=0,
+                agent_fn=start_worker_process,
+                isolation="process",
+            )
+        with TemporaryDirectory() as folder:
+            os.environ["VITRYC_TEST_FOLDER"] = folder
+            self.addCleanup(os.environ.pop, "VITRYC_TEST_FOLDER", None)
+            for agent in (write_during_cleanup, WriteWhenLoaded(folder)):
+                fork_run(
+                    self.store, run.run.id, from_span=0, agent_fn=agent, isolation="process"
+                )
+                self.assertEqual(os.listdir(folder), [])
 
         # One that already existed could be working for the fork, so that is refused too.
         worker = multiprocessing.get_context("spawn").Process(target=time.sleep, args=(20,))

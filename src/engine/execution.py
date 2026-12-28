@@ -116,6 +116,8 @@ def _replayed_error(name: str, message: str) -> Exception:
     kind, _, detail = message.partition(": ")
     if kind == SideEffectBlocked.__name__:
         return SideEffectBlocked(name, name)
+    if kind == fork_guard.ForkUnavailable.__name__:
+        return fork_guard.ForkUnavailable(detail)
     cls = getattr(builtins, kind, None)
     if isinstance(cls, type) and issubclass(cls, Exception):
         try:
@@ -714,6 +716,8 @@ class TraceSession:
             if self._token is not None:
                 _ACTIVE_SESSION.reset(self._token)
                 self._token = None
+        # Last, so that nothing the subscriber does is recorded as part of this run.
+        self._emit("run.finished", self.run.to_dict())
         return False
 
     def _finalize(self, exc_type: Any, exc: Any) -> None:
@@ -741,7 +745,6 @@ class TraceSession:
         else:
             self.run.status = "ok"
         self.store.save_run(self.run)
-        self._emit("run.finished", self.run.to_dict())
 
     def _skip_children(self, seq: int, name: str) -> None:
         """Reserve the sequence numbers of nested steps that will not run in this fork."""
@@ -1213,14 +1216,19 @@ def fork_run(
         on_event=on_event,
     )
     guard = nullcontext() if allow_side_effects else fork_guard.guarded(session, isolation)
+    agent_block = None
     with guard:
         try:
             with session:
-                result = agent_fn()
-                if session.run.decision is None and result is not None:
-                    session.set_decision(result)
-        except SideEffectBlocked:
-            if session.run.status != "blocked":
+                try:
+                    result = agent_fn()
+                    if session.run.decision is None and result is not None:
+                        session.set_decision(result)
+                except SideEffectBlocked as exc:
+                    agent_block = exc
+                    raise
+        except SideEffectBlocked as exc:
+            if exc is not agent_block:
                 raise  # It came from the caller's on_event, not from the agent.
     return session.run
 
