@@ -37,6 +37,11 @@ def _parser(workbench=None):
     studio.add_argument("--config", type=Path, default=None, help="Path to vitryc.json")
     studio.add_argument("--port", type=int, default=None, help="Override Studio HTTP port")
     studio.add_argument("--db", type=Path, default=None, help="Local SQLite execution database path")
+    neural = sub.add_parser(
+        "neural", help="Optional open-weight neural debugging lab (requires PyTorch + local weights)"
+    )
+    neural.add_argument("neural_action", choices=("status", "serve"), default="status", nargs="?")
+    neural.add_argument("--port", type=int, default=8135, help="Port for local Neural Lab server")
     for group in (projects, decisions, history, inputs, integrations, tasks, trials):
         _register(sub, group)
     governance.register(sub)
@@ -82,6 +87,7 @@ def main(*, workbench=None):
         print(
             "Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents\n"
             "  studio          Launch local Vitryc Studio (Inspect, Replay, Fork, Verify)\n"
+            "  neural          Optional open-weight neural inspection & intervention lab\n"
             "  init PROJECT    Initialize a local project and contracts\n"
             "  doctor          Check local environment, storage and project health\n"
             "  trace           Inspect and replay a recorded execution trace\n"
@@ -95,6 +101,37 @@ def main(*, workbench=None):
             "  config          Validate and print vitryc.json settings\n"
             "  --help          List all commands"
         )
+        return 0
+    if args.action == "neural":
+        import importlib.util
+
+        has_torch = importlib.util.find_spec("torch") is not None
+        has_numpy = importlib.util.find_spec("numpy") is not None
+        info = {
+            "levels": {
+                "agent": {"available": True, "models": "Any instrumented open or closed model"},
+                "model": {"available": True, "models": "OpenAI, Anthropic, LangGraph metadata"},
+                "neural": {
+                    "available": has_torch and has_numpy,
+                    "models": "Local open-weight PyTorch models only (never simulated for closed APIs)",
+                    "torch_installed": has_torch,
+                    "numpy_installed": has_numpy,
+                    "install": 'pip install "vitryc[neural]"',
+                },
+            }
+        }
+        if args.neural_action == "status":
+            print(json.dumps(info, indent=2))
+            return 0
+        if not (has_torch and has_numpy):
+            print(
+                'Error: Neural Lab requires optional neural dependencies. Run: pip install "vitryc[neural]"',
+                file=sys.stderr,
+            )
+            return 2
+        from lab.neural import server as neural_server
+
+        neural_server.main(["--port", str(args.port)])
         return 0
     if args.action == "studio":
         from src.studio.api import app as studio_app

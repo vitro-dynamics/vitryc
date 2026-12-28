@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.vitryc/
 /.sdk/
 /vitryc.local.json
 .DS_Store

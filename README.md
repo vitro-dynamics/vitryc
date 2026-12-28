@@ -15,7 +15,13 @@ Requires Python 3.10+ (zero third-party runtime dependencies for the core SDK) a
 ```sh
 make setup
 make test
+.venv/bin/python -m examples.devtools_fork_demo
+.venv/bin/vitryc studio
 ```
+
+- **DevTools UI:** Open Studio → **DevTools** to inspect full execution payloads, fork from any step with deterministic cassette replay + write-tool guardrails, compare Original vs. Fork side by side, and view **Embedded GraphQL Schema Docs** (`GET /api/projects/{id}/graphql/schema`, `POST /api/projects/{id}/graphql`).
+- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `.venv/bin/vitryc neural status`.
+- **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
 
 ### Capture, Fork & Replay in Python
 
