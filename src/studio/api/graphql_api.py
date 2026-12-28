@@ -1,4 +1,4 @@
-"""A bounded, project-scoped GraphQL projection of Studio's HTTP operations."""
+"""A bounded, project-scoped GraphQL API with embedded SDL documentation."""
 
 from __future__ import annotations
 
@@ -16,55 +16,149 @@ from graphql import (
     validate,
 )
 
-from .store import Conflict, Forbidden, NotFound, Unauthorized
+from .errors import Conflict, Forbidden, NotFound, Unauthorized
 
 Json = dict[str, Any]
 MAX_BODY = 128 * 1024
-_SCHEMA = build_schema("""
-    type Query {
-        overview: Overview!
-        case(id: ID!): Case!
-    }
-    type Overview { revision: Int!, items: [Item!]! }
-    type Item {
-        id: ID!
-        title: String!
-        run: String!
-        kind: String!
-        status: String!
-        source: String!
-        disposition: String!
-        version: Int!
-        created: String!
-        updated: String!
-    }
-    type Case { item: Item!, pin: String!, reviews: [Review!]! }
-    type Review { version: Int!, actor: String!, created: String!, disposition: String! }
 
-    type Mutation {
-        submitCapture(input: CaptureInput!): Receipt!
-        submitPlayback(requestJson: String!): Receipt!
-    }
-    type Receipt { id: ID!, pin: String! }
-    input CaptureInput {
-        format: String!
-        run: String!
-        source: String!
-        status: CaptureStatus!
-        duration_ms: Int!
-        spans: [SpanInput!]!
-    }
-    input SpanInput {
-        name: String!
-        kind: SpanKind!
-        status: CaptureStatus!
-        duration_ms: Int!
-        input_tokens: Int
-        output_tokens: Int
-    }
-    enum CaptureStatus { ok error }
-    enum SpanKind { model tool step }
-""")
+SCHEMA_SDL = '''
+"""Root read operations scoped to the project UUID in the request URL."""
+type Query {
+    """Project revision and summary list of cases, most recently updated first."""
+    overview: Overview!
+    """One case's summary, canonical SHA-256 pin, and append-only review history."""
+    case(id: ID!): Case!
+    """Recorded DevTools agent executions and forked replays for this project."""
+    runs: [ExecutionRun!]!
+    """Detailed execution run including full recorded spans and evidence status."""
+    run(id: ID!): ExecutionRun!
+    """Side-by-side diff between an original run and a forked experiment."""
+    compareRuns(original: ID!, experiment: ID!): RunComparison!
+}
+
+"""Project-level summary of cases and current monotonic revision."""
+type Overview {
+    revision: Int!
+    items: [Item!]!
+}
+
+"""Case metadata row in the project overview."""
+type Item {
+    id: ID!
+    title: String!
+    run: String!
+    kind: String!
+    status: String!
+    source: String!
+    disposition: String!
+    version: Int!
+    created: String!
+    updated: String!
+}
+
+"""Case detail pairing metadata, SHA-256 pin, and review events."""
+type Case {
+    item: Item!
+    pin: String!
+    reviews: [Review!]!
+}
+
+"""Append-only reviewer disposition recorded against a specific case version."""
+type Review {
+    version: Int!
+    actor: String!
+    created: String!
+    disposition: String!
+}
+
+"""Recorded agent execution or forked experiment captured by Vitryc DevTools."""
+type ExecutionRun {
+    id: ID!
+    name: String!
+    status: String!
+    parent_run_id: ID
+    forked_from_span_id: ID
+    evidence_status: String
+    started_at: String!
+    finished_at: String
+    latency_ms: Float!
+    input_tokens: Int!
+    output_tokens: Int!
+    spans: [ExecutionSpan!]!
+}
+
+"""One recorded step (model, tool, retrieval, or evidence) in an agent execution."""
+type ExecutionSpan {
+    id: ID!
+    seq: Int!
+    parent_id: ID
+    name: String!
+    kind: String!
+    effect: String!
+    status: String!
+    model: String
+    error: String
+    input_tokens: Int!
+    output_tokens: Int!
+    latency_ms: Float!
+    replayed_from_span_id: ID
+    overridden: Boolean!
+}
+
+"""Structured comparison between an original execution and a forked replay."""
+type RunComparison {
+    original_run_id: ID!
+    experiment_run_id: ID!
+    forked_from_span_id: ID
+    replayed_steps: Int!
+    diverged_steps: Int!
+    fingerprint: String!
+}
+
+"""Project-scoped write operations (role-checked server-side)."""
+type Mutation {
+    """Submit a metadata-only execution capture (writer or owner)."""
+    submitCapture(input: CaptureInput!): Receipt!
+    """Evaluate structured evidence against a server-pinned policy and save the case (owner)."""
+    submitPlayback(requestJson: String!): Receipt!
+}
+
+"""Immutable storage receipt returned after ingestion."""
+type Receipt {
+    id: ID!
+    pin: String!
+}
+
+"""Metadata-only capture envelope (`vitryc-capture-1`)."""
+input CaptureInput {
+    format: String!
+    run: String!
+    source: String!
+    status: CaptureStatus!
+    duration_ms: Int!
+    spans: [SpanInput!]!
+}
+
+"""One span entry inside a metadata-only capture."""
+input SpanInput {
+    name: String!
+    kind: SpanKind!
+    status: CaptureStatus!
+    duration_ms: Int!
+    input_tokens: Int
+    output_tokens: Int
+}
+
+enum CaptureStatus { ok error }
+enum SpanKind { model tool step }
+'''
+
+_SCHEMA = build_schema(SCHEMA_SDL)
+
+
+def schema_sdl() -> str:
+    """Return the documented GraphQL SDL for embedded docs and tooling."""
+    return SCHEMA_SDL.strip() + "\n"
 
 
 def _bounded(selection: SelectionSetNode, depth: int = 1) -> bool:

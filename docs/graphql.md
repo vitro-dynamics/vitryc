@@ -10,8 +10,13 @@ with `query` (string), optional `variables` (object) and optional `operationName
 | --- | --- | --- |
 | `overview` | viewer, reviewer, owner | Project revision and cases, most recently changed first |
 | `case(id: ID!)` | viewer, reviewer, owner | One case's summary, content pin and review history in version order |
+| `runs` | viewer, reviewer, owner | Recorded DevTools agent executions and forked replays |
+| `run(id: ID!)` | viewer, reviewer, owner | Full execution run with recorded spans and evidence status |
+| `compareRuns(original: ID!, experiment: ID!)` | viewer, reviewer, owner | Side-by-side comparison between an original run and a forked replay |
 | `submitCapture(input: CaptureInput!)` | writer, owner | The same case UUID and SHA-256 pin as `POST …/captures` |
 | `submitPlayback(requestJson: String!)` | owner | Check evidence against a configured policy and save the case |
+
+Fetch the embedded documented GraphQL SDL at `GET /api/projects/{project-uuid}/graphql/schema` with any authenticated project token.
 
 ## Try it
 

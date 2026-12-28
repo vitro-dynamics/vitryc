@@ -20,21 +20,7 @@ from psycopg.rows import dict_row
 from vitryc.playback import MAX_BYTES, MAX_CLOCK
 from vitryc.settings import Settings
 
-
-class Unauthorized(Exception):
-    """No active credential."""
-
-
-class Forbidden(Exception):
-    """Credential lacks the requested access."""
-
-
-class NotFound(Exception):
-    """No such resource in this scope."""
-
-
-class Conflict(Exception):
-    """The request conflicts with existing state."""
+from .errors import Conflict, Forbidden, NotFound, Unauthorized
 
 
 Row = dict[str, Any]

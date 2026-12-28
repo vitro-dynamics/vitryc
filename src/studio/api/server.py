@@ -17,8 +17,8 @@ from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 
 from . import electric_proxy
 from .analytics import report
+from .errors import Conflict, Forbidden, NotFound, Unauthorized
 from .evidence import playback, template
-from .store import Conflict, Forbidden, NotFound, Store, Unauthorized
 
 try:
     import psycopg
@@ -40,9 +40,10 @@ except ImportError:
 
 
 Json = dict[str, Any]
+Store = Any
 ROUTE = re.compile(
     r"/api/projects/([0-9a-f-]{36})/"
-    r"(graphql|overview|template|members|activity|revision|report|captures|playbacks"
+    r"(graphql(?:/schema)?|overview|template|members|activity|revision|report|captures|playbacks"
     r"|runs(?:/([A-Za-z0-9_-]{1,128}))?|compare|electric/status|shapes/([a-z_]{1,32})"
     r"|cases/([0-9a-f-]{36})(/reviews)?)"
 )
@@ -264,6 +265,15 @@ class Handler(BaseHTTPRequestHandler):
                 raise NotFound
             access(store, token, project, {"owner", "reviewer", "viewer"})
             return electric_proxy.proxy_shape(shape_table, project, query)
+        if action == "graphql/schema":
+            if self.command != "GET" or graphql_api is None:
+                raise NotFound
+            access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
+            return (
+                200,
+                graphql_api.schema_sdl().encode("utf-8"),
+                {"_mime": "text/plain; charset=utf-8"},
+            )
         post = (
             action in ("playbacks", "captures", "graphql")
             or bool(review)
@@ -287,12 +297,41 @@ class Handler(BaseHTTPRequestHandler):
             if graphql_api is None:
                 raise NotFound
             role = access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
+            executions = self.server.executions
+
+            def _get_run(info: Any, id: str) -> Json:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(id)
+                if found is None:
+                    raise NotFound
+                return found.to_dict()
+
+            def _compare(info: Any, original: str, experiment: str) -> Json:
+                if executions is None:
+                    raise NotFound
+                left = executions.get_run(original)
+                right = executions.get_run(experiment)
+                if left is None or right is None:
+                    raise NotFound
+                return compare_runs(left, right)
+
             return graphql_api.execute(
                 self.body(graphql_api.MAX_BODY),
                 role,
                 {
                     "overview": lambda info: store.overview(token, project),
                     "case": lambda info, id: store.detail(token, project, id),
+                    "runs": lambda info: (
+                        [
+                            {**row, "spans": []}
+                            for row in executions.list_runs()
+                        ]
+                        if executions is not None
+                        else []
+                    ),
+                    "run": _get_run,
+                    "compareRuns": _compare,
                     "submitPlayback": lambda info, requestJson: write(
                         store, token, project, "playbacks", None, document(requestJson)
                     ),
@@ -331,7 +370,9 @@ class Handler(BaseHTTPRequestHandler):
             result = self.api()
             if isinstance(result, tuple):
                 code, raw_bytes, extra = result
-                return self.reply(code, raw_bytes, "application/json", extra)
+                headers = dict(extra)
+                mime = headers.pop("_mime", "application/json")
+                return self.reply(code, raw_bytes, mime, headers)
             data = json.dumps(
                 result, ensure_ascii=False, allow_nan=False, separators=(",", ":")
             ).encode()

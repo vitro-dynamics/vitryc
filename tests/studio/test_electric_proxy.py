@@ -81,3 +81,56 @@ class StudioFoundationTests(TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_graphql_schema_has_embedded_docs_and_resolves_devtools_queries(self) -> None:
+        from src.studio.api import graphql_api
+
+        sdl = graphql_api.schema_sdl()
+        self.assertIn('"""Recorded DevTools agent executions and forked replays', sdl)
+        self.assertIn("type ExecutionRun", sdl)
+        self.assertIn("compareRuns", sdl)
+
+        root = {
+            "runs": lambda info: [
+                {
+                    "id": "run-1",
+                    "name": "refund-agent",
+                    "status": "ok",
+                    "parent_run_id": None,
+                    "forked_from_span_id": None,
+                    "evidence_status": "clear",
+                    "started_at": "2026-12-28T00:00:00Z",
+                    "finished_at": "2026-12-28T00:00:01Z",
+                    "latency_ms": 120.5,
+                    "input_tokens": 3810,
+                    "output_tokens": 30,
+                    "spans": [],
+                }
+            ],
+            "compareRuns": lambda info, original, experiment: {
+                "original_run_id": original,
+                "experiment_run_id": experiment,
+                "forked_from_span_id": "span-1",
+                "replayed_steps": 1,
+                "diverged_steps": 2,
+                "fingerprint": "abc123",
+            },
+        }
+        res = graphql_api.execute(
+            {"query": "{ runs { id name status evidence_status input_tokens } }"},
+            "viewer",
+            root,
+        )
+        self.assertEqual(res["data"]["runs"][0]["id"], "run-1")
+        self.assertEqual(res["data"]["runs"][0]["evidence_status"], "clear")
+
+        cmp_res = graphql_api.execute(
+            {
+                "query": 'query { compareRuns(original: "r1", experiment: "r2") { replayed_steps diverged_steps } }'
+            },
+            "owner",
+            root,
+        )
+        self.assertEqual(
+            cmp_res["data"]["compareRuns"], {"replayed_steps": 1, "diverged_steps": 2}
+        )
