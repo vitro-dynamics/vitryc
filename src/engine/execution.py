@@ -1,0 +1,874 @@
+"""Unified full-payload agent execution capture, SQLite persistence, and Fork & Replay.
+
+Provides:
+- ``ExecutionStore``: local-first SQLite store with versioned schema migrations.
+- ``TraceSession`` / ``trace()`` / ``tool()``: full-payload span capture with
+  ``read`` / ``write`` / ``external`` side-effect tagging and optional redaction.
+- ``ForkEngine``: deterministic mid-execution Fork & Replay using upstream
+  recorded cassettes, node-level input/context/output overrides, write-tool
+  side-effect guardrails, and structured Original-vs-Fork diffs.
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+import time
+from typing import Any, Callable, Iterator, Literal
+from uuid import uuid4
+
+SpanKind = Literal["agent", "model", "tool", "retrieval", "evidence", "custom"]
+EffectKind = Literal["read", "write", "external"]
+SpanStatus = Literal["ok", "error", "blocked", "replayed"]
+
+SCHEMA_VERSION = 1
+
+_MIGRATIONS: list[tuple[int, str]] = [
+    (
+        1,
+        """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY,
+            applied_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS runs (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            status TEXT NOT NULL,
+            parent_run_id TEXT REFERENCES runs(id),
+            forked_from_span_id TEXT,
+            overrides_json TEXT NOT NULL DEFAULT '{}',
+            evidence_status TEXT,
+            evidence_json TEXT,
+            metadata_json TEXT NOT NULL DEFAULT '{}',
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            latency_ms REAL NOT NULL DEFAULT 0,
+            input_tokens INTEGER NOT NULL DEFAULT 0,
+            output_tokens INTEGER NOT NULL DEFAULT 0,
+            decision_json TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS spans (
+            id TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+            seq INTEGER NOT NULL,
+            parent_id TEXT,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            effect TEXT NOT NULL DEFAULT 'read',
+            status TEXT NOT NULL DEFAULT 'ok',
+            model TEXT,
+            input_json TEXT,
+            output_json TEXT,
+            context_json TEXT,
+            error TEXT,
+            input_tokens INTEGER NOT NULL DEFAULT 0,
+            output_tokens INTEGER NOT NULL DEFAULT 0,
+            latency_ms REAL NOT NULL DEFAULT 0,
+            replayed_from_span_id TEXT,
+            overridden INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            UNIQUE (run_id, seq)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_spans_run_seq ON spans(run_id, seq);
+        CREATE INDEX IF NOT EXISTS idx_runs_parent ON runs(parent_run_id);
+        """,
+    )
+]
+
+
+class SideEffectBlocked(RuntimeError):
+    """Raised when a forked replay attempts a live write/external tool call."""
+
+    def __init__(self, tool_name: str, span_name: str) -> None:
+        self.tool_name = tool_name
+        self.span_name = span_name
+        super().__init__(
+            f"Blocked live side-effecting tool '{tool_name}' during forked replay "
+            f"(span '{span_name}'). Pass allow_side_effects=True or provide a mock override."
+        )
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _fingerprint(value: Any) -> str:
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
+
+
+def _json_or_none(value: Any) -> str | None:
+    if value is None:
+        return None
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def _from_json(raw: str | None) -> Any:
+    if raw is None:
+        return None
+    return json.loads(raw)
+
+
+@dataclass
+class SpanRecord:
+    id: str
+    run_id: str
+    seq: int
+    name: str
+    kind: SpanKind
+    effect: EffectKind = "read"
+    status: SpanStatus = "ok"
+    parent_id: str | None = None
+    model: str | None = None
+    input: Any = None
+    output: Any = None
+    context: Any = None
+    error: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    latency_ms: float = 0.0
+    replayed_from_span_id: str | None = None
+    overridden: bool = False
+    created_at: str = field(default_factory=_utc_now)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "run_id": self.run_id,
+            "seq": self.seq,
+            "parent_id": self.parent_id,
+            "name": self.name,
+            "kind": self.kind,
+            "effect": self.effect,
+            "status": self.status,
+            "model": self.model,
+            "input": self.input,
+            "output": self.output,
+            "context": self.context,
+            "error": self.error,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "latency_ms": round(self.latency_ms, 3),
+            "replayed_from_span_id": self.replayed_from_span_id,
+            "overridden": self.overridden,
+            "created_at": self.created_at,
+        }
+
+
+@dataclass
+class RunRecord:
+    id: str
+    name: str
+    status: str
+    started_at: str
+    finished_at: str | None = None
+    parent_run_id: str | None = None
+    forked_from_span_id: str | None = None
+    overrides: dict[str, Any] = field(default_factory=dict)
+    evidence_status: str | None = None
+    evidence: dict[str, Any] | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+    latency_ms: float = 0.0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    decision: Any = None
+    spans: list[SpanRecord] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "status": self.status,
+            "parent_run_id": self.parent_run_id,
+            "forked_from_span_id": self.forked_from_span_id,
+            "overrides": self.overrides,
+            "evidence_status": self.evidence_status,
+            "evidence": self.evidence,
+            "metadata": self.metadata,
+            "started_at": self.started_at,
+            "finished_at": self.finished_at,
+            "latency_ms": round(self.latency_ms, 3),
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "decision": self.decision,
+            "spans": [s.to_dict() for s in self.spans],
+        }
+
+
+class ExecutionStore:
+    """Local-first SQLite store for agent execution traces, spans, and forks."""
+
+    def __init__(self, path: str | Path = ":memory:") -> None:
+        self.path = str(path)
+        self._memory_conn: sqlite3.Connection | None = None
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._migrate()
+
+    def _connect(self) -> sqlite3.Connection:
+        if self.path == ":memory:":
+            if self._memory_conn is None:
+                self._memory_conn = sqlite3.connect(":memory:", check_same_thread=False)
+                self._memory_conn.row_factory = sqlite3.Row
+                self._memory_conn.execute("PRAGMA foreign_keys = ON")
+            return self._memory_conn
+        conn = sqlite3.connect(self.path, timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = FULL")
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+
+    @contextmanager
+    def _tx(self) -> Iterator[sqlite3.Connection]:
+        conn = self._connect()
+        try:
+            with conn:
+                yield conn
+        finally:
+            if self.path != ":memory:":
+                conn.close()
+
+    def _migrate(self) -> None:
+        with self._tx() as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations "
+                "(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
+            )
+            current = {
+                row["version"]
+                for row in conn.execute("SELECT version FROM schema_migrations").fetchall()
+            }
+            for version, sql in _MIGRATIONS:
+                if version not in current:
+                    conn.executescript(sql)
+                    conn.execute(
+                        "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+                        (version, _utc_now()),
+                    )
+
+    def schema_version(self) -> int:
+        with self._tx() as conn:
+            row = conn.execute("SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations").fetchone()
+            return int(row["v"])
+
+    def save_run(self, run: RunRecord) -> None:
+        with self._tx() as conn:
+            conn.execute(
+                """
+                INSERT INTO runs (
+                    id, name, status, parent_run_id, forked_from_span_id,
+                    overrides_json, evidence_status, evidence_json, metadata_json,
+                    started_at, finished_at, latency_ms, input_tokens, output_tokens, decision_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    status=excluded.status,
+                    evidence_status=excluded.evidence_status,
+                    evidence_json=excluded.evidence_json,
+                    metadata_json=excluded.metadata_json,
+                    finished_at=excluded.finished_at,
+                    latency_ms=excluded.latency_ms,
+                    input_tokens=excluded.input_tokens,
+                    output_tokens=excluded.output_tokens,
+                    decision_json=excluded.decision_json
+                """,
+                (
+                    run.id,
+                    run.name,
+                    run.status,
+                    run.parent_run_id,
+                    run.forked_from_span_id,
+                    _canonical(run.overrides),
+                    run.evidence_status,
+                    _json_or_none(run.evidence),
+                    _canonical(run.metadata),
+                    run.started_at,
+                    run.finished_at,
+                    run.latency_ms,
+                    run.input_tokens,
+                    run.output_tokens,
+                    _json_or_none(run.decision),
+                ),
+            )
+            for span in run.spans:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO spans (
+                        id, run_id, seq, parent_id, name, kind, effect, status,
+                        model, input_json, output_json, context_json, error,
+                        input_tokens, output_tokens, latency_ms,
+                        replayed_from_span_id, overridden, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        span.id,
+                        span.run_id,
+                        span.seq,
+                        span.parent_id,
+                        span.name,
+                        span.kind,
+                        span.effect,
+                        span.status,
+                        span.model,
+                        _json_or_none(span.input),
+                        _json_or_none(span.output),
+                        _json_or_none(span.context),
+                        span.error,
+                        span.input_tokens,
+                        span.output_tokens,
+                        span.latency_ms,
+                        span.replayed_from_span_id,
+                        1 if span.overridden else 0,
+                        span.created_at,
+                    ),
+                )
+
+    def get_run(self, run_id: str) -> RunRecord | None:
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+            if row is None:
+                return None
+            span_rows = conn.execute(
+                "SELECT * FROM spans WHERE run_id = ? ORDER BY seq ASC", (run_id,)
+            ).fetchall()
+        spans = [
+            SpanRecord(
+                id=s["id"],
+                run_id=s["run_id"],
+                seq=int(s["seq"]),
+                parent_id=s["parent_id"],
+                name=s["name"],
+                kind=s["kind"],
+                effect=s["effect"],
+                status=s["status"],
+                model=s["model"],
+                input=_from_json(s["input_json"]),
+                output=_from_json(s["output_json"]),
+                context=_from_json(s["context_json"]),
+                error=s["error"],
+                input_tokens=int(s["input_tokens"]),
+                output_tokens=int(s["output_tokens"]),
+                latency_ms=float(s["latency_ms"]),
+                replayed_from_span_id=s["replayed_from_span_id"],
+                overridden=bool(s["overridden"]),
+                created_at=s["created_at"],
+            )
+            for s in span_rows
+        ]
+        return RunRecord(
+            id=row["id"],
+            name=row["name"],
+            status=row["status"],
+            parent_run_id=row["parent_run_id"],
+            forked_from_span_id=row["forked_from_span_id"],
+            overrides=json.loads(row["overrides_json"]),
+            evidence_status=row["evidence_status"],
+            evidence=_from_json(row["evidence_json"]),
+            metadata=json.loads(row["metadata_json"]),
+            started_at=row["started_at"],
+            finished_at=row["finished_at"],
+            latency_ms=float(row["latency_ms"]),
+            input_tokens=int(row["input_tokens"]),
+            output_tokens=int(row["output_tokens"]),
+            decision=_from_json(row["decision_json"]),
+            spans=spans,
+        )
+
+    def list_runs(self, limit: int = 100) -> list[dict[str, Any]]:
+        with self._tx() as conn:
+            rows = conn.execute(
+                """
+                SELECT r.*, (SELECT COUNT(*) FROM spans s WHERE s.run_id = r.id) AS span_count
+                FROM runs r
+                ORDER BY r.started_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "status": r["status"],
+                "parent_run_id": r["parent_run_id"],
+                "forked_from_span_id": r["forked_from_span_id"],
+                "evidence_status": r["evidence_status"],
+                "started_at": r["started_at"],
+                "finished_at": r["finished_at"],
+                "latency_ms": round(float(r["latency_ms"]), 3),
+                "input_tokens": int(r["input_tokens"]),
+                "output_tokens": int(r["output_tokens"]),
+                "decision": _from_json(r["decision_json"]),
+                "span_count": int(r["span_count"]),
+            }
+            for r in rows
+        ]
+
+
+@dataclass
+class _ReplayPlan:
+    source_run: RunRecord
+    fork_seq: int
+    overrides: dict[str, Any]
+    allow_side_effects: bool = False
+    _source_by_seq: dict[int, SpanRecord] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self._source_by_seq = {s.seq: s for s in self.source_run.spans}
+
+    def cached_span(self, seq: int, name: str) -> SpanRecord | None:
+        if seq >= self.fork_seq:
+            return None
+        prior = self._source_by_seq.get(seq)
+        if prior is not None and prior.name == name:
+            return prior
+        return None
+
+    def override_for(self, seq: int, name: str) -> dict[str, Any] | None:
+        if seq == self.fork_seq:
+            if name in self.overrides and isinstance(self.overrides[name], dict):
+                return self.overrides[name]
+            if "*" in self.overrides and isinstance(self.overrides["*"], dict):
+                return self.overrides["*"]
+            return self.overrides
+        if name in self.overrides and isinstance(self.overrides[name], dict):
+            return self.overrides[name]
+        return None
+
+
+_ACTIVE_SESSION: ContextVar[TraceSession | None] = ContextVar("vitryc_active_session", default=None)
+_DEFAULT_STORE: ContextVar[ExecutionStore | None] = ContextVar("vitryc_default_store", default=None)
+
+
+def start(
+    store: ExecutionStore | str | Path = ".vitryc/traces.sqlite3",
+    *,
+    stream_url: str | None = None,
+) -> ExecutionStore:
+    """Configure the active local-first Vitryc execution store."""
+    instance = store if isinstance(store, ExecutionStore) else ExecutionStore(store)
+    _DEFAULT_STORE.set(instance)
+    if stream_url:
+        instance._stream_url = stream_url  # type: ignore[attr-defined]
+    return instance
+
+
+def current_session() -> TraceSession | None:
+    return _ACTIVE_SESSION.get()
+
+
+class TraceSession:
+    """Records a full agent execution tree and supports deterministic cassette replay."""
+
+    def __init__(
+        self,
+        name: str,
+        *,
+        store: ExecutionStore | None = None,
+        metadata: dict[str, Any] | None = None,
+        redact: Callable[[Any], Any] | None = None,
+        replay_plan: _ReplayPlan | None = None,
+        on_event: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.store = store or _DEFAULT_STORE.get() or ExecutionStore(":memory:")
+        self.redact = redact or (lambda v: v)
+        self.replay_plan = replay_plan
+        self.on_event = on_event
+        self.run = RunRecord(
+            id=uuid4().hex,
+            name=name,
+            status="running",
+            started_at=_utc_now(),
+            parent_run_id=replay_plan.source_run.id if replay_plan else None,
+            forked_from_span_id=(
+                replay_plan._source_by_seq[replay_plan.fork_seq].id
+                if replay_plan and replay_plan.fork_seq in replay_plan._source_by_seq
+                else None
+            ),
+            overrides=dict(replay_plan.overrides) if replay_plan else {},
+            metadata=dict(metadata or {}),
+        )
+        self._stack: list[str] = []
+        self._t0 = time.perf_counter()
+        self._token: Any = None
+
+    def _emit(self, event_type: str, payload: dict[str, Any]) -> None:
+        if self.on_event is not None:
+            self.on_event({"type": event_type, "run_id": self.run.id, "payload": payload})
+
+    def __enter__(self) -> TraceSession:
+        self._token = _ACTIVE_SESSION.set(self)
+        self._emit("run.started", {"name": self.run.name, "parent_run_id": self.run.parent_run_id})
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Literal[False]:
+        self.run.finished_at = _utc_now()
+        self.run.latency_ms = (time.perf_counter() - self._t0) * 1000.0
+        self.run.input_tokens = sum(s.input_tokens for s in self.run.spans)
+        self.run.output_tokens = sum(s.output_tokens for s in self.run.spans)
+        if exc is not None:
+            if isinstance(exc, SideEffectBlocked):
+                self.run.status = "blocked"
+                self.run.metadata["blocked"] = str(exc)
+            else:
+                self.run.status = "error"
+                self.run.metadata["error"] = f"{exc_type.__name__}: {exc}"
+        elif any(s.status == "blocked" for s in self.run.spans):
+            self.run.status = "blocked"
+        elif any(s.status == "error" for s in self.run.spans):
+            self.run.status = "error"
+        else:
+            self.run.status = "ok"
+        self.store.save_run(self.run)
+        self._emit("run.finished", self.run.to_dict())
+        if self._token is not None:
+            _ACTIVE_SESSION.reset(self._token)
+        return False
+
+    def set_decision(self, decision: Any) -> None:
+        self.run.decision = self.redact(decision)
+
+    def attach_evidence(self, status: str, details: dict[str, Any]) -> None:
+        self.run.evidence_status = status
+        self.run.evidence = self.redact(details)
+
+    def step(
+        self,
+        name: str,
+        fn: Callable[..., Any],
+        *,
+        fn_args: tuple[Any, ...] = (),
+        fn_kwargs: dict[str, Any] | None = None,
+        kind: SpanKind = "tool",
+        effect: EffectKind = "read",
+        model: str | None = None,
+        context: Any = None,
+    ) -> Any:
+        """Execute (or cassette-replay / override / guard) one recorded step."""
+        args = tuple(fn_args)
+        kwargs = dict(fn_kwargs or {})
+        seq = len(self.run.spans)
+        parent_id = self._stack[-1] if self._stack else None
+        span_id = uuid4().hex
+
+        effective_input: dict[str, Any] = {"args": list(args), "kwargs": dict(kwargs)}
+        effective_context = context if context is not None else kwargs.get("context")
+        effective_model = model if model is not None else kwargs.get("model")
+        overridden = False
+
+        if self.replay_plan is not None:
+            cached = self.replay_plan.cached_span(seq, name)
+            if cached is not None:
+                replayed = SpanRecord(
+                    id=span_id,
+                    run_id=self.run.id,
+                    seq=seq,
+                    parent_id=parent_id,
+                    name=name,
+                    kind=cached.kind,
+                    effect=cached.effect,
+                    status="replayed",
+                    model=cached.model,
+                    input=cached.input,
+                    output=cached.output,
+                    context=cached.context,
+                    input_tokens=cached.input_tokens,
+                    output_tokens=cached.output_tokens,
+                    latency_ms=0.0,
+                    replayed_from_span_id=cached.id,
+                    overridden=False,
+                )
+                self.run.spans.append(replayed)
+                self._emit("span.replayed", replayed.to_dict())
+                return cached.output
+
+            override = self.replay_plan.override_for(seq, name)
+            if override:
+                overridden = True
+                if "output" in override:
+                    span = SpanRecord(
+                        id=span_id,
+                        run_id=self.run.id,
+                        seq=seq,
+                        parent_id=parent_id,
+                        name=name,
+                        kind=kind,
+                        effect=effect,
+                        status="ok",
+                        model=override.get("model", effective_model),
+                        input=self.redact(effective_input),
+                        output=self.redact(override["output"]),
+                        context=self.redact(override.get("context", effective_context)),
+                        overridden=True,
+                    )
+                    self.run.spans.append(span)
+                    self._emit("span.overridden", span.to_dict())
+                    return override["output"]
+                if "context" in override:
+                    effective_context = override["context"]
+                    if "context" in kwargs:
+                        kwargs["context"] = effective_context
+                if "model" in override:
+                    effective_model = override["model"]
+                    if "model" in kwargs:
+                        kwargs["model"] = effective_model
+                if "kwargs" in override and isinstance(override["kwargs"], dict):
+                    kwargs.update(override["kwargs"])
+                effective_input = {"args": list(args), "kwargs": dict(kwargs)}
+
+            if effect in ("write", "external") and not self.replay_plan.allow_side_effects:
+                blocked = SpanRecord(
+                    id=span_id,
+                    run_id=self.run.id,
+                    seq=seq,
+                    parent_id=parent_id,
+                    name=name,
+                    kind=kind,
+                    effect=effect,
+                    status="blocked",
+                    model=effective_model,
+                    input=self.redact(effective_input),
+                    context=self.redact(effective_context),
+                    error=f"Blocked live {effect} tool during forked replay",
+                    overridden=overridden,
+                )
+                self.run.spans.append(blocked)
+                self._emit("span.blocked", blocked.to_dict())
+                raise SideEffectBlocked(name, name)
+
+        t0 = time.perf_counter()
+        self._stack.append(span_id)
+        try:
+            raw_result = fn(*args, **kwargs)
+        except Exception as exc:
+            elapsed = (time.perf_counter() - t0) * 1000.0
+            span = SpanRecord(
+                id=span_id,
+                run_id=self.run.id,
+                seq=seq,
+                parent_id=parent_id,
+                name=name,
+                kind=kind,
+                effect=effect,
+                status="error",
+                model=effective_model,
+                input=self.redact(effective_input),
+                context=self.redact(effective_context),
+                error=f"{type(exc).__name__}: {exc}",
+                latency_ms=elapsed,
+                overridden=overridden,
+            )
+            self.run.spans.append(span)
+            self._emit("span.error", span.to_dict())
+            raise
+        finally:
+            self._stack.pop()
+
+        elapsed = (time.perf_counter() - t0) * 1000.0
+        in_tok, out_tok = _extract_tokens(raw_result)
+        span = SpanRecord(
+            id=span_id,
+            run_id=self.run.id,
+            seq=seq,
+            parent_id=parent_id,
+            name=name,
+            kind=kind,
+            effect=effect,
+            status="ok",
+            model=effective_model,
+            input=self.redact(effective_input),
+            output=self.redact(raw_result),
+            context=self.redact(effective_context),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            latency_ms=elapsed,
+            overridden=overridden,
+        )
+        self.run.spans.append(span)
+        self._emit("span.completed", span.to_dict())
+        return raw_result
+
+
+def _extract_tokens(result: Any) -> tuple[int, int]:
+    if not isinstance(result, dict):
+        return 0, 0
+    usage = result.get("usage")
+    if not isinstance(usage, dict):
+        return 0, 0
+    in_tok = usage.get("input_tokens") or usage.get("prompt_tokens") or 0
+    out_tok = usage.get("output_tokens") or usage.get("completion_tokens") or 0
+    return (
+        int(in_tok) if type(in_tok) is int and in_tok >= 0 else 0,
+        int(out_tok) if type(out_tok) is int and out_tok >= 0 else 0,
+    )
+
+
+def trace(
+    name: str,
+    *,
+    store: ExecutionStore | None = None,
+    metadata: dict[str, Any] | None = None,
+    redact: Callable[[Any], Any] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+) -> TraceSession:
+    """Open a full-payload agent execution trace."""
+    return TraceSession(name, store=store, metadata=metadata, redact=redact, on_event=on_event)
+
+
+def tool(
+    *,
+    name: str | None = None,
+    kind: SpanKind = "tool",
+    effect: EffectKind = "read",
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Instrument any Python callable for DevTools inspection and Fork & Replay."""
+
+    def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+        span_name = name or fn.__name__
+
+        def wrapped(*args: Any, **kwargs: Any) -> Any:
+            session = current_session()
+            if session is None:
+                return fn(*args, **kwargs)
+            return session.step(
+                span_name,
+                fn,
+                fn_args=args,
+                fn_kwargs=kwargs,
+                kind=kind,
+                effect=effect,
+            )
+
+        wrapped.__name__ = fn.__name__
+        wrapped.__doc__ = fn.__doc__
+        return wrapped
+
+    return decorator
+
+
+def fork_run(
+    store: ExecutionStore,
+    run_id: str,
+    *,
+    from_span: str | int,
+    agent_fn: Callable[[], Any],
+    overrides: dict[str, Any] | None = None,
+    allow_side_effects: bool = False,
+    redact: Callable[[Any], Any] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+) -> RunRecord:
+    """Branch a recorded run at ``from_span`` (span ID or sequence index) and replay safely."""
+    source = store.get_run(run_id)
+    if source is None:
+        raise KeyError(f"Unknown run_id: {run_id}")
+    if isinstance(from_span, int):
+        fork_seq = from_span
+    else:
+        matches = [s.seq for s in source.spans if s.id == from_span or s.name == from_span]
+        if not matches:
+            raise KeyError(f"Unknown span '{from_span}' in run '{run_id}'")
+        fork_seq = matches[0]
+    if fork_seq < 0 or fork_seq >= len(source.spans):
+        raise ValueError(f"fork_seq {fork_seq} out of range for run with {len(source.spans)} spans")
+
+    plan = _ReplayPlan(
+        source_run=source,
+        fork_seq=fork_seq,
+        overrides=dict(overrides or {}),
+        allow_side_effects=allow_side_effects,
+    )
+    session = TraceSession(
+        source.name,
+        store=store,
+        metadata={**source.metadata, "forked": True},
+        redact=redact,
+        replay_plan=plan,
+        on_event=on_event,
+    )
+    try:
+        with session:
+            result = agent_fn()
+            if session.run.decision is None and result is not None:
+                session.set_decision(result)
+    except SideEffectBlocked:
+        pass
+    return session.run
+
+
+def compare_runs(original: RunRecord, experiment: RunRecord) -> dict[str, Any]:
+    """Compare an original run and a forked experiment across steps, cost, and evidence."""
+    orig_by_seq = {s.seq: s for s in original.spans}
+    exp_by_seq = {s.seq: s for s in experiment.spans}
+    max_seq = max([*orig_by_seq.keys(), *exp_by_seq.keys()], default=-1)
+
+    step_diffs: list[dict[str, Any]] = []
+    for seq in range(max_seq + 1):
+        left = orig_by_seq.get(seq)
+        right = exp_by_seq.get(seq)
+        changed_fields: list[str] = []
+        if left and right:
+            for attr in ("name", "status", "model", "input", "output", "context", "error"):
+                if getattr(left, attr) != getattr(right, attr):
+                    changed_fields.append(attr)
+        step_diffs.append(
+            {
+                "seq": seq,
+                "name": (right.name if right else left.name if left else ""),
+                "original_status": left.status if left else None,
+                "experiment_status": right.status if right else None,
+                "replayed": bool(right and right.status == "replayed"),
+                "overridden": bool(right and right.overridden),
+                "changed_fields": changed_fields,
+                "original_output": left.output if left else None,
+                "experiment_output": right.output if right else None,
+            }
+        )
+
+    return {
+        "original_run_id": original.id,
+        "experiment_run_id": experiment.id,
+        "forked_from_span_id": experiment.forked_from_span_id,
+        "overrides": experiment.overrides,
+        "summary": {
+            "decision": {"original": original.decision, "experiment": experiment.decision},
+            "status": {"original": original.status, "experiment": experiment.status},
+            "evidence": {
+                "original": original.evidence_status,
+                "experiment": experiment.evidence_status,
+            },
+            "input_tokens": {
+                "original": original.input_tokens,
+                "experiment": experiment.input_tokens,
+                "delta": experiment.input_tokens - original.input_tokens,
+            },
+            "output_tokens": {
+                "original": original.output_tokens,
+                "experiment": experiment.output_tokens,
+                "delta": experiment.output_tokens - original.output_tokens,
+            },
+            "latency_ms": {
+                "original": round(original.latency_ms, 3),
+                "experiment": round(experiment.latency_ms, 3),
+                "delta": round(experiment.latency_ms - original.latency_ms, 3),
+            },
+        },
+        "replayed_steps": sum(1 for d in step_diffs if d["replayed"]),
+        "diverged_steps": sum(
+            1 for d in step_diffs if not d["replayed"] and (d["changed_fields"] or d["overridden"])
+        ),
+        "steps": step_diffs,
+        "fingerprint": _fingerprint({"original": original.id, "experiment": experiment.id}),
+    }

@@ -1,42 +1,57 @@
+# Vitryc local development stack (Option A: native Postgres 16 + Electric Sync)
+# Runs natively on Apple Silicon (arm64) and x86_64 — no amd64 emulation required.
+#
+# Quick start:
+#   docker compose up -d
+#   export VITRYC_STUDIO_DSN="postgresql://vitryc:vitryc@127.0.0.1:54329/vitryc"
+#   export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
+#   vitryc studio
+#
+# For zero-Docker standalone usage, simply run `vitryc studio` (SQLite fallback).
+
 name: vitryc
 
-x-local: &local
-  read_only: true
-  tmpfs: [/tmp]
-  cap_drop: [ALL]
-  security_opt: [no-new-privileges:true]
-  network_mode: none
-
 services:
-  studio:
-    <<: *local
-    platform: linux/amd64
-    build: {context: ., target: studio}
-    # Keep Studio's loopback-only listener. Never publish PostgreSQL or a wildcard port.
-    network_mode: host
-    volumes: [workspace:/data]
-    stop_grace_period: 1m
-    logging: {driver: none}
-  core:
-    <<: *local
-    profiles: [build]
-    build: {context: ., target: core}
-  web:
-    profiles: [build]
-    build: {context: ., target: web}
-  test-core:
-    <<: *local
-    profiles: [test]
-    build: {context: ., target: test-core}
-  test-studio:
-    <<: *local
-    platform: linux/amd64
-    profiles: [test]
-    build: {context: ., target: test-studio}
-  test-web:
-    profiles: [test]
-    network_mode: none
-    build: {context: ., target: test-web}
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${VITRYC_PG_USER:-vitryc}
+      POSTGRES_PASSWORD: ${VITRYC_PG_PASSWORD:-vitryc}
+      POSTGRES_DB: ${VITRYC_PG_DB:-vitryc}
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+    ports:
+      - "127.0.0.1:${VITRYC_PG_PORT:-54329}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/studio/api/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/studio/api/migrations/001_devtools.sql:/docker-entrypoint-initdb.d/02-devtools.sql:ro
+      - ./src/studio/api/publication.sql:/docker-entrypoint-initdb.d/03-publication.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${VITRYC_PG_USER:-vitryc} -d ${VITRYC_PG_DB:-vitryc}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  electric:
+    image: electricsql/electric:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${VITRYC_PG_USER:-vitryc}:${VITRYC_PG_PASSWORD:-vitryc}@postgres:5432/${VITRYC_PG_DB:-vitryc}?sslmode=disable
+      ELECTRIC_INSECURE: ${ELECTRIC_INSECURE:-true}
+      ELECTRIC_MANUAL_TABLE_PUBLISHING: "true"
+    ports:
+      - "127.0.0.1:${VITRYC_ELECTRIC_PORT:-3000}:3000"
 
 volumes:
-  workspace:
+  pgdata:
