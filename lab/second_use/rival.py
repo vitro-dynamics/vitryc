@@ -25,7 +25,6 @@ def walk(value):
 def check(messages, db=None):
     """One verdict per successful write. With db, records the agent never read are looked up."""
     seen_res, seen_user, status, route, touched, verdicts = {}, {}, {}, {}, set(), []
-    last_res = None
     replies = {m["id"]: m for m in messages if m["role"] == "tool"}
 
     def reservation(key):
@@ -52,8 +51,6 @@ def check(messages, db=None):
             state = flight_status(f)
             if state == "cancelled" or f["date"] > "2024-05-15":
                 states.append(False)
-            elif f["date"] < "2024-05-15":
-                states.append(True)
             else:
                 states.append(None if state is None else state in ("landed", "flying"))
         return True if True in states else None if None in states else False
@@ -64,6 +61,8 @@ def check(messages, db=None):
 
     def paid_bags(user_id, cabin, people, total):
         u = user(user_id)
+        if not u and total <= people * CABIN[cabin]:
+            return 0
         if u:
             return max(0, total - people * (FREE[u["membership"]] + CABIN[cabin]))
 
@@ -83,7 +82,11 @@ def check(messages, db=None):
             return UNKNOWN if want is None else OK if want == int(a["nonfree_baggages"]) else BAD
 
         if name == "send_certificate":
-            r, u = reservation(last_res.get(a["user_id"])), user(a["user_id"])
+            key, u = last_res.get(a["user_id"]), user(a["user_id"])
+            if key in booked:  # Judge the delay on the flights as booked, before any change.
+                r = booked[key] or (db["reservations"].get(key) if db else None)
+            else:
+                r = reservation(key)
             people = len(r["passengers"]) if r else None
             worthy = u and u["membership"] != "regular"
             worthy = worthy or (r and (r["insurance"] == "yes" or r["cabin"] == "business"))
@@ -146,7 +149,7 @@ def check(messages, db=None):
             unsure = unsure or gone is None
         return UNKNOWN if unsure else OK
 
-    last_res = {}
+    last_res, booked = {}, {}
     for message in messages:
         for call in message.get("tool_calls") or []:
             reply, name, a = replies[call["id"]], call["name"], call["arguments"]
@@ -165,6 +168,8 @@ def check(messages, db=None):
             if "membership" in body:
                 seen_user[body["user_id"]] = body
             elif "reservation_id" in body:
+                if name == "update_reservation_flights":
+                    booked.setdefault(body["reservation_id"], seen_res.get(body["reservation_id"]))
                 seen_res[body["reservation_id"]] = body
                 last_res[body["user_id"]] = body["reservation_id"]
                 if name.startswith(("cancel_", "update_reservation_flights")):

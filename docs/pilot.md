@@ -177,7 +177,7 @@ Write down each seed before labels exist. To load cases into Studio, start it in
 python -m lab.pilot send studio --url http://127.0.0.1:8129   # paste the owner token when it waits
 ```
 
-Or import single files on Studio's Import page. Studio rebuilds each finding with its own copy of the rule, and `send` stops if any case differs from the export.
+Or import single files on Studio's Import page. Studio rebuilds each finding with its own copy of the rule, and `send` stops if any case differs from the export. A Studio project holds 250 cases. Stage 1 is scored without Studio, so the `strong` size doesn't need to fit.
 
 <details>
 <summary>File formats</summary>

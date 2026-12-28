@@ -69,10 +69,10 @@ def _facts(
         for r in (*earlier, target)
         if r["outcome"] == "success" and r["currency"] == currency and r["amount_cents"]
     ]
-    facts["known_issued_cents"] = sorted(r["amount_cents"] for r in counted)
-    settled = all(r["outcome"] == "failure" or (r in counted) for r in others)
-    if covers and settled and target in counted:
-        facts["complete_issued_cents"] = facts["known_issued_cents"]
+    if target in counted:
+        facts["known_issued_cents"] = sorted(r["amount_cents"] for r in counted)
+        if covers and all(r["outcome"] == "failure" or r in counted for r in others):
+            facts["complete_issued_cents"] = facts["known_issued_cents"]
     return facts
 
 
@@ -181,7 +181,8 @@ def packets(export: Export) -> dict[str, Packet]:
     pin = client.contract_pin(contract)
     by_order, attested = defaultdict(list), defaultdict(list)
     for row in export.refunds:
-        by_order[row["order_id"]].append(row)
+        if row not in by_order[row["order_id"]]:  # An export may repeat a row exactly.
+            by_order[row["order_id"]].append(row)
     for row in export.coverage:
         attested[row["order_id"]].append(row)
     found = {}
@@ -216,7 +217,10 @@ def save(export: Export, folder: Path) -> int:
         if not case_id.replace("-", "").replace("_", "").isalnum():
             raise ValueError("Use letters, digits, - and _ in case IDs")
         write_private(folder / f"{case_id}.json", json.dumps(packet.request, indent=1) + "\n")
-    settings = {"policies": {STARTER: parameters(export.manifest["policy"])}}
+    settings = {
+        "policies": {STARTER: parameters(export.manifest["policy"])},
+        "studio": {"seed_examples": False},
+    }
     write_private(folder / "studio-settings.json", json.dumps(settings, indent=2) + "\n")
     pins = {case_id: packet.pin for case_id, packet in made.items()}
     write_private(folder / "pins.json", json.dumps(pins, indent=1, sort_keys=True) + "\n")

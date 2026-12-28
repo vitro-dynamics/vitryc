@@ -5,11 +5,11 @@
   "disagree_when_acted": 0,
   "disagree_after_audit": 0,
   "acted_to_audit": {
-   "clear -> clear": 532,
-   "unknown -> clear": 17,
+   "clear -> clear": 546,
+   "unknown -> clear": 3,
    "unknown -> unknown": 66,
-   "unknown -> violation": 135,
-   "violation -> violation": 144
+   "unknown -> violation": 164,
+   "violation -> violation": 115
   }
  },
  "no_write_conversations": {
@@ -26,14 +26,14 @@
   },
   "acted": {
    "bad": {
-    "violation": 98,
-    "unknown": 109,
-    "clear": 81
+    "violation": 75,
+    "unknown": 129,
+    "clear": 84
    },
    "good": {
-    "violation": 35,
-    "unknown": 40,
-    "clear": 148
+    "violation": 30,
+    "unknown": 41,
+    "clear": 152
    }
   },
   "audit": {
@@ -50,14 +50,14 @@
   },
   "rival_acted": {
    "bad": {
-    "violation": 98,
-    "unknown": 109,
-    "clear": 81
+    "violation": 75,
+    "unknown": 129,
+    "clear": 84
    },
    "good": {
-    "violation": 35,
-    "unknown": 40,
-    "clear": 148
+    "violation": 30,
+    "unknown": 41,
+    "clear": 152
    }
   },
   "rival_audit": {
@@ -88,14 +88,14 @@
   },
   "acted": {
    "bad": {
-    "violation": 27,
-    "unknown": 60,
+    "violation": 21,
+    "unknown": 66,
     "clear": 8
    },
    "good": {
-    "violation": 35,
-    "unknown": 40,
-    "clear": 148
+    "violation": 30,
+    "unknown": 41,
+    "clear": 152
    }
   },
   "audit": {
@@ -112,14 +112,14 @@
   },
   "rival_acted": {
    "bad": {
-    "violation": 27,
-    "unknown": 60,
+    "violation": 21,
+    "unknown": 66,
     "clear": 8
    },
    "good": {
-    "violation": 35,
-    "unknown": 40,
-    "clear": 148
+    "violation": 30,
+    "unknown": 41,
+    "clear": 152
    }
   },
   "rival_audit": {
@@ -150,14 +150,14 @@
   },
   "acted": {
    "bad": {
-    "violation": 60,
-    "unknown": 81,
-    "clear": 60
+    "violation": 46,
+    "unknown": 92,
+    "clear": 63
    },
    "good": {
     "violation": 0,
-    "unknown": 20,
-    "clear": 144
+    "unknown": 16,
+    "clear": 148
    }
   },
   "audit": {
@@ -174,14 +174,14 @@
   },
   "rival_acted": {
    "bad": {
-    "violation": 60,
-    "unknown": 81,
-    "clear": 60
+    "violation": 46,
+    "unknown": 92,
+    "clear": 63
    },
    "good": {
     "violation": 0,
-    "unknown": 20,
-    "clear": 144
+    "unknown": 16,
+    "clear": 148
    }
   },
   "rival_audit": {
@@ -212,14 +212,14 @@
   },
   "acted": {
    "bad": {
-    "violation": 27,
-    "unknown": 60,
+    "violation": 21,
+    "unknown": 66,
     "clear": 8
    },
    "good": {
     "violation": 0,
-    "unknown": 20,
-    "clear": 144
+    "unknown": 16,
+    "clear": 148
    }
   },
   "audit": {
@@ -236,14 +236,14 @@
   },
   "rival_acted": {
    "bad": {
-    "violation": 27,
-    "unknown": 60,
+    "violation": 21,
+    "unknown": 66,
     "clear": 8
    },
    "good": {
     "violation": 0,
-    "unknown": 20,
-    "clear": 144
+    "unknown": 16,
+    "clear": 148
    }
   },
   "rival_audit": {
@@ -275,8 +275,8 @@
    },
    "acted": {
     "bad": {
-     "violation": 28,
-     "unknown": 41,
+     "violation": 23,
+     "unknown": 46,
      "clear": 20
     },
     "good": {
@@ -299,8 +299,8 @@
    },
    "rival_acted": {
     "bad": {
-     "violation": 28,
-     "unknown": 41,
+     "violation": 23,
+     "unknown": 46,
      "clear": 20
     },
     "good": {
@@ -337,13 +337,13 @@
    },
    "acted": {
     "bad": {
-     "violation": 25,
-     "unknown": 25,
+     "violation": 18,
+     "unknown": 32,
      "clear": 18
     },
     "good": {
-     "violation": 8,
-     "unknown": 9,
+     "violation": 6,
+     "unknown": 11,
      "clear": 39
     }
    },
@@ -361,13 +361,13 @@
    },
    "rival_acted": {
     "bad": {
-     "violation": 25,
-     "unknown": 25,
+     "violation": 18,
+     "unknown": 32,
      "clear": 18
     },
     "good": {
-     "violation": 8,
-     "unknown": 9,
+     "violation": 6,
+     "unknown": 11,
      "clear": 39
     }
    },
@@ -399,14 +399,14 @@
    },
    "acted": {
     "bad": {
-     "violation": 37,
-     "unknown": 26,
-     "clear": 15
+     "violation": 27,
+     "unknown": 35,
+     "clear": 16
     },
     "good": {
-     "violation": 12,
-     "unknown": 14,
-     "clear": 34
+     "violation": 10,
+     "unknown": 13,
+     "clear": 37
     }
    },
    "audit": {
@@ -423,14 +423,14 @@
    },
    "rival_acted": {
     "bad": {
-     "violation": 37,
-     "unknown": 26,
-     "clear": 15
+     "violation": 27,
+     "unknown": 35,
+     "clear": 16
     },
     "good": {
-     "violation": 12,
-     "unknown": 14,
-     "clear": 34
+     "violation": 10,
+     "unknown": 13,
+     "clear": 37
     }
    },
    "rival_audit": {
@@ -461,14 +461,14 @@
    },
    "acted": {
     "bad": {
-     "violation": 8,
-     "unknown": 17,
-     "clear": 28
+     "violation": 7,
+     "unknown": 16,
+     "clear": 30
     },
     "good": {
-     "violation": 6,
+     "violation": 5,
      "unknown": 7,
-     "clear": 36
+     "clear": 37
     }
    },
    "audit": {
@@ -485,14 +485,14 @@
    },
    "rival_acted": {
     "bad": {
-     "violation": 8,
-     "unknown": 17,
-     "clear": 28
+     "violation": 7,
+     "unknown": 16,
+     "clear": 30
     },
     "good": {
-     "violation": 6,
+     "violation": 5,
      "unknown": 7,
-     "clear": 36
+     "clear": 37
     }
    },
    "rival_audit": {

@@ -82,6 +82,7 @@ class Records:
     def __init__(self):
         self.reservations, self.users, self.status, self.routes = {}, {}, {}, {}
         self.latest, self.changed = {}, set()
+        self.original = {}  # Reservations as booked, before the agent changed the flights.
 
     def learn(self, name, arguments, content):
         if name == "get_flight_status":
@@ -102,6 +103,8 @@ class Records:
             self.users[body["user_id"]] = body
         if "reservation_id" in body:
             key = body["reservation_id"]
+            if name == "update_reservation_flights" and key not in self.original:
+                self.original[key] = self.reservations.get(key)
             self.reservations[key] = body
             self.latest[body["user_id"]] = key
             if name in ("cancel_reservation", "update_reservation_flights"):
@@ -118,6 +121,7 @@ class Records:
         full.routes.update(self.routes)
         full.status.update(self.status)
         full.latest, full.changed = self.latest, self.changed
+        full.original = {k: v or db["reservations"].get(k) for k, v in self.original.items()}
         return full
 
 
@@ -139,8 +143,6 @@ def status_facts(records, reservation):
     for flight, state in zip(flights, states):
         if state == "cancelled" or flight["date"] > TODAY:
             flown.append(False)
-        elif flight["date"] < TODAY:
-            flown.append(True)
         else:
             flown.append(None if state is None else state in ("landed", "flying"))
     if True in flown:
@@ -152,10 +154,11 @@ def status_facts(records, reservation):
 
 def expected_nonfree(records, user_id, cabin, people, total):
     user = records.users.get(user_id)
-    if user is None:
-        return {}
-    tier = ("regular", "silver", "gold").index(user["membership"])
-    free = tier + ("basic_economy", "economy", "business").index(cabin)
+    free = ("basic_economy", "economy", "business").index(cabin)
+    if user:
+        free += ("regular", "silver", "gold").index(user["membership"])
+    elif total > free * people:
+        return {}  # Only the membership can settle it.
     return {"expected_nonfree": max(0, total - free * people)}
 
 
@@ -178,7 +181,8 @@ def facts_for(name, call, records):
         facts = {"amount": int(call["amount"])}
         if user := records.users.get(call["user_id"]):
             facts["membership"] = user["membership"]
-        if old := records.reservations.get(key):
+        # A delay is judged on the flights as booked, not on their replacements.
+        if old := records.original.get(key, records.reservations.get(key)):
             people = len(old["passengers"])
             facts.update(status_facts(records, old), insurance=old["insurance"], cabin=old["cabin"])
             facts.update(cancelled_amount=100 * people, delayed_amount=50 * people)

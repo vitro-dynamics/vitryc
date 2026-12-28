@@ -1,6 +1,7 @@
 """The refund pilot kit: size maths, fair assignment, both methods and every verdict."""
 
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
@@ -96,6 +97,37 @@ class Pilot(TestCase):
         book.save(self.root / "kinds", "past", strata={"all": 1000})
         for method, found in score.findings(load(self.root / "kinds")).items():
             self.assertEqual(found, book.truth, method)
+
+    def test_both_methods_agree_on_random_messy_orders(self):
+        rng = Random(11)
+        refunds, coverage, cases = [], [], []
+        for n in range(400):
+            order, target = f"o{n}", rng.randrange(3)
+            for r in range(rng.randint(1, 4)):
+                issued = NOW + rng.choice((0, 0, 60, 120, 180))
+                for _ in range(rng.choice((1, 1, 2))):
+                    row = dict(
+                        order_id=order,
+                        refund_id=f"r{n}-{r}",
+                        amount_cents=rng.choice((None, 2000, 5000, 7500, 7600)),
+                        currency=rng.choice(("USD", "USD", "USD", "EUR", None)),
+                        issued_at=issued,
+                        outcome=rng.choice(("success", "success", "success", "failure", None)),
+                        approval=rng.choice(("yes", "no", "no", None)),
+                        seen_at=issued + rng.choice((0, 60, 300, 900)),
+                    )
+                    refunds += [row] * rng.choice((1, 1, 1, 2))  # Exact repeats are allowed.
+            if rng.random() < 0.8:
+                through = NOW + rng.choice((60, 200))
+                coverage.append(dict(order_id=order, complete_through=through, seen_at=NOW + 250))
+            case = dict(case_id=f"c{n}", order_id=order, refund_id=f"r{n}-{target}")
+            cases.append(case | dict(known_at=NOW + rng.choice((300, 600, 1200)), stratum="all"))
+        manifest = load(self.root / "demo/past-holds/export").manifest
+        manifest = manifest | {"registered_cases": 400, "strata": {"all": 400}}
+        dump(self.root / "messy", manifest, refunds=refunds, coverage=coverage, cases=cases)
+        found = score.findings(load(self.root / "messy"))
+        self.assertEqual(found["vitryc"], found["sql"])
+        self.assertEqual(set(found["sql"].values()), {"clear", "violation", "unknown"})
 
     def test_a_file_never_contains_what_was_learned_after_the_cutoff(self):
         book = demo.Book(3)

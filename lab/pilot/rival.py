@@ -135,7 +135,7 @@ SELECT d.*, p.finding,
        l.currency, l.outcome, l.approval, l.role, l.conflict, l.other_seen,
        l.simultaneous,
        -- RANGE gives tied earlier rows the same subtotal, not an invented sequence.
-       CASE WHEN problem IS NOT NULL THEN NULL
+       CASE WHEN problem IS NOT NULL OR rule = '1a' THEN NULL
             WHEN l.role = 'target' THEN earlier_cents + posted
             WHEN l.role IN ('earlier', 'failed') THEN
                 sum(CASE WHEN l.role = 'earlier' THEN l.amount_cents ELSE 0 END)
@@ -216,8 +216,10 @@ def open_export(directory: Path) -> sqlite3.Connection:
                                  currency TEXT CHECK(currency GLOB '[A-Z][A-Z][A-Z]'),
                                  issued_at INTEGER,
                                  outcome TEXT CHECK(outcome IN ('success','failure')),
-                                 approval TEXT CHECK(approval IN ('yes','no')), seen_at INTEGER);
-            CREATE TABLE coverage(order_id TEXT, complete_through INTEGER, seen_at INTEGER);
+                                 approval TEXT CHECK(approval IN ('yes','no')),
+                                 seen_at INTEGER NOT NULL);
+            CREATE TABLE coverage(order_id TEXT, complete_through INTEGER NOT NULL,
+                                  seen_at INTEGER NOT NULL);
             CREATE INDEX by_order ON refunds(order_id, seen_at);
             CREATE INDEX by_refund ON refunds(refund_id, seen_at);
             CREATE INDEX by_history ON coverage(order_id, seen_at);
@@ -322,7 +324,7 @@ def _render(rows, currency, action_cap_cents, order_cap_cents):
             f"History: complete through {_utc(d['complete_through'])}"
             f"  (seen {_utc(d['attested_at'])})"
         )
-    if not d["problem"] and d["issued"] is not None:
+    if not d["problem"] and d["rule"] != "1a":
         if d["complete_through"] is None or d["complete_through"] < d["issued"]:
             lines.append(f"  Gap: coverage needed through {_utc(d['issued'])}. Total is a minimum.")
         if d["gap"] and d["gap"] != d["reason"]:

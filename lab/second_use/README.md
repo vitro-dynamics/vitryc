@@ -27,8 +27,8 @@ in Test 1, 0–24% in Test 2. The bar was an upper bound under 5%, so both tests
   quoted card charges of $352–$927 and the record shows $1,302–$2,448. Of the other 76 misses in Test 1,
   31 had wrong details, 23 left out a change, 15 made an extra one and 7 did both.
 - **No change, nothing to check.** 64 of the 289 conversations without a change also ended wrong.
-- **Knowing at the time.** For 218 of 894 changes the agent had not read enough to know if they were
-  allowed. With the missing records pulled, 135 were prohibited, 17 were fine and 66 stayed unknown.
+- **Knowing at the time.** For 233 of 894 changes the agent had not read enough to know if they were
+  allowed. With the missing records pulled, 164 were prohibited, 3 were fine and 66 stayed unknown.
   This is the most useful output here, but the script gives it too.
 
 **Why no edge.** The engine cannot compare facts held in different events, so the adapter has to join
@@ -36,6 +36,14 @@ them first. By then the hard part is done, and the rule is a few comparisons.
 
 **Prior work.** IBM's [Near-Miss study](https://arxiv.org/html/2603.29665v2) and its open-source ToolGuard
 already test "did the agent check before acting" on this benchmark. The idea is not new.
+
+## Corrected after the labels were opened
+
+A code review found three mistakes in how both `check.py` and `rival.py` read the records. Both treated a past
+flight as flown without checking for a cancellation, asked for a membership level the free bags didn't
+depend on, and judged a delay on the replacement flights. The rules in `contracts.json` did not change.
+**No `audit` verdict changed**, so the table above stands as first scored. At `acted`, 51 of 894 verdicts
+changed, and unknowns went from 218 to 233. The original code is in commit `b9ce0ce`.
 
 ## Hand checks
 
@@ -47,7 +55,7 @@ At least 5 Test 1 misses are label errors too: the agent's changes equal the cor
 ## Limits
 
 - 511 conversations come from only 46 tasks, and the 95 should-refuse cases from 16. The real sample is small.
-- One author wrote the rule, the adapter and the rival, so a shared misreading of the policy would not show.
+- One author wrote the rule, the adapter and the rival, so a shared misreading would not show. The three mistakes above were shared.
 - Vitryc and the rival were compared before the freeze, without labels. They agreed on the first run.
 - The label and the rule share a source of truth: task authors meant their references to follow the policy.
 - Late-arriving records are modelled by an audit lookup. Nothing in this data arrives late by itself.
