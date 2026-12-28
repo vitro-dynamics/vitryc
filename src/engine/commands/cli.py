@@ -1,4 +1,4 @@
-"""CLI entry point for the standalone wheel and the optional source workbench."""
+"""CLI entry point for Vitryc — Developer Tools for AI Agents."""
 
 import argparse
 import json
@@ -6,11 +6,11 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from vitryc import workspace, sdk
-from vitryc.authorization import attest, guard, lifecycle, integrity
+from vitryc import sdk, workspace
+from vitryc.authorization import attest
 from vitryc.commands import decisions, history, inputs, integrations, projects, tasks, trials
 from vitryc.journal import governance
-from vitryc.observation import vitryc_run, commands as observation
+from vitryc.observation import commands as observation
 from vitryc.rules import gate
 
 
@@ -25,7 +25,7 @@ def _register(sub, group):
 
 def _parser(workbench=None):
     parser = argparse.ArgumentParser(
-        description="Vitryc by Vitro Dynamics Limited • independent agent integrity and playback"
+        description="Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents"
     )
     parser.add_argument(
         "--project",
@@ -33,15 +33,15 @@ def _parser(workbench=None):
         help="Directory containing operator-owned contracts.json and a local journal",
     )
     sub = parser.add_subparsers(dest="action", metavar="COMMAND")
+    studio = sub.add_parser("studio", help="Launch Vitryc Studio (local DevTools web workspace)")
+    studio.add_argument("--config", type=Path, default=None, help="Path to vitryc.json")
+    studio.add_argument("--port", type=int, default=None, help="Override Studio HTTP port")
+    studio.add_argument("--db", type=Path, default=None, help="Local SQLite execution database path")
     for group in (projects, decisions, history, inputs, integrations, tasks, trials):
         _register(sub, group)
     governance.register(sub)
     attest.register(sub)
-    guard.register(sub)
-    lifecycle.register(sub)
-    integrity.register(sub)
     observation.register(sub)
-    vitryc_run.register(sub)
     if workbench is not None:
         _register(sub, workbench)
     return parser
@@ -52,20 +52,8 @@ def _dispatch(args, parser):
         return args.handler(args, parser)
     if args.action in ("policy-review", "policy-approve", "retain"):
         return governance.run(args)
-    if args.action in ("correlate", "runtime-demo"):
-        return vitryc_run.command(args)
     if args.action in observation.ACTIONS:
         return observation.command(args)
-    if args.action == "integrity":
-        return integrity.command(args)
-    if args.action == "guard-init":
-        return guard.initialize(
-            args.directory, args.identity_key, args.approval_key, args.processor_key
-        )
-    if args.action in ("playback", "simulate", "observe", "trust-demo"):
-        return lifecycle.command(args)
-    if args.action == "guard":
-        return guard.consume(args.directory, args.request, args.identity, args.approval)
     if args.action == "attested":
         return attest.verify(args)
     parser.error("Unregistered command")
@@ -84,11 +72,6 @@ def _exit_code(args, result):
         return gate.EXIT[result["status"]]
     if args.action == "verify-field":
         return {"established": 0, "refuted": 1, "unknown": 3}[result["verdict"]]
-    if args.action in ("integrity", "correlate"):
-        pair = result["pair"] if args.action == "correlate" else result
-        return {"established": 0, "refuted": 1, "unknown": 3}[pair["integrity"]["claim_status"]]
-    if args.action == "guard":
-        return {"permit": 0, "deny": 1, "hold": 3, "spent": 4}[result["decision"]]
     return 0
 
 
@@ -97,24 +80,34 @@ def main(*, workbench=None):
     args = parser.parse_args()
     if args.action is None:
         print(
-            "Vitryc by Vitro Dynamics Limited • Agent verification\n"
-            "  use-cases       List project templates\n"
-            "  init PROJECT    Start a local release-check project\n"
-            "  contract-pin    Fingerprint the rules you reviewed\n"
-            "  gate            Check the expected run and policy\n"
-            "  claim           Explain a decision\n"
-            "  verify-field    Compare one structured answer with a tool result\n"
-            "  config          Show validated settings\n"
+            "Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents\n"
+            "  studio          Launch local Vitryc Studio (Inspect, Replay, Fork, Verify)\n"
+            "  init PROJECT    Initialize a local project and contracts\n"
+            "  doctor          Check local environment, storage and project health\n"
+            "  trace           Inspect and replay a recorded execution trace\n"
+            "  trace-diff      Compare two executions side by side\n"
+            "  compare         Compare evidence across two knowledge cutoffs\n"
+            "  gate            Verify an execution against a pinned policy\n"
+            "  claim           Explain an evidence decision\n"
             "  check-json      Verify mapped JSON or a native trace\n"
-            "  check-actions   Check an exported workflow attempt\n"
-            "  mcp             Run a local MCP server\n"
-            "  capture-otlp    Convert one OTLP JSON trace for Studio\n"
-            "  task            Track and replay a verification task\n"
-            "  scorecard       Measure task correctness and coverage\n"
-            "  diagnose        Compare paired chat prompts and evidence\n"
+            "  check-actions   Check an exported GitHub Actions workflow attempt\n"
+            "  mcp             Run the local read-only MCP verification server\n"
+            "  config          Validate and print vitryc.json settings\n"
             "  --help          List all commands"
         )
         return 0
+    if args.action == "studio":
+        from src.studio.api import app as studio_app
+
+        argv = []
+        if args.config is not None:
+            argv.extend(["--config", str(args.config)])
+        if args.port is not None:
+            argv.extend(["--port", str(args.port)])
+        if args.db is not None:
+            argv.extend(["--db", str(args.db)])
+        argv.append("start")
+        return int(studio_app.main(argv) or 0)
     try:
         if args.action == "policy-recover":
             print(json.dumps(governance.recover(args.project), indent=2))

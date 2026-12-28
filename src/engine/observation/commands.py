@@ -2,20 +2,16 @@
 
 from pathlib import Path
 
-from . import canon, runtime, runtime_journal
-from .compare import compare_traces
+from . import runtime, runtime_journal
 from .claims import verify_field
+from .compare import compare_traces
 
 ACTIONS = (
     "trace",
     "trace-save",
     "trace-load",
     "trace-diff",
-    "export-record",
-    "verify-record",
     "verify-field",
-    "canon-issue",
-    "canon-verify",
 )
 
 
@@ -30,16 +26,6 @@ def register(sub):
     field.add_argument("--response", type=Path, help="Exact original response bytes, JSON object")
     for name in ("checkpoint", "run", "attempt", "tool", "field"):
         field.add_argument("--" + name, required=True)
-    issue = sub.add_parser(
-        "export-record", aliases=["canon-issue"], help="Export a portable A17 exact-answer record"
-    )
-    issue.add_argument("trace", type=Path, help="Plain runtime export")
-    issue.add_argument("result", type=Path, help="Disclosed lookup JSON, or JSON null if absent")
-    verify = sub.add_parser(
-        "verify-record", aliases=["canon-verify"], help="Check a portable A17 record"
-    )
-    verify.add_argument("record", type=Path)
-    verify.add_argument("--pin", help="Independently retained whole-record SHA-256")
     record = sub.add_parser(
         "trace-save", help="Append a complete runtime prefix to a named project"
     )
@@ -82,12 +68,6 @@ def command(args):
             result=runtime.read(args.result) if args.result else None,
             response=response,
         )
-    if args.action in ("export-record", "canon-issue"):
-        return canon.issue(runtime.read(args.trace), runtime.read(args.result))
-    if args.action in ("verify-record", "canon-verify"):
-        record = canon.read(args.record)
-        verdict = canon.verify(record, pin=args.pin)
-        return {"verdict": verdict, "pin": canon.pin(record), "pinned": args.pin is not None}
     if args.action == "trace-diff":
         return compare_traces(
             runtime.read(args.before),
@@ -99,36 +79,32 @@ def command(args):
         if args.project is None:
             raise ValueError("Use --project to select the runtime journal")
         if args.action == "trace-load":
-            result = runtime_journal.load(args.run, args.version, checkpoint=args.checkpoint)
-        else:
-            exported = runtime.read(args.file)
-            if args.agent_report:
-                if not isinstance(exported, dict) or not isinstance(exported.get("trace"), dict):
-                    raise ValueError("Expected an agent report with trace and probe")
-                trace_data = exported["trace"]
-                runtime.verify_neural(
-                    trace_data,
-                    exported.get("probes"),
-                    checkpoint=args.checkpoint
-                    if args.checkpoint is not None
-                    else trace_data.get("checkpoint"),
-                )
-                exported = trace_data
-            elif args.checkpoint is not None:
-                runtime.replay(exported, checkpoint=args.checkpoint)
-            result = runtime_journal.save(exported, expected_version=args.expected_version)
-    else:
+            return runtime_journal.load(args.run, args.version, checkpoint=args.checkpoint)
         exported = runtime.read(args.file)
-        if args.neural_report:
-            if (
-                args.step is not None
-                or not args.checkpoint
-                or len(args.neural_report) > runtime.MAX_EVENTS
-            ):
-                raise ValueError("Check neural reports on the complete trace with --checkpoint")
-            result = runtime.verify_neural(
-                exported, [runtime.read(p) for p in args.neural_report], checkpoint=args.checkpoint
+        if args.agent_report:
+            if not isinstance(exported, dict) or not isinstance(exported.get("trace"), dict):
+                raise ValueError("Expected an agent report with trace and probe")
+            trace_data = exported["trace"]
+            runtime.verify_neural(
+                trace_data,
+                exported.get("probes"),
+                checkpoint=args.checkpoint
+                if args.checkpoint is not None
+                else trace_data.get("checkpoint"),
             )
-        else:
-            result = runtime.replay(exported, checkpoint=args.checkpoint, step=args.step)
-    return result
+            exported = trace_data
+        elif args.checkpoint is not None:
+            runtime.replay(exported, checkpoint=args.checkpoint)
+        return runtime_journal.save(exported, expected_version=args.expected_version)
+    exported = runtime.read(args.file)
+    if args.neural_report:
+        if (
+            args.step is not None
+            or not args.checkpoint
+            or len(args.neural_report) > runtime.MAX_EVENTS
+        ):
+            raise ValueError("Check neural reports on the complete trace with --checkpoint")
+        return runtime.verify_neural(
+            exported, [runtime.read(p) for p in args.neural_report], checkpoint=args.checkpoint
+        )
+    return runtime.replay(exported, checkpoint=args.checkpoint, step=args.step)

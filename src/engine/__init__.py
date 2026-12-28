@@ -1,18 +1,17 @@
-"""Vitryc public API: host observation, replay and evidence verification."""
+"""Vitryc public API: DevTools for AI agents — inspect, replay, intervene, compare, verify."""
 
-from vitryc.journal.archive import VersionConflict
 from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubRun
-from .sdk import Vitryc
+from vitryc.journal import operations
+from vitryc.journal.archive import VersionConflict
+from vitryc.observation.claims import verify_field
+from vitryc.observation.compare import compare_traces
+from vitryc.observation.runtime import Observer, replay, verify_neural
 from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.scorecard import score_answers
 from vitryc.tuning import check_trials, diagnose_trials, training_examples, trial_pin
-from vitryc.journal import operations
-from vitryc.observation.runtime import Observer, replay, verify_neural
-from vitryc.observation.compare import compare_traces
-from vitryc.observation.claims import verify_field
-from vitryc.observation.neural_probe import probe
-from vitryc.observation.vitryc_run import correlate
-from . import integrity, review
+
+from . import review
+from .sdk import Vitryc
 
 __all__ = [
     "Vitryc",
@@ -30,10 +29,7 @@ __all__ = [
     "trial_pin",
     "check_trials",
     "training_examples",
-    "probe",
-    "correlate",
     "compare_traces",
-    "integrity",
     "operations",
     "review",
 ]

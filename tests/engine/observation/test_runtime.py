@@ -1,16 +1,13 @@
 """Vitryc runtime conservation, checkpoint and integration controls."""
 
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from shutil import which
-from tempfile import TemporaryDirectory
 from threading import Event
-from unittest import TestCase, skipUnless
+from unittest import TestCase
 from unittest.mock import Mock
 import json
 
-from vitryc import Observer, correlate, replay
-from vitryc.observation import vitryc_run, runtime, runtime_math
+from vitryc import Observer, replay
+from vitryc.observation import runtime
 
 
 class Runtime(TestCase):
@@ -123,43 +120,3 @@ class Runtime(TestCase):
             self.assertEqual(first.result(), "done")
         self.assertEqual(ob.state()["step"], runtime.MAX_EVENTS)
         self.assertEqual(ob.state(), replay(ob.export()))
-
-    def test_exhaustive_short_language(self):
-        result = runtime_math.run()
-        self.assertEqual(result["checked"], 19608)
-        self.assertEqual(result["valid_prefixes"] + result["rejected"], 19608)
-        self.assertEqual(result["disagreements"], 0)
-        self.assertGreater(result["wrong_accepts_by_count_only"], 0)
-
-    @skipUnless(which("ssh-keygen"), "Signed demo requires OpenSSH")
-    def test_dyad_link_checks_input_return_response_and_checkpoint(self):
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp) / "example"
-            summary = vitryc_run.demo(root)
-            self.assertEqual(summary["claim_history"], ["unknown", "established", "refuted"])
-            did = summary["decision_id"]
-            raw = (root / "response.json").read_bytes()
-            trace = runtime.read(root / "trace.json")
-
-            def check(doc, reply=raw, attempt="attempt-1"):
-                return correlate(
-                    root / "ledger", did, reply, doc, checkpoint=doc["checkpoint"], call_id=attempt
-                )
-
-            self.assertEqual(check(trace), runtime.read(root / "report-4.json"))
-            with self.assertRaises(ValueError):
-                check(trace, raw + b" ")
-            with self.assertRaises(ValueError):
-                check(trace, attempt="other")
-            for kind in ("result", "call", "neural"):
-                altered = Observer(did)
-                for row in trace["events"][:-1]:
-                    altered._append(dict(row, digest="1" * 64) if kind == row["kind"] else row)
-                if kind == "neural":
-                    altered.neural({"confidence": 1})
-                altered.finish(raw)
-                if kind == "neural":
-                    self.assertEqual(check(altered.export())["pair"], check(trace)["pair"])
-                else:
-                    with self.assertRaisesRegex(ValueError, "receipt"):
-                        check(altered.export())
