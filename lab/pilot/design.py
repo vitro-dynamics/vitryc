@@ -8,10 +8,32 @@ from __future__ import annotations
 from math import comb, exp, isfinite, log, pi, sqrt
 from random import Random
 from statistics import fmean, median, stdev
-from typing import Iterable, Iterator
+from typing import Iterable, NamedTuple
 
 CONFIDENCE = 0.95
-WORTHWHILE = 0.25  # The smallest time saving worth paying for, agreed before the test.
+WORTHWHILE = 0.25  # The smallest typical time saving worth paying for, agreed beforehand.
+TOTAL_HOURS = 0.15  # Total staff time must fall too: fast answers can't hide costly failures.
+FEWER_ANSWERS = 0.05  # Most defensible answers Vitryc may give up against a rival.
+UNRESOLVED = 0.10
+TIME_LIMIT = 1800  # Seconds.
+
+
+class Size(NamedTuple):
+    """Confirmed violations and clean cases (each), and errors allowed in each."""
+
+    confirmed: int
+    allowed: int
+    unchecked: int
+    timed: int
+    withheld: int
+
+
+SIZES = {
+    "small": Size(30, 0, 30, 30, 15),
+    "minimum": Size(59, 0, 60, 45, 21),
+    "recommended": Size(93, 1, 60, 60, 30),
+    "strong": Size(181, 4, 300, 90, 45),
+}
 
 
 def at_most(k: int, n: int, p: float) -> float:
@@ -84,51 +106,61 @@ def ruled_out(result: dict[str, float] | None) -> bool:
     return bool(result and result["at_most"] < WORTHWHILE)
 
 
-def _blocks(
-    rng: Random, count: int, true_saving: float, spread: float, failures: tuple[float, float]
-) -> Iterator[float]:
-    """Simulated blocks of three cases. `spread` is the noise in one review (log scale)."""
-    limit = log(30)
-    for _ in range(count):
-        gaps = []
-        for _ in range(3):
-            case = rng.gauss(log(8), 0.6)
-            ours = min(limit, case + log(1 - true_saving) + rng.gauss(0, spread))
-            theirs = min(limit, case + rng.gauss(0, spread))
-            # An answer that can't be defended counts as the full time limit.
-            ours = limit if rng.random() < failures[0] else ours
-            theirs = limit if rng.random() < failures[1] else theirs
-            gaps.append(ours - theirs)
-        yield fmean(gaps)
-
-
 def timing(
     cases: int,
     true_saving: float,
     *,
     spread: float = 0.6,
-    failures: tuple[float, float] = (0.05, 0.05),
+    failures: float = 0.05,
+    rival_failures: float = 0.05,
     runs: int = 4000,
     seed: int = 1,
 ) -> dict[str, float]:
-    """How often the timed stage passes, stops halfway, or rules out a worthwhile saving."""
+    """How often Vitryc beats both rivals, stops at halfway, or has a 25% saving ruled out.
+
+    `true_saving` is before failures; `spread` is the noise in one review on a log scale.
+    Both rivals are compared with the same Vitryc reviews, as in the real test.
+    """
     rng, count = Random(seed), cases // 3
-    critical = t_limit(count - 1)
+    critical, limit = t_limit(count - 1), TIME_LIMIT / 60
     passed = stopped = dropped = 0
+    chance = (failures, rival_failures, rival_failures)
     for _ in range(runs):
-        blocks = list(_blocks(rng, count, true_saving, spread, failures))
-        if fmean(blocks[: count // 2]) >= 0:
-            stopped += 1
-            continue
-        result = saving(blocks, critical)
-        passed += passes(result)
-        dropped += ruled_out(result)
+        minutes: list[list[float]] = [[], [], []]
+        for _ in range(count * 3):
+            case = rng.gauss(log(8), 0.6)
+            for arm in range(3):
+                typical = case + (log(1 - true_saving) if arm == 0 else 0)
+                spent = min(limit, exp(typical + rng.gauss(0, spread)))
+                minutes[arm].append(limit if rng.random() < chance[arm] else spent)
+        ours = minutes[0]
+        early = ruled = False
+        good = True
+        for theirs in minutes[1:]:
+            gaps = [log(a / b) for a, b in zip(ours, theirs)]
+            blocks = [fmean(gaps[i : i + 3]) for i in range(0, len(gaps), 3)]
+            result = saving(blocks, critical)
+            early |= fmean(blocks[: count // 2]) >= 0
+            ruled |= ruled_out(result)
+            fewer = sum(t < limit for t in theirs) - sum(t < limit for t in ours)
+            good &= passes(result) and total_saved(ours, theirs) >= TOTAL_HOURS
+            good &= fewer <= FEWER_ANSWERS * len(ours)
+        stopped += early
+        passed += good and not early
+        dropped += ruled and not early
     return dict(passed=passed / runs, stopped=stopped / runs, ruled_out=dropped / runs)
+
+
+def total_saved(ours: list[float], theirs: list[float]) -> float:
+    return 1 - sum(ours) / sum(theirs)
 
 
 def old_rule(cases: int, true_saving: float, *, spread: float = 0.6, disagree: float = 0.05,
              runs: int = 4000, seed: int = 1) -> dict[str, float]:  # fmt: skip
-    """The 30-case kit: a 25% lower median time OR one more case right than SQL."""
+    """The 30-case kit: no accuracy loss, and 25% lower median time OR more cases right.
+
+    Its other vetoes (any missed violation, for one) would lower this further.
+    """
     rng = Random(seed)
     time_only = either = 0
     for _ in range(runs):
@@ -141,7 +173,7 @@ def old_rule(cases: int, true_saving: float, *, spread: float = 0.6, disagree: f
                 net += rng.choice((1, -1))
         fast = median(ours) <= 0.75 * median(theirs)
         time_only += fast
-        either += fast or net > 0
+        either += net > 0 or (fast and net == 0)
     return dict(time_only=time_only / runs, either=either / runs)
 
 
@@ -154,7 +186,7 @@ def safety(violations: int, allowed: int, miss_rate: float, wrong_labels: float 
 def allowed(n: int, target: float = 0.05) -> int:
     """Most errors that still keep the ceiling at or below the target; -1 if none do."""
     k = -1
-    while k + 1 < n and ceiling(k + 1, n) <= target + 5e-4:
+    while k + 1 < n and ceiling(k + 1, n) <= target:
         k += 1
     return k
 
@@ -190,7 +222,7 @@ def report() -> str:
     out = ["Errors in n cases: worst true rate still consistent (one-sided 95%)", ""]
     out.append("| n | 0 errors | 1 error | 2 errors | most allowed for 'under 5%' |")
     out.append("|---:|---:|---:|---:|---:|")
-    for n in (8, 30, 59, 93, 124, 181):
+    for n in (8, 30, 59, 93, 181):
         most = allowed(n)
         out.append(
             f"| {n} | {pct(ceiling(0, n))} | {pct(ceiling(1, n))} | {pct(ceiling(2, n))} | "
@@ -201,30 +233,36 @@ def report() -> str:
         "| violations, misses allowed | true 0.5% | 1% | 2% | 5% | 10% | perfect tool, 1% wrong labels | 2% wrong |"
     )
     out.append("|---|---:|---:|---:|---:|---:|---:|---:|")
-    for n in (59, 93, 124, 181):
+    for n in (59, 93, 181):
         k = allowed(n)
         rates = [safety(n, k, p) for p in (0.005, 0.01, 0.02, 0.05, 0.1)]
         rates += [safety(n, k, 0, wrong) for wrong in (0.01, 0.02)]
         out.append(f"| {n}, {k} | " + " | ".join(f"{100 * r:.0f}%" for r in rates) + " |")
-    out += ["", "Old 30-case rule: chance it passes", ""]
-    out.append("| true time saved | time test alone | with the 'or better correctness' route |")
+    out += ["", "Old 30-case rule, before its other vetoes: chance it passes", ""]
+    out.append("| true time saved | time test alone | full either-or rule |")
     out.append("|---:|---:|---:|")
     for true in (0, 0.25, 0.4):
         row = old_rule(30, true)
         out.append(f"| {true:.0%} | {row['time_only']:.0%} | {row['either']:.0%} |")
-    out += ["", "New timed stage: pass / stop at half / finish and rule out a 25% saving", ""]
-    trues = (0, 0.1, 0.25, 0.35, 0.4, 0.5)
+    out += [
+        "",
+        "New timed stage against both rivals: pass / stop at half / finish and rule out 25%",
+        "",
+    ]
+    trues = (0, 0.25, 0.35, 0.4, 0.5)
     out.append(
-        "| timed cases, review noise | " + " | ".join(f"saves {s:.0%}" for s in trues) + " |"
+        "| timed cases, review noise, Vitryc failures | "
+        + " | ".join(f"saves {s:.0%}" for s in trues)
+        + " |"
     )
     out.append("|---|" + "---:|" * len(trues))
     for cases in (30, 45, 60, 90):
-        for spread in (0.4, 0.6, 0.8):
+        for spread, failures in ((0.6, 0.05), (0.8, 0.05), (0.6, 0.1)):
             cells = []
             for true in trues:
-                r = timing(cases, true, spread=spread)
+                r = timing(cases, true, spread=spread, failures=failures, runs=2000)
                 cells.append(f"{r['passed']:.0%} / {r['stopped']:.0%} / {r['ruled_out']:.0%}")
-            out.append(f"| {cases}, {spread} | " + " | ".join(cells) + " |")
+            out.append(f"| {cases}, {spread}, {failures:.0%} | " + " | ".join(cells) + " |")
     out += ["", "Withheld-record cases: chance of showing fewer unsupported answers", ""]
     out.append("| cases | 20% vs 5% wrong | 30% vs 5% | 40% vs 5% | both 30% |")
     out.append("|---:|---:|---:|---:|---:|")

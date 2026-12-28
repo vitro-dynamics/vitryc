@@ -12,6 +12,7 @@ from pathlib import Path
 import stat
 from typing import Any, NamedTuple
 
+from lab.pilot.design import SIZES, Size
 from vitryc.adapters import _id, _int, document
 
 SCHEMA = "vitryc-pilot-v2"
@@ -24,19 +25,9 @@ FIELDS = {
 }
 OPTIONAL = ("adjudications.csv", "reviews.csv")
 LABELS = {"clear", "violation", "unknown"}
-ROLES = {"verified", "reviewer_a", "reviewer_b", "resolver", "recheck"}
+ROLES = {"verified", "reviewer_a", "reviewer_b", "resolver", "recheck", "final"}
 ARMS = ("current", "sql", "vitryc")
 WITHHELD = "withheld-record"  # Cases built by hiding a record. Never counted as normal volume.
-PLAN = {  # Defaults are the recommended sizes; see docs/pilot.md and design.py.
-    "violations": 93,
-    "clean": 93,
-    "allowed_misses": 1,
-    "allowed_false_alarms": 1,
-    "timed_cases": 60,
-    "withheld_cases": 30,
-    "time_limit_seconds": 1800,
-    "unresolved_percent": 10,
-}
 
 
 class Export(NamedTuple):
@@ -50,8 +41,8 @@ class Export(NamedTuple):
     reviews: list[dict[str, Any]]
 
     @property
-    def plan(self) -> dict[str, int]:
-        return {**PLAN, **self.manifest.get("plan", {})}
+    def size(self) -> Size:
+        return SIZES[self.manifest["size"]]
 
 
 def outside_git(path: Path) -> Path:
@@ -114,13 +105,23 @@ def _need(rows: list[dict[str, Any]], *fields: str) -> None:
 
 def _manifest(raw: bytes) -> dict[str, Any]:
     m = document(raw.decode("utf-8"))
-    required = {"schema", "evidence", "stage", "nonce", "policy", "strata", "registered_cases"}
+    required = {
+        "schema",
+        "evidence",
+        "stage",
+        "size",
+        "nonce",
+        "policy",
+        "strata",
+        "registered_cases",
+    }
     if (
         not isinstance(m, dict)
-        or not required <= m.keys() <= required | {"plan", "authorization"}
+        or not required <= m.keys() <= required | {"authorization"}
         or m["schema"] != SCHEMA
         or m["evidence"] not in ("synthetic", "authorized_export")
         or m["stage"] not in ("past", "fresh")
+        or m["size"] not in SIZES
         or not isinstance(m["nonce"], str)
         or len(m["nonce"]) < 32
         or not isinstance(m["policy"], dict)
@@ -138,11 +139,6 @@ def _manifest(raw: bytes) -> dict[str, Any]:
         raise ValueError("Every group needs at least one eligible refund")
     if WITHHELD in m["strata"]:
         raise ValueError(f"{WITHHELD} cases are built, not sampled, so they have no volume")
-    plan = {**PLAN, **m.get("plan", {})}
-    if set(plan) != set(PLAN) or any(_int(v) < 0 for v in plan.values()):
-        raise ValueError("Unknown or invalid plan value")
-    if plan["unresolved_percent"] > 10 or not 60 <= plan["time_limit_seconds"] <= 7200:
-        raise ValueError("Unresolved limit is at most 10%; time limit is 1 to 120 minutes")
     if m["evidence"] == "authorized_export":
         auth = m.get("authorization")
         if (

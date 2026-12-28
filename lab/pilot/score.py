@@ -5,22 +5,20 @@ from __future__ import annotations
 from collections import Counter
 from math import log
 from random import Random
-from statistics import fmean, median
+from statistics import fmean
 from typing import Any
 
 from lab.pilot import design, engine, rival
 from lab.pilot.intake import ARMS, WITHHELD, Export
 
 METHODS = ("vitryc", "sql")
-MIN_BLOCKS = 10  # Half of the smallest useful timed stage; below this no timing claim.
 
 
 def reference(roles: dict[str, str]) -> str | None:
-    """The settled answer, or None. A blind recheck outranks everything, in both directions."""
-    if "recheck" in roles:
-        return roles["recheck"]
-    if "resolver" in roles:
-        return roles["resolver"]
+    """The settled answer, or None. Later checks outrank earlier ones, in both directions."""
+    for role in ("final", "recheck", "resolver"):
+        if role in roles:
+            return roles[role]
     first, second = roles.get("reviewer_a"), roles.get("reviewer_b")
     if "verified" in roles:
         return roles["verified"] if {first, second} <= {None, roles["verified"]} else None
@@ -62,9 +60,9 @@ def _rate(errors: int, total: int) -> dict[str, Any]:
     return {"errors": errors, "cases": total, "true_rate_could_be": worst}
 
 
-def _accuracy(export: Export, refs: dict[str, str | None], found: dict[str, str]) -> dict[str, Any]:
-    # A rebuilt case with a hidden record tests "unknown" only; it isn't a sampled refund.
-    cases = [c["case_id"] for c in export.cases if c["stratum"] != WITHHELD]
+def _accuracy(
+    export: Export, cases: list[str], refs: dict[str, str | None], found: dict[str, str]
+) -> dict[str, Any]:
     answer: Counter = Counter((refs[c], found[c]) for c in cases)
     total = lambda label: sum(n for (ref, _), n in answer.items() if ref == label)  # noqa: E731
     unsettled = Counter(
@@ -129,7 +127,7 @@ def _paired(export: Export, refs: dict[str, str | None], found: dict[str, dict[s
 
 
 def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
-    limit = export.plan["time_limit_seconds"]
+    limit, size = design.TIME_LIMIT, export.size
     hidden = {c["case_id"] for c in export.cases if c["stratum"] == WITHHELD}
     by_case: dict[str, dict[str, dict[str, Any]]] = {}
     for row in export.reviews:
@@ -146,8 +144,13 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
             and row["active_seconds"] <= limit
         )
 
-    def seconds(case: str, arm: str) -> int:
+    def seconds(case: str, arm: str) -> float:
         return by_case[case][arm]["active_seconds"] if defended(case, arm) else limit
+
+    def cleared(case: str, arm: str) -> bool:
+        answer = by_case[case][arm]["label"]
+        wrong = refs[case] == "violation" if refs[case] else _maybe_wrong(export, case, answer)
+        return answer == "clear" and wrong
 
     # Rebuild blocks from the assignment itself: consecutive triples in each reviewer's order.
     blocks: dict[tuple[Any, ...], list[str]] = {}
@@ -167,38 +170,55 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
     fresh = [cases for _, cases in sorted(blocks.items()) if cases[0] not in hidden]
     masked = [c for cases in blocks.values() for c in cases if c in hidden]
     natural = [c for cases in fresh for c in cases]
+    complete = len(natural) >= size.timed and len(masked) >= size.withheld
     result: dict[str, Any] = {
         "fresh_cases_timed": len(natural),
         "withheld_record_cases_timed": len(masked),
+        "all_planned_reviews_done": complete,
+        "violations_among_fresh_cases": sum(refs[c] == "violation" for c in natural),
         "reviewers": len({r["reviewer"] for r in export.reviews}),
         "methods": {
             arm: {
                 "defensible_answers": sum(defended(c, arm) for c in natural),
-                "median_minutes_counting_failures_as_the_limit": round(
-                    median(seconds(c, arm) for c in natural) / 60, 1
-                )
+                "average_minutes": round(fmean(seconds(c, arm) for c in natural) / 60, 1)
                 if natural
                 else None,
-                "violations_cleared": sum(
-                    refs[c] == "violation" and by_case[c][arm]["label"] == "clear" for c in natural
-                ),
+                "violations_cleared": sum(cleared(c, arm) for c in natural),
                 "correctly_said_unknown": sum(defended(c, arm) for c in masked),
             }
             for arm in ARMS
         },
         "comparisons": {},
     }
+    if not natural:
+        return result
+    half = size.timed // len(ARMS) // 2
     for ours, other in (("vitryc", "current"), ("vitryc", "sql"), ("sql", "current")):
         gaps = [fmean(log(seconds(c, ours) / seconds(c, other)) for c in cases) for cases in fresh]
-        saved = design.saving(gaps)
+        typical = design.saving(gaps)
+        total = design.total_saved(
+            [seconds(c, ours) for c in natural], [seconds(c, other) for c in natural]
+        )
+        mine, theirs = result["methods"][ours], result["methods"][other]
+        fewer = theirs["defensible_answers"] - mine["defensible_answers"]
+        fewer_unknown = theirs["correctly_said_unknown"] - mine["correctly_said_unknown"]
         wins = sum(defended(c, ours) and not defended(c, other) for c in masked)
         losses = sum(defended(c, other) and not defended(c, ours) for c in masked)
-        half = export.plan["timed_cases"] // len(ARMS) // 2
+        kept = (
+            fewer <= design.FEWER_ANSWERS * len(natural)
+            and fewer_unknown <= 2 * design.FEWER_ANSWERS * len(masked)
+            and mine["violations_cleared"] <= theirs["violations_cleared"]
+        )
         result["comparisons"][f"{ours}_vs_{other}"] = {
-            "time_saved": saved and {k: round(v, 3) for k, v in saved.items()},
-            "worthwhile_saving_shown": len(gaps) >= MIN_BLOCKS and design.passes(saved),
-            "worthwhile_saving_ruled_out": len(gaps) >= MIN_BLOCKS and design.ruled_out(saved),
-            "halfway_stop": bool(half >= 5 and len(gaps) >= half and fmean(gaps[:half]) >= 0),
+            "typical_time_saved": typical and {k: round(v, 3) for k, v in typical.items()},
+            "total_time_saved": round(total, 3),
+            "answers_as_good": kept,
+            "worthwhile_saving_shown": complete
+            and kept
+            and design.passes(typical)
+            and total >= design.TOTAL_HOURS,
+            "worthwhile_saving_ruled_out": complete and design.ruled_out(typical),
+            "behind_at_halfway": len(gaps) >= half and fmean(gaps[:half]) >= 0,
             "unknown_only_first_right": wins,
             "unknown_only_second_right": losses,
             "better_at_unknown": design.sign_test(wins, losses) <= 0.05,
@@ -206,70 +226,105 @@ def _timing(export: Export, refs: dict[str, str | None]) -> dict[str, Any]:
     return result
 
 
-def _past(export: Export, result: dict[str, Any]) -> tuple[str, str]:
-    plan, ours = export.plan, result["methods"]["vitryc"]
-    worst = ours["if_unsettled_cases_go_against_it"]
-    misses, alarms = worst["missed_violations"], worst["false_alarms"]
-    if ours["missed_violations"]["errors"] > plan["allowed_misses"]:
-        return "stop", "Vitryc cleared more violations than the plan allows."
-    if ours["false_alarms"]["errors"] > plan["allowed_false_alarms"]:
-        return "stop", "Vitryc raised more false alarms than the plan allows."
-    if result["paired"]["chance_if_equal"]["sql_better"] <= 0.05:
-        return "use_sql", "The SQL query was right more often than Vitryc."
-    if result["labels"]["unsettled_percent"] > plan["unresolved_percent"]:
-        return "not_enough_evidence", "Too many cases have no settled answer."
-    if not result["labels"]["blind_recheck_done"]:
+Verdict = tuple[str, str]
+
+
+def _labels_ready(labels: dict[str, Any]) -> Verdict | None:
+    """Nothing substantive is decided on labels that may still change."""
+    if not labels["blind_recheck_done"]:
         return "not_enough_evidence", "Disputed labels still need the blind recheck."
-    if result["labels"]["changed_though_undisputed"]:
-        return "not_enough_evidence", "The recheck changed a label nobody disputed. Recheck all."
-    known = ours["missed_violations"]["cases"], ours["false_alarms"]["cases"]
-    if known[0] < plan["violations"] or known[1] < plan["clean"]:
-        return "not_enough_evidence", "Fewer violations or clean cases than planned."
-    if misses["errors"] > plan["allowed_misses"] or alarms["errors"] > plan["allowed_false_alarms"]:
+    if labels["changed_though_undisputed"] and not labels["everything_rechecked"]:
+        return "not_enough_evidence", "An undisputed label was wrong, so recheck every label."
+    return None
+
+
+def _past(export: Export, result: dict[str, Any]) -> Verdict:
+    size, labels = export.size, result["labels"]
+    if waiting := _labels_ready(labels):
+        return waiting
+    if labels["too_many_unsettled"]:
+        return "not_enough_evidence", "Too many cases have no settled answer."
+
+    def errors(method: str, kind: str) -> int:
+        return sum(result[g][method][kind]["errors"] for g in ("confirmed", "never_checked"))
+
+    kinds = {
+        "missed_violations": "cleared more violations",
+        "false_alarms": "raised more false alarms",
+        "answers_without_enough_evidence": "answered without enough evidence more often",
+    }
+    for kind, words in kinds.items():
+        if errors("vitryc", kind) > size.allowed:
+            return "stop", f"Vitryc {words} than the plan allows."
+    if result["paired"]["chance_if_equal"]["sql_better"] <= 0.05 and all(
+        errors("sql", kind) <= size.allowed for kind in kinds
+    ):
+        return "use_sql", "The SQL query was right more often than Vitryc."
+    ours = result["confirmed"]["vitryc"]
+    violations, clean = ours["missed_violations"]["cases"], ours["false_alarms"]["cases"]
+    empty = result["at_normal_volume"]["vitryc"]["groups_with_no_sample"]
+    if min(violations, clean) < size.confirmed or labels["never_checked"] < size.unchecked or empty:
+        return "not_enough_evidence", "Fewer cases than planned in at least one group."
+    worst = [
+        sum(
+            result[g]["vitryc"]["if_unsettled_cases_go_against_it"][kind]["errors"]
+            for g in ("confirmed", "never_checked")
+        )
+        for kind in ("missed_violations", "false_alarms")
+    ]
+    if max(worst) > size.allowed:
         return "not_enough_evidence", "It passes only if the unsettled cases go its way."
     held = ours["held_as_unknown"]
-    if 10 * held["violations"] > known[0] or 10 * held["clean"] > known[1]:
+    if held["violations"] > 0.1 * violations or held["clean"] > 0.1 * clean:
         return "stop", "Vitryc answered unknown on over 10% of settled cases."
     return "start_timed_stage", "The error limits held. This is not yet a reason to buy."
 
 
-def _fresh(export: Export, result: dict[str, Any]) -> tuple[str, str]:
-    timing, plan = result["timing"], export.plan
-    if not timing:
+def _fresh(export: Export, result: dict[str, Any]) -> Verdict:
+    timing = result["timing"]
+    if not timing or not timing["comparisons"]:
         return "not_enough_evidence", "No timed reviews yet."
-    compared = timing["comparisons"]
-    today, sql = compared["vitryc_vs_current"], compared["vitryc_vs_sql"]
-    fallback = (
-        "use_sql" if compared["sql_vs_current"]["worthwhile_saving_shown"] else "keep_current"
+    if result["labels"]["too_many_unsettled"]:
+        return "not_enough_evidence", "Too many cases have no settled answer."
+    today, sql, query = (
+        timing["comparisons"][name]
+        for name in ("vitryc_vs_current", "vitryc_vs_sql", "sql_vs_current")
     )
     cleared = {arm: row["violations_cleared"] for arm, row in timing["methods"].items()}
     if cleared["vitryc"] > min(cleared["sql"], cleared["current"]):
         return "stop", "Reviewers using Vitryc cleared more violations than with another method."
-    if result["labels"]["unsettled_percent"] > plan["unresolved_percent"]:
-        return "not_enough_evidence", "Too many cases have no settled answer."
-    if today["halfway_stop"] or today["worthwhile_saving_ruled_out"]:
-        return fallback, "Vitryc saved no worthwhile time over today's process."
-    if sql["halfway_stop"] or sql["worthwhile_saving_ruled_out"]:
-        return fallback, "Vitryc saved no worthwhile time over the SQL query and checklist."
-    if timing["fresh_cases_timed"] < plan["timed_cases"]:
-        return "not_enough_evidence", "Fewer timed cases than planned."
+    if today["worthwhile_saving_ruled_out"] or sql["worthwhile_saving_ruled_out"]:
+        fallback = "use_sql" if query["worthwhile_saving_shown"] else "keep_current"
+        rival_name = "today's process" if today["worthwhile_saving_ruled_out"] else "the SQL query"
+        return fallback, f"A worthwhile saving over {rival_name} is ruled out."
+    if today["behind_at_halfway"] or sql["behind_at_halfway"]:
+        return "stopped_early", "Vitryc was not ahead at halfway. That ends this test, no more."
+    if not timing["all_planned_reviews_done"]:
+        return "not_enough_evidence", "The planned reviews are not finished."
     if today["worthwhile_saving_shown"] and sql["worthwhile_saving_shown"]:
-        return "discuss_paid_use", "Vitryc was faster to a defensible answer than both rivals."
+        return "discuss_paid_use", "Faster than both rivals, with answers as good."
+    if not (today["answers_as_good"] and sql["answers_as_good"]):
+        return "not_enough_evidence", "Vitryc gave fewer defensible answers than a rival."
     return "not_enough_evidence", "The time saving is too uncertain to call either way."
 
 
 def score(export: Export, found: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
     found = found or findings(export)
     refs = {c["case_id"]: reference(export.labels.get(c["case_id"], {})) for c in export.cases}
-    first = {
-        c: reference({k: v for k, v in export.labels.get(c, {}).items() if k != "recheck"})
-        for c in refs
+    before = {
+        c: reference({k: v for k, v in roles.items() if k not in ("recheck", "final")})
+        for c, roles in ((c, export.labels.get(c, {})) for c in refs)
     }
-    disputed = {c for c, r in first.items() if r and any(found[m][c] != r for m in METHODS)}
+    disputed = {c for c, r in before.items() if r and any(found[m][c] != r for m in METHODS)}
     checked = {c for c, roles in export.labels.items() if "recheck" in roles}
-    unsettled = sum(ref is None for ref in refs.values())
+    settled = {c for c, r in before.items() if r}
+    controls = checked - disputed
+    # A rebuilt case with a hidden record tests "unknown" only; it isn't a sampled refund.
+    drawn = [c["case_id"] for c in export.cases if c["stratum"] != WITHHELD]
+    confirmed = [c for c in drawn if "verified" in export.labels.get(c, {})]
+    unchecked = [c for c in drawn if "verified" not in export.labels.get(c, {})]
+    unsettled = sum(refs[c] is None for c in drawn)
     synthetic = export.manifest["evidence"] == "synthetic"
-    undisputed = checked - disputed
     result: dict[str, Any] = {
         "stage": export.manifest["stage"],
         "counts_as_customer_evidence": not synthetic,
@@ -277,18 +332,23 @@ def score(export: Export, found: dict[str, dict[str, str]] | None = None) -> dic
         if synthetic
         else None,
         "input_sha256": export.digest,
-        "plan": export.plan,
+        "size": {"name": export.manifest["size"], **export.size._asdict()},
         "labels": {
-            "cases": len(refs),
-            "settled": dict(Counter(ref or "unsettled" for ref in refs.values())),
-            "unsettled_percent": round(100 * unsettled / len(refs), 1),
+            "cases": len(drawn),
+            "never_checked": len(unchecked),
+            "settled": dict(Counter(refs[c] or "unsettled" for c in drawn)),
+            "too_many_unsettled": unsettled > design.UNRESOLVED * len(drawn),
             "disputed_before_recheck": len(disputed),
-            "changed_by_recheck": sum(refs[c] != first[c] for c in checked),
-            "changed_though_undisputed": sum(refs[c] != first[c] for c in undisputed),
+            "changed_by_recheck": sum(refs[c] != before[c] for c in checked),
+            "changed_though_undisputed": sum(refs[c] != before[c] for c in controls),
+            "everything_rechecked": settled <= checked,
             "blind_recheck_done": disputed <= checked
-            and len(undisputed) >= min(max(10, len(disputed)), len(first) - len(disputed)),
+            and len(controls & settled) >= min(max(10, len(disputed)), len(settled - disputed)),
         },
-        "methods": {m: _accuracy(export, refs, found[m]) for m in METHODS},
+        # Only confirmed cases support the published error limits. The never-checked group
+        # is a different population, so it is counted apart and weighted below.
+        "confirmed": {m: _accuracy(export, confirmed, refs, found[m]) for m in METHODS},
+        "never_checked": {m: _accuracy(export, unchecked, refs, found[m]) for m in METHODS},
         "paired": _paired(export, refs, found),
         "at_normal_volume": {m: _volume(export, refs, found[m]) for m in METHODS},
         "timing": _timing(export, refs) if export.reviews else None,

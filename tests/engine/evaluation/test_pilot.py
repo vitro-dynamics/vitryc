@@ -17,6 +17,9 @@ class Sizes(TestCase):
         self.assertLess(design.ceiling(0, 59), 0.05)
         self.assertGreater(design.ceiling(0, 58), 0.05)
         self.assertEqual([design.allowed(n) for n in (30, 59, 93, 124)], [-1, 0, 1, 2])
+        self.assertEqual(design.allowed(58), -1)
+        for size in list(design.SIZES.values())[1:]:
+            self.assertEqual(design.allowed(size.confirmed), size.allowed)
         self.assertAlmostEqual(design.t_limit(19), 1.7291, 3)
         self.assertEqual(design.sign_test(5, 0), 1 / 32)
         self.assertEqual(design.sign_test(0, 0), 1)
@@ -24,7 +27,7 @@ class Sizes(TestCase):
     def test_no_real_saving_rarely_passes(self):
         row = design.timing(60, 0, runs=600)
         self.assertLess(row["passed"], 0.03)
-        self.assertGreater(design.timing(60, 0.4, runs=600)["passed"], 0.85)
+        self.assertGreater(design.timing(60, 0.4, runs=600)["passed"], 0.78)
 
 
 class Census(TestCase):
@@ -58,6 +61,7 @@ class Pilot(TestCase):
                 "past-holds": "start_timed_stage",
                 "past-bad-records": "stop",
                 "fresh-vitryc-faster": "discuss_paid_use",
+                "fresh-vitryc-careless": "not_enough_evidence",
                 "fresh-sql-wins": "use_sql",
                 "fresh-tie": "use_sql",
             },
@@ -65,6 +69,24 @@ class Pilot(TestCase):
         self.assertFalse(any(r["counts_as_customer_evidence"] for r in self.results.values()))
         labels = self.results["past-holds"]["labels"]
         self.assertEqual((labels["changed_by_recheck"], labels["settled"]["unsettled"]), (3, 1))
+
+    def test_unfinished_evidence_never_becomes_a_verdict_against_vitryc(self):
+        folder = self.root / "demo"
+        draft = score.score(load(folder / "past-bad-records/before-recheck"))
+        self.assertEqual(draft["decision"], "not_enough_evidence")
+        timed = load(folder / "fresh-sql-wins/export")
+        half = timed._replace(reviews=[r for r in timed.reviews if r["sequence"] <= 48])
+        self.assertEqual(score.score(half)["decision"], "stopped_early")
+        few = timed._replace(reviews=[r for r in timed.reviews if r["sequence"] <= 12])
+        self.assertEqual(score.score(few)["decision"], "not_enough_evidence")
+
+    def test_unchecked_refunds_never_support_the_error_limit(self):
+        export = load(self.root / "demo/past-holds/export")
+        result = score.score(export)
+        self.assertEqual(result["confirmed"]["vitryc"]["missed_violations"]["cases"], 93)
+        known = [c for c in export.cases if c["stratum"] != "never-checked"]
+        result = score.score(export._replace(cases=known), score.findings(export))
+        self.assertEqual(result["decision"], "not_enough_evidence")
 
     def test_both_methods_match_the_hand_written_truth_except_where_records_are_wrong(self):
         book = demo.Book(7)

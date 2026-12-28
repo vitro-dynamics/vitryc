@@ -136,6 +136,7 @@ class Book:
             "schema": SCHEMA,
             "evidence": "synthetic",
             "stage": stage,
+            "size": "recommended",
             "nonce": f"{self.rng.getrandbits(256):064x}",
             "policy": POLICY,
             "strata": more.pop("strata"),
@@ -181,22 +182,19 @@ def past(folder: Path, *, bad_records: int = 1, seed: int = 41) -> None:
 REVIEWER = {"current": (0.12, 0.45), "sql": (0.04, 0.06), "vitryc": (0.04, 0.05)}
 
 
-def fresh(folder: Path, speed: dict[str, float], *, seed: int = 42) -> None:
+def fresh(folder: Path, speed: dict[str, float], *, careless: float = 0.0, seed: int = 42) -> None:
     """Stage 2 with invented review times: `speed` is each method's typical minutes."""
     book, rng = Book(seed), Random(seed)
-    kinds = (
-        [*VIOLATION] * 2
-        + ["no-result", "no-approval", "pending", "same-time", "currency"]
-        + [*CLEAR] * 11
-    )
-    for kind in rng.sample(kinds, len(kinds)):
+    gaps = ["no-result", "no-approval", "pending", "same-time", "currency"]
+    kinds = [*VIOLATION] * 2 + gaps + [*CLEAR] * 7
+    # The first 60 are the fresh sample. The next 40 are spares for hiding records.
+    for kind in rng.sample(kinds, 60) + rng.choices(CLEAR + VIOLATION, k=40):
         book.blind_pair(book.add(kind, "exceptions"))
     folder.mkdir(mode=0o700, parents=True)
     book.save(folder / "before-withholding", "fresh", strata={"exceptions": 400})
-    changed = review_plan.withhold(load(folder / "before-withholding"), 30, seed)
-    book.refunds, book.cases, book.labels = (
-        changed[k] for k in ("refunds", "cases", "adjudications")
-    )
+    changed = review_plan.withhold(load(folder / "before-withholding"), seed)
+    book.refunds, book.coverage = changed["refunds"], changed["coverage"]
+    book.cases, book.labels = changed["cases"], changed["adjudications"]
     hidden = {c["case_id"] for c in book.cases if c["stratum"] == WITHHELD}
     truth = {**book.truth, **dict.fromkeys(hidden, "unknown")}
     reviewers = ["rev-1", "rev-2", "rev-3"]
@@ -205,7 +203,8 @@ def fresh(folder: Path, speed: dict[str, float], *, seed: int = 42) -> None:
     tasks = review_plan.plan(book.cases, reviewers, seed)
     for task in tasks:
         case, arm = task["case_id"], task["arm"]
-        failed = rng.random() < REVIEWER[arm][case in hidden]
+        chance = REVIEWER[arm][case in hidden] + (careless if arm == "vitryc" else 0)
+        failed = rng.random() < chance
         wrong = "clear" if truth[case] == "unknown" else "unknown"
         minutes = speed[arm] * pace[task["reviewer"]] * exp(difficulty[case] + rng.gauss(0, 0.45))
         task.update(
@@ -223,6 +222,7 @@ SCENARIOS = {
     "past-holds": lambda f: past(f),
     "past-bad-records": lambda f: past(f, bad_records=5),
     "fresh-vitryc-faster": lambda f: fresh(f, dict(current=9, sql=8, vitryc=4)),
+    "fresh-vitryc-careless": lambda f: fresh(f, dict(current=9, sql=8, vitryc=2), careless=0.2),
     "fresh-sql-wins": lambda f: fresh(f, dict(current=9, sql=3.5, vitryc=5)),
     "fresh-tie": lambda f: fresh(f, dict(current=9, sql=5, vitryc=5)),
 }

@@ -4,7 +4,7 @@ python -m lab.pilot sizes                       What each test size can and can'
 python -m lab.pilot census CENSUS.csv           Stage 0: go or stop
 python -m lab.pilot check EXPORT                Validate an export folder
 python -m lab.pilot recheck EXPORT --seed N     Cases for the blind second look
-python -m lab.pilot withhold EXPORT --count 30 --seed N --out FOLDER
+python -m lab.pilot withhold EXPORT --seed N --out FOLDER
 python -m lab.pilot plan EXPORT --reviewers A B C --seed N --out SHEET.csv
 python -m lab.pilot collect EXPORT SHEET.csv --reviewers A B C --seed N --out reviews.csv
 python -m lab.pilot studio EXPORT --out FOLDER  One Studio import file per case
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     add("census", "file")
     add("check", "export")
     add("recheck", "export", seed=True)
-    add("withhold", "export", seed=True, out=True).add_argument("--count", type=int, default=30)
+    add("withhold", "export", seed=True, out=True)
     add("plan", "export", seed=True, out=True, people=True)
     add("collect", "export", "sheet", seed=True, out=True, people=True)
     add("studio", "export", out=True)
@@ -89,12 +89,19 @@ def _run(args: argparse.Namespace) -> int:
     else:
         export = load(args.export)
         if args.command == "check":
-            _show({"cases": len(export.cases), "input_sha256": export.digest, "plan": export.plan})
+            _show(
+                {
+                    "cases": len(export.cases),
+                    "input_sha256": export.digest,
+                    "size": export.size._asdict(),
+                }
+            )
         elif args.command == "recheck":
             print("case_id", *score.recheck(export, args.seed), sep="\n")
         elif args.command == "withhold":
-            made = review_plan.withhold(export, args.count, args.seed)
-            dump(outside_git(args.out), export.manifest, **made)  # Same cases, same count.
+            made = review_plan.withhold(export, args.seed)
+            manifest = {**export.manifest, "registered_cases": len(made["cases"])}
+            dump(outside_git(args.out), manifest, **made)
         elif args.command == "plan":
             tasks = review_plan.plan(export.cases, args.reviewers, args.seed)
             write_private(outside_git(args.out), review_plan.sheet(tasks))

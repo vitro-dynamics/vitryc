@@ -44,7 +44,7 @@ def count(rows: list[dict[str, str]]) -> dict[str, Any]:
     usable = Counter(r["outcome"] for r in ready)
     violations, clean = usable["violation"], usable["clear"]
     share = len(ready) / len(confirmed) if confirmed else 0.0
-    fits = [n for n in (30, 59, 93, 124) if min(violations, clean) >= n]
+    fits = [n for n in (30, 59, 93, 181) if min(violations, clean) >= n]
     if min(violations, clean) < 30:
         decision, why = "stop", "Fewer than 30 usable violations or 30 usable clean refunds."
     elif share < NEED_COMPLETE:
@@ -63,7 +63,7 @@ def count(rows: list[dict[str, str]]) -> dict[str, Any]:
         "never_confirmed": len(rows) - len(confirmed),
         "median_review_minutes_today": median(minutes) if minutes else None,
         "largest_design_that_fits": fits[-1] if fits else None,
-        "with_no_misses_true_rate_could_be": round(design.ceiling(0, violations), 3)
+        "if_none_missed_true_rate_could_be": round(design.ceiling(0, violations), 3)
         if violations
         else None,
         "decision": decision,

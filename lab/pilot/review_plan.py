@@ -104,32 +104,36 @@ def collect(text: str, tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{name: row[name] for name in names} for _, row in done]
 
 
-def withhold(export: Any, count: int, seed: int) -> dict[str, list[dict[str, Any]]]:
-    """Hide the processor result in some cases, so 'unknown' is the right answer by design.
+def withhold(export: Any, seed: int) -> dict[str, list[dict[str, Any]]]:
+    """Hide the processor result in extra cases, so 'unknown' is the right answer by design.
 
-    These need no labels. The changed cases replace the originals: nobody sees both versions.
+    The first cases in cases.csv are the fresh sample and stay exactly as drawn. Only cases
+    after them are changed, so hiding records can't alter what the fresh sample looks like.
     """
-    rng = Random(seed)
+    fresh, spare = export.cases[: export.size.timed], export.cases[export.size.timed :]
     known = {r["refund_id"] for r in export.refunds if r["outcome"]}
-    usable = sorted(c["case_id"] for c in export.cases if c["refund_id"] in known)
-    if len(usable) < count:
-        raise ValueError(f"Only {len(usable)} cases have a processor result to withhold")
-    chosen = set(rng.sample(usable, count))
-    hidden = {c["refund_id"] for c in export.cases if c["case_id"] in chosen}
+    usable = sorted(c["case_id"] for c in spare if c["refund_id"] in known)
+    if len(usable) < export.size.withheld:
+        raise ValueError(f"Add extra cases: {len(usable)} of {export.size.withheld} can be hidden")
+    chosen = set(Random(seed).sample(usable, export.size.withheld))
+    cases = fresh + [{**c, "stratum": WITHHELD} for c in spare if c["case_id"] in chosen]
+    hidden = {c["refund_id"] for c in cases if c["stratum"] == WITHHELD}
+    orders = {c["order_id"] for c in cases}
+    kept = {c["case_id"] for c in fresh}
     labels = [
         dict(case_id=case, role=role, label=label)
         for case, roles in export.labels.items()
-        if case not in chosen
+        if case in kept
         for role, label in roles.items()
     ]
     return {
         "refunds": [
-            {**r, "outcome": None} if r["refund_id"] in hidden else r for r in export.refunds
+            {**r, "outcome": None} if r["refund_id"] in hidden else r
+            for r in export.refunds
+            if r["order_id"] in orders
         ],
-        "coverage": export.coverage,
-        "cases": [
-            {**c, "stratum": WITHHELD} if c["case_id"] in chosen else c for c in export.cases
-        ],
+        "coverage": [r for r in export.coverage if r["order_id"] in orders],
+        "cases": cases,
         "adjudications": labels
         + [dict(case_id=case, role="verified", label="unknown") for case in sorted(chosen)],
     }
