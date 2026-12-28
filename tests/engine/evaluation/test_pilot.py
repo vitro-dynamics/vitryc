@@ -176,5 +176,6 @@ class Pilot(TestCase):
         dump(self.root / "no-permission", manifest, **tables)
         with self.assertRaisesRegex(ValueError, "authorization"):
             load(self.root / "no-permission")
+        (self.root / "repo/.git").mkdir(parents=True)
         with self.assertRaisesRegex(ValueError, "outside Git"):
-            engine.save(export, Path(__file__).parent / "never")
+            engine.save(export, self.root / "repo/studio")

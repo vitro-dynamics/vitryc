@@ -15,6 +15,7 @@
 !examples/**
 !tests/**
 !lab/__init__.py
+!lab/pilot/**
 !lab/verification/**
 !release/**
 **/__pycache__
