@@ -4,7 +4,7 @@
 
 **Inspect. Replay. Intervene. Compare. Verify.**
 
-Vitryc is a standalone, local-first debugging and verification workspace by Vitro Dynamics Limited. Capture full agent executions locally, inspect every step, **fork from any node** with deterministic upstream cassette replay and write-tool side-effect guardrails, compare original vs. experimental runs side by side, and verify claims against bitemporal external evidence.
+Vitryc is a standalone, local-first debugging and verification workspace by Vitro Dynamics Limited. Capture full agent executions locally, inspect every step, **fork from any node** with deterministic upstream cassette replay and labelled write tools blocked, compare original vs. experimental runs side by side, and verify claims against bitemporal external evidence.
 
 ---
 
@@ -30,9 +30,8 @@ Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
 ### Capture, Fork & Replay in Python
 
 ```python
+# my_agent.py: a separate module, because a fork imports the agent into its own process
 import vitryc
-
-store = vitryc.start(".vitryc/traces.sqlite3")
 
 @vitryc.tool(kind="tool", effect="read")
 def db_lookup(order_id: str) -> dict:
@@ -54,13 +53,21 @@ def run_agent() -> str:
     order = db_lookup("S17")
     doc = retrieve_policy("refunds")
     return model_decide(context={**order, **doc}, model="model-a")["decision"]
+```
+
+```python
+# debug.py
+import vitryc
+from my_agent import run_agent
+
+store = vitryc.start(".vitryc/traces.sqlite3")
 
 with vitryc.trace("refund-agent", store=store) as orig:
     orig.set_decision(run_agent())
 
 # Fork at retrieve_policy: db_lookup is replayed from cassette (0 ms, never re-called),
-# and any tool labelled effect="write" or "external", or not labelled, is blocked.
-# In a program with other threads, pass isolation="process". See docs/validation.md.
+# and any @vitryc.tool not labelled effect="read" is blocked. Code that isn't wrapped as a
+# tool can still write. docs/validation.md lists exactly what is and isn't covered.
 forked = vitryc.fork_run(
     store,
     orig.run.id,

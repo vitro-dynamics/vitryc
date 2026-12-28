@@ -321,7 +321,7 @@ def embedded():
 
             # An agent that cannot be moved to its own process is refused, not run unguarded.
             code, reply = studio.fork(local, from_span=0, overrides={})
-            assert code == 422 and "imported" in reply["error"], (code, reply)
+            assert code == 422 and "importable" in reply["error"], (code, reply)
 
             # Positive control: an explicit opt-in does reach the counters.
             code, reply = studio.fork(

@@ -281,12 +281,12 @@
       <div class="triad-col">
         <div class="card-eyebrow">Stage 2 · Implementation</div>
         <h3 style="margin:0 0 5px;">How Code Enforces It</h3>
-        <p style="margin:0;">&bull; Bit-parallel integer masks (<code>policy.py</code>)<br/>&bull; Prefix visibility filter + orphan walk (<code>history.py</code>)<br/>&bull; Monotonic <code>_next_seq</code>, <code>ContextVar</code> + <code>_GUARDED_FORKS</code> lock (<code>execution.py</code>)</p>
+        <p style="margin:0;">&bull; Bit-parallel integer masks (<code>policy.py</code>)<br/>&bull; Prefix visibility filter + orphan walk (<code>history.py</code>)<br/>&bull; Monotonic <code>_next_seq</code>, <code>ContextVar</code> + separate guarded process (<code>fork_guard.py</code>)</p>
       </div>
       <div class="triad-col dark">
         <div class="card-eyebrow">Stage 3 · Product Logic</div>
         <h3 style="margin:0 0 5px;color:#EDEDE9;">What Users Experience</h3>
-        <p style="margin:0;">&bull; Never guesses <code>unknown</code> into <code>clear</code><br/>&bull; Late corrections never erase <code>T12</code> views<br/>&bull; Forks replay upstream in 0 ms, block live writes, and separate <code>reexecution</code> from <code>simulation</code></p>
+        <p style="margin:0;">&bull; Never guesses <code>unknown</code> into <code>clear</code><br/>&bull; Late corrections never erase <code>T12</code> views<br/>&bull; Forks replay upstream in 0 ms, block labelled write tools, and separate <code>reexecution</code> from <code>simulation</code></p>
       </div>
     </div>
 
@@ -318,13 +318,13 @@
             <td><strong>Fork &amp; Replay</strong></td>
             <td>Disjoint step partition + subtree seq conservation + monotonic guard</td>
             <td class="mono">src/engine/execution.py<br/>(_ReplayPlan, TraceSession, fork_run)</td>
-            <td class="mono">check_replay_math.py (111,552 forks)<br/>&amp; prove_integrity.py (Z3)</td>
+            <td class="mono">check_replay_math.py (119,016 forks)<br/>&amp; prove_integrity.py (Z3)</td>
           </tr>
           <tr>
             <td><strong>Studio + GraphQL</strong></td>
             <td>Mode separation (<code>recorded</code> / <code>reexecution</code> / <code>simulation</code>) + strict bools</td>
             <td class="mono">src/studio/api/devtools.py &amp;<br/>graphql_api.py, electric_proxy.py</td>
-            <td class="mono">check_replay_live.py (64 HTTP forks)<br/>&amp; 22 Happy DOM UI tests</td>
+            <td class="mono">check_replay_live.py (72 HTTP forks)<br/>&amp; 22 Happy DOM UI tests</td>
           </tr>
         </tbody>
       </table>
@@ -460,7 +460,7 @@ if conflicts or ((missing_links or failed) and not <span class="ok">linked.inter
         <div class="card-eyebrow">2. The Implementation (Hardened After Phase 6 Audit)</div>
         <h3>Closing Real Python Runtime Loopholes</h3>
         <p style="margin-bottom:4px;">&bull; <strong>Nested <code>trace()</code> Delegation:</strong> Entering <code>trace()</code> inside a fork delegates to the outer replay session and composes <code>outer_redact(inner_redact(v))</code>.</p>
-        <p style="margin-bottom:4px;">&bull; <strong>Thread-Safe Process Guard:</strong> <code>_GUARDED_FORKS</code> blocks live <code>write</code>/<code>external</code> tools from worker threads—even outside any <code>trace()</code> or inside a worker thread's own <code>trace()</code>—and marks active forks <code>blocked</code>.</p>
+        <p style="margin-bottom:4px;">&bull; <strong>Separate Guarded Process:</strong> A fork runs in its own process, where <code>@vitryc.tool</code> functions not labelled <code>read</code> are blocked on every thread. Not a sandbox: unwrapped code, wrong labels and other programs can still write. <code>unsafe_in_process</code> is not a safety boundary.</p>
         <p style="margin:0;">&bull; <strong>Exact Targeting &amp; Immutability:</strong> Spans target by <code>span.id</code> / <code>name#seq</code>; inputs/outputs use deep <code>_safe_snapshot()</code>; upstream errors re-raise as original builtins or <code>ReplayedStepError</code>; native OpenAI/Anthropic SDK objects return untouched.</p>
       </div>
     </div>
@@ -491,7 +491,7 @@ for source in [cached, *self.replay_plan.<span class="ok">skipped_children(seq, 
           <tr>
             <td class="mono" style="color:var(--vs-orange);font-weight:600;"><strong>reexecution</strong></td>
             <td>Studio GraphQL <code>forkRun</code> / SDK <code>fork_run()</code> with a registered runner</td>
-            <td>Replays upstream cassette in 0 ms, injects override at target <code>span.id</code>, recomputes downstream steps live with write guardrails, and computes decision &amp; evidence independently (rejects manual verdicts with HTTP 400).</td>
+            <td>Replays upstream cassette in 0 ms, injects override at target <code>span.id</code>, recomputes downstream steps live with labelled write tools blocked, and computes decision &amp; evidence independently (rejects manual verdicts with HTTP 400).</td>
           </tr>
           <tr>
             <td class="mono"><strong>simulation</strong></td>
@@ -505,8 +505,8 @@ for source in [cached, *self.replay_plan.<span class="ok">skipped_children(seq, 
     <div class="callout">
       <strong>Continuous Verification Loop (<code>make verify-replay</code> &amp; CI):</strong>
       <strong>(1)</strong> <code>prove_integrity.py</code> checks abstract Z3 rules &rarr;
-      <strong>(2)</strong> <code>check_replay_math.py</code> exhaustively compares <strong>111,552 forks</strong> + <strong>7 injected engine defects</strong> against an independent tree oracle &rarr;
-      <strong>(3)</strong> <code>check_replay_live.py</code> exercises <strong>64 live HTTP forks</strong> over REST, GraphQL, and SQLite confirming <strong>0 guarded live writes</strong> and <strong>36 rejected invalid requests</strong> (including <code>allow_side_effects="false"</code> and non-string names).
+      <strong>(2)</strong> <code>check_replay_math.py</code> compares <strong>119,016 forks</strong> + <strong>10 injected engine defects</strong> against an independent tree oracle &rarr;
+      <strong>(3)</strong> <code>check_replay_live.py</code> exercises <strong>72 live HTTP forks</strong> over REST, GraphQL, and SQLite, with <strong>0 writes by blocked test tools</strong> and <strong>45 rejected invalid requests</strong> (including <code>allow_side_effects="false"</code> and non-string names).
     </div>
   </section>
 

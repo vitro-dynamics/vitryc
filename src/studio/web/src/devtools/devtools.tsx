@@ -362,7 +362,8 @@ export function DevToolsView() {
                     <h2>Fork from step #{span.seq}: {span.name}</h2>
                     <p className="minor">
                       Steps before #{span.seq} replay deterministically from the recorded cassette
-                      (0 ms). Write/external tools are blocked by default unless explicitly allowed.
+                      (0 ms). After that, Vitryc tools not labelled <code>read</code> are blocked unless
+                      you allow them. Code that isn’t wrapped as a Vitryc tool can still run.
                     </p>
                     <label htmlFor="fork-overrides">Override JSON</label>
                     <textarea

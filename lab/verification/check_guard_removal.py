@@ -26,31 +26,23 @@ TESTS = (
 )
 # name: (file, shipped code, code without the guard)
 GUARDS = {
+    "a fork gets its own process": (
+        ENGINE,
+        "own_process = unsafe_in_process is not True and",
+        "own_process = False and",
+    ),
     "the process is guarded while a fork runs": (
         GUARD,
-        "or bool(_ACTIVE) or",
-        "or",
-    ),
-    "threads left behind stay guarded": (
-        GUARD,
-        " or threading.current_thread() in _LEFT_BEHIND",
+        "or bool(_ACTIVE)",
         "",
     ),
     "a fork's own process is guarded": (GUARD, "return _PROCESS_GUARDED or", "return"),
-    "raw threads are noticed": (GUARD, "for ident in sys._current_frames()", "for ident in ()"),
-    "a fork beside a shared one is refused": (GUARD, "or (_shared and", "or (False and"),
-    "worker processes are noticed": (GUARD, "in multiprocessing.active_children()", "in ()"),
     "writes outside any session are blocked": (
         GUARD,
         'if effect != "read" and writes_forbidden():',
         "if False:",
     ),
     "hidden blocks are reported": (GUARD, "session._hidden_block = message", "pass"),
-    "a fork must be alone in its process": (
-        GUARD,
-        "            if others:",
-        "            if False:",
-    ),
     "worker processes are refused": (
         GUARD,
         "            BaseProcess.start = _no_worker_processes",
@@ -104,7 +96,6 @@ GUARDS = {
         'effect: EffectKind = "unknown",',
         'effect: EffectKind = "read",',
     ),
-    "Studio forks get their own process": (STUDIO, 'else "process",', 'else "shared",'),
 }
 
 

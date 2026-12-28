@@ -1,18 +1,16 @@
-"""Keeps a guarded fork from repeating real writes.
+"""Stops a guarded fork from repeating real writes.
 
-Python cannot say which fork a thread is working for: a worker that takes jobs from a queue
-looks the same whoever queued the job. So the guard never tries to. While a guarded fork
-runs, *no* labelled write runs anywhere in its process, and nothing that agent code does
-can lift that. To keep this from hitting unrelated work, the fork must own its process:
+A fork runs in a new Python process. That process is guarded from before its first import
+until it exits: a function wrapped with ``@vitryc.tool`` does not run there unless it is
+labelled ``read``. This is not a sandbox. Code that is not wrapped can do anything, and so
+can a program the agent starts without the guard's environment variable.
 
-- ``alone`` (default): run here, but only if no other thread or worker process is alive.
-  Every thread that exists during the fork was then started by the fork.
-- ``process``: run in a new Python process that is guarded from before its first import
-  until it exits. Studio uses this, because it always has other threads.
-- ``shared``: run here regardless. The caller accepts that unrelated labelled writes in
-  this process are blocked, and that they mark the fork ``blocked``, until it ends.
+``unsafe_in_process`` runs the fork in the caller's process instead. Python cannot say which
+fork a thread is working for, so every labelled write in the process is refused meanwhile,
+and work that starts earlier or ends later can get past. It is a convenience for notebooks
+and closures, not a safety boundary.
 
-See docs/validation.md for what this cannot stop.
+docs/validation.md says exactly what is and isn't covered.
 """
 
 from __future__ import annotations
@@ -24,22 +22,17 @@ import pickle
 import subprocess
 import sys
 import threading
-from typing import TYPE_CHECKING, Any, Callable, Iterator, Literal
-from weakref import WeakSet
+from typing import TYPE_CHECKING, Any, Callable, Iterator
 
 if TYPE_CHECKING:
     from vitryc.execution import ExecutionStore, RunRecord, TraceSession
-
-Isolation = Literal["alone", "process", "shared"]
-ISOLATIONS = ("alone", "process", "shared")
 
 _ENV = "VITRYC_GUARDED_FORK"
 # Read once, at import, so agent code cannot lift it. Child processes inherit the variable.
 _PROCESS_GUARDED = bool(os.environ.get(_ENV))
 
 _LOCK = threading.Lock()
-_ACTIVE: list[TraceSession] = []  # The guarded fork and any forks nested inside it.
-_LEFT_BEHIND: WeakSet[threading.Thread] = WeakSet()
+_ACTIVE: list[TraceSession] = []  # Guarded forks running in this process.
 
 
 class SideEffectBlocked(RuntimeError):
@@ -67,8 +60,8 @@ class ForkUnavailable(RuntimeError):
 
 
 def writes_forbidden() -> bool:
-    """True when the current thread may be doing work for a guarded fork."""
-    return _PROCESS_GUARDED or bool(_ACTIVE) or threading.current_thread() in _LEFT_BEHIND
+    """True in a fork's own process, and while any guarded fork runs in this one."""
+    return _PROCESS_GUARDED or bool(_ACTIVE)
 
 
 def note_blocked(message: str) -> None:
@@ -86,19 +79,6 @@ def refuse_write(name: str, effect: str) -> None:
         raise blocked
 
 
-def _others_alive() -> list[str]:
-    """Threads and worker processes that could be doing work unrelated to this fork."""
-    me = threading.current_thread()
-    threads = threading.enumerate()
-    found = [t.name for t in threads if t is not me]
-    known = {t.ident for t in threads}  # Threads started with _thread have no name.
-    found += [f"thread {ident}" for ident in sys._current_frames() if ident not in known]
-    multiprocessing = sys.modules.get("multiprocessing")
-    if multiprocessing is not None:
-        found += [p.name for p in multiprocessing.active_children()]
-    return found
-
-
 def _no_worker_processes(self: Any) -> None:
     message = (
         "A guarded fork cannot start worker processes, because the write guard might not "
@@ -109,32 +89,16 @@ def _no_worker_processes(self: Any) -> None:
 
 
 _start_process: Any = None
-_shared = False  # Whether the outermost active fork lets unrelated work run beside it.
 
 
 @contextmanager
-def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
-    """Forbid labelled writes in this whole process while ``session`` runs."""
-    global _shared, _start_process
+def guarded(session: TraceSession) -> Iterator[None]:
+    """Refuse labelled writes and new worker processes here while ``session`` runs."""
+    global _start_process
     from multiprocessing.process import BaseProcess
 
-    from vitryc.execution import current_session
-
     with _LOCK:
-        outermost = not _ACTIVE
-        # A fork started inside another is covered by it. Beside a shared fork, though, this
-        # may be unrelated work, so it has to meet the same condition as any other.
-        if outermost or (_shared and current_session() not in _ACTIVE):
-            others = [] if isolation == "shared" or _PROCESS_GUARDED else _others_alive()
-            if others:
-                raise ForkUnavailable(
-                    f"Other work is alive in this process ({', '.join(others[:5])}), so a fork "
-                    "here could block its writes. Use isolation='process' to run the fork in "
-                    "its own process, or isolation='shared' to accept that."
-                )
-        if outermost:
-            before = set(threading.enumerate())
-            _shared = isolation == "shared"
+        if not _ACTIVE:
             _start_process = BaseProcess.start
             BaseProcess.start = _no_worker_processes  # type: ignore[method-assign]
         _ACTIVE.append(session)
@@ -142,18 +106,12 @@ def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
         yield
     finally:
         with _LOCK:
-            if outermost and isolation == "alone":
-                # Threads the fork left running still belong to it, so they never get to write.
-                # A shared fork can't tell them from unrelated threads started meanwhile.
-                _LEFT_BEHIND.update(t for t in threading.enumerate() if t not in before)
-                _ACTIVE.clear()  # Nested forks still running are in those threads.
-            elif session in _ACTIVE:
-                _ACTIVE.remove(session)
+            _ACTIVE.remove(session)
             if not _ACTIVE:
                 BaseProcess.start = _start_process  # type: ignore[method-assign]
 
 
-# --- isolation="process" ----------------------------------------------------------------
+# --- A fork's own process ---------------------------------------------------------------
 
 _BOOT = (
     "import json, sys; sys.path[:] = json.loads(sys.argv[1]); "
@@ -178,8 +136,9 @@ def run_in_own_process(
         job = pickle.dumps((source, fork_seq, agent_fn, overrides, redact))
     except Exception as exc:
         raise ForkUnavailable(
-            "A fork in its own process needs an agent (and redact function) that can be "
-            f"imported: at the top level of a module, not a closure or lambda ({exc})"
+            "A fork runs in its own process, so the agent (and redact function) must be "
+            f"importable: at the top level of a module, not a closure or lambda ({exc}). "
+            "See unsafe_in_process in docs/validation.md if that is not possible."
         ) from exc
     done = subprocess.run(
         [
@@ -204,7 +163,8 @@ def run_in_own_process(
     if refused:
         raise ForkUnavailable(
             f"The fork's process could not import the agent ({refused}). Define it at the top "
-            "level of an importable module, not in __main__ or a notebook."
+            "level of an importable module, not in the script you run or a notebook. See "
+            "unsafe_in_process in docs/validation.md if that is not possible."
         )
     if saved is not None:
         run = RunRecord(**{**saved, "spans": [SpanRecord(**s) for s in saved["spans"]]})

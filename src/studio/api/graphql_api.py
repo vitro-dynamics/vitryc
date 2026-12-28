@@ -237,7 +237,7 @@ input ForkRunInput {
     fromSpan: String!
     """JSON object mapping span IDs / 'name#seq' / names to override values (output, context, model)."""
     overridesJson: String!
-    """Allow live write/external side-effecting tools during re-execution (default false)."""
+    """Run write, external and unlabelled tools for real. Default false: they are blocked. Code not wrapped as a Vitryc tool is never blocked."""
     allowSideEffects: Boolean
     """Optional custom label for the forked experiment run."""
     name: String

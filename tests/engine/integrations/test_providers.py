@@ -88,6 +88,7 @@ class ProviderInstrumentationTests(TestCase):
             orig.run.id,
             from_span="openai.chat.completions",
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={"openai.chat.completions": {"model": "gpt-4.1"}},
         )
         self.assertEqual(db_hits, 1)
@@ -121,6 +122,7 @@ class ProviderInstrumentationTests(TestCase):
             orig.run.id,
             from_span="anthropic.messages",
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={"anthropic.messages": {"kwargs": {"system": "allow_5000"}}},
         )
         self.assertEqual(forked.decision, "approved")

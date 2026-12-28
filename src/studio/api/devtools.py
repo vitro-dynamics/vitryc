@@ -138,7 +138,6 @@ def seed_devtools_runs(store: ExecutionStore) -> tuple[str, str]:
                 "output": {"refund_id": "mock_rf_dryrun", "order_id": "S17", "amount_cents": 4200}
             },
         },
-        isolation="process",
     )
     return orig.run.id, forked.id
 
@@ -191,8 +190,6 @@ def fork_stored_run(
                 agent_fn=runner,
                 overrides=overrides,
                 allow_side_effects=allow_side_effects,
-                # Studio serves requests on threads, so a guarded fork needs its own process.
-                isolation="alone" if allow_side_effects else "process",
                 on_event=lambda e: started.append(e["run_id"]) if e["type"] == "run.started" else None,
             )
         except Exception:

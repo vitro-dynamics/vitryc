@@ -15,9 +15,9 @@ ran live, every stored span, the run status and the decision. ``controls`` then 
 engine in known ways and requires the audit to notice each one.
 
 Scope: deterministic agents whose steps are instrumented and which catch step errors and
-wait for the threads they start. One fork runs at a time. Forks in their own process,
-threads that outlive a fork and async tools are covered by tests/engine/sdk/test_fork_guard.py
-instead. This is bounded checking, not a proof for arbitrary agent code.
+wait for the threads they start. Forks run one at a time and in this process, for speed.
+That checks the replay and guard rules, which both modes share, not the separate process
+itself. tests/engine/sdk/test_fork_guard.py and check_replay_live.py cover that. This is bounded checking, not a proof for arbitrary agent code.
 """
 
 from collections import Counter
@@ -145,7 +145,7 @@ def agent(forest, log, nested, store, probe, captured):
         elif step.route == "captured":
             captured.copy().run(reach)
         else:
-            fork_run(store, probe, from_span=0, agent_fn=reach, allow_side_effects=True)
+            fork_run(store, probe, from_span=0, agent_fn=reach, allow_side_effects=True, unsafe_in_process=True)
         return found[0]
 
     def attempt(step, path):
@@ -282,6 +282,7 @@ def disagreements(forests):
                         agent_fn=fn,
                         overrides={fork: {"output": EDIT}} if override else {},
                         allow_side_effects=allow,
+                        unsafe_in_process=True,
                     )
                 except Exception as exc:  # noqa: BLE001 - any escape is a disagreement
                     yield "crash", (case, repr(exc))

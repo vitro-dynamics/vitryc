@@ -6,9 +6,9 @@ Provides:
 - ``TraceSession`` / ``trace()`` / ``tool()``: full-payload immutable span capture
   with monotonic span sequencing (safe for nested calls), ``read`` / ``write`` /
   ``external`` side-effect tagging, and optional redaction.
-- ``fork_run()``: deterministic mid-execution Fork & Replay whose replay restrictions
-  and write-tool guardrails persist across nested ``trace()`` calls, target specific
-  span occurrences unambiguously, and snapshot all inputs/outputs immutably.
+- ``fork_run()``: mid-execution Fork & Replay in a separate process that blocks tools not
+  labelled ``read`` (see ``fork_guard`` for the limits), targets specific span occurrences
+  unambiguously, and snapshots all inputs/outputs immutably.
 - ``RunnerRegistry``: links recorded run names to executable Python agent callables
   so Studio can perform true downstream re-execution instead of static simulation.
 """
@@ -33,7 +33,7 @@ from typing import Any, Callable, Iterator, Literal
 from uuid import uuid4
 
 from vitryc import fork_guard
-from vitryc.fork_guard import Isolation, SideEffectBlocked
+from vitryc.fork_guard import SideEffectBlocked
 
 SpanKind = Literal["agent", "model", "tool", "retrieval", "evidence", "custom"]
 # "unknown" is a step nobody labelled. A guarded fork blocks it like a write.
@@ -1156,22 +1156,24 @@ def fork_run(
     allow_side_effects: bool = False,
     redact: Callable[[Any], Any] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
-    isolation: Isolation = "alone",
+    unsafe_in_process: bool = False,
 ) -> RunRecord:
-    """Branch a recorded run at ``from_span`` and truly re-execute downstream steps safely.
+    """Branch a recorded run at ``from_span`` and truly re-execute downstream steps.
 
-    Unless ``allow_side_effects`` is True, no labelled write runs. That needs a process with
-    nothing else going on, so by default the fork is refused (``ForkUnavailable``) if other
-    threads or worker processes are alive. ``isolation="process"`` gives the fork a process
-    of its own; ``agent_fn`` must then be importable, starts from freshly imported modules,
-    and ``on_event`` receives the events here, unguarded, when the fork ends. An exception that
-    isn't a Python builtin arrives as ``ReplayedStepError``. ``isolation="shared"`` runs it
-    here anyway and blocks every labelled write in the process until it ends.
+    The fork runs in a new Python process, where functions wrapped with ``@vitryc.tool`` are
+    blocked unless labelled ``read``. Code that is not wrapped is not blocked: this is not a
+    sandbox. ``agent_fn`` must be importable and starts from freshly imported modules,
+    ``on_event`` receives the events here, unguarded, when the fork ends, and an exception
+    that isn't a Python builtin arrives as ``ReplayedStepError``.
+
+    ``unsafe_in_process=True`` runs the fork in this process, for closures and notebooks. It
+    is not a safety boundary: work started before the fork or left running after it can
+    still write, and unrelated labelled writes here fail until the fork ends.
+
+    ``allow_side_effects=True`` turns the guard off and runs the fork in this process.
     """
     if type(allow_side_effects) is not bool:  # bool("false") is True and would run live writes.
         raise ValueError("allow_side_effects must be True or False")
-    if isolation not in fork_guard.ISOLATIONS:
-        raise ValueError(f"isolation must be one of {fork_guard.ISOLATIONS}")
     source = store.get_run(run_id)
     if source is None:
         raise KeyError(f"Unknown run_id: {run_id}")
@@ -1185,9 +1187,9 @@ def fork_run(
         and outer.replay_plan.allow_side_effects is not True
     ):
         allow_side_effects = False
-    if isolation == "process":
-        if allow_side_effects:
-            raise ValueError("isolation='process' is only for forks that do not allow writes")
+    # A fork nested inside a fork's own process is already in a guarded one.
+    own_process = unsafe_in_process is not True and not fork_guard._PROCESS_GUARDED
+    if own_process and not allow_side_effects:
         return fork_guard.run_in_own_process(
             store,
             source,
@@ -1215,7 +1217,7 @@ def fork_run(
         replay_plan=plan,
         on_event=on_event,
     )
-    guard = nullcontext() if allow_side_effects else fork_guard.guarded(session, isolation)
+    guard = nullcontext() if allow_side_effects else fork_guard.guarded(session)
     agent_block = None
     with guard:
         try:
