@@ -729,6 +729,8 @@ class TraceSession:
             else:
                 self.run.status = "error"
                 self.run.metadata["error"] = f"{exc_type.__name__}: {exc}"
+                if self._hidden_block is not None:
+                    self.run.metadata["blocked"] = self._hidden_block
         elif self._hidden_block is not None:
             self.run.status = "blocked"
             self.run.metadata["blocked"] = self._hidden_block
@@ -973,8 +975,9 @@ class TraceSession:
             )
             self.run.spans.append(blocked)
             self._emit("span.blocked", blocked.to_dict())
+            self._hidden_block = str(error)
             if not own_guard or self.run.status != "running":
-                # Not a step of the running fork, so its spans alone would not show this.
+                # Not a step of the running fork, so its own record would not show this.
                 fork_guard.note_blocked(str(error))
             raise error
 
@@ -1158,7 +1161,8 @@ def fork_run(
     nothing else going on, so by default the fork is refused (``ForkUnavailable``) if other
     threads or worker processes are alive. ``isolation="process"`` gives the fork a process
     of its own; ``agent_fn`` must then be importable, starts from freshly imported modules,
-    and ``on_event`` receives the events when the fork ends. ``isolation="shared"`` runs it
+    and ``on_event`` receives the events here, unguarded, when the fork ends. An exception that
+    isn't a Python builtin arrives as ``ReplayedStepError``. ``isolation="shared"`` runs it
     here anyway and blocks every labelled write in the process until it ends.
     """
     if type(allow_side_effects) is not bool:  # bool("false") is True and would run live writes.
@@ -1216,7 +1220,8 @@ def fork_run(
                 if session.run.decision is None and result is not None:
                     session.set_decision(result)
         except SideEffectBlocked:
-            pass
+            if session.run.status != "blocked":
+                raise  # It came from the caller's on_event, not from the agent.
     return session.run
 
 

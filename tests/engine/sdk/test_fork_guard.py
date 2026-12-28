@@ -9,8 +9,13 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
 import multiprocessing
 import os
+import subprocess
+import sys
+import threading
 from threading import Event, Thread
+import time
 from unittest import TestCase
+import _thread
 
 from vitryc.execution import (
     ExecutionStore,
@@ -70,14 +75,42 @@ def count_quiet_writes() -> int:
     return len(writes)
 
 
-def write_in_worker_process() -> list:
-    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
-        return [pool.submit(quietly, write).result(), len(writes)]
+def write_in_worker_process() -> str:
+    read()
+    os.environ.pop("VITRYC_GUARDED_FORK", None)
+    context = multiprocessing.get_context("spawn")
+    return quietly(lambda: ProcessPoolExecutor(1, mp_context=context).submit(write).result())
+
+
+def write_in_another_program() -> int:
+    code = "from vitryc import tool; tool(effect='write')(print)('wrote')"
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, sys.path))}
+    done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True)
+    return done.stdout.count(b"wrote")
+
+
+def leave_a_child_running() -> int:
+    if os.fork() == 0:
+        time.sleep(20)
+        os._exit(0)
+    return read()
 
 
 def crash() -> None:
     read()
     raise LookupError("agent failed")
+
+
+class Alert(Exception):
+    """Sends a message whenever one is built, including when it is unpickled."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        quietly(write)
+
+
+def alert() -> None:
+    raise Alert("agent failed")
 
 
 def vanish() -> None:
@@ -278,7 +311,102 @@ class ForkGuardTests(TestCase):
             kept[-1].run(write)
         self.assertEqual(writes, [])
 
-    def test_worker_processes_are_refused_here_and_guarded_in_a_forks_own_process(self) -> None:
+        # Nor can it start a new fork that allows writes.
+        run = kept[-1].run(
+            fork_run, self.store, self.record(write), from_span=0, agent_fn=write,
+            allow_side_effects=True,
+        )  # fmt: skip
+        self.assertEqual((run.status, writes), ("blocked", []))
+
+    def test_raw_threads_are_noticed_and_stay_blocked(self) -> None:
+        go, finished, results = Event(), Event(), []
+
+        def late() -> None:
+            go.wait(5)
+            results.append(quietly(write))
+            finished.set()
+
+        def agent() -> int:
+            _thread.start_new_thread(late, ())
+            time.sleep(0.05)
+            return read()
+
+        source = self.record(read)
+        self.assertEqual(
+            fork_run(self.store, source, from_span=0, agent_fn=agent).status, "ok"
+        )
+        with self.assertRaisesRegex(ForkUnavailable, "thread"):
+            fork_run(self.store, source, from_span=0, agent_fn=read)
+        go.set()
+        finished.wait(5)
+        self.assertEqual((results, writes), (["SideEffectBlocked"], []))
+        for thread in threading.enumerate():  # Before 3.13 a used raw thread stays listed.
+            if isinstance(thread, threading._DummyThread):
+                threading._active.pop(thread.ident, None)
+
+    def test_the_guard_ends_with_the_outer_fork(self) -> None:
+        source, started, go = self.record(read), Event(), Event()
+        inner_results, workers = [], []
+
+        def inner() -> int:
+            started.set()
+            go.wait(5)
+            inner_results.append(quietly(write))
+            return read()
+
+        def agent() -> int:
+            workers.append(
+                Thread(
+                    target=fork_run,
+                    args=(self.store, source),
+                    kwargs=dict(from_span=0, agent_fn=inner),
+                )
+            )
+            workers[0].start()
+            started.wait(5)
+            return read()
+
+        start = multiprocessing.process.BaseProcess.start
+        fork_run(self.store, source, from_span=0, agent_fn=agent)
+        write("ours")
+        self.assertIs(multiprocessing.process.BaseProcess.start, start)
+        proceed = Event()
+        unrelated = Thread(target=lambda: (proceed.wait(5), write("unrelated")))
+        unrelated.start()
+        go.set()
+        workers[0].join()
+        proceed.set()
+        unrelated.join()
+        self.assertEqual(inner_results, ["SideEffectBlocked"])
+        self.assertEqual(writes, ["ours", "unrelated"])
+
+    def test_a_shared_fork_does_not_keep_blocking_unrelated_threads(self) -> None:
+        source, go, workers = self.record(read), Event(), []
+
+        def agent() -> int:  # Stands in for a server starting a thread at the same time.
+            workers.append(Thread(target=lambda: (go.wait(5), write("later"))))
+            workers[0].start()
+            return read()
+
+        fork_run(self.store, source, from_span=0, agent_fn=agent, isolation="shared")
+        go.set()
+        workers[0].join()
+        self.assertEqual(writes, ["later"])
+
+    def test_a_blocked_event_callback_is_not_reported_as_a_clean_fork(self) -> None:
+        source = self.record(read)
+        for kind in ("run.started", "run.finished"):
+            with self.subTest(kind), self.assertRaises(SideEffectBlocked):
+                fork_run(
+                    self.store,
+                    source,
+                    from_span=0,
+                    agent_fn=read,
+                    on_event=lambda e: write() if e["type"] == kind else None,
+                )
+        self.assertEqual(writes, [])
+
+    def test_worker_processes_are_refused(self) -> None:
         def pool() -> int:
             quietly(lambda: ProcessPoolExecutor(1).submit(write).result())
             return read()
@@ -298,7 +426,39 @@ class ForkGuardTests(TestCase):
             agent_fn=write_in_worker_process,
             isolation="process",
         )
-        self.assertEqual(fork.decision, ["SideEffectBlocked", 0])
+        self.assertEqual((fork.status, fork.decision), ("blocked", "ForkUnavailable"))
+
+        # One that already existed could be working for the fork, so that is refused too.
+        worker = multiprocessing.get_context("spawn").Process(target=time.sleep, args=(20,))
+        worker.start()
+        try:
+            with self.assertRaisesRegex(ForkUnavailable, worker.name):
+                fork_run(self.store, run.run.id, from_span=0, agent_fn=read)
+        finally:
+            worker.terminate()
+            worker.join()
+
+    def test_nothing_the_fork_returns_runs_code_here(self) -> None:
+        source = self.record(read)
+        with self.assertRaisesRegex(ReplayedStepError, "Alert: agent failed"):
+            fork_run(self.store, source, from_span=0, agent_fn=alert, isolation="process")
+        self.assertEqual(writes, [])
+
+    def test_other_programs_and_forked_children_of_a_forks_own_process(self) -> None:
+        source = self.record(read)
+        other = fork_run(
+            self.store,
+            source,
+            from_span=0,
+            agent_fn=write_in_another_program,
+            isolation="process",
+        )
+        self.assertEqual(other.decision, 0)
+        began = time.monotonic()
+        fork_run(
+            self.store, source, from_span=0, agent_fn=leave_a_child_running, isolation="process"
+        )
+        self.assertLess(time.monotonic() - began, 10, "The fork waited for a leftover child")
 
     def test_own_process_reports_results_events_and_failures(self) -> None:
         source = self.record(read)
@@ -325,6 +485,8 @@ class ForkGuardTests(TestCase):
             )
         self.assertEqual(self.store.list_runs()[0]["status"], "error")
 
+        with self.assertRaises(ValueError):
+            fork_run(self.store, source, from_span=False, agent_fn=read)
         before = len(self.store.list_runs())
         with self.assertRaisesRegex(ForkUnavailable, "imported"):
             fork_run(self.store, source, from_span=0, agent_fn=lambda: 1, isolation="process")
@@ -393,6 +555,14 @@ class ForkGuardTests(TestCase):
         fork = fork_run(self.store, run.run.id, from_span="read", agent_fn=agent)
         self.assertEqual((fork.decision, calls), (run.run.decision, []))
 
+        fork = fork_run(
+            self.store,
+            self.record(read),
+            from_span=0,
+            agent_fn=lambda: (read(), in_thread(lambda: asyncio.run(send())))[0],
+        )
+        self.assertEqual((fork.status, writes), ("blocked", []))
+
         early = [send()]  # Created before the fork, awaited inside it.
 
         async def wait_for_it() -> None:
@@ -428,18 +598,6 @@ class ForkGuardTests(TestCase):
             self.store, run.run.id, from_span=0, agent_fn=lambda: asyncio.run(main())
         )
         self.assertEqual([s.output for s in fork.spans], ["second", 1])
-
-    def test_unpicklable_agent_errors_keep_their_text(self) -> None:
-        run = self.record(read)
-        with self.assertRaisesRegex(ReplayedStepError, "Local: gone"):
-            fork_run(self.store, run, from_span=0, agent_fn=raise_local, isolation="process")
-
-
-def raise_local() -> None:
-    class Local(Exception):
-        pass
-
-    raise Local("gone")
 
 
 def run_now() -> TraceSession:

@@ -16,7 +16,7 @@
 
 ## What the Replay Guard Covers
 
-During a fork without `allow_side_effects=True`, no step labelled `write` or `external` runs. That holds in nested `trace()` calls, nested forks, threads and contexts kept from an earlier fork, and nothing inside the fork can turn writes back on. If an agent hides the resulting exception, the run still ends as `blocked`. A nested fork is a separate run and reports its own block.
+During a fork without `allow_side_effects=True`, no step labelled `write` or `external` runs. That holds in nested `trace()` calls, nested forks, threads and contexts kept from an earlier fork, and nothing inside the fork can turn writes back on. If an agent hides the resulting exception, the run still ends as `blocked`, or as `error` if it then fails for another reason. A nested fork is a separate run and reports its own block.
 
 ### A fork needs a process to itself
 
@@ -28,7 +28,9 @@ Python cannot tell which fork a thread is working for, so the guard blocks every
 | `"process"` | In a new Python process, guarded from startup until it exits. | Servers, notebooks with an importable agent, anything with threads. Studio always uses this. |
 | `"shared"` | In this process, whatever else is running. Unrelated labelled writes fail until the fork ends, and they mark it `blocked`. | Nothing else here needs to write |
 
-With `"process"`, the agent must be a function at the top level of an importable module, not a closure, a lambda or something defined in a notebook. Its modules are imported afresh, so it sees none of this process's in-memory state, and any code they run on import runs again. `on_event` receives the events when the fork ends. Studio answers 422 when a registered runner cannot be imported.
+Worker processes (`multiprocessing` and process pools) are refused inside every guarded fork.
+
+With `"process"`, the agent and any `redact` function must be at the top level of an importable module, not a closure, a lambda or something defined in a notebook. Its modules are imported afresh, so it sees none of this process's in-memory state, and any code they run on import runs again. `on_event` is your code, so it runs in this process, unguarded, when the fork ends. An exception that isn't a Python builtin arrives as `ReplayedStepError`, because rebuilding the agent's own exception here would run its code outside the guard. Studio answers 422 when a registered runner cannot be imported.
 
 ### Label every tool
 
@@ -42,12 +44,16 @@ The guard is not a sandbox. These can still write during a fork:
 
 - Code that isn't wrapped in `@vitryc.tool`, or that is wrongly labelled `read`. This includes work done when a module is imported.
 - Tools seen only through the LangChain recorder, which observes calls and cannot block them.
-- Programs started with `subprocess` or `os.exec`. With `"process"`, Python programs that use Vitryc inherit the guard unless they are given a clean environment. With the other two they are not guarded, and nor are subinterpreters. `multiprocessing` and process pools are refused there.
+- Programs started with `subprocess` or `os.exec`, and subinterpreters. With `"process"`, those that use Vitryc inherit the guard unless the agent has cleared `VITRYC_GUARDED_FORK` from the environment. With the other two they are not guarded.
 - Work handed to something outside the fork that does it later or elsewhere, such as a job queue, another service or, with `"shared"`, a worker thread or process that already existed.
-- Work that outlives the fork. With `"process"` its threads end with it. With the other two, threads it leaves running stay blocked for good, but a thread *they* start after the fork, or a generator or callback you run yourself afterwards, is not.
-- A write tool that is a generator function, if it was called before the fork and is iterated inside it.
+- Work that outlives the fork:
+  - With `"process"`, its threads end with it. A child made with `os.fork` stays guarded.
+  - With `"alone"`, threads it leaves running stay blocked for good. A thread or process *they* start afterwards is not.
+  - With `"shared"`, threads it leaves running can write once it ends, because they can't be told from unrelated ones.
+  - With either of those, a generator, callback or cleanup hook (`atexit`, `__del__`) that runs after the fork is not blocked.
+- A write tool that hands back its work instead of doing it, if it was called before the fork and the work runs inside it. That means generator functions, async generators and plain functions that return a coroutine. Ordinary `async def` tools are checked when awaited.
 
-Two limits on replay, neither of which lets a write through: steps run in worker threads are not recorded, so their reads run again; and overlapping `async` steps that contain other steps may run again instead of being replayed.
+Three limits on replay, none of which lets a write through: steps run in worker threads are not recorded, so their reads run again; overlapping `async` steps that contain other steps may run again instead of being replayed; and an `async` step that is cancelled is not recorded.
 
 A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the agent opens its own redacting `trace()`.
 
@@ -55,7 +61,7 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 - `check_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination.
 - `check_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
-- `check_guard_removal.py` removes each of 15 guards from a copy of the source and requires the tests to fail.
+- `check_guard_removal.py` removes each of 22 guards from a copy of the source and requires the tests to fail.
 - `prove_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
 
 ---

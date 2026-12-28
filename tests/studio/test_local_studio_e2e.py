@@ -354,6 +354,10 @@ class StudioForkIsolationTests(unittest.TestCase):
         self.assertEqual(
             simulate(0, {"flaky": {"output": 1}}), ("ok", [("ok", 1), waiting, waiting])
         )
+        for value in ("false", 1, None):
+            body = {"from_span": 0, "overrides": {}, "allow_side_effects": value}
+            with self.assertRaises(ValueError):
+                fork_stored_run(store, run.run.id, body)
         # New inputs with no new output: the step's result is unknown, not its old one.
         self.assertEqual(simulate(0, {"flaky": {"model": "b"}}), ("ok", [waiting] * 3))
         # ``gather`` encloses the fork point, so its recorded output no longer holds.

@@ -26,31 +26,66 @@ TESTS = (
 )
 # name: (file, shipped code, code without the guard)
 GUARDS = {
-    "the process is guarded while a fork runs": (GUARD, "or bool(_ACTIVE) or", "or"),
-    "threads left behind stay guarded": (
+    "the process is guarded while a fork runs": (
         GUARD,
-        " or threading.current_thread() in _LEFT_BEHIND",
-        "",
+        "_PROCESS_GUARDED or _ACTIVE:",
+        "_PROCESS_GUARDED:",
     ),
-    "a fork's own process is guarded": (GUARD, "return _PROCESS_GUARDED or", "return"),
+    "threads left behind stay guarded": (GUARD, "raw or thread in _LEFT_BEHIND", "raw"),
+    "raw threads left behind stay guarded": (GUARD, "return raw or", "return"),
+    "a fork's own process is guarded": (GUARD, "if _PROCESS_GUARDED or _ACTIVE:", "if _ACTIVE:"),
+    "raw threads are noticed": (GUARD, "for ident in _raw_threads()", "for ident in ()"),
+    "worker processes are noticed": (GUARD, "in multiprocessing.active_children()", "in ()"),
     "writes outside any session are blocked": (
         GUARD,
         'if effect != "read" and writes_forbidden():',
         "if False:",
     ),
     "hidden blocks are reported": (GUARD, "session._hidden_block = message", "pass"),
-    "a fork must be alone in its process": (GUARD, "            if others:", "            if False:"),
-    "worker processes are refused": (GUARD, "if not _PROCESS_GUARDED:  #", "if False:  #"),
+    "a fork must be alone in its process": (
+        GUARD,
+        "            if others:",
+        "            if False:",
+    ),
+    "worker processes are refused": (GUARD, "BaseProcess.start = _no_worker_processes", "pass"),
+    "async writes outside any session are blocked": (
+        ENGINE,
+        "refuse_write(span_name, label)\n                    return await",
+        "writes_forbidden()\n                    return await",
+    ),
+    "a kept context cannot allow writes": (
+        ENGINE,
+        "and outer.replay_plan.allow_side_effects is not True\n    ):",
+        "and False\n    ):",
+    ),
+    "a step number must be a number": (
+        ENGINE,
+        "if type(from_span) is int:",
+        "if isinstance(from_span, int):",
+    ),
+    "Studio only accepts true or false": (
+        STUDIO,
+        "if type(allow_side_effects) is not bool:",
+        "if False:",
+    ),
     "a guarded session never writes": (ENGINE, "(own_guard or fork_guard", "(fork_guard"),
     "other sessions are blocked too": (
         ENGINE,
         "(own_guard or fork_guard.writes_forbidden())",
         "own_guard",
     ),
-    "a nested fork cannot allow writes": (ENGINE, "        allow_side_effects = False\n", "        pass\n"),
+    "a nested fork cannot allow writes": (
+        ENGINE,
+        "        allow_side_effects = False\n",
+        "        pass\n",
+    ),
     "only True allows writes": (ENGINE, "if type(allow_side_effects) is not bool:", "if False:"),
     "a wrong label is rejected": (ENGINE, "if effect not in EFFECTS:", "if False:"),
-    "a missing label is blocked": (ENGINE, '"unknown" if effect is None', '"read" if effect is None'),
+    "a missing label is blocked": (
+        ENGINE,
+        '"unknown" if effect is None',
+        '"read" if effect is None',
+    ),
     "a bare step is blocked": (
         ENGINE,
         'effect: EffectKind = "unknown",',
@@ -80,7 +115,11 @@ def passes(change=None):
         run = [sys.executable, "-B"]
         where = subprocess.run(
             [*run, "-c", "import vitryc.execution as e; print(e.__file__)"],
-            cwd=root, env=env, capture_output=True, text=True, check=True,
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout
         if not where.startswith(str(root)):
             raise SystemExit(f"Tested the wrong copy: {where}")

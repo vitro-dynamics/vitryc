@@ -40,6 +40,7 @@ _PROCESS_GUARDED = bool(os.environ.get(_ENV))
 _LOCK = threading.Lock()
 _ACTIVE: list[TraceSession] = []  # The guarded fork and any forks nested inside it.
 _LEFT_BEHIND: WeakSet[threading.Thread] = WeakSet()
+_LEFT_BEHIND_RAW: set[int] = set()  # Started with _thread, so there is no Thread to hold.
 
 
 class SideEffectBlocked(RuntimeError):
@@ -68,7 +69,12 @@ class ForkUnavailable(RuntimeError):
 
 def writes_forbidden() -> bool:
     """True when the current thread may be doing work for a guarded fork."""
-    return _PROCESS_GUARDED or bool(_ACTIVE) or threading.current_thread() in _LEFT_BEHIND
+    if _PROCESS_GUARDED or _ACTIVE:
+        return True
+    thread = threading.current_thread()
+    # Python reuses thread numbers, so a number only counts for another raw thread.
+    raw = isinstance(thread, threading._DummyThread) and thread.ident in _LEFT_BEHIND_RAW
+    return raw or thread in _LEFT_BEHIND
 
 
 def note_blocked(message: str) -> None:
@@ -86,13 +92,16 @@ def refuse_write(name: str, effect: str) -> None:
         raise blocked
 
 
+def _raw_threads() -> set[int]:
+    """Threads that ``threading`` does not know about."""
+    return sys._current_frames().keys() - {t.ident for t in threading.enumerate()}
+
+
 def _others_alive() -> list[str]:
     """Threads and worker processes that could be doing work unrelated to this fork."""
     me = threading.current_thread()
-    threads = threading.enumerate()
-    found = [t.name for t in threads if t is not me]
-    known = {t.ident for t in threads}
-    found += [f"thread {ident}" for ident in sys._current_frames() if ident not in known]
+    found = [t.name for t in threading.enumerate() if t is not me]
+    found += [f"thread {ident}" for ident in _raw_threads()]
     multiprocessing = sys.modules.get("multiprocessing")
     if multiprocessing is not None:
         found += [p.name for p in multiprocessing.active_children()]
@@ -101,25 +110,25 @@ def _others_alive() -> list[str]:
 
 def _no_worker_processes(self: Any) -> None:
     message = (
-        "A fork running in this process cannot start worker processes, because the write "
-        "guard would not reach them. Use fork_run(..., isolation='process')."
+        "A guarded fork cannot start worker processes, because the write guard might not "
+        "reach them. Use threads, or give this step an override."
     )
     note_blocked(message)
     raise ForkUnavailable(message)
 
 
-_before: set[threading.Thread] = set()
 _start_process: Any = None
 
 
 @contextmanager
 def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
     """Forbid labelled writes in this whole process while ``session`` runs."""
-    global _before, _start_process
+    global _start_process
     from multiprocessing.process import BaseProcess
 
     with _LOCK:
-        if not _ACTIVE:  # Otherwise this fork is nested, and the process is already guarded.
+        outermost = not _ACTIVE
+        if outermost:  # Otherwise this fork is nested, and the process is already guarded.
             others = [] if isolation == "shared" or _PROCESS_GUARDED else _others_alive()
             if others:
                 raise ForkUnavailable(
@@ -127,20 +136,24 @@ def guarded(session: TraceSession, isolation: Isolation) -> Iterator[None]:
                     "here could block its writes. Use isolation='process' to run the fork in "
                     "its own process, or isolation='shared' to accept that."
                 )
-            _before = set(threading.enumerate())
+            before = set(threading.enumerate())
             _start_process = BaseProcess.start
-            if not _PROCESS_GUARDED:  # There, worker processes inherit the guard.
-                BaseProcess.start = _no_worker_processes  # type: ignore[method-assign]
+            BaseProcess.start = _no_worker_processes  # type: ignore[method-assign]
         _ACTIVE.append(session)
     try:
         yield
     finally:
         with _LOCK:
-            if len(_ACTIVE) == 1:
-                BaseProcess.start = _start_process  # type: ignore[method-assign]
+            if outermost and isolation == "alone":
                 # Threads the fork left running still belong to it, so they never get to write.
-                _LEFT_BEHIND.update(t for t in threading.enumerate() if t not in _before)
-            _ACTIVE.remove(session)
+                # A shared fork can't tell them from unrelated threads started meanwhile.
+                _LEFT_BEHIND.update(t for t in threading.enumerate() if t not in before)
+                _LEFT_BEHIND_RAW.update(_raw_threads())
+                _ACTIVE.clear()  # Nested forks still running are in those threads.
+            elif session in _ACTIVE:
+                _ACTIVE.remove(session)
+            if not _ACTIVE:
+                BaseProcess.start = _start_process  # type: ignore[method-assign]
 
 
 # --- isolation="process" ----------------------------------------------------------------
@@ -162,14 +175,14 @@ def run_in_own_process(
     on_event: Callable[[dict[str, Any]], None] | None,
 ) -> RunRecord:
     """Run a guarded fork in a new process, then save its result here."""
-    from vitryc.execution import ReplayedStepError
+    from vitryc.execution import RunRecord, SpanRecord, _replayed_error
 
     try:
         job = pickle.dumps((source, fork_seq, agent_fn, overrides, redact))
     except Exception as exc:
         raise ForkUnavailable(
-            "A fork in its own process needs an agent that can be imported: a function at "
-            f"the top level of a module, not a closure or lambda ({exc})"
+            "A fork in its own process needs an agent (and redact function) that can be "
+            f"imported: at the top level of a module, not a closure or lambda ({exc})"
         ) from exc
     done = subprocess.run(
         [
@@ -189,24 +202,21 @@ def run_in_own_process(
             f"The fork's process stopped (exit code {done.returncode}) without a result. "
             "Nothing was recorded."
         )
-    refused, run, events, error, error_text = pickle.loads(done.stdout)
+    # JSON, not pickle: rebuilding the agent's objects here would run its code unguarded.
+    refused, saved, events, error = json.loads(done.stdout)
     if refused:
         raise ForkUnavailable(
             f"The fork's process could not import the agent ({refused}). Define it at the top "
             "level of an importable module, not in __main__ or a notebook."
         )
-    if run is not None:
+    if saved is not None:
+        run = RunRecord(**{**saved, "spans": [SpanRecord(**s) for s in saved["spans"]]})
         store.save_run(run)
     if on_event is not None:
         for event in events:
             on_event(event)
-    if error_text is not None:
-        try:
-            raised = pickle.loads(error)
-        except Exception:
-            raised = ReplayedStepError(error_text)
-        raise raised
-    assert run is not None
+    if error is not None:
+        raise _replayed_error(source.name, error)
     return run
 
 
@@ -215,9 +225,11 @@ def _child() -> None:
     assert _PROCESS_GUARDED
     result = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)  # Anything the agent prints goes to stderr, not into the result.
+    if hasattr(os, "register_at_fork"):  # A child the agent forks must not hold the pipe open.
+        os.register_at_fork(after_in_child=result.close)
     from vitryc.execution import ExecutionStore, fork_run
 
-    refused = run = error = error_text = None
+    refused = saved = error = None
     events: list[dict[str, Any]] = []
     try:
         source, fork_seq, agent_fn, overrides, redact = pickle.load(sys.stdin.buffer)
@@ -238,14 +250,10 @@ def _child() -> None:
                 on_event=events.append,
             )
         except Exception as exc:
-            error_text = f"{type(exc).__name__}: {exc}"
-            try:
-                error = pickle.dumps(exc)
-            except Exception:
-                pass  # The parent falls back to the text.
-        if events:
-            run = store.get_run(events[0]["run_id"])
-    result.write(pickle.dumps((refused, run, events, error, error_text)))
+            error = f"{type(exc).__name__}: {exc}"
+        run = store.get_run(events[0]["run_id"]) if events else None
+        saved = run.to_dict() if run is not None else None
+    result.write(json.dumps((refused, saved, events, error), default=repr).encode())
     result.close()
     sys.stdout.flush()
     sys.stderr.flush()
