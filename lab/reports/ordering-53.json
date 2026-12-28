@@ -1,0 +1,7 @@
+{
+  "delivery_permutations": 24,
+  "earliest_tied_nodes": {
+    "ledger,review": 24
+  },
+  "limit": "Deterministic order test, not a throughput or distributed clock benchmark."
+}

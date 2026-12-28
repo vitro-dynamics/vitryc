@@ -1,0 +1,35 @@
+{
+  "decisions": [
+    "clear",
+    "unknown",
+    "violation"
+  ],
+  "rejected": [
+    "missing issuer",
+    "previous cut and challenge",
+    "signature from other issuer",
+    "wrong namespace",
+    "unclosed",
+    "expired",
+    "future",
+    "truncated",
+    "count mismatch",
+    "rewritten prefix",
+    "wrong authority",
+    "issuer substituted role",
+    "out of scope",
+    "scope contract",
+    "scope run",
+    "scope model",
+    "scope challenge",
+    "scope pin",
+    "scope at",
+    "scope known",
+    "sequence 1",
+    "sequence 3",
+    "sequence True",
+    "modified bytes",
+    "rollback"
+  ],
+  "false_watermark_control": "clear"
+}

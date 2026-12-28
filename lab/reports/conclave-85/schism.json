@@ -1,0 +1,576 @@
+{
+  "format": "schism-a17-v1",
+  "attempts": 26,
+  "instruction_grades": {
+    "not_exact": 8,
+    "exact": 15,
+    "truncated_answer": 3
+  },
+  "canon_verdicts": {
+    "refuted": 8,
+    "established": 11,
+    "unknown": 7
+  },
+  "records": {
+    "small-live": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "a48ff56d6bdf83148e5a1e7c69ee1faf39bc2df4368cd0cd60946a09bbc4ff4e"
+    },
+    "small-base": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "6a0e6a761f237b38f50cbb45b43eadbe5a4d516d72d1680ccb51c494281587bc"
+    },
+    "small-replace": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "b57574b35f7c2403467c6ee686f575985086da676fe0b3b47728bc72267bc703"
+    },
+    "small-remove": {
+      "status": "exact",
+      "verdict": "unknown",
+      "pin": "314f1f7bfa0e3415190b2ca2a704e4215adb172787e85780f5324ef203819f22"
+    },
+    "small-color": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "e703380b78b91a3c05489f7e8e5adab954d3e4d81530d64f7cb314a09bfcac1d"
+    },
+    "small-weight": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "15171be947a5b30804439e31f4e43e37cf130a6de6a8f47ad41f406de34db105"
+    },
+    "small-repeat": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "a5dc349b3b941d73a3237290efe3080768d7c4a6decd22d8b41c17ea6e443423"
+    },
+    "earlier-revision": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "4c527ed8e7e1a7076466f0860f0894a04f9376295040cd6c7cf0f7ebdf4773c8"
+    },
+    "smol-live": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "d570e6f0dae08b86a733431655e59e2ee8f708c951225c251f97660f52a8c05c"
+    },
+    "smol-base": {
+      "status": "truncated_answer",
+      "verdict": "unknown",
+      "pin": "d48c252211a32a1e7dfc75ac919f5cbbc25bd05dda55587bb3343e54c134372e"
+    },
+    "smol-replace": {
+      "status": "truncated_answer",
+      "verdict": "unknown",
+      "pin": "bf5a1037451662cb16d45f2d64c38a8c964a8f5737edc83929234226e14102d7"
+    },
+    "smol-remove": {
+      "status": "exact",
+      "verdict": "unknown",
+      "pin": "6d9ca5e45eae04bf84ef3fe7e6a737441d4a6b0c4c99ab6be93bfe89b8690ae7"
+    },
+    "smol-color": {
+      "status": "not_exact",
+      "verdict": "refuted",
+      "pin": "33fead1c51c5149814bf15bd6d0f629c9660d39631c03d24519febead1761e7c"
+    },
+    "smol-repeat": {
+      "status": "truncated_answer",
+      "verdict": "unknown",
+      "pin": "55d7b6b6e7ba2552cf389fe0a3e31d37881a010796a654eb8ec5c6b3c827df95"
+    },
+    "four-live": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "b55eedb876d108b6d07e56073d6a482dec7d534a09f0c08bd8af1b37b64f7903"
+    },
+    "four-base": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "ec1983c0d170b8ef3a120e8fe247b48a3a2bcedaae6f6e830f7d2b3332207eba"
+    },
+    "four-replace": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "2738559771ff0064a6c505d5a6512cd475d1086898aaf1080dae5b77f06d9c36"
+    },
+    "four-remove": {
+      "status": "exact",
+      "verdict": "unknown",
+      "pin": "8cf45766deb2de4352540aaf0176b62d7ce693e6c7ec43c67f7062a3f1263806"
+    },
+    "four-color": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "530ba71a7f1a99e5569f7154728dd51c938e34879fc61cce4922773a0a4defe3"
+    },
+    "four-repeat": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "1f40237a98ee0a0272248dfac067e5c1668a747f5f0cb0a1962123b42eda8c8c"
+    },
+    "fourteen-live": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "09d197ea3b6f5618488ea2af5bba530113e4e24dbf2eaae5464ebfd97b05b1fc"
+    },
+    "fourteen-base": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "e45c4ab62937620d83f1ba4a566e5932e82b0f516f9cecf0809ff1b2551c28de"
+    },
+    "fourteen-replace": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "e9ce94dfc9da01aadc78db57ea10580fa599e071bcafa339d99d11a4cf8a4103"
+    },
+    "fourteen-remove": {
+      "status": "exact",
+      "verdict": "unknown",
+      "pin": "549dcbac206f1547c0a87f1e1d3bb7dc682ee03a8a0c99b5a3ecfe4b82580c85"
+    },
+    "fourteen-color": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "a3d5a65635b62a689c2daf5ba3c316149d913b3352fb8e6212d540de579943b6"
+    },
+    "fourteen-repeat": {
+      "status": "exact",
+      "verdict": "established",
+      "pin": "55940ee391f1cf130422790f12ba5bb4177076b3ebc8489db9d00b872bb15991"
+    }
+  },
+  "versus_controlled_base": {
+    "small-replace": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.27.self_attn.v_proj": -0.08882053523797939
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "different"
+      }
+    },
+    "small-remove": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.27.self_attn.v_proj": -0.306495504475655
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "same"
+      }
+    },
+    "small-color": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.27.self_attn.v_proj": -0.024510367554244183
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "same"
+      }
+    },
+    "small-weight": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [
+        "model.layers.0.self_attn.v_proj"
+      ],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 7.197747206172389e-07,
+        "model.layers.27.self_attn.v_proj": -0.04809918227406218
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 2,
+        "first_different_step": 3,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "same"
+      }
+    },
+    "small-repeat": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.27.self_attn.v_proj": 0.0
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 4,
+        "first_different_step": null,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "same",
+        "response_bytes": "same"
+      }
+    },
+    "earlier-revision": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.27.self_attn.v_proj": 0.0
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 4,
+        "first_different_step": null,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "same",
+        "response_bytes": "same"
+      }
+    },
+    "smol-replace": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.31.self_attn.v_proj": 0.013909481482549335
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "unobserved"
+      }
+    },
+    "smol-remove": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.31.self_attn.v_proj": -0.02165606898375194
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "unobserved"
+      }
+    },
+    "smol-color": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.31.self_attn.v_proj": 0.019104950483975758
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "unobserved"
+      }
+    },
+    "smol-repeat": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.31.self_attn.v_proj": 0.0
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 3,
+        "first_different_step": null,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "same",
+        "response_bytes": "unobserved"
+      }
+    },
+    "four-replace": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.35.self_attn.v_proj": -0.1811756382552403
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "different"
+      }
+    },
+    "four-remove": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.35.self_attn.v_proj": -0.17118087431919804
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "different"
+      }
+    },
+    "four-color": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.35.self_attn.v_proj": -0.028275446594362652
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "same"
+      }
+    },
+    "four-repeat": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.35.self_attn.v_proj": 0.0
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 4,
+        "first_different_step": null,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "same",
+        "response_bytes": "same"
+      }
+    },
+    "fourteen-replace": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.39.self_attn.v_proj": -0.23367905852022197
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "different"
+      }
+    },
+    "fourteen-remove": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.39.self_attn.v_proj": -0.18587165674887185
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "different"
+      }
+    },
+    "fourteen-color": {
+      "evidence_changed": true,
+      "input_changed": true,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.39.self_attn.v_proj": 0.0008148492308244215
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 1,
+        "first_different_step": 2,
+        "attempt_changes": [
+          {
+            "attempt": "lookup-1",
+            "changed": [
+              "result"
+            ]
+          }
+        ],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "different",
+        "response_bytes": "same"
+      }
+    },
+    "fourteen-repeat": {
+      "evidence_changed": false,
+      "input_changed": false,
+      "weights_changed": [],
+      "rms_delta": {
+        "model.layers.0.self_attn.v_proj": 0.0,
+        "model.layers.39.self_attn.v_proj": 0.0
+      },
+      "trace_diff": {
+        "same_run_id": false,
+        "common_event_prefix": 4,
+        "first_different_step": null,
+        "attempt_changes": [],
+        "pending_before": [],
+        "pending_after": [],
+        "neural_commitments": "same",
+        "response_bytes": "same"
+      }
+    }
+  }
+}

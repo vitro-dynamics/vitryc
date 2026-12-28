@@ -1,0 +1,207 @@
+{
+  "scope": "Independently model-authored, synthetic dog daycare policy. Frozen solver 31b4dbc, not a field trial.",
+  "command": "vitryc challenge vitryc/studies/blind.json",
+  "compiled_cost": 84,
+  "calls_per_field": {
+    "temperament_grade": 2,
+    "yard_heat_index": 16,
+    "handlers_on_shift": 16,
+    "coat_type": 8
+  },
+  "best_hindsight_priority_with_skips": {
+    "order": [
+      "yard_heat_index",
+      "handlers_on_shift",
+      "coat_type",
+      "temperament_grade"
+    ],
+    "reads": 42,
+    "cost": 84,
+    "disagreements": 0
+  },
+  "blind": {
+    "trials": [
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type",
+          "temperament_grade"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type",
+          "temperament_grade"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "yard_heat_index",
+          "handlers_on_shift",
+          "coat_type"
+        ]
+      }
+    ],
+    "unknown": 0,
+    "wrong_clear": 0,
+    "wrong_violation": 0
+  },
+  "development_booking_control": {
+    "trials": [
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "venue",
+          "guests"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "venue",
+          "guests",
+          "overflow"
+        ]
+      },
+      {
+        "expected": "clear",
+        "status": "clear",
+        "reads": [
+          "venue",
+          "guests",
+          "overflow"
+        ]
+      },
+      {
+        "expected": "violation",
+        "status": "violation",
+        "reads": [
+          "venue"
+        ]
+      }
+    ],
+    "unknown": 0,
+    "wrong_clear": 0,
+    "wrong_violation": 0
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "format": "argus-canon-v1",
+  "contract": "a17-tracking-v1",
+  "trace": {
+    "format": "argus-runtime-v1",
+    "run": "fourteen-remove",
+    "events": [
+      {
+        "kind": "call",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "digest": "8607d9221be56ec05760e8437eeb33fca218fb7ede990985f8b0e3432a425ad6"
+      },
+      {
+        "kind": "result",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "ok": true,
+        "digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      {
+        "kind": "neural",
+        "digest": "9725969343ee27a10614a3ccf55f92896a8ccccf7212790460f5aae0e51274e4"
+      },
+      {
+        "kind": "response",
+        "digest": "23759997b3c59884dc4c0ff5320d6301b0e7f63bf0f6483a7b54d7d43bc5ccd1"
+      }
+    ],
+    "checkpoint": "8ca3c4c5d284a490bf5cc5e0bf8dc69332d3b3d0f23ed191e52906038264d001"
+  },
+  "result": {},
+  "verdict": "unknown"
+}

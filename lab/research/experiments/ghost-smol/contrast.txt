@@ -1,0 +1,83 @@
+ties 0 repeat disagreements 18 of 3024
+../ghost-confirm/qwen order QR22 / static25 / onebatch / adaptive margin / U
+total errors [1860 1547 1280 1241 1206] remaining accuracy [89.74867725 90.81790123 92.40265907 92.63414055 92.84188034]
+common across all: n,errors [15109   791   812   788   781   783]
+direct, fixed, broken [[  0   0   0]
+ [313 169 169]
+ [568  89  77]
+ [600  70  51]
+ [630  94  70]]
+by domain [[238 188 165 155 155]
+ [345 278 250 237 242]
+ [332 265 225 217 213]
+ [308 271 215 215 194]
+ [324 282 218 220 211]
+ [313 263 207 197 191]]
+by policy [[620 512 418 395 395]
+ [612 530 428 424 407]
+ [628 505 434 422 404]]
+flips vs full on all 63 [2521 2589 2668] of 9072
+full A [70 94 71] pooled margin SD 16.435434564040357
+no-change errors on 42 5138
+margin vs static 1.6865 CI95 [1.3944 1.9841] 
+  dossier W/T/L 112 9 23
+margin vs onebatch 0.2149 CI95 [0.0937 0.3307] 
+  dossier W/T/L 55 66 23
+margin vs unprobed 3.4116 CI95 [3.1636 3.6541] 
+  dossier W/T/L 140 4 0
+J gain errors by policy rows=old,new [[-12  -2  13]
+ [ 12  19   5]]
+J all 0.1929 CI95 [0.     0.3858] 
+J old -0.011 CI95 [-0.3086  0.2756] 
+J new 0.3968 CI95 [0.1433 0.6614] 
+J priority 0.0 CI95 [-0.2811  0.2976] 
+J vote 0.2811 CI95 [0.     0.5622] 
+J judgment 0.2976 CI95 [-0.0331  0.6283] 
+J vote/judgment 0.2894 CI95 [0.0496 0.5291] 
+J domain interaction 0.4078 CI95 [0.022  0.8047] CI97.5 [-0.0331  0.8598]
+J instruction interaction 0.2894 CI95 [-0.0744  0.6531] CI97.5 [-0.124   0.6944]
+ties 0 repeat disagreements 11 of 3024
+smol order QR22 / static25 / onebatch / adaptive margin / U
+total errors [1798 1652 1342 1307 1256] remaining accuracy [90.09038801 90.19468186 92.03466287 92.24240266 92.54510921]
+common across all: n,errors [15120  1049  1047  1046  1044  1042]
+direct, fixed, broken [[  0   0   0]
+ [101 178 133]
+ [443  33  20]
+ [479  29  17]
+ [527  45  30]]
+by domain [[331 302 246 234 226]
+ [410 355 303 297 295]
+ [402 354 293 297 286]
+ [239 240 185 178 168]
+ [184 167 131 124 106]
+ [232 234 184 177 175]]
+by policy [[603 582 464 452 429]
+ [497 436 351 346 336]
+ [698 634 527 509 491]]
+flips vs full on all 63 [1664 1551 1979] of 9072
+full A [116 118 111] pooled margin SD 1.8043434716169473
+no-change errors on 42 3402
+margin vs static 1.9015 CI95 [1.6534 2.144 ] 
+  dossier W/T/L 111 28 5
+margin vs onebatch 0.1929 CI95 [0.0937 0.2921] 
+  dossier W/T/L 42 87 15
+margin vs unprobed 2.7061 CI95 [2.4471 2.9597] 
+  dossier W/T/L 123 20 1
+J gain errors by policy rows=old,new [[10  1 10]
+ [13  9  8]]
+J all 0.2811 CI95 [0.1213 0.4409] 
+J old 0.2315 CI95 [-0.011  0.474] 
+J new 0.3307 CI95 [0.1213 0.5401] 
+J priority 0.3803 CI95 [0.0827 0.6779] 
+J vote 0.1653 CI95 [-0.0496  0.3803] 
+J judgment 0.2976 CI95 [0.0165 0.5787] 
+J vote/judgment 0.2315 CI95 [0.0579 0.4134] 
+J domain interaction 0.0992 CI95 [-0.2205  0.4189] CI97.5 [-0.2646  0.474 ]
+J instruction interaction -0.1488 CI95 [-0.4878  0.1819] CI97.5 [-0.5291  0.2232]
+model disagreements by policy [3191 2558 2757] of 9216
+Smol minus Qwen
+margin over static 0.2149 CI95 [-0.1874  0.6173] 
+sequential over batch -0.022 CI95 [-0.1764  0.1378] 
+U over margin 0.0882 CI95 [-0.1598  0.3362] 
+domain difference of contrasts -0.3086 CI95 [-0.8267  0.1874] 
+instruction difference of contrasts -0.4382 CI95 [-0.9755  0.0827] 

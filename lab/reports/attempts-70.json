@@ -1,0 +1,123 @@
+{
+  "experiment": 70,
+  "scope": "Per-attempt results at collection; not a merge decision",
+  "strict_original": {
+    "nominated": 5,
+    "excluded": 5,
+    "mismatches": 6
+  },
+  "new_window": {
+    "page_size": 100,
+    "overlap": 0,
+    "eligible": 1,
+    "excluded": 0
+  },
+  "diagnostic": {
+    "runs": [
+      {
+        "run": 51976335408,
+        "findings": [
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 1,
+        "changed_creation_times": 1
+      },
+      {
+        "run": 51937557242,
+        "findings": [
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 1,
+        "changed_creation_times": 1
+      },
+      {
+        "run": 51830913821,
+        "findings": [
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 1,
+        "changed_creation_times": 1
+      },
+      {
+        "run": 51602786851,
+        "findings": [
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 1,
+        "changed_creation_times": 1
+      },
+      {
+        "run": 51103306551,
+        "findings": [
+          "violation",
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 2,
+        "changed_creation_times": 2
+      }
+    ],
+    "excluded": 0,
+    "prior_attempts": 6,
+    "transitions": {
+      "violation->clear": 5
+    },
+    "latest_only_errors": 6,
+    "argus_errors": 0
+  },
+  "replication": {
+    "runs": [
+      {
+        "run": 49794787783,
+        "findings": [
+          "violation",
+          "clear"
+        ],
+        "reference": [
+          "violation",
+          "clear"
+        ],
+        "argus_errors": 0,
+        "latest_only_errors": 1,
+        "changed_creation_times": 1
+      }
+    ],
+    "excluded": 0,
+    "prior_attempts": 1,
+    "transitions": {
+      "violation->clear": 1
+    },
+    "latest_only_errors": 1,
+    "argus_errors": 0
+  }
+}

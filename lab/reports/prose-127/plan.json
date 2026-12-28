@@ -1,0 +1,12 @@
+{
+  "batch": 48,
+  "calls": 60,
+  "cap": 80,
+  "cases": "d33a502b0ff08b623f1ce0ec59e3349bdd42c90532fc0133788b1862a11219aa",
+  "device": "cpu BF16",
+  "model": "Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c",
+  "prompts": "5d46e917ecc9d805825f1acdc4abd887b6bf1977a3ad0e20e6450b28ee57d32e",
+  "repetitions": 1,
+  "seconds": 900,
+  "threads": 4
+}

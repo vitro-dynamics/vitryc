@@ -1,0 +1,55 @@
+// Compile to exactly dist/{index.html,app.js,app.css}. The Studio server supplies the fonts.
+import { copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { build } from "esbuild";
+
+const root = new URL("./", import.meta.url);
+const at = (name) => new URL(name, root);
+const notices = await readFile(at("THIRD_PARTY.txt"), "utf8");
+for (const name of ["react", "react-dom", "scheduler", "lucide-react"]) {
+  const licenseType = name === "lucide-react" ? "ISC / MIT" : "MIT";
+  const { version } = JSON.parse(
+    await readFile(at(`node_modules/${name}/package.json`), "utf8"),
+  );
+  const license = await readFile(at(`node_modules/${name}/LICENSE`), "utf8");
+  if (
+    !notices.includes(`\n${name} ${version} (${licenseType})\n`) ||
+    !notices.includes(license.trim())
+  )
+    throw Error(`Update THIRD_PARTY.txt for ${name} ${version}`);
+}
+await rm(at("dist"), { recursive: true, force: true });
+await mkdir(at("dist"));
+await build({
+  absWorkingDir: import.meta.dirname,
+  entryPoints: { app: "src/main.tsx" },
+  outdir: "dist",
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2022",
+  jsx: "automatic",
+  charset: "utf8",
+  legalComments: "none",
+  loader: { ".txt": "text" },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    COMPANIONS: String(process.argv.includes("--tools")),
+  },
+  banner: {
+    js: "/* Third-party licenses: see THIRD_PARTY text in this file, shown under Connect. */",
+  },
+  logLevel: "warning",
+});
+await build({
+  absWorkingDir: import.meta.dirname,
+  entryPoints: { app: "src/app.css" },
+  outdir: "dist",
+  bundle: true,
+  minify: true,
+  external: ["/*.woff2"],
+  logLevel: "warning",
+});
+await copyFile(at("src/index.html"), at("dist/index.html"));
+const files = (await readdir(at("dist"))).sort().join();
+if (files !== "app.css,app.js,index.html")
+  throw Error(`Unexpected build output: ${files}`);

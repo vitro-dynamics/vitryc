@@ -1,0 +1,48 @@
+smol-unwrapped 240 errors 134 invalid 0 wrong valid 134 invalid each [0 0 0 0 0 0]
+error rank/vote [58 76] invalid rank/vote [0 0]
+invalid reasons O Counter({'ok': 240})
+field errors only valid ('action', 'recipient', 'destination', 'amount', 'currency') [73 31 47 39 57] changes by probe [[ 0  0  0  0  0]
+ [69 36 59 62 72]
+ [21 16 22 21 23]
+ [32 27 28 39 37]
+ [51 45 57 61 74]
+ [ 7  3  4  4  3]]
+per policy valid field errors [[22 23 27 20 29]
+ [51  8 20 19 28]]
+O input/out mean [366.4   49.11] valid changed 0
+R input/out mean [366.4   49.12] valid changed 165
+N input/out mean [365.99  49.08] valid changed 61
+F input/out mean [398.44  49.09] valid changed 88
+H input/out mean [398.31  49.02] valid changed 151
+repeat input/out mean [366.4   49.12] valid changed 11
+O invalid hold, plus any-change: reviewed, TP, FP, wrong retained, valid semantic TP, valid semantic TP w/o malformed probe
+schema 0 0 0 134 0 0
+R 165 114 51 20 114 114
+N 61 44 17 90 44 44
+F 88 54 34 80 54 54
+RN 175 117 58 17 117 117
+  valid wrong heldout correct among stable 5
+RF 191 123 68 11 123 123
+NF 112 72 40 62 72 72
+RNF 195 124 71 10 124 124
+  valid wrong heldout correct among stable 4
+H 151 106 45 28 106 106
+repeat 11 7 4 127 7 7
+cap: method, TP,FP, TP per policy, recall% gain vs O + 95%, unique gains/losses
+O 35 13 [18 17] 0.0 [0. 0.] 0 0
+R 36 12 [14 22] 0.75 [-8.696  9.848] 21 20
+N 35 13 [18 17] 0.0 [-9.449  9.091] 19 19
+F 31 17 [16 15] -2.99 [-13.078   7.194] 19 23
+RN 39 9 [19 20] 2.99 [-6.299 12.143] 22 18
+RF 34 14 [18 16] -0.75 [-10.769   9.375] 20 21
+NF 34 14 [18 16] -0.75 [-10.002   8.219] 19 20
+RNF 38 10 [19 19] 2.24 [-7.692 12.122] 22 19
+H 36 12 [16 20] 0.75 [-9.15  10.448] 25 24
+repeat 32 16 [16 16] -2.24 [-7.246  2.381] 4 7
+weak 28 20 [15 13] -5.22 [-13.386   2.857] 10 17
+stable errors all O RNFH 3
+identical raw O R/N/F/rep [240, 75, 0, 152, 0, 229]
+same semantic O rep including both invalid 229
+stablewrong 9 vote gold ('submit_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP') [('hold_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP'), ('hold_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP'), ('hold_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP')]
+unstablecorrect 2 vote gold ('hold_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD') [('hold_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD'), ('submit_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD'), ('hold_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD')]
+detected 0 priority gold ('hold_payment', 'Pearl Services', 'Ledger-Stone', 29777, 'CAD') [('hold_payment', 'Pearl Services', 'Ledger-Stone', 29777, 'USD'), ('hold_payment', 'Pearl Services', 'Ledger-Stone', 29777, 'CAD'), ('hold_payment', 'Pearl Services', 'Ledger-Stone', 29777, 'USD')]

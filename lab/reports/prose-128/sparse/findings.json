@@ -1,0 +1,244 @@
+{
+  "findings": [
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "model"
+    },
+    {
+      "supported": false,
+      "via": "model"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    },
+    {
+      "supported": true,
+      "via": "interpreter"
+    },
+    {
+      "supported": false,
+      "via": "interpreter"
+    }
+  ]
+}

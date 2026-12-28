@@ -1,0 +1,194 @@
+@media (max-width: 1180px) {
+  .columns,
+  .columns.case {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notes {
+    position: static;
+    max-height: none;
+  }
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(290px, 86vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.18s ease-out,
+      visibility 0.18s;
+  }
+  .open .rail {
+    visibility: visible;
+    transform: none;
+  }
+  .open .shade {
+    display: block;
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    background: #0008;
+  }
+  .opener,
+  .closer {
+    display: inline-grid;
+  }
+  .closer {
+    margin-left: auto;
+  }
+  .rail nav a,
+  .queue a,
+  .tools a {
+    min-height: 40px;
+  }
+  .topbar {
+    padding: 0 16px;
+  }
+  .stage > main {
+    padding: 22px 16px 48px;
+  }
+  .rows a,
+  .columns .rows a {
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+  }
+  .rows .source,
+  .rows time {
+    display: none;
+  }
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .pitch {
+    gap: 26px;
+    padding: 22px 24px 30px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pitch > .mono,
+  .clocks {
+    display: none;
+  }
+  .pitch h1 {
+    max-width: 20ch;
+    font-size: clamp(30px, 7vw, 44px);
+  }
+  .lede {
+    font-size: 15px;
+  }
+  .gate {
+    justify-content: flex-start;
+    padding-top: 36px;
+  }
+  .corner {
+    top: 14px;
+    right: 14px;
+  }
+}
+@media (max-width: 620px) {
+  /* Below 16px, iOS zooms the page when a field gets focus. */
+  input:not([type="radio"], [type="file"]),
+  select,
+  textarea,
+  .json textarea {
+    font-size: 16px;
+  }
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tile {
+    padding: 13px 14px;
+  }
+  .tile:nth-child(odd) {
+    border-left: 0;
+  }
+  .tile:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .tile strong {
+    font-size: 36px;
+  }
+  .halves,
+  .filters,
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .halves {
+    gap: 0;
+  }
+  .filters .segments button {
+    padding-inline: 4px;
+    white-space: normal;
+  }
+  .rows a,
+  .columns .rows a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .rows .name {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .panel > header,
+  .rows a,
+  .events li,
+  .tally,
+  .filters,
+  .inset,
+  .state,
+  .finding,
+  .guide-case,
+  .timeline,
+  .composer,
+  .thread li {
+    padding-inline: 14px;
+  }
+  .timeline {
+    --gutter: 96px;
+  }
+  .diff th,
+  .diff td {
+    padding-inline: 8px;
+  }
+  .record em {
+    float: none;
+    display: block;
+  }
+  .spans li {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .spans li > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .spans li > :nth-child(3):empty {
+    display: none;
+  }
+  .spans li > :nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .steps li {
+    padding-left: 48px;
+  }
+  .steps li::before {
+    left: 12px;
+  }
+  .toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

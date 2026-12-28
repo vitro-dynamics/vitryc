@@ -1,0 +1,140 @@
+{
+  "events": [
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "review.approved_at",
+      "value": 100,
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "request.order",
+      "value": "PO-12",
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "queue.released_at",
+      "value": 110,
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "carrier.shipped_at",
+      "value": 120,
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "manifest.order",
+      "value": "PO-12",
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "primary",
+      "field": "review.approved_at",
+      "value": 100,
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-2",
+      "source": "primary",
+      "field": "manifest.order",
+      "value": "unrelated",
+      "outcome": "complete"
+    },
+    {
+      "scope": "case-1",
+      "source": "untrusted",
+      "field": "carrier.shipped_at",
+      "value": 0,
+      "outcome": "complete"
+    }
+  ],
+  "authority": {
+    "review.approved_at": {
+      "primary": 1
+    },
+    "request.order": {
+      "primary": 1
+    },
+    "queue.released_at": {
+      "primary": 1
+    },
+    "carrier.shipped_at": {
+      "primary": 1
+    },
+    "manifest.order": {
+      "primary": 1
+    }
+  },
+  "scope": "case-1",
+  "forward": {
+    "evidence": {
+      "review.approved_at": 100,
+      "request.order": "PO-12",
+      "queue.released_at": 110,
+      "carrier.shipped_at": 120,
+      "manifest.order": "PO-12"
+    },
+    "conflicts": [],
+    "finding": {
+      "status": "clear",
+      "checks": [
+        {
+          "check": "Approval preceded release",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Release preceded shipment",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Shipment belongs to this order",
+          "status": "clear",
+          "missing": []
+        }
+      ],
+      "next": []
+    }
+  },
+  "reverse": {
+    "evidence": {
+      "review.approved_at": 100,
+      "manifest.order": "PO-12",
+      "carrier.shipped_at": 120,
+      "queue.released_at": 110,
+      "request.order": "PO-12"
+    },
+    "conflicts": [],
+    "finding": {
+      "status": "clear",
+      "checks": [
+        {
+          "check": "Approval preceded release",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Release preceded shipment",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Shipment belongs to this order",
+          "status": "clear",
+          "missing": []
+        }
+      ],
+      "next": []
+    }
+  }
+}

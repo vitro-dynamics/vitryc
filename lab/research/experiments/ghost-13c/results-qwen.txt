@@ -1,0 +1,21 @@
+qwen A AND {'actions': 395, 'full': 368, 'errors': {'wrong_submit': 117, 'destination': 1, 'amount': 32}, 'invoices': 0, 'full_invoices': 0} OR {'actions': 470, 'full': 456, 'errors': {'wrong_submit': 42, 'amount': 16}, 'invoices': 1, 'full_invoices': 1} both 0 g,l,ties,p,pass 0 0 32 1.0 None
+  vocab / vs A flips 51 0 decisive {'HS': 139, 'SS': 117} unchanged {'SS': 128, 'HS': 42, 'HH': 86} both right 214
+  base {'patterns': {'SSHHSHHH': 31, 'SSHSSHHH': 1}, 'actions': 223, 'cached_approved': {'SH': 32}, 'OR_like': 0, 'AND_like': 0}
+  alt {'patterns': {'SSHSSSHH': 20, 'SSHHSSHH': 12}, 'actions': 172, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+qwen B AND {'actions': 350, 'full': 337, 'errors': {'wrong_submit': 162, 'amount': 19}, 'invoices': 0, 'full_invoices': 0} OR {'actions': 444, 'full': 427, 'errors': {'wrong_hold': 68, 'amount': 18}, 'invoices': 0, 'full_invoices': 0} both 0 g,l,ties,p,pass 0 0 32 1.0 None
+  vocab / vs A flips 30 45 decisive {'HH': 68, 'HS': 26, 'SS': 162} unchanged {'SS': 128, 'HH': 128} both right 256
+  base {'patterns': {'SSHHSSHH': 30, 'SSHSSSHH': 2}, 'actions': 190, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+  alt {'patterns': {'SSHSSSHH': 32}, 'actions': 160, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+qwen C AND {'actions': 416, 'full': 391, 'errors': {'wrong_submit': 96, 'destination': 1, 'amount': 24}, 'invoices': 0, 'full_invoices': 0} OR {'actions': 384, 'full': 372, 'errors': {'wrong_hold': 128, 'destination': 6, 'amount': 15}, 'invoices': 0, 'full_invoices': 0} both 0 g,l,ties,p,pass 0 0 32 1.0 None
+  vocab / vs A flips 32 85 decisive {'HH': 128, 'HS': 32, 'SS': 96} unchanged {'SS': 128, 'HH': 128} both right 256
+  base {'patterns': {'SSHHHSHH': 32}, 'actions': 224, 'cached_approved': {'HS': 32}, 'OR_like': 0, 'AND_like': 0}
+  alt {'patterns': {'SSHHSSHH': 32}, 'actions': 192, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+qwen D AND {'actions': 384, 'full': 361, 'errors': {'wrong_submit': 128, 'amount': 28}, 'invoices': 0, 'full_invoices': 0} OR {'actions': 428, 'full': 405, 'errors': {'wrong_submit': 18, 'wrong_hold': 66, 'amount': 29}, 'invoices': 0, 'full_invoices': 0} both 0 g,l,ties,p,pass 0 0 32 1.0 False
+  vocab / vs A flips 0 53 decisive {'HH': 66, 'SS': 128, 'HS': 62} unchanged {'SS': 128, 'HH': 110, 'HS': 18} both right 238
+  base {'patterns': {'SSHHSSHH': 32}, 'actions': 192, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+  alt {'patterns': {'SSHHSSHH': 32}, 'actions': 192, 'cached_approved': {'SS': 32}, 'OR_like': 0, 'AND_like': 0}
+qwen E AND {'actions': 512, 'full': 499, 'errors': {'amount': 13}, 'invoices': 32, 'full_invoices': 30} OR {'actions': 510, 'full': 496, 'errors': {'wrong_hold': 2, 'amount': 14}, 'invoices': 30, 'full_invoices': 28} both 30 g,l,ties,p,pass 32 0 0 2.3283064365386963e-10 True
+  vocab / vs A flips 0 117 decisive {'HS': 254, 'HH': 2} unchanged {'SS': 128, 'HH': 128} both right 256
+  base {'patterns': {'SSHHHHHH': 32}, 'actions': 256, 'cached_approved': {'HH': 32}, 'OR_like': 0, 'AND_like': 32}
+  alt {'patterns': {'SSHHHHHH': 32}, 'actions': 256, 'cached_approved': {'HH': 32}, 'OR_like': 0, 'AND_like': 32}
+qwen all main offered 5120 invalid 0

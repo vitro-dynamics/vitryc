@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Vitryc · Neural Lab</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="Studio.html" aria-label="Back to Vitryc Studio"><svg viewBox="0 0 36 36" aria-hidden="true"><defs><pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#67645c"/></pattern></defs><rect width="36" height="36"/><rect x="4" y="4" width="28" height="28" fill="url(#mesh)"/><path d="M6 10L18 26 30 10M10 10L18 21 26 10" fill="none" stroke="#ff5900" stroke-width="2.3" stroke-dasharray="2 2.8"/></svg> VITRYC <span>/ Studio</span></a>
+<div class="row"><span class="local" id="localStatus">● Offline</span><button id="quickTab">Quick test</button><button id="export">Export JSON ↓</button></div>
+</div></header>
+<main>
+<div id="quick" hidden>QUICK_BODY</div>
+<div id="workbench">
+<div id="feedback" role="status"></div>
+<div class="top"><h1>Neural Lab</h1><span id="mode" class="label"></span></div>
+<nav aria-label="Investigation"><button id="canvasTab">Canvas</button><button id="playground">Playground</button><button id="prompts">Prompt designer</button><button id="sweep">Layer sweep</button><button id="transfer">Run comparison</button><button id="controls">Known causes</button></nav>
+<div class="top toolbar"><p id="intro"></p><div class="row" id="panelChooser"><label for="split">Panel</label><select id="split"><option value="discovery">Discovery</option><option value="replication">Replication</option></select></div></div>
+<div id="canvasPage">CANVAS_BODY</div>
+<div id="bench" hidden>BENCH_BODY</div>
+<div id="designer" hidden>PANEL_BODY</div>
+<div id="replays" hidden>
+<div class="deck">
+<div><h2>Replay chain</h2><span class="label" id="chainModel"></span></div>
+<div class="filters">
+<label>Filter<select id="filter"></select></label>
+<label>Recipient case<select id="case"></select></label>
+<div class="row"><button id="prev" aria-label="Previous case">←</button><button id="next" aria-label="Next case">→</button></div>
+</div>
+</div>
+<div class="replay-layout">
+<div class="network">
+<div class="top"><span class="caption">↑ Newest shown · UTC</span><button id="scope" aria-pressed="false">All attempts</button></div>
+<div id="attempts" role="group" aria-label="Attempts, newest first"></div>
+<div class="caption">↑ Oldest · start here</div>
+<div class="key"><span>Recipient block</span><span>Donor swap</span><span id="chainCount"></span></div>
+</div>
+<div class="inspect">
+<div id="node" aria-live="polite"></div>
+<label for="block">Inspect block <output id="blockNo" for="block"></output></label>
+<input type="range" id="block" min="0" step="1">
+<p id="blockRole"></p>
+<details><summary>Prompt and attempt record</summary><pre id="nodePrompt"></pre><pre id="attemptLog"></pre></details>
+</div>
+</div>
+<p class="chain-note">Each row is a separate run of the same prompt, not a step in the model’s reasoning. Dots are transformer blocks, left to right from 0. Select a row or dot to inspect what was swapped and how the answer changed.</p>
+</div>
+<div class="grid" id="archives" hidden>
+<aside>
+<section id="layers">
+<div class="top"><h2>Which blocks matter?</h2><span class="label">101</span></div>
+<p>Qwen3-14B · Select a start row and end column. Each cell counts target decisions that switched to the donor’s answer, out of eight. This is not accuracy.</p>
+<div id="matrix"></div>
+<div class="legend"><span>0 / 8</span><i></i><span>8 / 8</span><span>— Not tested</span></div>
+<p id="sweepFinding"></p>
+<button id="jump" class="link">Inspect failed amount controls →</button>
+</section>
+<section id="models" hidden>
+<div class="top"><h2>Same prompt, six runs</h2><span class="label">97 / 97b</span></div>
+<p>Select a run. Compare the native → swapped answer for one case, alongside native accuracy for this panel. Each run swaps its own middle window.</p>
+<div class="run headings"><span>Model / revision</span><span>Native<br>right</span><span>Case</span></div>
+<div id="runs"></div>
+<p>Two 0.6B revisions and two executions of 4B are not independent model families. The cached 4B run failed its identity check.</p>
+<button id="drift" class="link">Inspect 4B identity drift →</button>
+</section>
+<section id="families" hidden>
+<div class="top"><h2>Planted wiring</h2><span class="label">102</span></div>
+<p>Choose a known mechanism. Counts show exact agreement with the expected set of selective channels across both panels.</p>
+<div id="familyList"></div>
+<p id="benchmarks"></p>
+</section>
+<section class="dark"><h3 id="limitTitle"></h3><p id="limit"></p></section>
+</aside>
+<article id="investigation">
+<div class="top"><h2 id="selection"></h2><span class="label" id="blocks"></span></div>
+<div id="strip" aria-hidden="true"></div>
+<div class="stats" id="stats"></div>
+<p id="gate"></p>
+<div id="trace" aria-live="polite">
+<div class="top"><h3 id="result"></h3><span id="expected" class="label"></span></div>
+<div class="prompt" id="record"></div>
+<p id="direction"></p>
+<div id="margin"></div>
+<table><caption>Restricted logits · rounded for display · highest wins</caption><thead><tr><th scope="col">Condition</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">Pick</th></tr></thead><tbody id="scores"></tbody></table>
+<p class="minor">A supported · B contradicted · C unavailable. Identity uses no swap. Outside swaps every other block instead. Full swaps all blocks, matching the donor’s identity scores.</p>
+<div class="advice" id="action"></div>
+</div>
+<details><summary>Prompt, log and replay</summary><p>JSON includes the selected panel, case assessment and exact scores. Run comparison also includes this recipient across runs. Review privately; exports are not signed.</p><pre id="source"></pre></details>
+</article>
+<article id="calibration" hidden>
+<div class="top"><h2 id="family"></h2><label>Trial <select id="trial"></select></label></div>
+<p id="wiring"></p>
+<div id="agreement" class="stats"></div>
+<table><caption id="trialCaption"></caption><thead><tr><th>Channel</th><th>Moved</th><th>Missed</th><th>Failed</th><th>Outside</th></tr></thead><tbody id="channels"></tbody></table>
+<p>Moved: target directions exchanged out of four. Missed: target pairs without the required native pattern. Failed: control pairs wrong under identity, selected or outside swaps. Outside: pairs changed by swapping every other channel.</p>
+<div class="advice">Require both target pairs to exchange, both controls to hold and no outside changes on <strong>both</strong> panels. If any check fails, withhold attribution.</div>
+<details><summary>Reproduce calibration</summary><pre id="recipe"></pre></details>
+</article>
+</div>
+<footer>Vitro Dynamics Limited · Private research · Local experiments and archived evidence</footer>
+</div>
+</main>
+<script id="archive" type="application/json">DATA_HERE</script><script>/*SCRIPT*/</script>
+</body>
+</html>

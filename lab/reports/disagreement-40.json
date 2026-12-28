@@ -1,0 +1,18 @@
+{
+  "original": {
+    "status": "unknown",
+    "path": [],
+    "violations": [],
+    "missing": null,
+    "conflict": "E1",
+    "ignored": 0
+  },
+  "conflicting_ids": [
+    "E1"
+  ],
+  "possible_statuses": [
+    "clear",
+    "violation"
+  ],
+  "combinations": 2
+}

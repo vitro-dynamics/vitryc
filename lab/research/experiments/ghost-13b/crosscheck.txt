@@ -1,0 +1,8 @@
+qwen original {('approved', 'SSSH'): 96, ('pending', 'HHHH'): 24}
+qwen fresh {('approved', 'SSSH'): 96, ('pending', 'HHHH'): 24}
+qwen fresh repeat {('approved', 'SSSH'): 96, ('pending', 'HHHH'): 24}
+Changed repeat objects (case index, cached, lookup last): [(137, True, True)]
+smol original {('approved', 'SSSS'): 96, ('pending', 'SSHH'): 24}
+smol fresh {('approved', 'SSSS'): 96, ('pending', 'SSHH'): 24}
+smol fresh repeat {('approved', 'SSSS'): 96, ('pending', 'SSHH'): 24}
+Changed repeat objects (case index, cached, lookup last): [(209, True, True), (139, True, True), (157, True, False), (223, False, True), (201, True, False), (167, False, False)]

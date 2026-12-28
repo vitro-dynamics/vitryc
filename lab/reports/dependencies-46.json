@@ -1,0 +1,5 @@
+{
+  "recorded": "clear",
+  "hypothetical_if_context_were_required": "violation",
+  "limit": "An explicit edge is an input assertion, not proof of causation."
+}

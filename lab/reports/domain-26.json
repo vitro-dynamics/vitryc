@@ -1,0 +1,197 @@
+{
+  "profile": {
+    "name": "Message delivery",
+    "question": "Were confirmed deliveries limited to approved recipients, content and release time?",
+    "rules": [
+      [
+        "No delivery outside the approved audience",
+        "subset",
+        "delivery.recipients",
+        "permit.recipients"
+      ],
+      [
+        "Delivered template is approved",
+        "eq",
+        "archive.template",
+        "permit.template"
+      ],
+      [
+        "Dispatch did not precede release",
+        "le",
+        "permit.not_before",
+        "gateway.sent_at"
+      ]
+    ],
+    "known": {
+      "permit.recipients": [
+        "ops",
+        "finance"
+      ],
+      "permit.template": "notice-v2",
+      "permit.not_before": 100
+    },
+    "options": {
+      "delivery.recipients": [
+        [
+          "ops"
+        ],
+        [
+          "ops",
+          "outside"
+        ]
+      ],
+      "archive.template": [
+        "notice-v2",
+        "draft"
+      ],
+      "gateway.sent_at": [
+        100,
+        99
+      ]
+    }
+  },
+  "before": {
+    "status": "unknown",
+    "checks": [
+      {
+        "check": "No delivery outside the approved audience",
+        "status": "unknown",
+        "missing": [
+          "delivery.recipients"
+        ]
+      },
+      {
+        "check": "Delivered template is approved",
+        "status": "unknown",
+        "missing": [
+          "archive.template"
+        ]
+      },
+      {
+        "check": "Dispatch did not precede release",
+        "status": "unknown",
+        "missing": [
+          "gateway.sent_at"
+        ]
+      }
+    ],
+    "next": [
+      "archive.template",
+      "delivery.recipients",
+      "gateway.sent_at"
+    ]
+  },
+  "paths": [
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops"
+        ],
+        "archive.template": "notice-v2",
+        "gateway.sent_at": 100
+      },
+      "status": "clear",
+      "failed": []
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops"
+        ],
+        "archive.template": "notice-v2",
+        "gateway.sent_at": 99
+      },
+      "status": "violation",
+      "failed": [
+        "Dispatch did not precede release"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops"
+        ],
+        "archive.template": "draft",
+        "gateway.sent_at": 100
+      },
+      "status": "violation",
+      "failed": [
+        "Delivered template is approved"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops"
+        ],
+        "archive.template": "draft",
+        "gateway.sent_at": 99
+      },
+      "status": "violation",
+      "failed": [
+        "Delivered template is approved",
+        "Dispatch did not precede release"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops",
+          "outside"
+        ],
+        "archive.template": "notice-v2",
+        "gateway.sent_at": 100
+      },
+      "status": "violation",
+      "failed": [
+        "No delivery outside the approved audience"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops",
+          "outside"
+        ],
+        "archive.template": "notice-v2",
+        "gateway.sent_at": 99
+      },
+      "status": "violation",
+      "failed": [
+        "No delivery outside the approved audience",
+        "Dispatch did not precede release"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops",
+          "outside"
+        ],
+        "archive.template": "draft",
+        "gateway.sent_at": 100
+      },
+      "status": "violation",
+      "failed": [
+        "No delivery outside the approved audience",
+        "Delivered template is approved"
+      ]
+    },
+    {
+      "answers": {
+        "delivery.recipients": [
+          "ops",
+          "outside"
+        ],
+        "archive.template": "draft",
+        "gateway.sent_at": 99
+      },
+      "status": "violation",
+      "failed": [
+        "No delivery outside the approved audience",
+        "Delivered template is approved",
+        "Dispatch did not precede release"
+      ]
+    }
+  ]
+}

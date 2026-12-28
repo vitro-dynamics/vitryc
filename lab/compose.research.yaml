@@ -1,0 +1,29 @@
+name: vitryc-observer
+x-offline: &offline
+  build:
+    context: ..
+    dockerfile: lab/engineering/Dockerfile
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+services:
+  observer: *offline
+  console:
+    <<: *offline
+    build:
+      context: ..
+      dockerfile: lab/engineering/Dockerfile
+      target: console
+  components:
+    <<: *offline
+    entrypoint: ["/app/engineering/.venv/bin/python","-B","components.py"]
+  hosted:
+    <<: *offline
+    entrypoint: ["/app/engineering/.venv/bin/python","-B","hosted.py"]
+  drift:
+    <<: *offline
+    entrypoint: ["/app/engineering/.venv/bin/python","-B","drift.py"]
+  authority:
+    <<: *offline
+    entrypoint: ["/app/engineering/.venv/bin/python","-B","authority.py"]

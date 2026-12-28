@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Investigations · Vitryc</title>
+<style>
+:root{color-scheme:dark;--bg:#0c141c;--line:#273644;--ink:#edf4fa;--muted:#a8baca;--mint:#6ce6c0;--card:#121e29}
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5vw;max-width:1240px;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,nav,.row,footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}header{padding-bottom:20px;border-bottom:1px solid var(--line)}a{color:var(--mint);text-underline-offset:4px}header strong,small,.label{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-.04em;margin:36px 0 10px}p{color:var(--muted);margin:8px 0 18px}section{margin:22px 0}#state{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;border:1px solid var(--line);border-radius:12px;background:var(--line);overflow:hidden}#state div{padding:18px;background:var(--card)}#state b{display:block;font-size:19px;margin-top:4px}button,select,input{font:inherit;background:var(--card);border:1px solid #42576b;border-radius:7px;color:inherit;min-height:42px;padding:8px 12px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:var(--mint)}:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint)}input{flex:1;min-width:140px}article{display:grid;grid-template-columns:minmax(0,1.4fr) 150px minmax(0,1.3fr) auto;gap:18px;align-items:center;padding:19px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}article div{min-width:0}article span{display:block;font-size:14px;color:var(--muted)}.clear,.ready{color:var(--mint)}.violation,.unavailable,#error{color:#ff968c}.unknown{color:#ffd47a}.unscoped{color:#bdd1e5}footer{border-top:1px solid var(--line);padding-top:16px}#empty{padding:22px;background:var(--card);border-radius:12px}code{overflow-wrap:anywhere}#error:empty{display:none}
+@media(max-width:760px){article{grid-template-columns:1fr auto;gap:10px}article div:nth-child(3){grid-column:1/-1}article a{grid-column:1/-1}body{padding:20px}nav{gap:12px}.row{gap:10px}}
+dialog{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;color:var(--ink);width:min(560px,94%)}dialog::backdrop{background:#030a11bb}dialog textarea{width:100%;min-height:90px;margin:12px 0;resize:vertical;color:inherit;background:var(--bg);border:1px solid var(--line);font:inherit}dialog p{white-space:pre-wrap;overflow-wrap:anywhere}dialog form{border-top:1px solid var(--line);padding-top:16px}#reviewError{color:#ff968c}
+</style></head><body>
+<header><strong>Vitryc / 0.27 RC2</strong><nav><a href="/trust">Trust playback</a><a href="/builder">Contract builder</a><a href="/">Workbench</a><a href="/history">History</a><a href="/graphql">GraphQL</a></nav></header>
+<h1>Investigations</h1><p>Latest saved version per run, through its last observation. Open a run to review earlier knowledge times.</p>
+<section id="state" aria-label="Service status" aria-live="polite"></section>
+<div class="row"><input id="search" type="search" placeholder="Find a run or contract on this page" aria-label="Find on this page"><select id="scope" aria-label="Filter findings on this page"><option value="">All findings</option><option>unknown</option><option>violation</option><option>clear</option><option>unscoped</option><option>unavailable</option></select><button id="reload">Refresh</button></div>
+<p role="alert" id="error"></p><section id="list" aria-live="polite"></section>
+<footer><span id="count"></span><nav><button id="prev" disabled>← Previous</button><button id="next" disabled>Next →</button></nav></footer>
+<p>Unscoped runs have no independent root claim. Unavailable versions could not be read under the installed contracts. For a full journal check run <code>vitryc --project DIR doctor</code> on the host.</p>
+<dialog id="review"><div class="row"><strong>Version review</strong><button id="close">Close</button></div><p id="reference"></p><button id="export">Export evidence + notes</button><p id="notes"></p><form id="form"><div class="row"><input id="reviewer" placeholder="Reviewer" aria-label="Reviewer" maxlength="80" required><select id="disposition" aria-label="Disposition"><option>open</option><option>escalate</option><option>resolved</option></select></div><textarea id="note" aria-label="Note" maxlength="2000" placeholder="What was checked? Do not include secrets." required></textarea><button id="append">Append note</button></form><p id="reviewError" role="alert"></p></dialog>
+<script>
+const $=id=>document.getElementById(id);
+function add(parent,tag,text='',cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
+let rows=[],offset=0,selection=0;
+async function review(row){
+ const ticket=++selection;
+ const ref={run:row.run,version:row.version};
+ const send=async(path,payload)=>{
+   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const text=await r.text();if(!r.ok)throw Error(JSON.parse(text).error||'Could not load review');return text;
+ };
+ const refresh=async()=>{
+   const raw=await send('/review-export',ref);
+   if(ticket!==selection)return;
+   const data=JSON.parse(raw);
+   $('notes').textContent=data.reviews.map(n=>n.created+' UTC · '+n.reviewer+' · '+n.disposition+'\n'+n.note).join('\n\n')||'No notes on this version.';
+   $('export').disabled=false;
+   $('export').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));link.download='review-v'+row.version+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)};
+ };
+ $('reference').textContent=row.run+' · v'+row.version+'\nNotes do not change the finding. Export contains the full saved version.';
+ $('note').value='';$('reviewError').textContent='';$('notes').textContent='Loading…';$('form').hidden=true;$('export').disabled=true;
+ $('append').disabled=false;$('review').showModal();
+ try{
+   const state=await (await fetch('/session')).json();
+   if(ticket!==selection)return;
+   $('reviewer').value=state.reviewer||'';$('reviewer').readOnly=!!state.reviewer;
+   await refresh();if(ticket!==selection)return;$('form').hidden=!state.can_review;
+ }catch(e){$('reviewError').textContent=e.message;return}
+ $('form').onsubmit=async e=>{
+   e.preventDefault();$('append').disabled=true;$('reviewError').textContent='';
+   try{await send('/reviews',{...ref,reviewer:$('reviewer').value,disposition:$('disposition').value,note:$('note').value});if(ticket!==selection)return;$('note').value='';$('export').disabled=true;await refresh()}
+   catch(e){$('reviewError').textContent=e.message}finally{$('append').disabled=false}
+ };
+}
+$('close').onclick=()=>$('review').close();
+function render(){
+ const search=$('search').value.trim().toLowerCase(),filter=$('scope').value;
+ const visible=rows.filter(r=>(!filter||filter===r.status)&&[r.run,r.contract||''].some(x=>x.toLowerCase().includes(search)));
+ const list=$('list');list.replaceChildren();
+ for(const r of visible){
+  const row=add(list,'article'),record=add(row,'div');add(record,'strong',r.run);add(record,'span',`v${r.version} · ${r.saved} UTC`);
+  const result=add(row,'div');add(result,'b',r.status,r.status);add(result,'span',r.coverage||'');
+  const why=add(row,'div');add(why,'small',r.contract||'Local graph');add(why,'span',r.detail.length?(r.status==='violation'?'Failed: ':'')+r.detail.join(' · '):'Required records passed');
+  if(r.status!=='unavailable'){const actions=add(row,'div');const a=add(actions,'a','History →');add(actions,'br');add(actions,'button','Review').onclick=()=>review(r);a.href='/history#saved='+encodeURIComponent(JSON.stringify({run:r.run,version:r.version}))}
+ }
+ if(!visible.length){const empty=add(list,'div');empty.id='empty';if(rows.length)empty.textContent='No matches on this page.';else if(offset)empty.textContent='No further runs. Go back one page.';else {add(empty,'strong','No saved investigations');add(empty,'p','Only explicitly saved versions appear here. Opening an example does not save it.');add(empty,'a','Inspect the refund example →').href='/history'}}
+ $('count').textContent=`Page ${1+offset/25} · ${visible.length} of ${rows.length} shown`;
+}
+async function load(){
+ for(const k of ['prev','next','reload','scope','search'])$(k).disabled=true;
+ $('error').textContent='';$('list').replaceChildren();$('state').replaceChildren();$('count').textContent='Loading…';
+ try{
+  const [health,session,runs]=await Promise.all([fetch('/readyz'),fetch('/session'),fetch('/investigations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offset})})]);
+  const info=await health.json(),user=await session.json();
+  for(const [k,v] of [['Service',info.ready?'Ready':'Check required'],['Journal',info.journal],['Contracts',info.contracts],['Writes',user.read_only?(user.can_review?'Review only':'Disabled'):['UI / JSON',info.graphql_ingest?'GraphQL':'',info.otlp?'OTLP':''].filter(Boolean).join(' + ')]]){
+   const cell=add($('state'),'div');add(cell,'small',k);add(cell,'b',v,v==='Ready'?'ready':v==='error'||v==='Check required'?'unavailable':'');
+  }
+  if(!runs.ok)throw Error('Could not read the journal. Check the project with doctor.');
+  const data=await runs.json();rows=data.items;render();$('prev').disabled=!offset;$('next').disabled=!data.more;$('search').disabled=$('scope').disabled=false;
+ }catch(error){$('error').textContent=error.message;$('count').textContent='Not loaded'}finally{$('reload').disabled=false}
+}
+$('search').oninput=$('scope').onchange=render;$('reload').onclick=load;$('prev').onclick=()=>{offset-=25;load()};$('next').onclick=()=>{offset+=25;load()};load();
+</script></body></html>

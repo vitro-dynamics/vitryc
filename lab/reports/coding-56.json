@@ -1,0 +1,43 @@
+{
+  "status": "clear",
+  "timing_basis": "git-committer",
+  "execution_status": "unknown",
+  "failed": [],
+  "pending": [],
+  "ignored": [],
+  "claim": "Completed history.compare; changed argus/history.py only.",
+  "head": "40f73326977dbad5a2ce6d718bfc33ae5240e7a8",
+  "limit": "Git committer metadata only; actual execution time is unknown. Net Git paths and nominated checks; not full correctness, authorship or deployment.",
+  "run": "GX-55:40f73326977dbad5a2ce6d718bfc33ae5240e7a8:git-committer",
+  "history": [
+    {
+      "seen": 1798277228,
+      "status": "unknown",
+      "missing": [],
+      "pending": [
+        "check:test_agent_acceptance.py",
+        "git",
+        "timing"
+      ],
+      "failed": []
+    },
+    {
+      "seen": 1798277265,
+      "status": "unknown",
+      "missing": [],
+      "pending": [
+        "git",
+        "timing"
+      ],
+      "failed": []
+    },
+    {
+      "seen": 1798277369,
+      "status": "clear",
+      "missing": [],
+      "pending": [],
+      "failed": []
+    }
+  ],
+  "scope": "One real agent commit and a separate local reviewer suite. No deployment."
+}

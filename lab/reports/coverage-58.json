@@ -1,0 +1,107 @@
+{
+  "disagreements": 0,
+  "counts": {
+    "unknown": 8,
+    "violation": 7,
+    "clear": 1
+  },
+  "rows": [
+    {
+      "git": "missing",
+      "check": "missing",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "missing",
+      "check": "stale",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "missing",
+      "check": "pass",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "missing",
+      "check": "fail",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "partial",
+      "check": "missing",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "partial",
+      "check": "stale",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "partial",
+      "check": "pass",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "partial",
+      "check": "fail",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "allowed",
+      "check": "missing",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "allowed",
+      "check": "stale",
+      "reference": "unknown",
+      "observed": "unknown"
+    },
+    {
+      "git": "allowed",
+      "check": "pass",
+      "reference": "clear",
+      "observed": "clear"
+    },
+    {
+      "git": "allowed",
+      "check": "fail",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "extra",
+      "check": "missing",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "extra",
+      "check": "stale",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "extra",
+      "check": "pass",
+      "reference": "violation",
+      "observed": "violation"
+    },
+    {
+      "git": "extra",
+      "check": "fail",
+      "reference": "violation",
+      "observed": "violation"
+    }
+  ],
+  "scope": "Factorial controls for one fixed claim. Equal weights are not incidence rates."
+}

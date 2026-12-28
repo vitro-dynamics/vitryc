@@ -1,0 +1,141 @@
+{
+  "doc": {
+    "run": "GX-plan",
+    "engine": "dag-v1",
+    "model": "simulated",
+    "policies": {
+      "path": {
+        "known": {
+          "ok": "yes"
+        },
+        "rules": [
+          [
+            "Scope matches",
+            "eq",
+            "scope",
+            "ok"
+          ]
+        ]
+      },
+      "check": {
+        "known": {
+          "ok": "yes"
+        },
+        "rules": {
+          "any": [
+            [
+              "Unit passed",
+              "eq",
+              "unit",
+              "ok"
+            ],
+            [
+              "Acceptance passed",
+              "eq",
+              "acceptance",
+              "ok"
+            ]
+          ]
+        }
+      },
+      "build": {
+        "known": {
+          "ok": "yes"
+        },
+        "rules": [
+          [
+            "Build passed",
+            "eq",
+            "build",
+            "ok"
+          ]
+        ]
+      }
+    },
+    "events": [
+      {
+        "id": "path",
+        "at": 10,
+        "seen": 10,
+        "agent": "simulated reviewer",
+        "policy": "path",
+        "requires": [],
+        "links": [],
+        "facts": {}
+      },
+      {
+        "id": "check",
+        "at": 10,
+        "seen": 10,
+        "agent": "simulated reviewer",
+        "policy": "check",
+        "requires": [],
+        "links": [],
+        "facts": {}
+      },
+      {
+        "id": "build",
+        "at": 10,
+        "seen": 10,
+        "agent": "simulated reviewer",
+        "policy": "build",
+        "requires": [
+          "path",
+          "check"
+        ],
+        "links": [],
+        "facts": {}
+      }
+    ]
+  },
+  "offers": [
+    {
+      "event": "build",
+      "field": "build",
+      "choices": [
+        "yes",
+        "no"
+      ],
+      "permitted": true,
+      "cost": 8,
+      "exposure": 1
+    },
+    {
+      "event": "check",
+      "field": "acceptance",
+      "choices": [
+        "yes",
+        "no"
+      ],
+      "permitted": true,
+      "cost": 4,
+      "exposure": 1
+    },
+    {
+      "event": "check",
+      "field": "unit",
+      "choices": [
+        "yes",
+        "no"
+      ],
+      "permitted": true,
+      "cost": 2,
+      "exposure": 3
+    },
+    {
+      "event": "path",
+      "field": "scope",
+      "choices": [
+        "yes",
+        "no"
+      ],
+      "permitted": true,
+      "cost": 1,
+      "exposure": 2
+    }
+  ],
+  "at": 10,
+  "known": 10,
+  "target": "build",
+  "objective": "cost"
+}

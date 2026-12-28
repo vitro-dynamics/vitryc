@@ -1,0 +1,45 @@
+{
+  "contracts": {
+    "report-scope-v1": {
+      "description": "May this report be used as evidence for this request?",
+      "target": "scope",
+      "policies": {
+        "eligible-v1": {
+          "known": {"required_state": "current", "required_sources": "consistent", "required_coverage": "complete"},
+          "rules": [
+            ["Customer matches", "eq", "customer", "requested_customer"],
+            ["Account matches", "eq", "account", "requested_account"],
+            ["Document matches", "eq", "document", "requested_document"],
+            ["Revision matches", "eq", "revision", "requested_revision"],
+            ["Date matches", "eq", "date", "requested_date"],
+            ["Unit matches", "eq", "unit", "requested_unit"],
+            ["Not superseded", "eq", "lifecycle", "required_state"],
+            ["Sources agree", "eq", "sources", "required_sources"],
+            ["Required fields available", "eq", "coverage", "required_coverage"]
+          ]
+        }
+      },
+      "requirements": {
+        "scope": {"agent": "Report intake", "policy": "eligible-v1", "requires": []}
+      }
+    }
+  },
+  "trace": {
+    "run": "request-17",
+    "model": "synthetic-intake",
+    "events": [
+      {
+        "id": "scope", "agent": "Report intake", "policy": "eligible-v1", "at": 10, "seen": 12,
+        "facts": {
+          "requested_customer": "c17", "customer": "c17",
+          "requested_account": "a21", "account": "a21",
+          "requested_document": "d42", "document": "d42",
+          "requested_revision": 7, "revision": 6,
+          "requested_date": "2026-12-16", "date": "2026-12-16",
+          "requested_unit": "kg", "unit": "kg",
+          "lifecycle": "current", "sources": "consistent", "coverage": "complete"
+        }
+      }
+    ]
+  }
+}

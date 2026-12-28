@@ -1,0 +1,37 @@
+group overlap with magnitude only 11
+pending base 0.0 0 0 19
+pending zero_index 0.049 0 0 19
+Counter()
+pending zero_control 0.0206 0 0 19
+Counter()
+pending rms32 6.1148 8 0 19
+pending channel 2.0357 3 0 19
+pending channelsign0 0.0091 1 0 19
+pending channelsign1 -0.046 1 0 19
+pending channelsign2 -0.1796 1 0 19
+pending channelsign3 -0.1936 3 0 19
+pending channelsign4 -0.3978 4 0 19
+pending channel32 13.0365 39 10 19
+pending channel32sign0 -0.2558 1 0 19
+pending channel32sign1 0.0733 4 0 19
+pending channel32sign2 -0.1343 6 0 19
+pending channel32sign3 -0.3224 2 0 19
+pending channel32sign4 -0.006 3 0 19
+approved base 0.0 0 0 1
+approved zero_index -0.0005 1 0 1
+Counter({(2, 1): 1})
+approved zero_control 0.002 1 0 1
+Counter({(2, 1): 1})
+approved rms32 4.0106 7 0 1
+approved channel 0.3967 1 0 1
+approved channelsign0 -0.0041 0 0 1
+approved channelsign1 -0.0311 0 0 1
+approved channelsign2 -0.0777 0 0 1
+approved channelsign3 -0.0627 1 0 1
+approved channelsign4 -0.1377 1 0 1
+approved channel32 7.4243 17 0 1
+approved channel32sign0 -0.1236 0 0 1
+approved channel32sign1 0.0763 1 0 1
+approved channel32sign2 0.0659 1 0 1
+approved channel32sign3 -0.0771 0 0 1
+approved channel32sign4 0.0993 0 0 1

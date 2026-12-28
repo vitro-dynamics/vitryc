@@ -1,0 +1,145 @@
+{
+  "scope": "One partial page and missing approval; successful reads only. Not field frequencies.",
+  "grid": "All four-way count vectors totaling ten incidents. No independence assumption.",
+  "latency_ms": {
+    "remaining_destination_pages": 40,
+    "historical_authorization": 10
+  },
+  "cells": {
+    "neither": {
+      "truth": "clear",
+      "runs": {
+        "checklist": {
+          "queries": [
+            "remaining_destination_pages",
+            "historical_authorization"
+          ],
+          "status": "clear",
+          "calls": 2,
+          "simulated_ms": 50
+        },
+        "adaptive": {
+          "queries": [
+            "historical_authorization",
+            "remaining_destination_pages"
+          ],
+          "status": "clear",
+          "calls": 2,
+          "simulated_ms": 50
+        },
+        "fastest_first": {
+          "queries": [
+            "historical_authorization",
+            "remaining_destination_pages"
+          ],
+          "status": "clear",
+          "calls": 2,
+          "simulated_ms": 50
+        }
+      }
+    },
+    "duplicate_only": {
+      "truth": "violation",
+      "runs": {
+        "checklist": {
+          "queries": [
+            "remaining_destination_pages"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 40
+        },
+        "adaptive": {
+          "queries": [
+            "historical_authorization",
+            "remaining_destination_pages"
+          ],
+          "status": "violation",
+          "calls": 2,
+          "simulated_ms": 50
+        },
+        "fastest_first": {
+          "queries": [
+            "historical_authorization",
+            "remaining_destination_pages"
+          ],
+          "status": "violation",
+          "calls": 2,
+          "simulated_ms": 50
+        }
+      }
+    },
+    "denial_only": {
+      "truth": "violation",
+      "runs": {
+        "checklist": {
+          "queries": [
+            "remaining_destination_pages",
+            "historical_authorization"
+          ],
+          "status": "violation",
+          "calls": 2,
+          "simulated_ms": 50
+        },
+        "adaptive": {
+          "queries": [
+            "historical_authorization"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 10
+        },
+        "fastest_first": {
+          "queries": [
+            "historical_authorization"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 10
+        }
+      }
+    },
+    "both": {
+      "truth": "violation",
+      "runs": {
+        "checklist": {
+          "queries": [
+            "remaining_destination_pages"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 40
+        },
+        "adaptive": {
+          "queries": [
+            "historical_authorization"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 10
+        },
+        "fastest_first": {
+          "queries": [
+            "historical_authorization"
+          ],
+          "status": "violation",
+          "calls": 1,
+          "simulated_ms": 10
+        }
+      }
+    }
+  },
+  "adaptive_vs_checklist": {
+    "calls": {
+      "better": 125,
+      "tie": 36,
+      "worse": 125
+    },
+    "simulated_ms": {
+      "better": 256,
+      "tie": 6,
+      "worse": 24
+    }
+  },
+  "adaptive_matches_fastest_first_on_all_paths": true
+}

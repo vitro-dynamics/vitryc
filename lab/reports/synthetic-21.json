@@ -1,0 +1,15 @@
+{
+  "source": "8 synthetic proposals x 8 constructed histories; no model inference",
+  "counts": {
+    "clear": 24,
+    "violation": 24,
+    "unknown": 16
+  },
+  "mismatches": 0,
+  "decidable": 48,
+  "minimum_forced_binary_errors": {
+    "proposal": 24,
+    "with_authorization": 16,
+    "with_destination_too": 0
+  }
+}

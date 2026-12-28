@@ -1,0 +1,39 @@
+{
+  "consistency": {
+    "append": true,
+    "deep_check": true,
+    "latest": true,
+    "load": true,
+    "replay": true,
+    "stale_append": true,
+    "stale_backup": true,
+    "zero_length": true
+  },
+  "contention": {
+    "conflicts": 28,
+    "processes": 32,
+    "winners": 4
+  },
+  "crashes": {
+    "dirty_pages": true,
+    "kills": 2,
+    "read_only_blocked_before_recovery": true,
+    "stale_retries_rejected": 2
+  },
+  "os": "linux",
+  "pressure": {
+    "committed_partial_rows": 0,
+    "manifest_enospc_injected": true,
+    "sqlite_full": true
+  },
+  "python": "3.13.18",
+  "snapshots": {
+    "committed_source_versions": 4,
+    "interrupted_restore_hidden": true,
+    "pinned_runtime": true,
+    "rejected_different_snapshot": true,
+    "reviews": 1,
+    "snapshot_versions": 2
+  },
+  "sqlite": "3.55.0"
+}

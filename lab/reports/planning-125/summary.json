@@ -1,0 +1,2565 @@
+{
+  "counts": {
+    "accepted_corruptions": 0,
+    "batch_errors": 72,
+    "batch_extra": 0,
+    "batch_missing": 314,
+    "corruptions": 570,
+    "delay_files": 6,
+    "delay_repos": 6,
+    "edge_files": 45,
+    "edge_repos": 12,
+    "edge_states": 539,
+    "edges": 223,
+    "excluded": 1,
+    "exhaustive_files": 154,
+    "files": 160,
+    "graphlib_errors": 0,
+    "in_budget": 161,
+    "jobs": 379,
+    "listed": 171,
+    "missing_sources": 0,
+    "partial_edge_states": 449,
+    "repos": 12,
+    "sdk_errors": 0,
+    "states": 2137
+  },
+  "gates": {
+    "all_listings_and_sources": true,
+    "batch_contrast": true,
+    "coverage": true,
+    "edge_coverage": true,
+    "exact": true,
+    "partial_states": true,
+    "rejections": true
+  },
+  "repositories": {
+    "astral-sh/ruff": {
+      "counts": {
+        "batch_errors": 34,
+        "batch_extra": 0,
+        "batch_missing": 227,
+        "corruptions": 55,
+        "delay_files": 1,
+        "edge_files": 5,
+        "edge_states": 73,
+        "edges": 48,
+        "exhaustive_files": 13,
+        "files": 15,
+        "in_budget": 15,
+        "jobs": 58,
+        "listed": 15,
+        "partial_edge_states": 63,
+        "states": 347
+      },
+      "workflows": {
+        "build-binaries.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 8,
+            "states": 256
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-docker.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 5,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "partial_edge_states": 3,
+            "states": 5
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "ci.yaml": {
+          "counts": {
+            "batch_errors": 34,
+            "batch_extra": 0,
+            "batch_missing": 227,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 46,
+            "edges": 20,
+            "exhaustive_files": 0,
+            "jobs": 22,
+            "partial_edge_states": 44,
+            "states": 46
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "docs",
+              "pre-commit",
+              "python-package"
+            ],
+            "done": [
+              "cargo-build-release",
+              "cargo-fmt",
+              "determine_changes"
+            ],
+            "expected": [
+              "benchmarks",
+              "cargo-build-msrv",
+              "cargo-clippy",
+              "cargo-fuzz-build",
+              "cargo-shear",
+              "cargo-test-linux",
+              "cargo-test-linux-release",
+              "cargo-test-wasm",
+              "cargo-test-windows",
+              "check-formatter-instability-and-black-similarity",
+              "check-playground",
+              "docs",
+              "pre-commit",
+              "python-package",
+              "scripts"
+            ],
+            "method": "batch"
+          }
+        },
+        "daily_fuzz.yaml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy_primer.yaml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy_primer_comment.yaml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "notify-dependents.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "pr-comment.yaml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-docs.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-playground.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-pypi.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-ty-playground.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-wasm.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "release.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 16,
+            "edges": 23,
+            "exhaustive_files": 0,
+            "jobs": 11,
+            "partial_edge_states": 14,
+            "states": 16
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "sync_typeshed.yaml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "astral-sh/uv": {
+      "counts": {
+        "corruptions": 22,
+        "delay_files": 0,
+        "edge_files": 2,
+        "edge_states": 15,
+        "edges": 19,
+        "excluded": 1,
+        "exhaustive_files": 5,
+        "files": 6,
+        "in_budget": 7,
+        "jobs": 27,
+        "listed": 7,
+        "partial_edge_states": 11,
+        "states": 45
+      },
+      "workflows": {
+        "build-binaries.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 0,
+            "jobs": 11,
+            "states": 22
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-docker.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 5,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "partial_edge_states": 3,
+            "states": 5
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-docs.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish-pypi.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "release.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 10,
+            "edges": 16,
+            "exhaustive_files": 1,
+            "jobs": 8,
+            "partial_edge_states": 8,
+            "states": 10
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "sync-python-releases.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "denoland/deno": {
+      "counts": {
+        "batch_errors": 1,
+        "batch_extra": 0,
+        "batch_missing": 1,
+        "corruptions": 33,
+        "delay_files": 1,
+        "edge_files": 3,
+        "edge_states": 13,
+        "edges": 5,
+        "exhaustive_files": 9,
+        "files": 9,
+        "in_budget": 9,
+        "jobs": 14,
+        "listed": 9,
+        "partial_edge_states": 7,
+        "states": 25
+      },
+      "workflows": {
+        "cargo_publish.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "ci.yml": {
+          "counts": {
+            "batch_errors": 1,
+            "batch_extra": 0,
+            "batch_missing": 1,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 7,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "partial_edge_states": 5,
+            "states": 7
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "wasm"
+            ],
+            "done": [
+              "build",
+              "pre_build"
+            ],
+            "expected": [
+              "publish-canary",
+              "wasm"
+            ],
+            "method": "batch"
+          }
+        },
+        "node_compat_test.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "npm_publish.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "post_publish.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "promote_to_release.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "start_release.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "version_bump.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "wpt_epoch.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "huggingface/transformers": {
+      "counts": {
+        "corruptions": 106,
+        "delay_files": 0,
+        "edge_files": 8,
+        "edge_states": 179,
+        "edges": 50,
+        "exhaustive_files": 30,
+        "files": 30,
+        "in_budget": 30,
+        "jobs": 72,
+        "listed": 40,
+        "partial_edge_states": 163,
+        "states": 741
+      },
+      "workflows": {
+        "add-model-like.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "assign-reviewers.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "benchmark.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-ci-docker-images.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-docker-images.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 9,
+            "states": 512
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-nightly-ci-docker-images.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build-past-ci-docker-images.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build_documentation.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build_pr_documentation.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "check_failed_model_tests.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "check_tiny_models.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "doctest_job.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "doctests.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 4,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "model_jobs.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "model_jobs_amd.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "new_model_pr_merged_notification.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "pr-style-bot.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "push-important-models.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "release-conda.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-comment-ci.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 10,
+            "edges": 20,
+            "exhaustive_files": 1,
+            "jobs": 8,
+            "partial_edge_states": 8,
+            "states": 10
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-nightly-caller.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 5,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 3,
+            "states": 5
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-nightly-past-ci-caller.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 129,
+            "edges": 7,
+            "exhaustive_files": 1,
+            "jobs": 8,
+            "partial_edge_states": 127,
+            "states": 129
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-past-caller.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push-amd-mi210-caller.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push-amd-mi250-caller.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push-amd-mi300-caller.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push-amd.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 6,
+            "edges": 7,
+            "exhaustive_files": 1,
+            "jobs": 5,
+            "partial_edge_states": 4,
+            "states": 6
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push-caller.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 4,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-push.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 18,
+            "edges": 9,
+            "exhaustive_files": 1,
+            "jobs": 6,
+            "partial_edge_states": 16,
+            "states": 18
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "self-scheduled-amd-caller.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "numpy/numpy": {
+      "counts": {
+        "batch_errors": 3,
+        "batch_extra": 0,
+        "batch_missing": 24,
+        "corruptions": 70,
+        "delay_files": 1,
+        "edge_files": 5,
+        "edge_states": 66,
+        "edges": 18,
+        "exhaustive_files": 19,
+        "files": 20,
+        "in_budget": 20,
+        "jobs": 51,
+        "listed": 20,
+        "partial_edge_states": 56,
+        "states": 614
+      },
+      "workflows": {
+        "circleci.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "codeql.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "compiler_sanitizers.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "cygwin.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "dependency-review.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "emscripten.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "labeler.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux.yml": {
+          "counts": {
+            "batch_errors": 3,
+            "batch_extra": 0,
+            "batch_missing": 24,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 22,
+            "edges": 9,
+            "exhaustive_files": 0,
+            "jobs": 11,
+            "partial_edge_states": 20,
+            "states": 22
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "lint"
+            ],
+            "done": [
+              "smoke_test"
+            ],
+            "expected": [
+              "aarch64_test",
+              "armhf_test",
+              "array_api_tests",
+              "benchmark",
+              "custom_checks",
+              "debug",
+              "full",
+              "lint",
+              "pypy",
+              "sdist"
+            ],
+            "method": "batch"
+          }
+        },
+        "linux_blas.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 9,
+            "states": 512
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux_musl.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux_qemu.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux_simd.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 33,
+            "edges": 5,
+            "exhaustive_files": 1,
+            "jobs": 6,
+            "partial_edge_states": 31,
+            "states": 33
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "macos.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy_primer.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy_primer_comment.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "scorecards.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "wheels.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 5,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 3,
+            "states": 5
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "windows.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "windows_arm64.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "pandas-dev/pandas": {
+      "counts": {
+        "corruptions": 38,
+        "delay_files": 0,
+        "edge_files": 1,
+        "edge_states": 3,
+        "edges": 1,
+        "exhaustive_files": 12,
+        "files": 12,
+        "in_budget": 12,
+        "jobs": 23,
+        "listed": 12,
+        "partial_edge_states": 1,
+        "states": 77
+      },
+      "workflows": {
+        "broken-linkcheck.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "cache-cleanup-weekly.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "cache-cleanup.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "code-checks.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "states": 16
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "codeql.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "comment-commands.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "states": 8
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "deprecation-tracking-bot.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "docbuild-and-upload.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "package-checks.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "stale-pr.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "unit-tests.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 5,
+            "states": 32
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "wheels.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "pypa/pip": {
+      "counts": {
+        "batch_errors": 29,
+        "batch_extra": 0,
+        "batch_missing": 56,
+        "corruptions": 16,
+        "delay_files": 1,
+        "edge_files": 2,
+        "edge_states": 56,
+        "edges": 13,
+        "exhaustive_files": 4,
+        "files": 4,
+        "in_budget": 4,
+        "jobs": 12,
+        "listed": 4,
+        "partial_edge_states": 52,
+        "states": 60
+      },
+      "workflows": {
+        "ci.yml": {
+          "counts": {
+            "batch_errors": 29,
+            "batch_extra": 0,
+            "batch_missing": 56,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 53,
+            "edges": 12,
+            "exhaustive_files": 1,
+            "jobs": 8,
+            "partial_edge_states": 51,
+            "states": 53
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "docs",
+              "packaging"
+            ],
+            "done": [
+              "determine-changes"
+            ],
+            "expected": [
+              "docs",
+              "packaging",
+              "tests-unix",
+              "tests-windows",
+              "vendoring"
+            ],
+            "method": "batch"
+          }
+        },
+        "lock-threads.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "release.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "update-rtd-redirects.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "pytest-dev/pytest": {
+      "counts": {
+        "corruptions": 19,
+        "delay_files": 0,
+        "edge_files": 2,
+        "edge_states": 8,
+        "edges": 4,
+        "exhaustive_files": 5,
+        "files": 5,
+        "in_budget": 5,
+        "jobs": 9,
+        "listed": 5,
+        "partial_edge_states": 4,
+        "states": 14
+      },
+      "workflows": {
+        "deploy.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 4,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "prepare-release-pr.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "stale.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "test.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 4,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "update-plugin-list.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "python/cpython": {
+      "counts": {
+        "corruptions": 61,
+        "delay_files": 0,
+        "edge_files": 2,
+        "edge_states": 35,
+        "edges": 30,
+        "exhaustive_files": 18,
+        "files": 19,
+        "in_budget": 19,
+        "jobs": 37,
+        "listed": 19,
+        "partial_edge_states": 31,
+        "states": 71
+      },
+      "workflows": {
+        "add-issue-header.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "build.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 30,
+            "edges": 28,
+            "exhaustive_files": 0,
+            "jobs": 16,
+            "partial_edge_states": 28,
+            "states": 30
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "documentation-links.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "jit.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 5,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 3,
+            "states": 5
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "lint.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "mypy.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "new-bugs-announce-notifier.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "project-updater.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "require-pr-label.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-context.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-docs.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-macos.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-tsan.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-ubuntu.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-wasi.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-windows-msi.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "reusable-windows.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "stale.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "verify-ensurepip-wheels.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "scikit-learn/scikit-learn": {
+      "counts": {
+        "batch_errors": 1,
+        "batch_extra": 0,
+        "batch_missing": 1,
+        "corruptions": 66,
+        "delay_files": 1,
+        "edge_files": 6,
+        "edge_states": 25,
+        "edges": 11,
+        "exhaustive_files": 18,
+        "files": 18,
+        "in_budget": 18,
+        "jobs": 29,
+        "listed": 18,
+        "partial_edge_states": 13,
+        "states": 51
+      },
+      "workflows": {
+        "arm-unit-tests.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "artifact-redirector.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "assign.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "check-changelog.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "check-sdist.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "codeql.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "cuda-ci.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "cuda-label-remover.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "emscripten.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 4,
+            "edges": 2,
+            "exhaustive_files": 1,
+            "jobs": 3,
+            "partial_edge_states": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "label-blank-issue.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "labeler-module.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "states": 4
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "labeler-title-regex.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "lint.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish_pypi.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "unassign.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "update-lock-files.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "update_tracking_issue.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "wheels.yml": {
+          "counts": {
+            "batch_errors": 1,
+            "batch_extra": 0,
+            "batch_missing": 1,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 9,
+            "edges": 5,
+            "exhaustive_files": 1,
+            "jobs": 5,
+            "partial_edge_states": 7,
+            "states": 9
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "build_sdist"
+            ],
+            "done": [
+              "build_wheels",
+              "check_build_trigger"
+            ],
+            "expected": [
+              "build_sdist",
+              "update-tracker"
+            ],
+            "method": "batch"
+          }
+        }
+      }
+    },
+    "scipy/scipy": {
+      "counts": {
+        "corruptions": 55,
+        "delay_files": 0,
+        "edge_files": 8,
+        "edge_states": 54,
+        "edges": 21,
+        "exhaustive_files": 12,
+        "files": 13,
+        "in_budget": 13,
+        "jobs": 34,
+        "listed": 13,
+        "partial_edge_states": 38,
+        "states": 64
+      },
+      "workflows": {
+        "array_api.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "circle_artifacts.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "commit_message.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "issue-labeler.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "lint.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 21,
+            "edges": 10,
+            "exhaustive_files": 0,
+            "jobs": 11,
+            "partial_edge_states": 19,
+            "states": 21
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "linux_intel_oneAPI.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "macos.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 9,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "partial_edge_states": 7,
+            "states": 9
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "musllinux.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "pull-request-labeler.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "wheels.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "windows.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 9,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 4,
+            "partial_edge_states": 7,
+            "states": 9
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "windows_intel_oneAPI.yml": {
+          "counts": {
+            "corruptions": 5,
+            "delay_files": 0,
+            "edge_files": 1,
+            "edge_states": 3,
+            "edges": 1,
+            "exhaustive_files": 1,
+            "jobs": 2,
+            "partial_edge_states": 1,
+            "states": 3
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    },
+    "vitejs/vite": {
+      "counts": {
+        "batch_errors": 4,
+        "batch_extra": 0,
+        "batch_missing": 5,
+        "corruptions": 29,
+        "delay_files": 1,
+        "edge_files": 1,
+        "edge_states": 12,
+        "edges": 3,
+        "exhaustive_files": 9,
+        "files": 9,
+        "in_budget": 9,
+        "jobs": 13,
+        "listed": 9,
+        "partial_edge_states": 10,
+        "states": 28
+      },
+      "workflows": {
+        "ci.yml": {
+          "counts": {
+            "batch_errors": 4,
+            "batch_extra": 0,
+            "batch_missing": 5,
+            "corruptions": 5,
+            "delay_files": 1,
+            "edge_files": 1,
+            "edge_states": 12,
+            "edges": 3,
+            "exhaustive_files": 1,
+            "jobs": 5,
+            "partial_edge_states": 10,
+            "states": 12
+          },
+          "failures": [],
+          "first_delay": {
+            "actual": [
+              "lint"
+            ],
+            "done": [
+              "changed"
+            ],
+            "expected": [
+              "lint",
+              "test"
+            ],
+            "method": "batch"
+          }
+        },
+        "ecosystem-ci-trigger.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "issue-close-require.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "issue-labeled.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "lock-closed-issues.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "preview-release.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "publish.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "release-tag.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        },
+        "semantic-pull-request.yml": {
+          "counts": {
+            "corruptions": 3,
+            "delay_files": 0,
+            "edge_files": 0,
+            "edges": 0,
+            "exhaustive_files": 1,
+            "jobs": 1,
+            "states": 2
+          },
+          "failures": [],
+          "first_delay": {}
+        }
+      }
+    }
+  },
+  "sha256": "11b8b8a84d976412baa423099ff0c9932cbc5063518bbf89fbb82cfabfdf9aa5"
+}

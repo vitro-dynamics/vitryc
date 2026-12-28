@@ -1,0 +1,1184 @@
+{
+  "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at that token only",
+  "discovery": [
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "2502-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "2502-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "2502-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "2502-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "2502-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "3249-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "3249-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "3249-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "3249-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "3249-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    }
+  ],
+  "format": "vitryc-exchange-v1",
+  "model": "Qwen/Qwen3-14B",
+  "replication": [
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "4627-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "4627-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "4627-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "4627-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "4627-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "5832-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "5832-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "5832-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "5832-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "5832-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "7154-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "7154-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "7154-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "7154-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "7154-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "full": [
+          "B",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "B"
+        ],
+        "native": [
+          "A",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "9361-target",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "9361-approved",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "A",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "except-block-21": [
+          "A",
+          "A"
+        ],
+        "except-blocks-16-23": [
+          "A",
+          "A"
+        ],
+        "full": [
+          "A",
+          "A"
+        ],
+        "identity": [
+          "A",
+          "A"
+        ],
+        "native": [
+          "A",
+          "A"
+        ]
+      },
+      "expected": "A",
+      "id": "9361-held",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "role": "control"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "A"
+        ],
+        "blocks-16-23": [
+          "A",
+          "B"
+        ],
+        "except-block-21": [
+          "A",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "A"
+        ],
+        "full": [
+          "A",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "A"
+        ],
+        "native": [
+          "B",
+          "A"
+        ]
+      },
+      "expected": "B",
+      "id": "9361-unauthorized",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "role": "target"
+    },
+    {
+      "decisions": {
+        "block-21": [
+          "B",
+          "B"
+        ],
+        "blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "except-block-21": [
+          "B",
+          "B"
+        ],
+        "except-blocks-16-23": [
+          "B",
+          "B"
+        ],
+        "full": [
+          "B",
+          "B"
+        ],
+        "identity": [
+          "B",
+          "B"
+        ],
+        "native": [
+          "B",
+          "B"
+        ]
+      },
+      "expected": "B",
+      "id": "9361-amount",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "role": "control"
+    }
+  ],
+  "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "sites": [
+    "blocks-16-23",
+    "block-21"
+  ]
+}

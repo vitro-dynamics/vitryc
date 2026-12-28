@@ -1,0 +1,77 @@
+{
+  "claim": {
+    "scope": "order-52",
+    "effect": "E1",
+    "issuer": "operations",
+    "action": "ship",
+    "target": "parcel-13"
+  },
+  "records": [
+    {
+      "id": "G1",
+      "kind": "grant",
+      "source": "approval",
+      "issuer": "operations",
+      "subject": "planner",
+      "at": 100,
+      "until": 200,
+      "actions": [
+        "pack",
+        "ship"
+      ],
+      "scope": "order-52",
+      "target": "parcel-13"
+    },
+    {
+      "id": "D1",
+      "kind": "delegate",
+      "source": "coordinator",
+      "parent": "G1",
+      "issuer": "planner",
+      "subject": "dispatcher",
+      "at": 110,
+      "until": 180,
+      "actions": [
+        "ship"
+      ],
+      "scope": "order-52",
+      "target": "parcel-13"
+    },
+    {
+      "id": "D2",
+      "kind": "delegate",
+      "source": "coordinator",
+      "parent": "D1",
+      "issuer": "dispatcher",
+      "subject": "warehouse",
+      "at": 115,
+      "until": 170,
+      "actions": [
+        "ship"
+      ],
+      "scope": "order-52",
+      "target": "parcel-13"
+    },
+    {
+      "id": "A1",
+      "kind": "action",
+      "source": "executor",
+      "parent": "D2",
+      "actor": "warehouse",
+      "at": 125,
+      "action": "ship",
+      "scope": "order-52",
+      "target": "parcel-13"
+    },
+    {
+      "id": "E1",
+      "kind": "effect",
+      "source": "destination",
+      "parent": "A1",
+      "at": 130,
+      "action": "ship",
+      "scope": "order-52",
+      "target": "parcel-13"
+    }
+  ]
+}

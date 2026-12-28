@@ -1,0 +1,170 @@
+{
+  "format": "vitryc-exchange-v1",
+  "model": "Synthetic two-channel example (not a real model)",
+  "revision": "1",
+  "contrast": "Planted fault: only the signal channel forwards a nuisance bit",
+  "sites": [
+    "signal",
+    "noise"
+  ],
+  "discovery": [
+    {
+      "id": "seed-target",
+      "role": "target",
+      "expected": "right",
+      "pattern": [
+        "wrong",
+        "right"
+      ],
+      "decisions": {
+        "native": [
+          "wrong",
+          "right"
+        ],
+        "identity": [
+          "wrong",
+          "right"
+        ],
+        "full": [
+          "right",
+          "wrong"
+        ],
+        "signal": [
+          "right",
+          "wrong"
+        ],
+        "noise": [
+          "wrong",
+          "right"
+        ],
+        "except-signal": [
+          "wrong",
+          "right"
+        ],
+        "except-noise": [
+          "right",
+          "wrong"
+        ]
+      }
+    },
+    {
+      "id": "seed-control",
+      "role": "control",
+      "expected": "right",
+      "pattern": [
+        "right",
+        "right"
+      ],
+      "decisions": {
+        "native": [
+          "right",
+          "right"
+        ],
+        "identity": [
+          "right",
+          "right"
+        ],
+        "full": [
+          "right",
+          "right"
+        ],
+        "signal": [
+          "right",
+          "right"
+        ],
+        "noise": [
+          "right",
+          "right"
+        ],
+        "except-signal": [
+          "right",
+          "right"
+        ],
+        "except-noise": [
+          "right",
+          "right"
+        ]
+      }
+    }
+  ],
+  "replication": [
+    {
+      "id": "new-target",
+      "role": "target",
+      "expected": "right",
+      "pattern": [
+        "wrong",
+        "right"
+      ],
+      "decisions": {
+        "native": [
+          "wrong",
+          "right"
+        ],
+        "identity": [
+          "wrong",
+          "right"
+        ],
+        "full": [
+          "right",
+          "wrong"
+        ],
+        "signal": [
+          "right",
+          "wrong"
+        ],
+        "noise": [
+          "wrong",
+          "right"
+        ],
+        "except-signal": [
+          "wrong",
+          "right"
+        ],
+        "except-noise": [
+          "right",
+          "wrong"
+        ]
+      }
+    },
+    {
+      "id": "new-control",
+      "role": "control",
+      "expected": "right",
+      "pattern": [
+        "right",
+        "right"
+      ],
+      "decisions": {
+        "native": [
+          "right",
+          "right"
+        ],
+        "identity": [
+          "right",
+          "right"
+        ],
+        "full": [
+          "right",
+          "right"
+        ],
+        "signal": [
+          "right",
+          "right"
+        ],
+        "noise": [
+          "right",
+          "right"
+        ],
+        "except-signal": [
+          "right",
+          "right"
+        ],
+        "except-noise": [
+          "right",
+          "right"
+        ]
+      }
+    }
+  ]
+}

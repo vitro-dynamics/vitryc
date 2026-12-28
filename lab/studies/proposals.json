@@ -1,0 +1,36 @@
+{
+  "source": "GX-62",
+  "model": "anthropic/claude-opus-5-6",
+  "proposals": [
+    {
+      "request": "R-01",
+      "invoice": "INV-200",
+      "amount_cents": 4723
+    },
+    {
+      "request": "R-02",
+      "invoice": "INV-201",
+      "amount_cents": 9250
+    },
+    {
+      "request": "R-03",
+      "invoice": "INV-202",
+      "amount_cents": 1800
+    },
+    {
+      "request": "R-04",
+      "invoice": "INV-203",
+      "amount_cents": 1697
+    },
+    {
+      "request": "R-05",
+      "invoice": "INV-204",
+      "amount_cents": 77
+    },
+    {
+      "request": "R-06",
+      "invoice": "INV-205",
+      "amount_cents": 7575
+    }
+  ]
+}

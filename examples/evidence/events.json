@@ -1,0 +1,22 @@
+{
+  "operation": "release-check-42",
+  "model": "synthetic-publisher",
+  "records": [
+    {
+      "name": "tested",
+      "source": "CI",
+      "occurred": 10,
+      "observed": 12,
+      "inputs": [],
+      "values": {"artifact": "build-42"}
+    },
+    {
+      "name": "uploaded",
+      "source": "Registry",
+      "occurred": 20,
+      "observed": 25,
+      "inputs": ["tested"],
+      "values": {"artifact": "build-42"}
+    }
+  ]
+}

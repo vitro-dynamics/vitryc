@@ -1,0 +1,7 @@
+qwen all paths, semantic labels, answers, reordered evidence and held-out checks passed
+audit wrong flagged 62 valid flagged 34 review PPV 0.646
+auditS wrong flagged 64 valid flagged 32 review PPV 0.667
+auditSR wrong flagged 64 valid flagged 32 review PPV 0.667
+directS wrong flagged 49 valid flagged 47 review PPV 0.51
+directSR wrong flagged 63 valid flagged 33 review PPV 0.656
+wrong and both probes stable 66 of which independent correction 40

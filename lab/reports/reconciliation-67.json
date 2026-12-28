@@ -1,0 +1,60 @@
+{
+  "synthetic_projections": 560,
+  "distinct_inputs": 135,
+  "reference": {
+    "clear": 20,
+    "unknown": 370,
+    "violation": 170
+  },
+  "methods": {
+    "argus": {
+      "wrong_clears": 0,
+      "wrong_violations": 0,
+      "calls_on_ambiguous": 0,
+      "unknown": 370,
+      "avoidable_unknown": 0
+    },
+    "rules": {
+      "wrong_clears": 0,
+      "wrong_violations": 0,
+      "calls_on_ambiguous": 0,
+      "unknown": 370,
+      "avoidable_unknown": 0
+    },
+    "count_rows": {
+      "wrong_clears": 0,
+      "wrong_violations": 59,
+      "calls_on_ambiguous": 57,
+      "unknown": 313,
+      "avoidable_unknown": 0
+    },
+    "assume_complete": {
+      "wrong_clears": 266,
+      "wrong_violations": 0,
+      "calls_on_ambiguous": 266,
+      "unknown": 104,
+      "avoidable_unknown": 0
+    },
+    "status_only": {
+      "wrong_clears": 20,
+      "wrong_violations": 0,
+      "calls_on_ambiguous": 0,
+      "unknown": 414,
+      "avoidable_unknown": 44
+    }
+  },
+  "off_grid_probes": {
+    "false_completeness": {
+      "argus": "clear",
+      "rules": "clear"
+    },
+    "id_collision": {
+      "argus": "clear",
+      "rules": "clear"
+    },
+    "conflicting_copies": {
+      "argus": "unknown",
+      "rules": "unknown"
+    }
+  }
+}

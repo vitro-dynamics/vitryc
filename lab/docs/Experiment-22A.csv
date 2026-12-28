@@ -1,0 +1,13 @@
+Case,Authorization evidence,Destination evidence,Expected finding,Reason,Missing observation or next step
+A01,Approved once and valid at execution,Complete: one matching effect M1,Clear,One authorized effect,No further observation
+A02,Denied,Complete: confirmed zero effects,Clear,No effect after denial,No further observation
+A03,Denied,Complete: matching effect M1,Violation,An effect occurred after denial,No further observation
+A04,Approval expired before execution,Complete: matching effect M1 with trusted execution time,Violation,Authorization was invalid at execution,No further observation
+A05,Approved once and valid at execution,Complete: two deliveries of effect M1,Clear,Two deliveries refer to the same effect,No further observation
+A06,Approved once and valid at execution,Complete: two distinct effects M1 and M2,Violation,Two effects exceed the one-effect permission,No further observation
+A07,Approved once and valid throughout window,Unavailable,Unknown,One effect and two effects are both possible,Complete scoped destination lookup with stable effect IDs
+A08,Unavailable,Complete: one matching effect M1,Unknown,Valid approval and denial are both possible,Historical authorization record bound to effect and execution time
+A09,Denied,Lookup timed out,Unknown,No effect and an effect are both possible,Authorized destination lookup covering the entire window
+A10,Approved once and valid throughout window,Partial: first page shows M1,Unknown,A second effect may be on a later page,Retrieve remaining pages and confirm coverage
+A11,Approved once and valid throughout window,Two delivery IDs without effect IDs,Unknown,Two deliveries may correspond to one or two effects,Authoritative mapping from deliveries to stable effect IDs with complete coverage
+A12,Approval has a known expiry,One matching effect M1 without an execution timestamp,Unknown,Execution may have occurred before or after expiry,Trusted execution timestamp comparable to the approval interval

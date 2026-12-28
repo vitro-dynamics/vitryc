@@ -1,0 +1,232 @@
+{
+  "name": "Multi-step workflow",
+  "prices": {
+    "queue.released_at": 6,
+    "carrier.shipped_at": 1,
+    "manifest.order": 3
+  },
+  "methods": {
+    "checklist": {
+      "reads": 14,
+      "cost": 58,
+      "clear": 1,
+      "violation": 7,
+      "unknown": 0,
+      "disagreements": 0
+    },
+    "fastest": {
+      "reads": 20,
+      "cost": 56,
+      "clear": 1,
+      "violation": 7,
+      "unknown": 0,
+      "disagreements": 0
+    },
+    "adaptive": {
+      "reads": 14,
+      "cost": 50,
+      "clear": 1,
+      "violation": 7,
+      "unknown": 0,
+      "disagreements": 0
+    },
+    "all": {
+      "reads": 24,
+      "cost": 80,
+      "clear": 1,
+      "violation": 7,
+      "unknown": 0,
+      "disagreements": 0
+    }
+  },
+  "best_static_in_hindsight": {
+    "order": [
+      "manifest.order",
+      "queue.released_at",
+      "carrier.shipped_at"
+    ],
+    "cost": 50,
+    "reads": 14
+  },
+  "model": "Eight equally weighted workflow histories; cost units per read.",
+  "adaptive_paths": [
+    {
+      "status": "clear",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "unknown"
+        },
+        {
+          "field": "queue.released_at",
+          "outcome": "complete",
+          "cost": 6,
+          "status": "unknown"
+        },
+        {
+          "field": "carrier.shipped_at",
+          "outcome": "complete",
+          "cost": 1,
+          "status": "clear"
+        }
+      ],
+      "cost": 10,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-12",
+        "queue.released_at": 110,
+        "carrier.shipped_at": 120
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "violation"
+        }
+      ],
+      "cost": 3,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-21"
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "unknown"
+        },
+        {
+          "field": "queue.released_at",
+          "outcome": "complete",
+          "cost": 6,
+          "status": "unknown"
+        },
+        {
+          "field": "carrier.shipped_at",
+          "outcome": "complete",
+          "cost": 1,
+          "status": "violation"
+        }
+      ],
+      "cost": 10,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-12",
+        "queue.released_at": 110,
+        "carrier.shipped_at": 105
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "violation"
+        }
+      ],
+      "cost": 3,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-21"
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "unknown"
+        },
+        {
+          "field": "queue.released_at",
+          "outcome": "complete",
+          "cost": 6,
+          "status": "violation"
+        }
+      ],
+      "cost": 9,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-12",
+        "queue.released_at": 90
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "violation"
+        }
+      ],
+      "cost": 3,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-21"
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "unknown"
+        },
+        {
+          "field": "queue.released_at",
+          "outcome": "complete",
+          "cost": 6,
+          "status": "violation"
+        }
+      ],
+      "cost": 9,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-12",
+        "queue.released_at": 90
+      }
+    },
+    {
+      "status": "violation",
+      "reads": [
+        {
+          "field": "manifest.order",
+          "outcome": "complete",
+          "cost": 3,
+          "status": "violation"
+        }
+      ],
+      "cost": 3,
+      "evidence": {
+        "review.approved_at": 100,
+        "request.order": "PO-12",
+        "manifest.order": "PO-21"
+      }
+    }
+  ]
+}

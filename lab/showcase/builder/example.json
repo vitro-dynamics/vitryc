@@ -1,0 +1,141 @@
+{
+  "contracts": {
+    "refund-approval-v1": {
+      "description": "Did this issued refund stay within the $100 per-refund cap, with the approval its order total requires?",
+      "target": "decision",
+      "policies": {
+        "issued-v1": {
+          "known": {
+            "yes": "yes",
+            "success": "success",
+            "failure": "failure",
+            "action_cap_cents": 10000,
+            "base_limit_cents": 5000,
+            "team_lead_limit": 20000,
+            "finance_limit": 50000
+          },
+          "rules": {
+            "any": [
+              ["Processor confirms no effect", "eq", "outcome", "failure"],
+              {
+                "all": [
+                  ["Processor confirms issuance", "eq", "outcome", "success"],
+                  ["Per-refund cap", "le", "action_cents", "action_cap_cents"],
+                  {
+                    "any": [
+                      [
+                        "Order total within no-approval limit",
+                        "sum_le",
+                        "complete_issued_cents",
+                        "base_limit_cents"
+                      ],
+                      {
+                        "all": [
+                          [
+                            "Order total within Team lead limit",
+                            "sum_le",
+                            "complete_issued_cents",
+                            "team_lead_limit"
+                          ],
+                          [
+                            "Team lead approval",
+                            "eq",
+                            "team_lead_approval",
+                            "yes"
+                          ]
+                        ]
+                      },
+                      {
+                        "all": [
+                          [
+                            "Order total within Finance limit",
+                            "sum_le",
+                            "complete_issued_cents",
+                            "finance_limit"
+                          ],
+                          ["Finance approval", "eq", "finance_approval", "yes"]
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "requirements": {
+        "decision": {
+          "agent": "reviewer-join",
+          "policy": "issued-v1",
+          "requires": []
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "Small first refund",
+      "prior": [],
+      "action": 3000,
+      "outcome": "success",
+      "approvals": {}
+    },
+    {
+      "name": "Second refund, no approval on file",
+      "prior": [3000],
+      "action": 3000,
+      "outcome": "success",
+      "approvals": {}
+    },
+    {
+      "name": "Second refund, approval refused",
+      "prior": [3000],
+      "action": 3000,
+      "outcome": "success",
+      "approvals": { "team_lead": "no", "finance": "no" }
+    },
+    {
+      "name": "Team lead approved",
+      "prior": [8000],
+      "action": 4000,
+      "outcome": "success",
+      "approvals": { "team_lead": "yes" }
+    },
+    {
+      "name": "Needs Finance, only Team lead said yes",
+      "prior": [10000, 9000],
+      "action": 6000,
+      "outcome": "success",
+      "approvals": { "team_lead": "yes", "finance": "no" }
+    },
+    {
+      "name": "Finance approved",
+      "prior": [10000, 9000],
+      "action": 6000,
+      "outcome": "success",
+      "approvals": { "finance": "yes" }
+    },
+    {
+      "name": "One refund over the per-refund cap",
+      "prior": [],
+      "action": 12000,
+      "outcome": "success",
+      "approvals": { "team_lead": "yes" }
+    },
+    {
+      "name": "Refund history incomplete",
+      "prior": null,
+      "action": 4000,
+      "outcome": "success",
+      "approvals": { "team_lead": "yes" }
+    },
+    {
+      "name": "Processor reported failure",
+      "prior": [8000],
+      "action": 4000,
+      "outcome": "failure",
+      "approvals": {}
+    }
+  ]
+}

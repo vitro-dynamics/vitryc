@@ -1,0 +1,9 @@
+{
+  "rules": {"any": [
+    ["Same revision", "eq", "revision", "reference"],
+    ["Different revision", "ne", "revision", "reference"]
+  ]},
+  "known": {"reference": 1},
+  "sources": {"revision": {"choices": [0, 1], "cost": 1, "exposure": 1}},
+  "permitted": ["revision"]
+}

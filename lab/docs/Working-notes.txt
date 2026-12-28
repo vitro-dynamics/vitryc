@@ -1,0 +1,30 @@
+VITRYC  /  Sal’s working notes
+Baseline: user-supplied PoC 1.1 update, v14, reported d69b9c4 (not independently verified)
+
+THESIS EDITS
+What do we want to prove?
+
+What result would make us change our mind?
+
+Who owns the incident today? What would they do without Vitryc?
+
+
+EXPERIMENT 22A  /  Copy this block for each case
+Date and case ID:
+What claim is being checked?
+Visible evidence (paste synthetic JSON here):
+Expected result and why:
+Actual local result:
+Possible compliant history:
+Possible violating history:
+Which observation distinguishes them?
+What if we cannot obtain it?
+What should we change or test in the original repo?
+
+
+REPO SYNC CHECKLIST
+[ ] Record actual source revision and compare with the pasted checkpoint.
+[ ] Locate the latest thesis, technical document, Experiments 16 and 21, and any later work.
+[ ] Compare the authorization and identity rules with the demo assumptions.
+[ ] Reproduce the original baseline before incorporating new examples.
+[ ] Review and transfer selected thesis edits and cases without overwriting newer work.

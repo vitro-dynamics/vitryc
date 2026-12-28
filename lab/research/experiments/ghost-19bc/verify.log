@@ -1,0 +1,10 @@
+1901: 351/4096 changed; caught 20/30, false alarms 243/4066
+1902: 517/4096 changed; caught 20/42, false alarms 449/4054
+1903: 327/4096 changed; caught 16/30, false alarms 260/4066
+1904: 374/4096 changed; caught 20/28, false alarms 330/4068
+1905: 586/4096 changed; caught 13/33, false alarms 468/4063
+19C frozen readout recount OK; stability and error screen FAILED as recorded
+
+real	0m0.848s
+user	0m0.835s
+sys	0m0.012s

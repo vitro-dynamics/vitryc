@@ -1,0 +1,7 @@
+3.12.13
+torch 2.10.0+cu128
+transformers 4.57.6
+tokenizers 0.22.2
+llguidance 1.11.0
+safetensors 0.8.0
+huggingface_hub 0.36.2

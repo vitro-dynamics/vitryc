@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trust playback · Vitryc</title>
+<style>
+:root{color-scheme:dark;--bg:#0c141c;--card:#121e29;--line:#2a3b4b;--ink:#edf4fa;--muted:#a8baca;--mint:#6ce6c0;--gold:#ffd47a;--red:#ff968c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;max-width:1240px;margin:auto;padding:28px 5vw;overflow-wrap:anywhere}
+a{color:var(--mint);text-underline-offset:4px}
+header,nav,.row,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.row{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}nav{gap:20px}
+small,header strong,#source,.label{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.045em;line-height:1.1;margin:0}
+h2{font-size:19px;letter-spacing:-.02em;margin:0}p{margin:6px 0;color:var(--muted)}
+.intro{margin:30px 0 20px}#source{border:1px solid currentColor;border-radius:20px;padding:5px 12px}
+[data-tone=good],#source[data-origin=ledger]{color:var(--mint)}
+[data-tone=wait],#source[data-origin=demo]{color:var(--gold)}
+[data-tone=bad],#error{color:var(--red)}
+select,button{font:inherit;font-weight:550;font-size:14px;color:inherit;background:var(--card);border:1px solid #42576b;border-radius:8px;padding:9px 13px;min-height:42px;cursor:pointer;max-width:100%}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--mint)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}:disabled{opacity:.45;cursor:default}
+#picker{flex:1;gap:10px;display:flex;align-items:center}select{flex:1;width:0}
+#note:empty,#error:empty{display:none}#note,#error{margin-top:20px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.hero>div+div{padding-left:20px;border-left:1px solid var(--line)}
+.hero strong{display:block;font-size:clamp(26px,4vw,38px);line-height:1.25;letter-spacing:-.035em;text-transform:capitalize}
+.hero p,#count,.reason p,footer{font-size:14px;margin:5px 0 0}
+.transport{margin-top:18px}.controls{gap:6px}#count{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+#steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;margin-top:14px}
+#steps button{text-align:left;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;background:var(--bg);text-transform:capitalize}
+#steps b{border-radius:50%;color:var(--muted);border:1px solid var(--line);width:28px;line-height:26px;text-align:center;grid-row:span 2}
+#steps time{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);text-transform:none}
+#steps [aria-current=step]{background:#133532;border-color:var(--mint)}
+#steps [aria-current=step] b{background:var(--mint);border-color:var(--mint);color:var(--bg)}
+.reason{margin-top:18px;padding-left:14px;border-left:3px solid var(--mint)}.reason h2{font-size:16px}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14px;margin-top:14px;table-layout:fixed}
+th,td{padding:10px 5px;border-top:1px solid var(--line);font-weight:550;text-transform:capitalize}
+thead th{font-size:12px;color:var(--muted);border:none}th:first-child{width:29%;padding-left:0}td:last-child{background:#182a38}
+dl{display:grid;grid-template-columns:auto 1fr;font-size:14px;gap:8px 18px;margin:14px 0 0}dt{color:var(--muted)}dd{margin:0;font-weight:550}
+code{font-size:13px}summary{cursor:pointer;font-weight:650}article{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-size:14px}
+footer{color:var(--muted);margin-top:20px;padding-bottom:12px}
+@media(max-width:960px){.grid{grid-template-columns:1fr;gap:0}#steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){body{padding:18px 4vw}section,details{padding:14px}.intro{margin:22px 0 16px}#picker{flex-basis:100%}.hero{gap:10px}.hero>div+div{padding-left:12px}.hero p{font-size:12px}.controls{width:100%}.controls button{flex:auto;padding:8px 5px}#steps button{padding:8px;gap:0 6px}#steps b{width:22px;line-height:20px}#steps time{font-size:11px}th,td{font-size:12px;padding:9px 3px}dl{gap:7px 10px}}
+@media(max-width:380px){#steps{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero>div+div{padding:0;border:none}}
+</style>
+</head>
+<body>
+<header><strong>Vitryc / 0.27 RC2</strong><nav><a href="/history">Execution history</a><a href="/operations">Investigations</a></nav></header>
+<div class="intro">
+  <div class="row"><h1>Trust playback</h1><span id="source">Checking source</span></div>
+  <p>Read-only · The assessment asks whether this request was permitted, simulated and reported successful. A violation refutes that claim; it does not prove funds moved. Playback never issues a permit.</p>
+</div>
+<div class="row">
+  <label id="picker"><span class="label">Decision</span><select id="decisions" disabled></select></label>
+  <button id="refresh">Refresh</button>
+  <button id="download" disabled>Download replay JSON</button>
+</div>
+<p id="note" role="status"></p><p id="error" role="alert"></p>
+<main id="replay" hidden>
+  <section aria-label="Playback">
+    <div class="hero">
+      <div><small>Original decision</small><strong id="decision"></strong><p id="decided"></p></div>
+      <div aria-live="polite"><small id="finding"></small><strong id="status"></strong><p id="observed"></p></div>
+    </div>
+    <div class="row transport">
+      <div class="controls" aria-label="Playback controls">
+        <button id="first">First</button><button id="previous">← Previous</button>
+        <button id="next">Next →</button><button id="latest">Latest</button>
+      </div>
+      <a id="historyLink" href="/history">Inspect selected step in History →</a><span id="count"></span>
+    </div>
+    <div id="steps" role="group" aria-label="Timeline"></div>
+    <div class="reason" aria-live="polite"><h2 id="change"></h2><p id="detail"></p></div>
+  </section>
+  <div class="grid">
+    <section>
+      <h2>Decision vs. now</h2>
+      <table aria-label="Trust state at decision, selected step and latest record">
+        <thead><tr><th scope="col">Check</th><th scope="col">Decision</th><th scope="col" id="selected">Selected</th><th scope="col">Now</th></tr></thead>
+        <tbody id="checks"></tbody>
+      </table>
+      <p id="now"></p>
+    </section>
+    <section><h2>Evidence at decision</h2><dl id="proof"></dl></section>
+  </div>
+  <section><h2>Requested action</h2><dl id="action"></dl></section>
+  <details id="history"><summary>Evidence history · all steps</summary><div id="events"></div></details>
+  <footer>“Now” is the latest record in this replay, not a live check. Later evidence can change the assessment without changing the original decision. The download includes the request and derived history, not the original signature files.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const checks = {authorization:'Authorization', execution:'Execution', outcome:'Outcome', status:'Assessment'};
+let generation = 0;
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function state(node, value) {
+  node.textContent = value;
+  node.dataset.tone = ['permit','clear','established','yes','success'].includes(value) ? 'good' :
+    ['deny','violation','refuted','no','failure'].includes(value) ? 'bad' : 'wait';
+}
+function stamp(seconds) {
+  if (!Number.isSafeInteger(seconds)) throw Error('Invalid replay time.');
+  return new Date(seconds * 1000).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+}
+function field(host, label, value) {
+  add(host, 'dt', label);
+  return add(host, 'dd', value);
+}
+function changes(before, after) {
+  return Object.keys(checks).filter(k => before[k] !== after[k])
+    .map(k => `${checks[k]}: ${before[k]} → ${after[k]}`).join(' · ');
+}
+function timeline(frames, decision_id) {
+  const last = frames.length - 1;
+  $('steps').replaceChildren();
+  const steps = frames.map((frame, index) => {
+    const button = add($('steps'), 'button', '');
+    add(button, 'b', frame.step);
+    add(button, 'span', frame.kind);
+    const at = stamp(frame.at);
+    add(button, 'time', at.slice(11)).dateTime = new Date(frame.at * 1000).toISOString();
+    button.title = at;
+    button.onclick = () => select(index);
+    return button;
+  });
+  function select(index) {
+    const frame = frames[index];
+    steps.forEach((button, i) => button.setAttribute('aria-current', i === index ? 'step' : 'false'));
+    $('first').disabled = $('previous').disabled = index === 0;
+    $('next').disabled = $('latest').disabled = index === last;
+    $('previous').onclick = () => select(index - 1);
+    $('next').onclick = () => select(index + 1);
+    $('historyLink').href='/history#trust='+encodeURIComponent(JSON.stringify({decision_id,step:frame.step}));
+    $('count').textContent = `Step ${index + 1} of ${frames.length}`;
+    $('finding').textContent = `${index === last ? 'Latest' : 'Selected'} assessment`;
+    state($('status'), frame.status);
+    $('observed').textContent = `${frame.kind} · ${stamp(frame.at)}`;
+    $('change').textContent = index === 0 ? 'Basis for the decision' :
+      changes(frames[index - 1], frame) || 'No change in assessment or action state';
+    $('detail').textContent = frame.detail + (frame.delta?.revised.length ? ' Revised: ' + frame.delta.revised.join(', ') + '.' : '');
+    $('selected').textContent = `Step ${frame.step}`;
+    $('now').textContent = changes(frames[0], frames[last]) || 'No net change since the decision.';
+    if (index !== last) add($('now'), 'span', ` Latest record: ${frames[last].detail}`);
+    $('checks').replaceChildren();
+    for (const [key, label] of Object.entries(checks)) {
+      const row = add($('checks'), 'tr', '');
+      add(row, 'th', label).scope = 'row';
+      for (const item of [frames[0], frame, frames[last]]) state(add(row, 'td', ''), item[key]);
+    }
+  }
+  $('first').onclick = () => select(0);
+  $('latest').onclick = () => select(last);
+  select(last);
+}
+function render(data, raw) {
+  const {request, frames, witnesses, graph} = data;
+  state($('decision'), data.decision);
+  $('decided').textContent = `${stamp(data.decided_at)} · ${data.reproduced ? 'Reproduced' : 'Illustration only'}`;
+  timeline(frames, data.decision_id);
+  const proof = $('proof');
+  proof.replaceChildren();
+  field(proof, 'Contract', data.contract);
+  state(field(proof, 'Identity', ''), witnesses.identity);
+  state(field(proof, 'Approval', ''), witnesses.approval);
+  field(proof, 'Rule', 'Identity AND approval for this exact request');
+  field(proof, 'Decision ID', data.decision_id);
+  field(proof, 'Basis', frames[0].detail);
+  if (data.basis) {
+    field(proof, 'Request at decision', data.basis.live ? 'Within window' : 'Outside window');
+    field(proof, 'Request ID / challenge', [data.basis.used_id,data.basis.used_challenge].map(v=>v?'spent':'unused').join(' / '));
+    for (const [role, evidence] of Object.entries(data.basis.signed_inputs)) {
+      field(proof, role+' · valid window', stamp(evidence.issued)+' – '+stamp(evidence.expires));
+      field(proof, role+' · SHA-256',evidence.sha256);
+    }
+  }
+  if (data.checkpoint) field(proof, 'Replay checkpoint', data.checkpoint);
+  const action = $('action');
+  action.replaceChildren();
+  field(action, 'Operation', `${request.operation} · ${request.amount_minor} minor units (${request.currency})`);
+  for (const key of ['request_id','tenant','principal','order','destination','policy','challenge']) {
+    field(action, key === 'request_id' ? 'Request ID' : key[0].toUpperCase() + key.slice(1), request[key]);
+  }
+  field(action, 'Issued', stamp(request.issued));
+  field(action, 'Expires', stamp(request.expires));
+  $('history').open = false;
+  $('events').replaceChildren();
+  for (const event of graph.events) {
+    const row = add($('events'), 'article', '');
+    add(row, 'strong', `${event.id} · ${event.agent}`);
+    add(row, 'p', `Known at step ${event.seen} · Requires: ${event.requires.join(', ') || 'none'}`);
+    add(row, 'code', JSON.stringify(event.facts));
+  }
+  $('download').onclick = () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([raw], {type:'application/json'}));
+    link.download = `vitryc-${data.source}-replay-${data.decided_at}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  $('download').disabled = false;
+  $('note').textContent = '';
+  $('replay').hidden = false;
+}
+function loading(message) {
+  $('replay').hidden = true;
+  $('download').disabled = true;
+  $('download').onclick = null;
+  $('error').textContent = '';
+  $('note').textContent = message;
+  return ++generation;
+}
+function failed(ticket, error) {
+  if (ticket !== generation) return;
+  $('note').textContent = '';
+  $('error').textContent = `${error.message} Refresh to try again.`;
+}
+async function load(item, source) {
+  const ticket = loading('Loading replay…');
+  try {
+    const response = await fetch('/trust-replay', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({decision_id:item.decision_id})});
+    if (!response.ok) throw Error(`Replay unavailable (${response.status}).`);
+    const raw = await response.text();
+    if (ticket !== generation) return;
+    // Never round a large integer in a financial request. Keep the original response for export.
+    const data = JSON.parse(raw, (key, value, context) => {
+      if (typeof value === 'number' && !Number.isSafeInteger(value)) {
+        if (context?.source) return context.source;
+        throw Error('Cannot display this number exactly.');
+      }
+      return value;
+    });
+    if (data.source !== source || data.decision_id !== item.decision_id || data.request?.request_id !== item.request_id ||
+        data.decision !== item.decision || data.decided_at !== item.decided_at || data.reproduced !== (source === 'ledger') ||
+        !Array.isArray(data.frames) || data.frames[0]?.kind !== 'decision') {
+      throw Error('Replay did not reproduce the selected decision.');
+    }
+    render(data, raw);
+  } catch (error) { failed(ticket, error); }
+}
+async function refresh() {
+  const picker = $('decisions');
+  const ticket = loading('Loading decisions…');
+  picker.disabled = true;
+  picker.onchange = null;
+  picker.replaceChildren();
+  $('source').textContent = 'Checking source';
+  $('source').dataset.origin = '';
+  try {
+    const response = await fetch('/trust-decisions', {cache:'no-store'});
+    if (!response.ok) throw Error(`Decisions unavailable (${response.status}).`);
+    const {source, items} = await response.json();
+    if (ticket !== generation) return;
+    if (!['demo','ledger'].includes(source) || !Array.isArray(items)) throw Error('Invalid decision index.');
+    for (const item of items) {
+      const label = `${item.request_id} · ${item.decision} · ${stamp(item.decided_at)} · ${item.decision_id}`;
+      add(picker, 'option', label).value = item.decision_id;
+    }
+    $('source').dataset.origin = source;
+    $('source').textContent = source === 'demo' ? 'Demo · sample records' : 'Ledger · recorded decisions';
+    if (!items.length) {
+      $('note').textContent = 'No decisions recorded.';
+      return;
+    }
+    picker.selectedIndex = 0;
+    picker.disabled = false;
+    picker.onchange = () => load(items[picker.selectedIndex], source);
+    picker.onchange();
+  } catch (error) {
+    if (ticket === generation) $('source').textContent = 'Source unavailable';
+    failed(ticket, error);
+  }
+}
+$('refresh').onclick = refresh;
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+{
+  "contract": "invoice-fields-v1",
+  "models": {
+    "14": {
+      "families": {
+        "Columns": {
+          "correct_clear": 116,
+          "wrong_violation": 44
+        },
+        "Conflict": {
+          "correct_clear": 78,
+          "wrong_violation": 82
+        },
+        "E": {
+          "correct_clear": 158,
+          "wrong_violation": 2
+        },
+        "Flip": {
+          "correct_clear": 146,
+          "wrong_violation": 14
+        },
+        "IDs": {
+          "correct_clear": 142,
+          "wrong_violation": 18
+        },
+        "Missing": {
+          "correct_clear": 158,
+          "wrong_violation": 2
+        },
+        "Rows": {
+          "correct_clear": 150,
+          "wrong_violation": 10
+        },
+        "Valid": {
+          "correct_clear": 158,
+          "wrong_violation": 2
+        }
+      },
+      "synthetic_missing_reference": {
+        "action": {
+          "correct_unknown": 1106,
+          "wrong_unknown": 159,
+          "wrong_violation": 15
+        },
+        "amount": {
+          "correct_unknown": 1106,
+          "wrong_unknown": 12,
+          "wrong_violation": 162
+        }
+      },
+      "totals": {
+        "abstain_answers": 80,
+        "both": 3,
+        "correct_clear": 1106,
+        "direct_equality_agreement": 1280,
+        "wrong_action": 162,
+        "wrong_amount": 15,
+        "wrong_violation": 174
+      }
+    },
+    "4": {
+      "families": {
+        "Columns": {
+          "correct_clear": 113,
+          "wrong_violation": 47
+        },
+        "Conflict": {
+          "correct_clear": 78,
+          "wrong_violation": 82
+        },
+        "E": {
+          "correct_clear": 154,
+          "wrong_violation": 6
+        },
+        "Flip": {
+          "correct_clear": 139,
+          "wrong_violation": 21
+        },
+        "IDs": {
+          "correct_clear": 117,
+          "wrong_violation": 43
+        },
+        "Missing": {
+          "correct_clear": 90,
+          "wrong_violation": 70
+        },
+        "Rows": {
+          "correct_clear": 135,
+          "wrong_violation": 25
+        },
+        "Valid": {
+          "correct_clear": 160
+        }
+      },
+      "synthetic_missing_reference": {
+        "action": {
+          "correct_unknown": 986,
+          "wrong_unknown": 284,
+          "wrong_violation": 10
+        },
+        "amount": {
+          "correct_unknown": 986,
+          "wrong_unknown": 9,
+          "wrong_violation": 285
+        }
+      },
+      "totals": {
+        "abstain_answers": 10,
+        "both": 1,
+        "correct_clear": 986,
+        "direct_equality_agreement": 1280,
+        "wrong_action": 285,
+        "wrong_amount": 10,
+        "wrong_violation": 294
+      }
+    }
+  },
+  "pin": "118215e254a063abbfeabfc4911e78a0e62981646cc8bcdbab7ecec71bd59fdb",
+  "unique_invoices": 80
+}

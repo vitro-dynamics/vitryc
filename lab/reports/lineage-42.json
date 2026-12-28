@@ -1,0 +1,612 @@
+{
+  "Intact chain": {
+    "status": "clear",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Missing delegation": {
+    "status": "unknown",
+    "path": [
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [],
+    "missing": "D1",
+    "conflict": null,
+    "ignored": 0
+  },
+  "Conflicting effects": {
+    "status": "unknown",
+    "path": [],
+    "violations": [],
+    "missing": null,
+    "conflict": "E1",
+    "ignored": 0
+  },
+  "Expanded authority": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "refund",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [
+      "D2: action outside the scope of D1"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Different executor": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "substitute",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [
+      "A1: actor not authorized by D2"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Execution at expiry": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 125,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [
+      "D2: grant not valid at execution"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Late parent": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 129,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [
+      "D2: parent recorded after child",
+      "D2: grant not valid at execution"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Cycle": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "D2",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [
+      "D2: cyclic parent reference"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Wrong destination target": {
+    "status": "violation",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-99"
+      }
+    ],
+    "violations": [
+      "E1: wrong target"
+    ],
+    "missing": null,
+    "conflict": null,
+    "ignored": 0
+  },
+  "Unrelated records and redelivery": {
+    "status": "clear",
+    "path": [
+      {
+        "id": "G1",
+        "kind": "grant",
+        "issuer": "operations",
+        "subject": "planner",
+        "at": 100,
+        "until": 200,
+        "actions": [
+          "pack",
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D1",
+        "kind": "delegate",
+        "parent": "G1",
+        "issuer": "planner",
+        "subject": "dispatcher",
+        "at": 110,
+        "until": 180,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "D2",
+        "kind": "delegate",
+        "parent": "D1",
+        "issuer": "dispatcher",
+        "subject": "warehouse",
+        "at": 115,
+        "until": 170,
+        "actions": [
+          "ship"
+        ],
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "A1",
+        "kind": "action",
+        "parent": "D2",
+        "actor": "warehouse",
+        "at": 125,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      },
+      {
+        "id": "E1",
+        "kind": "effect",
+        "parent": "A1",
+        "at": 130,
+        "action": "ship",
+        "scope": "order-52",
+        "target": "parcel-13"
+      }
+    ],
+    "violations": [],
+    "missing": null,
+    "conflict": null,
+    "ignored": 2
+  }
+}

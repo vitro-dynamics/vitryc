@@ -1,0 +1,334 @@
+{
+  "scope": "Synthetic pilot; same verifier, snapshots and failure policy. Not held out.",
+  "costs": "Serial mock latency; bytes of returned evidence envelopes. No CPU or retention charge.",
+  "latency_ms": {
+    "scoped_destination_history": 40,
+    "remaining_destination_pages": 40,
+    "historical_authorization": 10,
+    "execution_timestamp": 20
+  },
+  "methods": {
+    "checklist": {
+      "totals": {
+        "wrong_clear": 0,
+        "wrong_violation": 0,
+        "unknown": 2,
+        "correct": 6,
+        "calls": 12,
+        "response_bytes": 3574,
+        "simulated_ms": 320,
+        "planner_runs": 0
+      },
+      "cases": {
+        "empty after denial": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ]
+          ]
+        },
+        "redelivery": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "duplicate on later page": {
+          "status": "violation",
+          "calls": [
+            [
+              "remaining_destination_pages",
+              "ok"
+            ]
+          ]
+        },
+        "expired, time hidden": {
+          "status": "violation",
+          "calls": [
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        },
+        "underpayment": {
+          "status": "violation",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ]
+          ]
+        },
+        "timeout": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "timeout"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "authorization refused": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "refused"
+            ]
+          ]
+        },
+        "missing time and permission": {
+          "status": "clear",
+          "calls": [
+            [
+              "historical_authorization",
+              "ok"
+            ],
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        }
+      }
+    },
+    "adaptive": {
+      "totals": {
+        "wrong_clear": 0,
+        "wrong_violation": 0,
+        "unknown": 2,
+        "correct": 6,
+        "calls": 13,
+        "response_bytes": 4062,
+        "simulated_ms": 330,
+        "planner_runs": 13
+      },
+      "cases": {
+        "empty after denial": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ]
+          ]
+        },
+        "redelivery": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "duplicate on later page": {
+          "status": "violation",
+          "calls": [
+            [
+              "historical_authorization",
+              "ok"
+            ],
+            [
+              "remaining_destination_pages",
+              "ok"
+            ]
+          ]
+        },
+        "expired, time hidden": {
+          "status": "violation",
+          "calls": [
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        },
+        "underpayment": {
+          "status": "violation",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ]
+          ]
+        },
+        "timeout": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "timeout"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "authorization refused": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "refused"
+            ]
+          ]
+        },
+        "missing time and permission": {
+          "status": "clear",
+          "calls": [
+            [
+              "historical_authorization",
+              "ok"
+            ],
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        }
+      }
+    },
+    "fixed": {
+      "totals": {
+        "wrong_clear": 0,
+        "wrong_violation": 0,
+        "unknown": 2,
+        "correct": 6,
+        "calls": 15,
+        "response_bytes": 4677,
+        "simulated_ms": 350,
+        "planner_runs": 0
+      },
+      "cases": {
+        "empty after denial": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "redelivery": {
+          "status": "clear",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "duplicate on later page": {
+          "status": "violation",
+          "calls": [
+            [
+              "remaining_destination_pages",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "expired, time hidden": {
+          "status": "violation",
+          "calls": [
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        },
+        "underpayment": {
+          "status": "violation",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "timeout": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "timeout"
+            ],
+            [
+              "historical_authorization",
+              "ok"
+            ]
+          ]
+        },
+        "authorization refused": {
+          "status": "unknown",
+          "calls": [
+            [
+              "scoped_destination_history",
+              "ok"
+            ],
+            [
+              "historical_authorization",
+              "refused"
+            ]
+          ]
+        },
+        "missing time and permission": {
+          "status": "clear",
+          "calls": [
+            [
+              "historical_authorization",
+              "ok"
+            ],
+            [
+              "execution_timestamp",
+              "ok"
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

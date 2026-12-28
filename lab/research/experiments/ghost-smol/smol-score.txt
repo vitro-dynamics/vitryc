@@ -1,0 +1,21 @@
+ties 0 repeat disagreements 11 of 3024
+order margin/U; total residual errors by step [[1798 1613 1455 1307]
+ [1798 1586 1409 1256]] of 18144 static25 1652
+primary reduction errors,pp,95% CI,pass 51 0.2810846560846561 [0.1212522  0.44091711] True
+wins ties losses dossiers 52 64 28
+policy [[452 429]
+ [346 336]
+ [509 491]]
+domain [[234 226]
+ [297 295]
+ [297 286]
+ [178 168]
+ [124 106]
+ [177 175]]
+queried originally wrong / fixed elsewhere / broken elsewhere / errors both unqueried / n common [[  479    29    17  1138 16443]
+ [  527    45    30  1138 16443]]
+matched [[1143 1031  925  828]
+ [1143 1012  895  807]] 0.23148148148148148 [-0.01102293  0.47398589]
+transfer [[655 582 530 479]
+ [655 574 514 449]] 0.33068783068783075 [0.1212522  0.55114638]
+beta [-3.99935824 -0.28101912  1.33400502] -0.5822988309893032

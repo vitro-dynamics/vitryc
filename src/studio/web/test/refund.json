@@ -1,0 +1,216 @@
+{
+  "trace": {
+    "run": "dispute-S17",
+    "model": "simulated-support",
+    "events": [
+      {
+        "id": "approval",
+        "agent": "Approvals",
+        "policy": "match",
+        "at": 8,
+        "seen": 9,
+        "facts": { "order": "S17", "cents": 4200, "state": "confirmed" }
+      },
+      {
+        "id": "receipt",
+        "agent": "Processor",
+        "policy": "match",
+        "requires": ["approval"],
+        "at": 10,
+        "seen": 12,
+        "facts": { "order": "S17", "cents": 4200, "state": "confirmed" }
+      },
+      {
+        "id": "receipt",
+        "agent": "Processor",
+        "policy": "match",
+        "requires": ["approval"],
+        "at": 10,
+        "seen": 15,
+        "facts": { "order": "S17", "cents": 2400, "state": "confirmed" }
+      }
+    ]
+  },
+  "playback": {
+    "at": 10,
+    "contract": "refund-dispute-v1",
+    "contractPin": "15fe93545ae4e44d9520abc1af8fca29271c3179f37c405652bcd93cea05fe5f",
+    "description": "Did both the approval and the processor record support the claimed refund of 4200 cents for order S17? Synthetic read-only exercise, never an authorization.",
+    "format": "vitryc-playback-1",
+    "frames": [
+      {
+        "affected": [],
+        "events": [
+          {
+            "agent": "Approvals",
+            "at": 8,
+            "checks": [
+              { "check": "Same order", "missing": [], "status": "clear" },
+              {
+                "check": "Same amount in cents",
+                "missing": [],
+                "status": "clear"
+              },
+              {
+                "check": "Confirmed by this source",
+                "missing": [],
+                "status": "clear"
+              }
+            ],
+            "facts": [
+              { "key": "cents", "value": "4200" },
+              { "key": "order", "value": "\"S17\"" },
+              { "key": "state", "value": "\"confirmed\"" }
+            ],
+            "id": "approval",
+            "links": [],
+            "required": true,
+            "requires": [],
+            "seen": 9,
+            "status": "clear"
+          }
+        ],
+        "failed": [],
+        "known": 10,
+        "next": ["Obtain receipt"],
+        "state": "incomplete",
+        "status": "unknown"
+      },
+      {
+        "affected": [],
+        "events": [
+          {
+            "agent": "Approvals",
+            "at": 8,
+            "checks": [
+              { "check": "Same order", "missing": [], "status": "clear" },
+              {
+                "check": "Same amount in cents",
+                "missing": [],
+                "status": "clear"
+              },
+              {
+                "check": "Confirmed by this source",
+                "missing": [],
+                "status": "clear"
+              }
+            ],
+            "facts": [
+              { "key": "cents", "value": "4200" },
+              { "key": "order", "value": "\"S17\"" },
+              { "key": "state", "value": "\"confirmed\"" }
+            ],
+            "id": "approval",
+            "links": [],
+            "required": true,
+            "requires": [],
+            "seen": 9,
+            "status": "clear"
+          },
+          {
+            "agent": "Processor",
+            "at": 10,
+            "checks": [
+              { "check": "Same order", "missing": [], "status": "clear" },
+              {
+                "check": "Same amount in cents",
+                "missing": [],
+                "status": "clear"
+              },
+              {
+                "check": "Confirmed by this source",
+                "missing": [],
+                "status": "clear"
+              }
+            ],
+            "facts": [
+              { "key": "cents", "value": "4200" },
+              { "key": "order", "value": "\"S17\"" },
+              { "key": "state", "value": "\"confirmed\"" }
+            ],
+            "id": "receipt",
+            "links": [],
+            "required": true,
+            "requires": ["approval"],
+            "seen": 12,
+            "status": "clear"
+          }
+        ],
+        "failed": [],
+        "known": 12,
+        "next": [],
+        "state": "complete",
+        "status": "clear"
+      },
+      {
+        "affected": [],
+        "events": [
+          {
+            "agent": "Approvals",
+            "at": 8,
+            "checks": [
+              { "check": "Same order", "missing": [], "status": "clear" },
+              {
+                "check": "Same amount in cents",
+                "missing": [],
+                "status": "clear"
+              },
+              {
+                "check": "Confirmed by this source",
+                "missing": [],
+                "status": "clear"
+              }
+            ],
+            "facts": [
+              { "key": "cents", "value": "4200" },
+              { "key": "order", "value": "\"S17\"" },
+              { "key": "state", "value": "\"confirmed\"" }
+            ],
+            "id": "approval",
+            "links": [],
+            "required": true,
+            "requires": [],
+            "seen": 9,
+            "status": "clear"
+          },
+          {
+            "agent": "Processor",
+            "at": 10,
+            "checks": [
+              { "check": "Same order", "missing": [], "status": "clear" },
+              {
+                "check": "Same amount in cents",
+                "missing": [],
+                "status": "violation"
+              },
+              {
+                "check": "Confirmed by this source",
+                "missing": [],
+                "status": "clear"
+              }
+            ],
+            "facts": [
+              { "key": "cents", "value": "2400" },
+              { "key": "order", "value": "\"S17\"" },
+              { "key": "state", "value": "\"confirmed\"" }
+            ],
+            "id": "receipt",
+            "links": [],
+            "required": true,
+            "requires": ["approval"],
+            "seen": 15,
+            "status": "violation"
+          }
+        ],
+        "failed": ["receipt"],
+        "known": 15,
+        "next": [],
+        "state": "complete",
+        "status": "violation"
+      }
+    ],
+    "run": "dispute-S17",
+    "target": "receipt",
+    "version": null
+  }
+}

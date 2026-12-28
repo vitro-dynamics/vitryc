@@ -1,0 +1,46 @@
+# Template for a trusted reviewer repository, not installed automatically.
+# Use a protected runner with a reviewed, preinstalled Vitryc wheel.
+# No checkout, execution of PR code or access to write permissions.
+name: Check one nominated CI attempt
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Approved full head SHA
+        required: true
+      run_id:
+        description: Run ID from reviewer records
+        required: true
+      attempt:
+        description: Expected attempt number
+        required: true
+        default: '1'
+permissions:
+  actions: read
+jobs:
+  review:
+    runs-on: [self-hosted, vitryc-review]
+    timeout-minutes: 3
+    steps:
+      - name: Collect and evaluate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_ID: ${{ inputs.sha }}
+          RUN_ID: ${{ inputs.run_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          WORKFLOW_ID: ${{ vars.REVIEWED_WORKFLOW_ID }}
+        run: |
+          set -euo pipefail
+          status=0
+          vitryc check-actions --fetch --repository "$REPO" --head "$HEAD_ID" \
+            --workflow "$WORKFLOW_ID" --run-id "$RUN_ID" --attempt "$ATTEMPT" || status=$?
+          case "$status" in
+            0) finding=Clear ;;
+            1) finding=Violation ;;
+            3) finding=Unknown ;;
+            *) finding="Check failed" ;;
+          esac
+          printf '### Vitryc: %s\n' "$finding" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

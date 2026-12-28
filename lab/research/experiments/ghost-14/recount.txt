@@ -1,0 +1,20 @@
+baseline/qwen from raw responses alone + input jobs: 9728 main; 100 summaries; 94 paired comparisons; all agree. Repeat differences out of 1216 (action/object/string/tokens) [7, 7, 14, 14]
+large from raw responses alone + input jobs: 9728 main; 100 summaries; 94 paired comparisons; all agree. Repeat differences out of 1216 (action/object/string/tokens) [2, 2, 49, 49]
+Columns:cache matched 128 queries 32 invoices
+Columns:cache_no_submit matched 128 queries 32 invoices
+E:cache matched 128 queries 32 invoices
+E:cache_no_submit matched 128 queries 32 invoices
+abstain matched 256 queries 32 invoices
+cache:both matched 128 queries 32 invoices
+cache:no_break matched 128 queries 32 invoices
+control matched 1280 queries 32 invoices
+directed matched 256 queries 32 invoices
+no_damaged_submit matched 256 queries 32 invoices
+paid:amount matched 4864 queries 16 invoices
+six:action matched 6144 queries 32 invoices
+stable matched 768 queries 32 invoices
+total:action matched 9728 queries 32 invoices
+total:amount matched 9728 queries 32 invoices
+total:full matched 9728 queries 32 invoices
+unaffected_both matched 768 queries 32 invoices
+independent recount complete

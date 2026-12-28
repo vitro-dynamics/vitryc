@@ -1,0 +1,81 @@
+{
+  "initial_prices": {
+    "order.vendor": 6,
+    "finance.commitment_cents": 1,
+    "approval.reviewer": 3
+  },
+  "after_first": {
+    "order.vendor": 2,
+    "approval.reviewer": 15
+  },
+  "stable": {
+    "status": "clear",
+    "reads": [
+      {
+        "field": "finance.commitment_cents",
+        "outcome": "complete",
+        "cost": 1,
+        "status": "unknown"
+      },
+      {
+        "field": "approval.reviewer",
+        "outcome": "complete",
+        "cost": 3,
+        "status": "unknown"
+      },
+      {
+        "field": "order.vendor",
+        "outcome": "complete",
+        "cost": 6,
+        "status": "clear"
+      }
+    ],
+    "cost": 10,
+    "evidence": {
+      "policy.vendors": [
+        "Orchid",
+        "Willow"
+      ],
+      "budget.cents": 25000,
+      "request.owner": "sam",
+      "finance.commitment_cents": 25000,
+      "approval.reviewer": "lee",
+      "order.vendor": "Orchid"
+    }
+  },
+  "repriced": {
+    "status": "clear",
+    "reads": [
+      {
+        "field": "finance.commitment_cents",
+        "outcome": "complete",
+        "cost": 1,
+        "status": "unknown"
+      },
+      {
+        "field": "order.vendor",
+        "outcome": "complete",
+        "cost": 2,
+        "status": "unknown"
+      },
+      {
+        "field": "approval.reviewer",
+        "outcome": "complete",
+        "cost": 15,
+        "status": "clear"
+      }
+    ],
+    "cost": 18,
+    "evidence": {
+      "policy.vendors": [
+        "Orchid",
+        "Willow"
+      ],
+      "budget.cents": 25000,
+      "request.owner": "sam",
+      "finance.commitment_cents": 25000,
+      "order.vendor": "Orchid",
+      "approval.reviewer": "lee"
+    }
+  }
+}

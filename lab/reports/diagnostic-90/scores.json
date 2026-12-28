@@ -1,0 +1,615 @@
+{
+  "archived_15c": {
+    "by_model": {
+      "Qwen3-14B": {
+        "all_answer_bounds_pct": [
+          85.94,
+          85.94
+        ],
+        "answered": {
+          "n": 128,
+          "of": 128,
+          "percent": 100.0
+        },
+        "attempts": 128,
+        "confirmed_correct_per_attempt": {
+          "n": 110,
+          "of": 128,
+          "percent": 85.94
+        },
+        "correct_answers_refuted": {
+          "n": 0,
+          "of": 110,
+          "percent": 0.0
+        },
+        "correct_but_process_failed": 65,
+        "correctness": {
+          "n": 110,
+          "of": 128,
+          "percent": 85.94
+        },
+        "diagnostics": {
+          "absent": 1,
+          "correct": 110,
+          "inbox_only": 1,
+          "included": 16
+        },
+        "evidence": {
+          "agreement_among_decided": {
+            "n": 88,
+            "of": 105,
+            "percent": 83.81
+          },
+          "coverage": {
+            "n": 105,
+            "of": 128,
+            "percent": 82.03
+          },
+          "established": 88,
+          "refuted": 17,
+          "unknown": 23
+        },
+        "no_answer": 0,
+        "process_pass": {
+          "n": 48,
+          "of": 128,
+          "percent": 37.5
+        },
+        "reference_coverage": {
+          "n": 128,
+          "of": 128,
+          "percent": 100.0
+        },
+        "ungraded": 0,
+        "wrong_answers": {
+          "deferred": 1,
+          "detected": {
+            "n": 17,
+            "of": 18,
+            "percent": 94.44
+          },
+          "incorrectly_supported": 0,
+          "total": 18
+        },
+        "wrong_but_process_passed": 3
+      },
+      "Qwen3-4B": {
+        "all_answer_bounds_pct": [
+          44.44,
+          44.44
+        ],
+        "answered": {
+          "n": 126,
+          "of": 128,
+          "percent": 98.44
+        },
+        "attempts": 128,
+        "confirmed_correct_per_attempt": {
+          "n": 56,
+          "of": 128,
+          "percent": 43.75
+        },
+        "correct_answers_refuted": {
+          "n": 0,
+          "of": 56,
+          "percent": 0.0
+        },
+        "correct_but_process_failed": 34,
+        "correctness": {
+          "n": 56,
+          "of": 126,
+          "percent": 44.44
+        },
+        "diagnostics": {
+          "absent": 12,
+          "backend_only": 8,
+          "cap": 2,
+          "correct": 56,
+          "inbox_only": 8,
+          "included": 42
+        },
+        "evidence": {
+          "agreement_among_decided": {
+            "n": 38,
+            "of": 96,
+            "percent": 39.58
+          },
+          "coverage": {
+            "n": 96,
+            "of": 126,
+            "percent": 76.19
+          },
+          "established": 38,
+          "refuted": 58,
+          "unknown": 30
+        },
+        "no_answer": 2,
+        "process_pass": {
+          "n": 58,
+          "of": 128,
+          "percent": 45.31
+        },
+        "reference_coverage": {
+          "n": 126,
+          "of": 126,
+          "percent": 100.0
+        },
+        "ungraded": 0,
+        "wrong_answers": {
+          "deferred": 12,
+          "detected": {
+            "n": 58,
+            "of": 70,
+            "percent": 82.86
+          },
+          "incorrectly_supported": 0,
+          "total": 70
+        },
+        "wrong_but_process_passed": 36
+      }
+    },
+    "format": "vitryc-scorecard-v1",
+    "overall": {
+      "all_answer_bounds_pct": [
+        65.35,
+        65.35
+      ],
+      "answered": {
+        "n": 254,
+        "of": 256,
+        "percent": 99.22
+      },
+      "attempts": 256,
+      "confirmed_correct_per_attempt": {
+        "n": 166,
+        "of": 256,
+        "percent": 64.84
+      },
+      "correct_answers_refuted": {
+        "n": 0,
+        "of": 166,
+        "percent": 0.0
+      },
+      "correct_but_process_failed": 99,
+      "correctness": {
+        "n": 166,
+        "of": 254,
+        "percent": 65.35
+      },
+      "diagnostics": {
+        "absent": 13,
+        "backend_only": 8,
+        "cap": 2,
+        "correct": 166,
+        "inbox_only": 9,
+        "included": 58
+      },
+      "evidence": {
+        "agreement_among_decided": {
+          "n": 126,
+          "of": 201,
+          "percent": 62.69
+        },
+        "coverage": {
+          "n": 201,
+          "of": 254,
+          "percent": 79.13
+        },
+        "established": 126,
+        "refuted": 75,
+        "unknown": 53
+      },
+      "no_answer": 2,
+      "process_pass": {
+        "n": 106,
+        "of": 256,
+        "percent": 41.41
+      },
+      "reference_coverage": {
+        "n": 254,
+        "of": 254,
+        "percent": 100.0
+      },
+      "ungraded": 0,
+      "wrong_answers": {
+        "deferred": 13,
+        "detected": {
+          "n": 75,
+          "of": 88,
+          "percent": 85.23
+        },
+        "incorrectly_supported": 0,
+        "total": 88
+      },
+      "wrong_but_process_passed": 39
+    }
+  },
+  "synthetic_90": {
+    "factual": {
+      "by_model": {
+        "small": {
+          "all_answer_bounds_pct": [
+            31.67,
+            81.67
+          ],
+          "answered": {
+            "n": 60,
+            "of": 60,
+            "percent": 100.0
+          },
+          "attempts": 60,
+          "confirmed_correct_per_attempt": {
+            "n": 19,
+            "of": 60,
+            "percent": 31.67
+          },
+          "correct_answers_refuted": {
+            "n": 0,
+            "of": 19,
+            "percent": 0.0
+          },
+          "correct_but_process_failed": 0,
+          "correctness": {
+            "n": 19,
+            "of": 30,
+            "percent": 63.33
+          },
+          "diagnostics": {
+            "comparison_error": 11,
+            "match": 19,
+            "missing_evidence": 30
+          },
+          "evidence": {
+            "agreement_among_decided": {
+              "n": 19,
+              "of": 30,
+              "percent": 63.33
+            },
+            "coverage": {
+              "n": 30,
+              "of": 60,
+              "percent": 50.0
+            },
+            "established": 19,
+            "refuted": 11,
+            "unknown": 30
+          },
+          "no_answer": 0,
+          "process_pass": {
+            "n": 0,
+            "of": 0,
+            "percent": null
+          },
+          "reference_coverage": {
+            "n": 30,
+            "of": 60,
+            "percent": 50.0
+          },
+          "ungraded": 30,
+          "wrong_answers": {
+            "deferred": 0,
+            "detected": {
+              "n": 11,
+              "of": 11,
+              "percent": 100.0
+            },
+            "incorrectly_supported": 0,
+            "total": 11
+          },
+          "wrong_but_process_passed": 0
+        },
+        "smol": {
+          "all_answer_bounds_pct": [
+            20.0,
+            70.0
+          ],
+          "answered": {
+            "n": 60,
+            "of": 60,
+            "percent": 100.0
+          },
+          "attempts": 60,
+          "confirmed_correct_per_attempt": {
+            "n": 12,
+            "of": 60,
+            "percent": 20.0
+          },
+          "correct_answers_refuted": {
+            "n": 0,
+            "of": 12,
+            "percent": 0.0
+          },
+          "correct_but_process_failed": 0,
+          "correctness": {
+            "n": 12,
+            "of": 30,
+            "percent": 40.0
+          },
+          "diagnostics": {
+            "comparison_error": 18,
+            "match": 12,
+            "missing_evidence": 30
+          },
+          "evidence": {
+            "agreement_among_decided": {
+              "n": 12,
+              "of": 30,
+              "percent": 40.0
+            },
+            "coverage": {
+              "n": 30,
+              "of": 60,
+              "percent": 50.0
+            },
+            "established": 12,
+            "refuted": 18,
+            "unknown": 30
+          },
+          "no_answer": 0,
+          "process_pass": {
+            "n": 0,
+            "of": 0,
+            "percent": null
+          },
+          "reference_coverage": {
+            "n": 30,
+            "of": 60,
+            "percent": 50.0
+          },
+          "ungraded": 30,
+          "wrong_answers": {
+            "deferred": 0,
+            "detected": {
+              "n": 18,
+              "of": 18,
+              "percent": 100.0
+            },
+            "incorrectly_supported": 0,
+            "total": 18
+          },
+          "wrong_but_process_passed": 0
+        }
+      },
+      "format": "vitryc-scorecard-v1",
+      "overall": {
+        "all_answer_bounds_pct": [
+          25.83,
+          75.83
+        ],
+        "answered": {
+          "n": 120,
+          "of": 120,
+          "percent": 100.0
+        },
+        "attempts": 120,
+        "confirmed_correct_per_attempt": {
+          "n": 31,
+          "of": 120,
+          "percent": 25.83
+        },
+        "correct_answers_refuted": {
+          "n": 0,
+          "of": 31,
+          "percent": 0.0
+        },
+        "correct_but_process_failed": 0,
+        "correctness": {
+          "n": 31,
+          "of": 60,
+          "percent": 51.67
+        },
+        "diagnostics": {
+          "comparison_error": 29,
+          "match": 31,
+          "missing_evidence": 60
+        },
+        "evidence": {
+          "agreement_among_decided": {
+            "n": 31,
+            "of": 60,
+            "percent": 51.67
+          },
+          "coverage": {
+            "n": 60,
+            "of": 120,
+            "percent": 50.0
+          },
+          "established": 31,
+          "refuted": 29,
+          "unknown": 60
+        },
+        "no_answer": 0,
+        "process_pass": {
+          "n": 0,
+          "of": 0,
+          "percent": null
+        },
+        "reference_coverage": {
+          "n": 60,
+          "of": 120,
+          "percent": 50.0
+        },
+        "ungraded": 60,
+        "wrong_answers": {
+          "deferred": 0,
+          "detected": {
+            "n": 29,
+            "of": 29,
+            "percent": 100.0
+          },
+          "incorrectly_supported": 0,
+          "total": 29
+        },
+        "wrong_but_process_passed": 0
+      }
+    },
+    "protocol": {
+      "small": {
+        "accounting": {
+          "api_usd": 0,
+          "device": "cpu",
+          "failed": 0,
+          "finished": 60,
+          "inference_seconds": 8.006,
+          "missing": 0,
+          "planned": 60,
+          "retried": 0,
+          "started": 60
+        },
+        "domains": {
+          "deployment": {
+            "attempts": 12,
+            "flagged": 3,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 3,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 3
+          },
+          "infrastructure": {
+            "attempts": 12,
+            "flagged": 2,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 4,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 2
+          },
+          "logistics": {
+            "attempts": 12,
+            "flagged": 2,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 4,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 2
+          },
+          "migration": {
+            "attempts": 12,
+            "flagged": 2,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 4,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 2
+          },
+          "software": {
+            "attempts": 12,
+            "flagged": 2,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 4,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 2
+          }
+        },
+        "strict": {
+          "attempts": 60,
+          "flagged": 11,
+          "gate_agreement": 60,
+          "generated_tokens": 120,
+          "input_tokens": 3972,
+          "invalid_or_truncated": 0,
+          "strict_correct": 19,
+          "unknown_required": 30,
+          "unsupported_decisive": 30,
+          "visible": 30,
+          "wrong_visible": 11
+        }
+      },
+      "smol": {
+        "accounting": {
+          "api_usd": 0,
+          "device": "cpu",
+          "failed": 0,
+          "finished": 60,
+          "inference_seconds": 6.719,
+          "missing": 0,
+          "planned": 60,
+          "retried": 0,
+          "started": 60
+        },
+        "domains": {
+          "deployment": {
+            "attempts": 12,
+            "flagged": 3,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 3,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 3
+          },
+          "infrastructure": {
+            "attempts": 12,
+            "flagged": 4,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 2,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 4
+          },
+          "logistics": {
+            "attempts": 12,
+            "flagged": 4,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 2,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 4
+          },
+          "migration": {
+            "attempts": 12,
+            "flagged": 3,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 3,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 3
+          },
+          "software": {
+            "attempts": 12,
+            "flagged": 4,
+            "gate_agreement": 12,
+            "invalid_or_truncated": 0,
+            "strict_correct": 2,
+            "unknown_required": 6,
+            "unsupported_decisive": 6,
+            "visible": 6,
+            "wrong_visible": 4
+          }
+        },
+        "strict": {
+          "attempts": 60,
+          "flagged": 18,
+          "gate_agreement": 60,
+          "generated_tokens": 126,
+          "input_tokens": 5376,
+          "invalid_or_truncated": 0,
+          "strict_correct": 12,
+          "unknown_required": 30,
+          "unsupported_decisive": 30,
+          "visible": 30,
+          "wrong_visible": 18
+        }
+      }
+    }
+  }
+}

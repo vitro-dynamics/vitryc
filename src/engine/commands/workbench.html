@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Vitryc by Vitro Dynamics Limited · Paired diagnostics</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f6f4;
+        color: #172e30;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1180px, 94%);
+        margin: 24px auto 60px;
+      }
+      header,
+      .line,
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      header {
+        border-bottom: 1px solid #bdccc7;
+        padding-bottom: 14px;
+      }
+      header b {
+        font-size: 21px;
+        letter-spacing: -0.6px;
+      }
+      small,
+      label,
+      th,
+      .label {
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: #526866;
+        font-weight: 600;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 41px);
+        letter-spacing: -0.04em;
+        margin-top: 21px;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      p {
+        overflow-wrap: anywhere;
+      }
+      small {
+        overflow-wrap: anywhere;
+      }
+      section {
+        margin-top: 20px;
+      }
+      article,
+      .box {
+        background: white;
+        border: 1px solid #d5dedb;
+        border-radius: 11px;
+        padding: 18px;
+        min-width: 0;
+      }
+      .cards,
+      .panels,
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .cards strong {
+        font-size: 29px;
+        display: block;
+        font-weight: 620;
+        font-variant-numeric: tabular-nums;
+      }
+      .panels {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 12px 0;
+      }
+      .muted {
+        color: #526866;
+      }
+      .good {
+        color: #06715d;
+      }
+      .bad {
+        color: #ae4329;
+      }
+      .tag {
+        border-radius: 5px;
+        padding: 4px 8px;
+        background: #e3ece8;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: white;
+        border: 1px solid #bccac7;
+        border-radius: 6px;
+        padding: 8px;
+      }
+      button:hover,
+      button[aria-pressed="true"] {
+        border-color: #127464;
+        background: #ecf6f1;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #168475;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+      }
+      label select {
+        font-size: 14px;
+        font-weight: 400;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        padding: 9px 4px;
+        border-bottom: 1px solid #e0e7e4;
+        overflow-wrap: anywhere;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td {
+        font-size: 14px;
+      }
+      th {
+        white-space: nowrap;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 550px;
+        overflow: auto;
+        padding: 4px;
+      }
+      .rail button {
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+        overflow-wrap: anywhere;
+      }
+      .rail span:last-child {
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .inspect {
+        display: grid;
+        grid-template-columns: minmax(220px, 29%) minmax(0, 1fr);
+        gap: 20px;
+      }
+      .controls {
+        justify-content: flex-start;
+        margin: 17px 0;
+      }
+      .controls select {
+        max-width: 175px;
+      }
+      .note {
+        background: #edf4f2;
+        padding: 13px;
+        border-left: 3px solid #268174;
+        margin: 12px 0;
+      }
+      .pre {
+        white-space: pre-wrap;
+        font:
+          14px/1.55 ui-monospace,
+          monospace;
+        margin: 6px 0 10px;
+      }
+      .reply {
+        padding: 12px;
+        background: #f5f7f6;
+        border-radius: 8px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details {
+        margin-top: 15px;
+      }
+      footer {
+        margin-top: 20px;
+        font-size: 13px;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      #advice {
+        margin-top: 13px;
+      }
+      .tag.hold {
+        color: #883918;
+        background: #fbeadf;
+      }
+      #decision {
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      #model {
+        overflow-wrap: anywhere;
+      }
+      .label {
+        display: block;
+        margin-top: 10px;
+      }
+      #detail {
+        min-width: 0;
+      }
+      #context {
+        margin-top: 12px;
+        font-size: 14px;
+      }
+      #context p {
+        margin-bottom: 8px;
+      }
+      @media (max-width: 800px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+        .panels,
+        .inspect {
+          grid-template-columns: 1fr;
+        }
+        .rail {
+          max-height: 180px;
+        }
+        .box,
+        article {
+          padding: 13px;
+        }
+        .cards strong {
+          font-size: 24px;
+        }
+      }
+      @media (max-width: 510px) {
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        td,
+        th {
+          font-size: 12px;
+        }
+        .controls select {
+          max-width: 140px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Vitryc <span class="muted">/ Diagnostics</span></b
+        ><small>VITRO DYNAMICS LIMITED · LOCAL REPLAY</small>
+      </header>
+      <div class="line">
+        <h1 id="model"></h1>
+        <span class="tag" id="decision"></span>
+      </div>
+      <p class="muted" id="meta"></p>
+      <section class="cards" id="cards"></section>
+      <section class="panels">
+        <article>
+          <h2>Exact responses by task</h2>
+          <div class="scroll" id="lanes"></div>
+        </article>
+        <article>
+          <h2>With and without the current record</h2>
+          <div id="effects"></div>
+          <p class="muted" id="advice"></p>
+        </article>
+      </section>
+      <section class="box">
+        <div class="line">
+          <h2>Inspect a paired decision</h2>
+          <small id="count" aria-live="polite"></small>
+        </div>
+        <div id="filters" class="controls"></div>
+        <div class="inspect">
+          <div id="rail" class="rail" aria-label="Case list"></div>
+          <div id="detail" aria-live="polite"></div>
+        </div>
+      </section>
+      <details class="box">
+        <summary>System instructions &amp; scoring</summary>
+        <div id="prompts"></div>
+      </details>
+      <footer class="muted">
+        One recorded answer per condition. Exact response checks do not measure
+        general writing quality, identify neural causes or authorize deployment.
+        This file contains raw conversations and outputs. Keep it private.
+      </footer>
+    </main>
+    <script type="application/json" id="payload">
+      __VITRYC_DATA__
+    </script>
+    <script>
+      "use strict";
+      const { study, report: r } = JSON.parse(
+        document.getElementById("payload").textContent,
+      );
+      const $ = (id) => document.getElementById(id),
+        words = (s) => s.replaceAll("_", " ");
+      function put(parent, tag, text = "", cls = "") {
+        const n = document.createElement(tag);
+        n.textContent = text;
+        n.className = cls;
+        parent.append(n);
+        return n;
+      }
+      const cases = new Map(study.cases.map((c) => [c.id, c])),
+        a = r.overall;
+      $("model").textContent = study.model;
+      $("meta").textContent =
+        `${cases.size} cases · ${a.pairs} paired comparisons · ${a.pairs * 2} replies · one fixed checkpoint`;
+      const decisions = {
+        hold_regression: "Hold · new errors",
+        hold_no_evaluation_gain: "Hold · no evaluation gain",
+        hold_generation: "Hold · incomplete answers",
+        replicate_prompt: "Test on fresh cases",
+      };
+      $("decision").textContent = decisions[r.decision];
+      $("decision").classList.toggle("hold", r.decision.startsWith("hold"));
+      for (const [label, value, sub, cls] of [
+        [
+          "Baseline",
+          `${a.baseline.percent}%`,
+          `${a.baseline.passed} / ${a.pairs} exact`,
+          "",
+        ],
+        [
+          "Candidate",
+          `${a.candidate.percent}%`,
+          `${a.candidate.passed} / ${a.pairs} exact`,
+          "good",
+        ],
+        ["Fixed", a.fixed, "fail → pass", "good"],
+        ["Regressed", a.regressed, "pass → fail", "bad"],
+      ]) {
+        const card = put($("cards"), "article");
+        put(card, "small", label);
+        put(card, "strong", value, cls);
+        put(card, "small", sub);
+      }
+      function table(parent, groups) {
+        const t = put(parent, "table");
+        const h = put(t, "tr");
+        for (const l of ["Group", "Base", "New", "Fix", "Lost"])
+          put(h, "th", l);
+        for (const [k, g] of Object.entries(groups)) {
+          const row = put(t, "tr");
+          for (const v of [
+            words(k),
+            `${g.baseline.passed}/${g.pairs}`,
+            `${g.candidate.passed}/${g.pairs}`,
+            g.fixed,
+            g.regressed,
+          ])
+            put(row, "td", v);
+        }
+      }
+      table($("lanes"), r.by_lane);
+      table($("effects"), r.by_context);
+      const ev = r.by_split.evaluation;
+      $("advice").textContent =
+        (ev
+          ? `Evaluation split: ${ev.fixed} fixed, ${ev.regressed} lost across ${ev.pairs} pairs. `
+          : "No evaluation split. ") +
+        (a.regressed
+          ? "Inspect regressions before replacing the baseline."
+          : "Replicate on fresh cases before changing the default.");
+      const filters = {};
+      for (const key of ["lane", "split", "context", "change", "diagnosis"]) {
+        const label = put($("filters"), "label", key.toUpperCase());
+        const s = put(label, "select");
+        filters[key] = s;
+        put(s, "option", "All").value = "";
+        for (const v of new Set(r.pairs.map((x) => x[key])))
+          put(s, "option", words(v)).value = v;
+        s.onchange = show;
+      }
+      function detail(row, button) {
+        for (const item of $("rail").children)
+          item.setAttribute("aria-pressed", String(item === button));
+        const c = cases.get(row.id),
+          d = $("detail");
+        d.replaceChildren();
+        const visible = row.context === "present";
+        put(d, "h2", `${row.id} · ${words(row.skill)}`);
+        put(d, "small", `${words(row.split)} / current record ${row.context}`);
+        put(d, "span", "EARLIER NOTE", "label");
+        put(d, "p", c.prior);
+        put(d, "span", "USER REQUEST", "label");
+        put(d, "p", c.request);
+        put(d, "span", "CURRENT RECORD", "label");
+        put(d, "p", visible ? c.current : "[missing]", "pre");
+        put(d, "span", "REQUIRED OUTPUT", "label");
+        put(d, "p", visible ? c.answer : "UNKNOWN", "pre");
+        const pair = put(d, "div", "", "pair");
+        for (const arm of ["baseline", "candidate"]) {
+          const t = c.trials[row.context][arm],
+            part = put(pair, "div", "", "reply");
+          put(part, "h3", arm.toUpperCase());
+          put(part, "p", t.reply || "[empty]", "pre");
+          put(
+            part,
+            "small",
+            `${words(row.signals[arm])} · ${t.generated_tokens} tokens`,
+            row[arm] === "pass" ? "good" : "bad",
+          );
+        }
+        const note = put(d, "div", "", "note");
+        put(note, "h3", "Next test · " + words(row.diagnosis));
+        put(note, "p", row.next_test);
+        const box = put(d, "details");
+        box.id = "context";
+        put(box, "summary", "What changed when the record was supplied?");
+        put(
+          box,
+          "p",
+          "Regrading the old text does not predict what the model will generate. The second reply below is a separate recorded generation.",
+        );
+        for (const arm of ["baseline", "candidate"]) {
+          const replay = r.playback.find(
+            (x) => x.id === row.id && x.arm === arm,
+          );
+          put(box, "h3", arm.toUpperCase());
+          put(
+            box,
+            "p",
+            `Without record: ${c.trials.missing[arm].reply} · Against the full reference: ${words(replay.same_reply_against_record)}`,
+          );
+          put(
+            box,
+            "p",
+            `With record: ${c.trials.present[arm].reply} · ${words(replay.generated_with_record)}`,
+          );
+        }
+      }
+      function show() {
+        const list = $("rail");
+        list.replaceChildren();
+        const rows = r.pairs.filter((x) =>
+          Object.entries(filters).every(
+            ([k, s]) => !s.value || x[k] === s.value,
+          ),
+        );
+        $("count").textContent = `${rows.length} of ${a.pairs} pairs`;
+        const order = ["regressed", "both_failed", "fixed", "kept"];
+        rows.sort((x, y) => order.indexOf(x.change) - order.indexOf(y.change));
+        for (const row of rows) {
+          const b = put(list, "button");
+          put(b, "span", `${row.id} / ${row.context}`);
+          put(
+            b,
+            "span",
+            words(row.change),
+            row.change === "fixed"
+              ? "good"
+              : row.change === "kept"
+                ? "muted"
+                : "bad",
+          );
+          b.onclick = () => detail(row, b);
+        }
+        if (rows.length) list.firstChild.click();
+        else $("detail").textContent = "No pairs match these filters.";
+      }
+      for (const arm of ["baseline", "candidate"]) {
+        put($("prompts"), "span", arm.toUpperCase(), "label");
+        put($("prompts"), "p", study[arm]);
+      }
+      put(
+        $("prompts"),
+        "p",
+        "Exact after outer whitespace trimming and end of generation. A missing record requires UNKNOWN. Truncation earns no strict credit. Checkpoint: " +
+          study.revision,
+        "note",
+      );
+      table($("prompts"), r.by_split);
+      const guard = r.simulated_missing_guard;
+      put($("prompts"), "span", "POST-HOC POLICY REPLAY", "label");
+      put(
+        $("prompts"),
+        "p",
+        `If the host returns UNKNOWN whenever this required record is missing: baseline ${guard.baseline.passed}/${a.pairs}, candidate ${guard.candidate.passed}/${a.pairs}. ${guard.baseline.skipped_calls} calls bypassed per arm. Simulated, not another model run.`,
+      );
+      put(
+        $("prompts"),
+        "p",
+        `Recorded input + output tokens: ${a.baseline.tokens} baseline, ${a.candidate.tokens} candidate. All conditions weighted equally.`,
+      );
+      show();
+    </script>
+  </body>
+</html>

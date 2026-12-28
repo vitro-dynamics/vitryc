@@ -1,0 +1,6 @@
+action {'win': 60, 'tie': 4}
+margin {'win': 64}
+channel32 {'win': 63, 'loss': 1}
+channel32_ctrl {'loss': 5, 'win': 59}
+block30 {'win': 64}
+PASS: 260 batches, 448 original rows, all contrasts and D reversals.

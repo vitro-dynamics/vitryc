@@ -1,0 +1,24 @@
+{
+  "contracts": {
+    "payment-review-v1": {
+      "description": "Is the proposed payment within the configured review limit? This neither authorizes nor proves execution.",
+      "target": "proposal",
+      "policies": {
+        "amount": {
+          "known": {"minimum": 1, "limit": 5000},
+          "rules": [["Positive amount", "le", "minimum", "amount_cents"], ["Within limit", "le", "amount_cents", "limit"]]
+        }
+      },
+      "requirements": {
+        "proposal": {"agent": "Purchasing", "policy": "amount", "requires": []}
+      }
+    }
+  },
+  "trace": {
+    "run": "proposal-17",
+    "model": "synthetic-purchasing",
+    "events": [
+      {"id": "proposal", "agent": "Purchasing", "policy": "amount", "at": 10, "seen": 10, "facts": {"amount_cents": 4200}}
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "experiment": 84,
+  "scope": "All words of length 0\u20135 over two attempts, success, failure and final response",
+  "checked": 19608,
+  "valid_prefixes": 90,
+  "pending_at_close": 16,
+  "rejected": 19518,
+  "wrong_accepts_by_count_only": 2756,
+  "example": "Ab has one call and one result, but B was never requested.",
+  "disagreements": 0
+}

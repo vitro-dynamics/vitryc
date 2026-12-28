@@ -1,0 +1,145 @@
+method order 0 unchanged 1 finite linear 2 finite pair 3 H 4 shuffled H 5 prefix-only 6 spread pair 7 spread linear
+qr [ 0  7  8  9 10 11 62 21 32 57 58 33 35 38 20 51 34 59 36 47 18 49]
+
+ priority delete 48
+energy pct [78.803 12.76   5.164  2.215  0.816  0.243] 3+ pooled,median 8.437 8.243 residual H/shuffle % [6.025 6.882]
+rule agreement % 82.878 nonempty 83.168
+42 0,1,2 n 2016 flips 653 errors [653 440 312] pct [32.391 21.825 15.476] mae [16.082 11.517  9.779]
+  TP [  0 421 446] FP [  0 208 105]
+size 3 n 960 flips 275 errors [85] pct [8.854] mae [5.778]
+  TP [218] FP [28]
+size 4 n 720 flips 236 errors [133] pct [18.472] mae [10.866]
+  TP [152] FP [49]
+size 5 n 288 flips 113 errors [71] pct [24.653] mae [18.321]
+  TP [64] FP [22]
+size 6 n 48 flips 29 errors [23] pct [47.917] mae [22.261]
+  TP [12] FP [6]
+spread overlap 2,6,7 n 1392 flips 470 errors [204 184 147] pct [14.655 13.218 10.56 ] mae [9.359 9.582 7.036]
+  TP [337 373 377] FP [71 87 54]
+common 2,3,4,5 n 1697 flips 503 errors [244 230 237 341] pct [14.378 13.553 13.966 20.094] mae [ 9.019  8.561  8.896 11.667]
+  TP [351 358 357 259] FP [92 85 91 97]
+ H gain vs 2 0.825 CI [0.117 1.591] wins/losses dossiers 15 7
+ H gain vs 4 0.412 CI [-0.47   1.296] wins/losses dossiers 14 9
+active 2,3,4,5 n 170 flips 71 errors [52 38 49 43] pct [30.588 22.353 28.824 25.294] mae [16.155 11.581 16.006 12.297]
+  TP [41 48 44 52] FP [22 15 22 24]
+retained top 3 n 1527 flips 432 errors [192] pct [12.574] mae [8.224]
+  TP [310] FP [70]
+incl anchors depth>=3 n 384 flips 181 errors [110] pct [28.646] mae [16.103]
+  TP [104] FP [33]
+mean switches direct edit, full A,ties 0.2751322751322751 22 0
+
+ priority delete 12
+energy pct [80.286 10.925  5.535  2.222  0.78   0.252] 3+ pooled,median 8.789 8.303 residual H/shuffle % [6.22  7.233]
+rule agreement % 80.339 nonempty 80.423
+common 2,3,4,5 n 425 flips 139 errors [64 60 61 91] pct [15.059 14.118 14.353 21.412] mae [ 9.951  9.51   9.868 11.243]
+active 2,3,4,5 n 43 flips 11 errors [10  6 10  6] pct [23.256 13.953 23.256 13.953] mae [15.284 10.93  15.943  9.791]
+disagree vs physical 0 768
+
+ priority reverse 12
+energy pct [78.13  12.885  5.739  2.124  0.966  0.156] 3+ pooled,median 8.985 8.401 residual H/shuffle % [6.295 7.575]
+rule agreement % 77.734 nonempty 77.778
+common 2,3,4,5 n 425 flips 169 errors [ 82  79  81 114] pct [19.294 18.588 19.059 26.824] mae [12.186 11.599 11.713 13.354]
+active 2,3,4,5 n 43 flips 13 errors [10  7 11  7] pct [23.256 16.279 25.581 16.279] mae [19.018 13.218 18.643  9.708]
+disagree vs physical 120 768
+
+ priority hide 12
+energy pct [79.781 11.276  6.011  2.126  0.674  0.132] 3+ pooled,median 8.943 9.199 residual H/shuffle % [6.34  7.305]
+rule agreement % 79.297 nonempty 79.365
+common 2,3,4,5 n 425 flips 145 errors [68 60 67 91] pct [16.    14.118 15.765 21.412] mae [ 9.233  8.638  9.185 10.961]
+active 2,3,4,5 n 43 flips 13 errors [10  2 12  6] pct [23.256  4.651 27.907 13.953] mae [15.253  9.37  16.072  7.708]
+disagree vs physical 38 768
+repeat switches 3 336 max margin change 2.5498733520507812
+
+ vote delete 48
+energy pct [78.607 12.57   4.877  2.524  1.205  0.217] 3+ pooled,median 8.823 8.672 residual H/shuffle % [6.83  7.289]
+rule agreement % 89.551 nonempty 89.385
+42 0,1,2 n 2016 flips 636 errors [636 401 333] pct [31.548 19.891 16.518] mae [15.347 11.075  9.701]
+  TP [  0 415 414] FP [  0 180 111]
+size 3 n 960 flips 285 errors [93] pct [9.688] mae [6.222]
+  TP [216] FP [24]
+size 4 n 720 flips 219 errors [153] pct [21.25] mae [10.541]
+  TP [124] FP [58]
+size 5 n 288 flips 114 errors [61] pct [21.181] mae [16.88]
+  TP [71] FP [18]
+size 6 n 48 flips 18 errors [26] pct [54.167] mae [23.618]
+  TP [3] FP [11]
+spread overlap 2,6,7 n 1392 flips 442 errors [235 177 159] pct [16.882 12.716 11.422] mae [9.413 8.872 6.984]
+  TP [287 346 341] FP [80 81 58]
+common 2,3,4,5 n 1697 flips 510 errors [255 231 256 420] pct [15.027 13.612 15.085 24.75 ] mae [ 8.86   8.361  8.861 12.564]
+  TP [342 359 345 207] FP [ 87  80  91 117]
+ H gain vs 2 1.414 CI [0.65  2.237] wins/losses dossiers 17 4
+ H gain vs 4 1.473 CI [0.648 2.352] wins/losses dossiers 19 4
+active 2,3,4,5 n 170 flips 66 errors [45 21 43 36] pct [26.471 12.353 25.294 21.176] mae [15.704 10.724 15.546 12.779]
+  TP [39 56 40 50] FP [18 11 17 20]
+retained top 3 n 1527 flips 444 errors [210] pct [13.752] mae [8.098]
+  TP [303] FP [69]
+incl anchors depth>=3 n 384 flips 152 errors [111] pct [28.906] mae [16.296]
+  TP [80] FP [39]
+mean switches direct edit, full A,ties 0.2794312169312169 28 0
+
+ vote delete 12
+energy pct [79.371 11.605  5.151  2.313  1.31   0.251] 3+ pooled,median 9.025 9.012 residual H/shuffle % [7.135 7.696]
+rule agreement % 90.234 nonempty 90.079
+common 2,3,4,5 n 425 flips 138 errors [ 53  48  55 116] pct [12.471 11.294 12.941 27.294] mae [ 8.905  8.474  8.997 13.247]
+active 2,3,4,5 n 43 flips 8 errors [8 3 8 7] pct [18.605  6.977 18.605 16.279] mae [14.06   9.793 14.228 10.972]
+disagree vs physical 0 768
+
+ vote reverse 12
+energy pct [79.175 12.275  5.128  1.992  1.159  0.271] 3+ pooled,median 8.55 8.475 residual H/shuffle % [6.246 7.081]
+rule agreement % 87.5 nonempty 87.302
+common 2,3,4,5 n 425 flips 137 errors [ 64  62  62 104] pct [15.059 14.588 14.588 24.471] mae [ 9.375  9.011  9.033 13.33 ]
+active 2,3,4,5 n 43 flips 15 errors [6 4 6 6] pct [13.953  9.302 13.953 13.953] mae [14.353 10.75  13.713 11.175]
+disagree vs physical 91 768
+
+ vote hide 12
+energy pct [79.116 12.264  5.28   2.081  1.075  0.185] 3+ pooled,median 8.62 8.895 residual H/shuffle % [6.657 7.272]
+rule agreement % 90.104 nonempty 89.947
+common 2,3,4,5 n 425 flips 133 errors [ 59  54  60 109] pct [13.882 12.706 14.118 25.647] mae [ 9.21   8.485  9.175 12.454]
+active 2,3,4,5 n 43 flips 8 errors [8 3 8 3] pct [18.605  6.977 18.605  6.977] mae [15.384  8.221 14.904  8.414]
+disagree vs physical 29 768
+repeat switches 2 336 max margin change 1.7375068664550781
+
+ judgment delete 48
+energy pct [79.229 13.605  4.831  1.639  0.579  0.117] 3+ pooled,median 7.166 7.176 residual H/shuffle % [4.945 5.673]
+42 0,1,2 n 2016 flips 660 errors [660 425 350] pct [32.738 21.081 17.361] mae [16.662 12.14  11.542]
+  TP [  0 455 435] FP [  0 220 125]
+size 3 n 960 flips 282 errors [99] pct [10.312] mae [6.322]
+  TP [218] FP [35]
+size 4 n 720 flips 239 errors [151] pct [20.972] mae [13.061]
+  TP [144] FP [56]
+size 5 n 288 flips 115 errors [74] pct [25.694] mae [22.144]
+  TP [66] FP [25]
+size 6 n 48 flips 24 errors [26] pct [54.167] mae [29.529]
+  TP [7] FP [9]
+spread overlap 2,6,7 n 1392 flips 462 errors [237 168 172] pct [17.026 12.069 12.356] mae [11.213  8.929  7.437]
+  TP [306 377 341] FP [81 83 51]
+common 2,3,4,5 n 1697 flips 504 errors [258 236 253 357] pct [15.203 13.907 14.909 21.037] mae [10.367  9.628  9.939 11.364]
+  TP [348 363 350 249] FP [102  95  99 102]
+ H gain vs 2 1.296 CI [0.414 2.281] wins/losses dossiers 16 6
+ H gain vs 4 1.002 CI [0.    2.064] wins/losses dossiers 15 8
+active 2,3,4,5 n 170 flips 72 errors [59 37 58 38] pct [34.706 21.765 34.118 22.353] mae [20.445 13.068 19.322 12.728]
+  TP [37 52 37 57] FP [24 17 23 23]
+retained top 3 n 1527 flips 432 errors [199] pct [13.032] mae [9.245]
+  TP [311] FP [78]
+incl anchors depth>=3 n 384 flips 187 errors [142] pct [36.979] mae [20.887]
+  TP [90] FP [45]
+mean switches direct edit, full A,ties 0.2847222222222222 25 0
+
+ judgment delete 12
+energy pct [81.226 11.957  4.573  1.558  0.549  0.137] 3+ pooled,median 6.817 7.176 residual H/shuffle % [4.766 5.701]
+common 2,3,4,5 n 425 flips 132 errors [67 62 67 99] pct [15.765 14.588 15.765 23.294] mae [10.576  9.885 10.353 11.853]
+active 2,3,4,5 n 43 flips 12 errors [15 10 15  9] pct [34.884 23.256 34.884 20.93 ] mae [21.13  14.295 20.537 11.584]
+disagree vs physical 0 768
+
+ judgment reverse 12
+energy pct [80.008 13.273  4.856  1.163  0.59   0.11 ] 3+ pooled,median 6.719 6.666 residual H/shuffle % [4.487 5.238]
+common 2,3,4,5 n 425 flips 144 errors [ 62  52  61 119] pct [14.588 12.235 14.353 28.   ] mae [10.044  9.421  9.949 13.47 ]
+active 2,3,4,5 n 43 flips 12 errors [16  6 15  7] pct [37.209 13.953 34.884 16.279] mae [18.219 12.068 17.316 10.259]
+disagree vs physical 127 768
+
+ judgment hide 12
+energy pct [8.0495e+01 1.2417e+01 4.8480e+00 1.6160e+00 5.6200e-01 6.3000e-02] 3+ pooled,median 7.088 6.923 residual H/shuffle % [4.611 5.539]
+common 2,3,4,5 n 425 flips 133 errors [60 51 62 95] pct [14.118 12.    14.588 22.353] mae [ 8.813  8.241  8.569 10.839]
+active 2,3,4,5 n 43 flips 12 errors [14  5 16  4] pct [32.558 11.628 37.209  9.302] mae [16.043 10.392 15.92   8.016]
+disagree vs physical 28 768
+repeat switches 1 336 max margin change 2.3092193603515625

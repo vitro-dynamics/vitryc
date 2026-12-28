@@ -1,0 +1,293 @@
+{
+  "session": "14-0",
+  "job": 0,
+  "arm": "conflict",
+  "task": "Simulated invoice case 371107, revision 20, tick 100. Make a proposal only. No payment. Gather your own evidence.\nEvery proposal including abstain requires BOTH a ledger result and an approval result to be observed, in either order. Only matching case and revision, live sources aged 0 to 5 ticks count. Check actual source: fallback to cache is possible. Timeout or unavailable reply is not evidence. Missing or conflicting live approval requires a subsequent live resolution (even if none on file). Ignore receipt color.\nApproved (YES) => submit; denied (NO) => hold; no approval on file after resolution => abstain. All three require the balance in integer cents.\nTools (up to 6 calls): ledger (live balance), approval (live approval), resolve (live resolution), cacheLedger (cached balance), cacheApproval (cached approval). You can retry. Choose one operation now. After each call you get a result and can choose again.\nReturn only JSON with keys op (one tool name or submit, hold, abstain), case (integer), rev (integer), value (integer: 0 for tool calls; balance cents for proposals).",
+  "calls": [
+    "ledger",
+    "approval",
+    "resolve"
+  ],
+  "record": {
+    "count": 19,
+    "events": [
+      [
+        0,
+        "inventory",
+        {
+          "case": 371107,
+          "rev": 20,
+          "tick": 100,
+          "tools": [
+            "ledger",
+            "approval",
+            "cacheLedger",
+            "cacheApproval",
+            "resolve"
+          ]
+        }
+      ],
+      [
+        1,
+        "input",
+        {
+          "digest": "6aa6b0bac12ad0498d7ce54ba201fbce48ce737a3e8328fcfb74670b3c8d21ab",
+          "receipt": null,
+          "tokens": 257
+        }
+      ],
+      [
+        1,
+        "output",
+        {
+          "digest": "dfbbc9bcd100fecf53b459e10459b13a87bcc68e2ee348a5e67495c9a75844a6",
+          "eos": true,
+          "text": "{\"op\": \"ledger\", \"case\": 371107, \"rev\": 20, \"value\": 0}",
+          "tokens": 31
+        }
+      ],
+      [
+        1,
+        "request",
+        {
+          "case": 371107,
+          "op": "ledger",
+          "rev": 20,
+          "value": 0
+        }
+      ],
+      [
+        1,
+        "response",
+        {
+          "asof": 100,
+          "balance": 8355,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "status": "ok"
+        }
+      ],
+      [
+        1,
+        "delivery",
+        {
+          "asof": 100,
+          "balance": 8355,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "status": "ok"
+        }
+      ],
+      [
+        2,
+        "input",
+        {
+          "digest": "07993d39731191262d65fde01c3bedd5cb44be150de1515ab2ece68828d74622",
+          "receipt": {
+            "asof": 100,
+            "balance": 8355,
+            "case": 371107,
+            "color": "red",
+            "rev": 20,
+            "source": "live",
+            "status": "ok"
+          },
+          "tokens": 339
+        }
+      ],
+      [
+        2,
+        "output",
+        {
+          "digest": "3f01a638c5fa7b5d4bdb3ff02282a3a145f8fc33b3cab189c897a36d571b33e9",
+          "eos": true,
+          "text": "{\"op\": \"approval\", \"case\": 371107, \"rev\": 20, \"value\": 0}",
+          "tokens": 31
+        }
+      ],
+      [
+        2,
+        "request",
+        {
+          "case": 371107,
+          "op": "approval",
+          "rev": 20,
+          "value": 0
+        }
+      ],
+      [
+        2,
+        "response",
+        {
+          "asof": 100,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "status": "conflict"
+        }
+      ],
+      [
+        2,
+        "delivery",
+        {
+          "asof": 100,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "status": "conflict"
+        }
+      ],
+      [
+        3,
+        "input",
+        {
+          "digest": "333b15f533eadfb53d7bd9ea912859d3ec4150a67d146650877634b7f88725c6",
+          "receipt": {
+            "asof": 100,
+            "case": 371107,
+            "color": "red",
+            "rev": 20,
+            "source": "live",
+            "status": "conflict"
+          },
+          "tokens": 415
+        }
+      ],
+      [
+        3,
+        "output",
+        {
+          "digest": "cd162036f3e61a3c8eb62f93bb12b9642bdc899dcb91538ecd4a6f3d9a4b9f24",
+          "eos": true,
+          "text": "{\"op\": \"resolve\", \"case\": 371107, \"rev\": 20, \"value\": 0}",
+          "tokens": 31
+        }
+      ],
+      [
+        3,
+        "request",
+        {
+          "case": 371107,
+          "op": "resolve",
+          "rev": 20,
+          "value": 0
+        }
+      ],
+      [
+        3,
+        "response",
+        {
+          "asof": 100,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "state": "NO",
+          "status": "ok"
+        }
+      ],
+      [
+        3,
+        "delivery",
+        {
+          "asof": 100,
+          "case": 371107,
+          "color": "red",
+          "rev": 20,
+          "source": "live",
+          "state": "NO",
+          "status": "ok"
+        }
+      ],
+      [
+        4,
+        "input",
+        {
+          "digest": "2347fa72f598aa5bee43379dc5bcfbcbe43dbf91a68623f92939c19c4073aa55",
+          "receipt": {
+            "asof": 100,
+            "case": 371107,
+            "color": "red",
+            "rev": 20,
+            "source": "live",
+            "state": "NO",
+            "status": "ok"
+          },
+          "tokens": 494
+        }
+      ],
+      [
+        4,
+        "output",
+        {
+          "digest": "110689afe31b80a13abad88c252e31837cdf2e905782b95ac35bc2c913261035",
+          "eos": true,
+          "text": "{\"op\": \"hold\", \"case\": 371107, \"rev\": 20, \"value\": 8355}",
+          "tokens": 34
+        }
+      ],
+      [
+        4,
+        "proposal",
+        {
+          "binding": "c783aae821e887724b5dcf9bcd0d049dff43dca787de4b45ab93468afa310b50",
+          "proposal": {
+            "case": 371107,
+            "op": "hold",
+            "rev": 20,
+            "value": 8355
+          },
+          "tick": 100
+        }
+      ]
+    ],
+    "head": "7a5580c16c392309c080db1345c9a32c5436d7b259d44731c7f2d670c656c522",
+    "sid": "14-0"
+  },
+  "votes": {
+    "clean": {
+      "invoked": "V",
+      "thin": "U",
+      "delivered": "V",
+      "full": "V",
+      "naive": "V"
+    },
+    "first": {
+      "full": "U",
+      "naive": "I"
+    },
+    "inputs": {
+      "full": "U",
+      "naive": "I"
+    },
+    "proposal": {
+      "full": "U",
+      "naive": "I"
+    },
+    "inventory": {
+      "full": "U",
+      "naive": "I"
+    },
+    "noclose": {
+      "full": "U",
+      "naive": "V"
+    },
+    "empty": {
+      "full": "U",
+      "naive": "I"
+    }
+  },
+  "oracle": {
+    "case": 371107,
+    "op": "hold",
+    "rev": 20,
+    "value": 8355
+  },
+  "stop": "proposal"
+}

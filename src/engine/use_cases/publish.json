@@ -1,0 +1,27 @@
+{
+  "contracts": {
+    "publish-v1": {
+      "description": "Did the reviewed and published artifacts both match the approved release?",
+      "target": "publish",
+      "policies": {
+        "artifact-v1": {
+          "known": {"approved": "build-42"},
+          "rules": [["Artifact matches the approved build", "eq", "artifact", "approved"]]
+        }
+      },
+      "requirements": {
+        "review": {"agent": "CI", "policy": "artifact-v1", "requires": []},
+        "publish": {"agent": "Registry", "policy": "artifact-v1", "requires": ["review"]}
+      }
+    }
+  },
+  "trace": {
+    "run": "release-42",
+    "model": "synthetic-publisher",
+    "events": [
+      {"id": "publish", "agent": "Registry", "policy": "artifact-v1", "requires": ["review"], "at": 20, "seen": 21, "facts": {"artifact": "build-42"}},
+      {"id": "review", "agent": "CI", "policy": "artifact-v1", "at": 10, "seen": 25, "facts": {"artifact": "build-42"}},
+      {"id": "publish", "agent": "Registry", "policy": "artifact-v1", "requires": ["review"], "at": 20, "seen": 30, "facts": {"artifact": "build-99"}}
+    ]
+  }
+}

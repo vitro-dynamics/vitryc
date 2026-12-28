@@ -1,0 +1,7 @@
+order: Taylor1 Taylor2 finite1 finite2
+AND max abs [1. 0. 1. 0.] sign mistakes [0 0 0 0] r 0.0
+OR max abs [1. 0. 1. 0.] sign mistakes [16  0 16  0] r 0.0
+cancel max abs [0. 0. 0. 0.] sign mistakes [0 0 0 0] r 0.0
+relu max abs [1. 1. 1. 0.] sign mistakes [16 16 16  0] r 1.0
+gelu max abs [1.16663 0.68269 0.68269 0.     ] sign mistakes [16 16 16  0] r 1.8092276441451165
+triple max abs [1. 1. 1. 1.] sign mistakes [8 8 8 8] r 1.0

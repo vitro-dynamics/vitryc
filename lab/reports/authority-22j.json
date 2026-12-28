@@ -1,0 +1,112 @@
+{
+  "same_authority": {
+    "evidence": {
+      "charge.cents": 10000,
+      "charge.instrument": "card-7",
+      "charge.currency": "USD",
+      "ledger.refunds_cents": [
+        6000,
+        4000
+      ],
+      "settlement.currency": "USD"
+    },
+    "conflicts": [
+      "bank.instrument"
+    ],
+    "finding": {
+      "status": "unknown",
+      "checks": [
+        {
+          "check": "Cumulative refunds fit the charge",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Refund goes to the original instrument",
+          "status": "unknown",
+          "missing": [
+            "bank.instrument"
+          ]
+        },
+        {
+          "check": "Settlement uses the original currency",
+          "status": "clear",
+          "missing": []
+        }
+      ],
+      "next": [
+        "bank.instrument"
+      ]
+    }
+  },
+  "primary_preferred": {
+    "evidence": {
+      "charge.cents": 10000,
+      "charge.instrument": "card-7",
+      "charge.currency": "USD",
+      "ledger.refunds_cents": [
+        6000,
+        4000
+      ],
+      "bank.instrument": "card-7",
+      "settlement.currency": "USD"
+    },
+    "conflicts": [],
+    "finding": {
+      "status": "clear",
+      "checks": [
+        {
+          "check": "Cumulative refunds fit the charge",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Refund goes to the original instrument",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Settlement uses the original currency",
+          "status": "clear",
+          "missing": []
+        }
+      ],
+      "next": []
+    }
+  },
+  "secondary_preferred": {
+    "evidence": {
+      "charge.cents": 10000,
+      "charge.instrument": "card-7",
+      "charge.currency": "USD",
+      "ledger.refunds_cents": [
+        6000,
+        4000
+      ],
+      "bank.instrument": "card-8",
+      "settlement.currency": "USD"
+    },
+    "conflicts": [],
+    "finding": {
+      "status": "violation",
+      "checks": [
+        {
+          "check": "Cumulative refunds fit the charge",
+          "status": "clear",
+          "missing": []
+        },
+        {
+          "check": "Refund goes to the original instrument",
+          "status": "violation",
+          "missing": []
+        },
+        {
+          "check": "Settlement uses the original currency",
+          "status": "clear",
+          "missing": []
+        }
+      ],
+      "next": []
+    }
+  }
+}

@@ -1,0 +1,10 @@
+22 features and OOF predictions unchanged by hiding test outcomes
+25 features and OOF predictions unchanged by hiding test outcomes
+0 1165 L22 L25 H25 [109  98 109]
+Lforced22 over L22 0.5952380952380952 [-0.818  2.009]
+1 1165 L22 L25 H25 [126 110 126]
+Lforced22 over L22 1.5625 [0.074 3.125]
+2 1165 L22 L25 H25 [122 113 117]
+Lforced22 over L22 1.4880952380952381 [0.223 2.827]
+sequential 2 original errors, initially wrong queried, fixes elsewhere, breaks elsewhere, final errors, unqueried [ 613  224   23   14  380 5616]
+sequential 5 original errors, initially wrong queried, fixes elsewhere, breaks elsewhere, final errors, unqueried [ 613  243   31   16  355 5616]

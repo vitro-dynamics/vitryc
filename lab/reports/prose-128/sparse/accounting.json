@@ -1,0 +1,13 @@
+{
+  "failed": 0,
+  "finished": 18,
+  "forced": 0,
+  "hosted_cost": 0,
+  "log": "2035d4d633b32e019e8cefb9addc97ce63a5fef59fe254fb5ce81826bad31375",
+  "missing": 0,
+  "planned": 18,
+  "retried": 0,
+  "seconds": 30.608,
+  "started": 18,
+  "tokens": 2487
+}

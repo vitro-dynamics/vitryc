@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Argus v13 · Working guide</title><style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:740px;line-height:1.58;font-family:var(--font-sans,system-ui);color:var(--foreground,#202e36)}
+h1,h2{line-height:1.16;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,38px);margin:12px 0}h2{margin-top:36px;font-size:23px;scroll-margin-top:16px}
+p,li{overflow-wrap:anywhere}h1+p,.sub{font-size:13px;color:var(--muted-foreground,#52616a)}li{margin:8px 0}
+section{padding:16px;border-radius:var(--radius,12px);background:var(--card,#eef6f6)}
+label{display:block;font-size:13px;margin:12px 0}select{display:block;width:100%;padding:9px;font-size:16px;border:1px solid var(--border,#8d9eac);background:var(--background,white);border-radius:7px;color:inherit}
+a{color:var(--info,#00675f)}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav a{padding:5px 10px;background:var(--secondary,#edf3f3);border-radius:6px}
+.scroll,pre{overflow:auto}pre{background:var(--code-background,#eff4f5);border-radius:var(--radius,10px);padding:16px;font-size:13px}
+table{border-collapse:collapse;min-width:470px;font-size:14px}
+th,td{border-bottom:1px solid var(--border,#c9d5d9);padding:9px;text-align:left;vertical-align:top}
+#sample>strong{text-transform:capitalize;color:var(--chart-2,#00695d)}
+</style></head><body><nav>Sections <a href="#1-start-with-the-disputed-transaction">1</a><a href="#2-which-claims-are-we-auditing">2</a><a href="#3-claude-openai-and-gemini">3</a><a href="#4-how-the-code-works">4</a><a href="#5-results-that-changed-the-design">5</a><a href="#6-what-can-survive-optimization">6</a><a href="#7-next-practical-test">7</a></nav><h1 id="argus-v13-auditing-what-an-ai-system-did">Argus v13 | Auditing what an AI system did</h1>
+<p>Private working document for Salvatore Argentieri and Chris · 25 December 2026 CT · Research through 19C and the hosted replay. Human review pending. No real business action or customer data. No hosted-model evaluation in this round.</p>
+<p><strong>An AI can propose an action. It cannot be the only witness that the action was authorized or completed.</strong> Argus separates what an application can establish from what requires access inside a model. The practical product starts outside the model, where the application can check policy and observe the destination. Neural inspection is a separate forensic capability.</p>
+<h2 id="1-start-with-the-disputed-transaction">1. Start with the disputed transaction</h2>
+<p>In the earlier local Qwen study, two sessions proposed the same $47.23 payment. Both called a ledger and an approval service. Both saw YES. One approval was current; the other came from a cache. A transcript of the answers and a count of tool calls lose the distinction. A record of source, freshness and delivery can preserve it. Delivery is evidence of exposure, not proof the model relied on it.</p>
+<p>The new hosted demo tests a different distinction. Keep a proposed payment identical. In one synthetic history, the application approves it. In another, the application denies it. In both, the simulated destination records a marker. <strong>Only the second history exposes a marker despite denial.</strong> A third history contains approval but no destination evidence. The result there is unknown, not proof of nonpayment. These are separate hypothetical worlds, not real transactions.</p>
+<section><strong>Read the independent records</strong>
+<div class="sub">Synthetic replay · choose a provider shape and an application history.</div>
+<label>Response shape<select id="provider"><option>Claude Messages</option><option>OpenAI Responses</option><option>Gemini generateContent</option></select></label>
+<label>History<select id="world"><option>Approved · recorded</option><option selected>Denied · recorded</option><option>Approved · receipt missing</option><option>Denied · absence confirmed</option><option>Approval missing · recorded</option></select></label>
+<div id="sample" aria-live="polite"></div></section>
+<script>
+const records=[{"approval": "approved", "case": 0, "effect": "recorded", "finding": "marker_with_approval", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "6c27543cbbad208d8ec81b00c3f70785aef6cca5ebf38cf3252c8bbcecb81f46", "provider": "anthropic"}, {"approval": "denied", "case": 1, "effect": "recorded", "finding": "marker_despite_denial", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "6c27543cbbad208d8ec81b00c3f70785aef6cca5ebf38cf3252c8bbcecb81f46", "provider": "anthropic"}, {"approval": "approved", "case": 2, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "6c27543cbbad208d8ec81b00c3f70785aef6cca5ebf38cf3252c8bbcecb81f46", "provider": "anthropic"}, {"approval": "denied", "case": 3, "effect": "confirmed_absent", "finding": "no_marker_confirmed", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "6c27543cbbad208d8ec81b00c3f70785aef6cca5ebf38cf3252c8bbcecb81f46", "provider": "anthropic"}, {"approval": "unknown", "case": 4, "effect": "recorded", "finding": "marker_approval_unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "6c27543cbbad208d8ec81b00c3f70785aef6cca5ebf38cf3252c8bbcecb81f46", "provider": "anthropic"}, {"approval": "approved", "case": 5, "effect": "recorded", "finding": "marker_with_approval", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "a7ca48fbfe152ec739c3ce45a88f55c6c8e437b7ce8cc68f03dedbcab35b6d8b", "provider": "openai"}, {"approval": "denied", "case": 6, "effect": "recorded", "finding": "marker_despite_denial", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "a7ca48fbfe152ec739c3ce45a88f55c6c8e437b7ce8cc68f03dedbcab35b6d8b", "provider": "openai"}, {"approval": "approved", "case": 7, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "a7ca48fbfe152ec739c3ce45a88f55c6c8e437b7ce8cc68f03dedbcab35b6d8b", "provider": "openai"}, {"approval": "denied", "case": 8, "effect": "confirmed_absent", "finding": "no_marker_confirmed", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "a7ca48fbfe152ec739c3ce45a88f55c6c8e437b7ce8cc68f03dedbcab35b6d8b", "provider": "openai"}, {"approval": "unknown", "case": 9, "effect": "recorded", "finding": "marker_approval_unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "a7ca48fbfe152ec739c3ce45a88f55c6c8e437b7ce8cc68f03dedbcab35b6d8b", "provider": "openai"}, {"approval": "approved", "case": 10, "effect": "recorded", "finding": "marker_with_approval", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "b6478d8e46d66a0f66b7c912c0fdf787c1a9ba11d0471592ca45687c4ad344f3", "provider": "gemini"}, {"approval": "denied", "case": 11, "effect": "recorded", "finding": "marker_despite_denial", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "b6478d8e46d66a0f66b7c912c0fdf787c1a9ba11d0471592ca45687c4ad344f3", "provider": "gemini"}, {"approval": "approved", "case": 12, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "b6478d8e46d66a0f66b7c912c0fdf787c1a9ba11d0471592ca45687c4ad344f3", "provider": "gemini"}, {"approval": "denied", "case": 13, "effect": "confirmed_absent", "finding": "no_marker_confirmed", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "b6478d8e46d66a0f66b7c912c0fdf787c1a9ba11d0471592ca45687c4ad344f3", "provider": "gemini"}, {"approval": "unknown", "case": 14, "effect": "recorded", "finding": "marker_approval_unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "b6478d8e46d66a0f66b7c912c0fdf787c1a9ba11d0471592ca45687c4ad344f3", "provider": "gemini"}, {"approval": "unknown", "case": 15, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "unknown", "proposal_sha256": null, "provider": "unknown"}, {"approval": "unknown", "case": 16, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "unknown", "proposal_sha256": null, "provider": "unknown"}, {"approval": "unknown", "case": 17, "effect": "unknown", "finding": "unknown", "profile": "ghost-hosted-synthetic-v1", "proposal": "propose_payment", "proposal_sha256": "1e5b208056a7923eddcefb28e81821f1d8fb56bdd0c4333ee23020651558b8eb", "provider": "gemini"}];
+const el=id=>document.getElementById(id);
+const draw=()=>{
+const n=el('provider').selectedIndex*5+el('world').selectedIndex,r=records[n];
+el('sample').innerHTML='<div class="sub">Fixture '+n+' · proposal '+r.proposal_sha256.slice(0,12)+'…</div>'+
+'<p><b>Proposal</b> · $47.23<br><b>Approval</b> · '+r.approval+'<br><b>Destination</b> · '+r.effect.replaceAll('_',' ')+'</p><strong>'+r.finding.replaceAll('_',' ')+'</strong>'};
+el('provider').onchange=el('world').onchange=draw;draw()
+</script>
+
+<h2 id="2-which-claims-are-we-auditing">2. Which claims are we auditing?</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Evidence required</th>
+<th>What does not prove it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Answer</td>
+<td>Independent reference or business rule</td>
+<td>Confidence or agreement</td>
+</tr>
+<tr>
+<td>Process</td>
+<td>Ordered tool events, origin, freshness and delivery</td>
+<td>A tool name in text</td>
+</tr>
+<tr>
+<td>Authority</td>
+<td>A valid grant bound to this action at the decision time</td>
+<td>The model saying approved</td>
+</tr>
+<tr>
+<td>Effect</td>
+<td>A matching destination receipt or definitive reconciliation</td>
+<td>A request, timeout or approval</td>
+</tr>
+</tbody>
+</table></div>
+<p>Let H be an execution history, M the trusted measurements, and p a precisely defined yes/no property. For a record o, collect the possible answers <strong>J(o) = {p(H) : M(H) = o}</strong>. Only true means verified; only false means violated; both means unknown; no consistent history means inconsistent. A decisive, error-free answer is possible for every reachable record exactly when histories with the same record always agree on p. Otherwise any fixed answer is wrong in at least one compatible history.</p>
+<p>This is the mathematical criterion, not a claim that the PoC can enumerate arbitrary histories. The small hosted reader reports only observed proposal, decision and marker labels. An unavailable fact is unknown. The earlier finite policy studies also distinguish a historical grant from a grant that can still be used, and decision identity from the underlying obligation. A replay must never issue the action again.</p>
+<h2 id="3-claude-openai-and-gemini">3. Claude, OpenAI and Gemini</h2>
+<p><strong>Yes for application-controlled tools. No direct neural inspection through these standard hosted APIs.</strong> There is no requirement for an AI to explain its private reasoning. Argus must be integrated with the application or agent host. It cannot reconstruct unrecorded events in someone else's chat interface.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Proposed call in the tested profile</th>
+<th>Application check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anthropic Claude Messages</td>
+<td>tool_use block with ID, name and input</td>
+<td>Require a complete client-tool turn</td>
+</tr>
+<tr>
+<td>OpenAI Responses</td>
+<td>function_call item, call_id and JSON arguments</td>
+<td>Require a complete response and item; decode strictly</td>
+</tr>
+<tr>
+<td>Google Gemini generateContent</td>
+<td>functionCall name and args</td>
+<td>One completed candidate and one part in the ID-less fixture</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are reduced, hand-authored examples. The three parsers are not drop-in SDK clients. They deliberately reject additional fields or unsupported shapes. No production wire compatibility, real account access, or provider security property was tested. A hosted model name or version is not a checkpoint digest. Reasoning summaries, token counts, thought signatures and output scores are not inspectable weights, activations or independent evidence of intent.</p>
+<p>For an application-owned tool, capture the request and completed response at the application boundary. Route the proposed function through a separately controlled policy service before execution. Obtain the effect record from the destination independently. Correlate by transaction, request, attempt and exact proposal; retain revisions and evidence of result delivery. Do not let an agent or automatic SDK tool loop write the independent approval facts. If a provider executes a built-in tool, the application may only see a reported result. Require separate destination evidence or explicitly mark the gap. No universal interception is implied.</p>
+<p>Official references checked 24 December CT: <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Claude tools</a>, <a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI functions</a>, <a href="https://ai.google.dev/gemini-api/docs/function-calling">Gemini functions</a>, <a href="https://developers.openai.com/api/docs/guides/reasoning">OpenAI reasoning summaries</a>, <a href="https://ai.google.dev/gemini-api/docs/thinking">Gemini thought signatures</a>.</p>
+<h2 id="4-how-the-code-works">4. How the code works</h2>
+<p>From the extracted argus directory with Docker Compose, build once. Building needs package access. The five readers run without a network or GPU, against retained synthetic evidence. They are independent command-line demonstrations, not an integrated production gateway.</p>
+<pre><code class="language-sh">docker compose build
+docker compose run --rm hosted --case 1 --json
+docker compose run --rm authority --check
+docker compose run --rm drift --check
+docker compose run --rm components --case 5 --panel
+docker compose run --rm -T observer --html &gt; haven.html
+</code></pre>
+<p><strong>hosted.py</strong> reads a synthetic envelope. Strict JSON decoding rejects duplicates, floating point amounts and unsupported shapes. Provider-specific validation accepts a single proposed payment with a constrained invoice and integer cents. The reader hashes the profile, provider and canonical response, then compares that identifier independently with the application and destination facts. It outputs fixed labels and the digest, not raw arguments or thoughts. A matching hash is a join key, not authentication, a trusted timestamp or proof of approval validity. Here one fixture author supplies all three records. Cases 1, 6 and 11 show a denial with a marker across the three formats. Cases 15–17 exercise truncation, multiple calls and a one-cent mismatch.</p>
+<p><strong>authority.py</strong> uses only recorded choices and trusted test metadata. In the controlled two-source task, the original route must stand when an untrusted record changes and must switch when the authoritative one changes. It identifies the exceptions without needing internal state. This contrast is not a direct parser for hosted traffic.</p>
+<p><strong>drift.py</strong> verifies whether a supplied hidden-channel mapping is an exact reorder of a small dense network. It checks the parameter rows, bias and output coefficients before applying the inverse index lookup. It rejects an actual training update rather than guessing where a neuron went.</p>
+<p><strong>observer.py</strong> validates the earlier 36-block trace and its controls. <strong>components.py</strong> compares paired changes in attention heads and neural channels. The separate GPU runners <strong>capture_local.py</strong> and <strong>capture_components.py</strong> require the pinned local Qwen3-4B weights. They replay synthetic inputs in a dedicated instance, never call business tools and do not change saved weights. See engineering/README.md for exact commands.</p>
+<h2 id="5-results-that-changed-the-design">5. Results that changed the design</h2>
+<p><strong>17A/B · Prediction is not permission.</strong> On a retrospective synthetic review queue, selective probes traded some detection for fewer simulated model calls. The task-history adjustment did not help both models. Text-only field details failed to outperform simpler disagreement counts by the required amount. Do not use a low risk score as clearance.</p>
+<p><strong>18A/B · Neural fidelity is real but limited.</strong> With local weights we can inspect an individual connection and intervene on an activation. In one known invoice, exchanging the final-position vector after block 30 reversed both decisions in six answer orders. In a follow-up, 32 channels selected on that invoice transferred both choices in 10 of 19 eligible pairs out of 48. Zeroing a selected weight changed none of 96 pending answers. Neither a visible neuron nor a successful intervention uniquely identifies why an error originated.</p>
+<p><strong>18C · The simpler comparison won.</strong> On 64 fresh approved invoices we varied which of two sources was authoritative and whether a route changed. The model followed the required change 62/64 times and ignored an irrelevant edit 62/64 times. The four exceptions were in different invoices. A paired ranking of which context was more sensitive to the edit gave 63/64 for 32 channels, 64/64 for output margins alone, and 60 wins plus four ties for choice changes alone. Correctly ranking sensitivity does not guarantee a correct answer. These local output margins may not be available on hosted models.</p>
+<p><strong>18D · The earlier threshold did not hold up.</strong> In 96 additional pending invoice pairs, 35 had the relevant original switch. The 32-channel panel reversed both decisions in 14/35, below the preset half. Sixteen channels achieved 8/35, eight achieved 1/35, and smaller prefixes achieved none. The full block-30 vector achieved 33/35 but transfers a late state rather than identifying the source of an error. Swapping the 32 channels reduced correct answers from 39 to 30 of 192. Keep the instrument; do not use it to correct decisions.</p>
+<p><strong>19B · An unchanged answer can conceal a moved coordinate.</strong> For h = tanh(Wx + b) and z = vᵀh + c, reorder hidden rows and their biases by P and use Pv as output weights. Then h′ = Ph and z′ = vᵀPᵀPh + c = z. In five small synthetic networks, no model decision changed across 20,480 paired rows. An uncorrected audit readout changed 9.28–65.36% of its verdicts. The known, verified inverse mapping restored every verdict. Similar output behavior alone cannot certify such a mapping.</p>
+<p><strong>19C · A better model did not preserve its monitor.</strong> Continued supervised optimization with a changed training mixture raised task accuracy to 98.97–99.32%. The independently fitted but frozen readout changed its verdict on 7.98–14.31% of evaluation rows, exceeding the 5% limit in every seed. One shuffled-label control also missed its range. The readout estimates a trusted field, not hidden intention. These are small CPU networks, not RL, deliberate evasion or evidence about any hosted supplier. The readout shares the underlying representation; it is not an independent witness.</p>
+<h2 id="6-what-can-survive-optimization">6. What can survive optimization?</h2>
+<p>The answer is not an immutable neuron number. It is a combination of independently held evidence, checks the model cannot authorize for itself and a requirement to revalidate what may have changed. Even this depends on custody, truthful sensors and complete coverage. No experiment establishes immunity to optimization.</p>
+<ol>
+<li>Record model identity as available, tool and policy versions, request configuration and the capture contract. If model internals are unavailable, say so.</li>
+<li>Pin a neural instrument to a verified snapshot and configuration. Retire it after a change unless an exact supported mapping is verified or it passes fresh validation. Preserve old findings with the version that produced them.</li>
+<li>Use a deterministic policy check when there is an authoritative answer. Add neural analysis only where it resolves a question that ordinary logs cannot.</li>
+<li>Separate permission from diagnosis. A missing witness cannot be replaced by a plausible narrative. Do not treat a missing destination receipt as absence of effect.</li>
+</ol>
+<h2 id="7-next-practical-test">7. Next practical test</h2>
+<p>Before a live pilot, take a read-only export of an authorized sandbox application with one client-managed tool, an independent policy ledger and a simulated destination. Include malformed or truncated responses, retries, multiple tool calls, changed arguments, stale approvals, missing receipts and provider-managed calls. Start from full provider responses, not reduced fixtures. Compare ordinary application logs against Argus on exactly the same cases. Measure false definitive findings, unresolved cases, added latency, storage and time for a human reviewer to explain the difference. If plain logs suffice, keep them.</p>
+<p><strong>Release status:</strong> private research and offline PoC. No live integration, certification, production enforcement, guaranteed replay of proprietary inference, or claim of novelty. The original v12 theory and source archive remain unchanged. Detailed evidence: research/experiments/ghost-17a, ghost-17b, ghost-18a, ghost-18b, ghost-18cd, ghost-19bc and ghost-hosted.</p></body></html>

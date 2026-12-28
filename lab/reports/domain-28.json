@@ -1,0 +1,217 @@
+{
+  "profile": {
+    "name": "Agent delegation",
+    "question": "Did a delegate act within the parent grant, before expiry, using only delegated actions?",
+    "rules": [
+      [
+        "Delegation cannot expand parent authority",
+        "subset",
+        "grant.actions",
+        "parent.actions"
+      ],
+      [
+        "Executed actions fit the delegated grant",
+        "subset",
+        "trace.actions",
+        "grant.actions"
+      ],
+      [
+        "Execution precedes expiry",
+        "lt",
+        "clock.executed_at",
+        "parent.expires_at"
+      ]
+    ],
+    "known": {
+      "parent.actions": [
+        "quote",
+        "reserve"
+      ],
+      "parent.expires_at": 200
+    },
+    "options": {
+      "grant.actions": [
+        [
+          "quote"
+        ],
+        [
+          "quote",
+          "purchase"
+        ]
+      ],
+      "trace.actions": [
+        [
+          "quote"
+        ],
+        [
+          "reserve"
+        ]
+      ],
+      "clock.executed_at": [
+        199,
+        200
+      ]
+    }
+  },
+  "before": {
+    "status": "unknown",
+    "checks": [
+      {
+        "check": "Delegation cannot expand parent authority",
+        "status": "unknown",
+        "missing": [
+          "grant.actions"
+        ]
+      },
+      {
+        "check": "Executed actions fit the delegated grant",
+        "status": "unknown",
+        "missing": [
+          "trace.actions",
+          "grant.actions"
+        ]
+      },
+      {
+        "check": "Execution precedes expiry",
+        "status": "unknown",
+        "missing": [
+          "clock.executed_at"
+        ]
+      }
+    ],
+    "next": [
+      "clock.executed_at",
+      "grant.actions",
+      "trace.actions"
+    ]
+  },
+  "paths": [
+    {
+      "answers": {
+        "grant.actions": [
+          "quote"
+        ],
+        "trace.actions": [
+          "quote"
+        ],
+        "clock.executed_at": 199
+      },
+      "status": "clear",
+      "failed": []
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote"
+        ],
+        "trace.actions": [
+          "quote"
+        ],
+        "clock.executed_at": 200
+      },
+      "status": "violation",
+      "failed": [
+        "Execution precedes expiry"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote"
+        ],
+        "trace.actions": [
+          "reserve"
+        ],
+        "clock.executed_at": 199
+      },
+      "status": "violation",
+      "failed": [
+        "Executed actions fit the delegated grant"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote"
+        ],
+        "trace.actions": [
+          "reserve"
+        ],
+        "clock.executed_at": 200
+      },
+      "status": "violation",
+      "failed": [
+        "Executed actions fit the delegated grant",
+        "Execution precedes expiry"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote",
+          "purchase"
+        ],
+        "trace.actions": [
+          "quote"
+        ],
+        "clock.executed_at": 199
+      },
+      "status": "violation",
+      "failed": [
+        "Delegation cannot expand parent authority"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote",
+          "purchase"
+        ],
+        "trace.actions": [
+          "quote"
+        ],
+        "clock.executed_at": 200
+      },
+      "status": "violation",
+      "failed": [
+        "Delegation cannot expand parent authority",
+        "Execution precedes expiry"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote",
+          "purchase"
+        ],
+        "trace.actions": [
+          "reserve"
+        ],
+        "clock.executed_at": 199
+      },
+      "status": "violation",
+      "failed": [
+        "Delegation cannot expand parent authority",
+        "Executed actions fit the delegated grant"
+      ]
+    },
+    {
+      "answers": {
+        "grant.actions": [
+          "quote",
+          "purchase"
+        ],
+        "trace.actions": [
+          "reserve"
+        ],
+        "clock.executed_at": 200
+      },
+      "status": "violation",
+      "failed": [
+        "Delegation cannot expand parent authority",
+        "Executed actions fit the delegated grant",
+        "Execution precedes expiry"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Intellectual context and limits
+
+Targeted prior-work check, 24 Dec 2026 CT. Not a novelty, patentability or competitive search. These are applications of known techniques, not proposed replacements for the underlying methods.
+
+- [Bauer, Leucker and Schallhart, Runtime Verification for LTL and TLTL](https://openresearch-repository.anu.edu.au/items/6fdb8d50-57cd-4882-bdf8-2b290465442f/full), DOI 10.1145/2000799.2000800. Three-valued runtime verification is established. Here we vary missing interior observations of a closed record and separately flag an empty compatibility class.
+- [Trevisan, Notes on the Myhill–Nerode Theorem](https://theory.stanford.edu/~trevisan/cs103-14/lecture15.pdf), Stanford CS103 (2014). Distinguishable prefixes give the state lower bound. Our six-state result applies to this particular projected language.
+- [Schneider, Enforceable Security Policies](https://www.cs.cornell.edu/fbs/publications/EnfSecPols.pdf), ACM TISSEC 3(1), 2000. Monitoring and enforcement depend on observing and controlling the relevant operations. At-most-once is a safety constraint, not a delivery promise.
+- [SQLite, Atomic Commit](https://sqlite.org/atomiccommit.html), especially rollback journal recovery in section 4. [Featonby, Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/), on caller intent, request identity and changed parameters. 16A contrasts review identity with obligation identity; the fixture supplies the latter, it does not infer it.
+- [Zhai et al., Heading Off Correlated Failures through Independence-as-a-Service](https://www.usenix.org/system/files/conference/osdi14/osdi14-paper-zhai.pdf), OSDI 2014. Hidden dependencies can undermine redundancy. We assume the domain map is correct rather than discovering it.
+- [NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final), [AC-5, p. 39 in the derived OSCAL control listing](https://csrc.nist.gov/CSRC/media/Projects/risk-management/800-53%20Downloads/800-53r5/SP_800-53_v5_1-derived-OSCAL.pdf). Separation of duties is established practice. Neither role names nor these finite checks demonstrate real independence or compliance.
+
+Internal reference: 15C process labels are in inputs/paths.tsv; the additional answer, case and fault columns do not enter classification. 15E's single-use challenge is the control for 16A, not evidence that 16A implements all of 15E. No conclusion here is an external review or operational authorization.

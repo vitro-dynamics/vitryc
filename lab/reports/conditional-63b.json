@@ -1,0 +1,352 @@
+{
+  "fee_sweep": [
+    {
+      "mode_fee": 1,
+      "other_fee": 1,
+      "worlds": 16,
+      "fixed_priorities": 24,
+      "best_fixed_cost": 44,
+      "best_fixed_order": [
+        "local",
+        "remote",
+        "mode",
+        "witness"
+      ],
+      "generated_cost": 44,
+      "handwritten_cost": 44,
+      "cases": [
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "yes",
+            "remote": "yes",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "local"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "yes",
+            "remote": "yes",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "local"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "yes",
+            "remote": "no",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "local"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "yes",
+            "remote": "no",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "local"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "no",
+            "remote": "yes",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "local",
+            "remote",
+            "witness"
+          ],
+          "handwritten": [
+            "mode",
+            "local",
+            "remote",
+            "witness"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "no",
+            "remote": "yes",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "local",
+            "remote",
+            "witness"
+          ],
+          "handwritten": [
+            "mode",
+            "local",
+            "remote",
+            "witness"
+          ],
+          "status": "violation"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "no",
+            "remote": "no",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "local",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "local",
+            "remote"
+          ],
+          "status": "violation"
+        },
+        {
+          "answers": {
+            "mode": "yes",
+            "local": "no",
+            "remote": "no",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "local",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "local",
+            "remote"
+          ],
+          "status": "violation"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "yes",
+            "remote": "yes",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "remote"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "yes",
+            "remote": "yes",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "remote"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "yes",
+            "remote": "no",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "remote",
+            "local",
+            "witness"
+          ],
+          "handwritten": [
+            "mode",
+            "remote",
+            "local",
+            "witness"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "yes",
+            "remote": "no",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "remote",
+            "local",
+            "witness"
+          ],
+          "handwritten": [
+            "mode",
+            "remote",
+            "local",
+            "witness"
+          ],
+          "status": "violation"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "no",
+            "remote": "yes",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "remote"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "no",
+            "remote": "yes",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "remote"
+          ],
+          "handwritten": [
+            "mode",
+            "remote"
+          ],
+          "status": "clear"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "no",
+            "remote": "no",
+            "witness": "yes"
+          },
+          "generated": [
+            "mode",
+            "remote",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "remote",
+            "local"
+          ],
+          "status": "violation"
+        },
+        {
+          "answers": {
+            "mode": "no",
+            "local": "no",
+            "remote": "no",
+            "witness": "no"
+          },
+          "generated": [
+            "mode",
+            "remote",
+            "local"
+          ],
+          "handwritten": [
+            "mode",
+            "remote",
+            "local"
+          ],
+          "status": "violation"
+        }
+      ],
+      "limits": "Constructed example; free logical skipping, uniform histories. Not an advantage over expert branching or a novelty claim."
+    },
+    {
+      "mode_fee": 1,
+      "other_fee": 2,
+      "worlds": 16,
+      "fixed_priorities": 24,
+      "best_fixed_cost": 80,
+      "best_fixed_order": [
+        "local",
+        "mode",
+        "remote",
+        "witness"
+      ],
+      "generated_cost": 72,
+      "handwritten_cost": 72,
+      "cases": [],
+      "limits": "Constructed example; free logical skipping, uniform histories. Not an advantage over expert branching or a novelty claim."
+    },
+    {
+      "mode_fee": 1,
+      "other_fee": 4,
+      "worlds": 16,
+      "fixed_priorities": 24,
+      "best_fixed_cost": 144,
+      "best_fixed_order": [
+        "local",
+        "mode",
+        "remote",
+        "witness"
+      ],
+      "generated_cost": 128,
+      "handwritten_cost": 128,
+      "cases": [],
+      "limits": "Constructed example; free logical skipping, uniform histories. Not an advantage over expert branching or a novelty claim."
+    }
+  ]
+}

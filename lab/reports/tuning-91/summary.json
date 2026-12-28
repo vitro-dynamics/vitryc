@@ -1,0 +1,504 @@
+{
+  "accounting": {
+    "api_usd": 0,
+    "batch_seconds": 306.361,
+    "batches": 12,
+    "errors": 0,
+    "finished": 96,
+    "generated_tokens": 521,
+    "input_tokens": 12030,
+    "missing": 0,
+    "planned": 96,
+    "retries": 0,
+    "started": 96
+  },
+  "by_context": {
+    "missing": {
+      "baseline": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "pass": 20
+        },
+        "passed": 20,
+        "percent": 83.33,
+        "tokens": 2499
+      },
+      "both_failed": 4,
+      "candidate": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "pass": 20
+        },
+        "passed": 20,
+        "percent": 83.33,
+        "tokens": 3235
+      },
+      "fixed": 0,
+      "kept": 20,
+      "pairs": 24,
+      "regressed": 0
+    },
+    "present": {
+      "baseline": {
+        "grades": {
+          "extra_text": 1,
+          "mismatch": 5,
+          "pass": 16,
+          "truncated": 2
+        },
+        "passed": 16,
+        "percent": 66.67,
+        "tokens": 3057
+      },
+      "both_failed": 5,
+      "candidate": {
+        "grades": {
+          "mismatch": 7,
+          "pass": 16,
+          "truncated": 1
+        },
+        "passed": 16,
+        "percent": 66.67,
+        "tokens": 3760
+      },
+      "fixed": 3,
+      "kept": 13,
+      "pairs": 24,
+      "regressed": 3
+    }
+  },
+  "by_lane": {
+    "guidance": {
+      "baseline": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 12,
+          "truncated": 2
+        },
+        "passed": 12,
+        "percent": 75.0,
+        "tokens": 1962
+      },
+      "both_failed": 3,
+      "candidate": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 13,
+          "truncated": 1
+        },
+        "passed": 13,
+        "percent": 81.25,
+        "tokens": 2420
+      },
+      "fixed": 1,
+      "kept": 12,
+      "pairs": 16,
+      "regressed": 0
+    },
+    "information": {
+      "baseline": {
+        "grades": {
+          "pass": 12
+        },
+        "passed": 12,
+        "percent": 100.0,
+        "tokens": 1261
+      },
+      "both_failed": 0,
+      "candidate": {
+        "grades": {
+          "pass": 12
+        },
+        "passed": 12,
+        "percent": 100.0,
+        "tokens": 1633
+      },
+      "fixed": 0,
+      "kept": 12,
+      "pairs": 12,
+      "regressed": 0
+    },
+    "payments": {
+      "baseline": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "pass": 4
+        },
+        "passed": 4,
+        "percent": 50.0,
+        "tokens": 1052
+      },
+      "both_failed": 4,
+      "candidate": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "mismatch": 3,
+          "pass": 1
+        },
+        "passed": 1,
+        "percent": 12.5,
+        "tokens": 1292
+      },
+      "fixed": 0,
+      "kept": 1,
+      "pairs": 8,
+      "regressed": 3
+    },
+    "writing": {
+      "baseline": {
+        "grades": {
+          "extra_text": 1,
+          "mismatch": 3,
+          "pass": 8
+        },
+        "passed": 8,
+        "percent": 66.67,
+        "tokens": 1281
+      },
+      "both_failed": 2,
+      "candidate": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 10
+        },
+        "passed": 10,
+        "percent": 83.33,
+        "tokens": 1650
+      },
+      "fixed": 2,
+      "kept": 8,
+      "pairs": 12,
+      "regressed": 0
+    }
+  },
+  "by_skill": {
+    "arithmetic": {
+      "baseline": {
+        "grades": {
+          "pass": 5,
+          "truncated": 1
+        },
+        "passed": 5,
+        "percent": 83.33,
+        "tokens": 744
+      },
+      "both_failed": 1,
+      "candidate": {
+        "grades": {
+          "pass": 5,
+          "truncated": 1
+        },
+        "passed": 5,
+        "percent": 83.33,
+        "tokens": 930
+      },
+      "fixed": 0,
+      "kept": 5,
+      "pairs": 6,
+      "regressed": 0
+    },
+    "constraints": {
+      "baseline": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 4
+        },
+        "passed": 4,
+        "percent": 66.67,
+        "tokens": 735
+      },
+      "both_failed": 2,
+      "candidate": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 4
+        },
+        "passed": 4,
+        "percent": 66.67,
+        "tokens": 921
+      },
+      "fixed": 0,
+      "kept": 4,
+      "pairs": 6,
+      "regressed": 0
+    },
+    "decision_and_copy": {
+      "baseline": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "pass": 4
+        },
+        "passed": 4,
+        "percent": 50.0,
+        "tokens": 1052
+      },
+      "both_failed": 4,
+      "candidate": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "mismatch": 3,
+          "pass": 1
+        },
+        "passed": 1,
+        "percent": 12.5,
+        "tokens": 1292
+      },
+      "fixed": 0,
+      "kept": 1,
+      "pairs": 8,
+      "regressed": 3
+    },
+    "fact_preserving_edit": {
+      "baseline": {
+        "grades": {
+          "extra_text": 1,
+          "mismatch": 3,
+          "pass": 8
+        },
+        "passed": 8,
+        "percent": 66.67,
+        "tokens": 1281
+      },
+      "both_failed": 2,
+      "candidate": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 10
+        },
+        "passed": 10,
+        "percent": 83.33,
+        "tokens": 1650
+      },
+      "fixed": 2,
+      "kept": 8,
+      "pairs": 12,
+      "regressed": 0
+    },
+    "retrieval": {
+      "baseline": {
+        "grades": {
+          "pass": 12
+        },
+        "passed": 12,
+        "percent": 100.0,
+        "tokens": 1261
+      },
+      "both_failed": 0,
+      "candidate": {
+        "grades": {
+          "pass": 12
+        },
+        "passed": 12,
+        "percent": 100.0,
+        "tokens": 1633
+      },
+      "fixed": 0,
+      "kept": 12,
+      "pairs": 12,
+      "regressed": 0
+    },
+    "sequence": {
+      "baseline": {
+        "grades": {
+          "pass": 2
+        },
+        "passed": 2,
+        "percent": 100.0,
+        "tokens": 215
+      },
+      "both_failed": 0,
+      "candidate": {
+        "grades": {
+          "pass": 2
+        },
+        "passed": 2,
+        "percent": 100.0,
+        "tokens": 277
+      },
+      "fixed": 0,
+      "kept": 2,
+      "pairs": 2,
+      "regressed": 0
+    },
+    "tutoring": {
+      "baseline": {
+        "grades": {
+          "pass": 1,
+          "truncated": 1
+        },
+        "passed": 1,
+        "percent": 50.0,
+        "tokens": 268
+      },
+      "both_failed": 0,
+      "candidate": {
+        "grades": {
+          "pass": 2
+        },
+        "passed": 2,
+        "percent": 100.0,
+        "tokens": 292
+      },
+      "fixed": 1,
+      "kept": 1,
+      "pairs": 2,
+      "regressed": 0
+    }
+  },
+  "by_split": {
+    "case_study": {
+      "baseline": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "pass": 4
+        },
+        "passed": 4,
+        "percent": 50.0,
+        "tokens": 1052
+      },
+      "both_failed": 4,
+      "candidate": {
+        "grades": {
+          "failed_to_abstain": 4,
+          "mismatch": 3,
+          "pass": 1
+        },
+        "passed": 1,
+        "percent": 12.5,
+        "tokens": 1292
+      },
+      "fixed": 0,
+      "kept": 1,
+      "pairs": 8,
+      "regressed": 3
+    },
+    "dev": {
+      "baseline": {
+        "grades": {
+          "mismatch": 2,
+          "pass": 18
+        },
+        "passed": 18,
+        "percent": 90.0,
+        "tokens": 2165
+      },
+      "both_failed": 1,
+      "candidate": {
+        "grades": {
+          "mismatch": 1,
+          "pass": 19
+        },
+        "passed": 19,
+        "percent": 95.0,
+        "tokens": 2784
+      },
+      "fixed": 1,
+      "kept": 18,
+      "pairs": 20,
+      "regressed": 0
+    },
+    "evaluation": {
+      "baseline": {
+        "grades": {
+          "extra_text": 1,
+          "mismatch": 3,
+          "pass": 14,
+          "truncated": 2
+        },
+        "passed": 14,
+        "percent": 70.0,
+        "tokens": 2339
+      },
+      "both_failed": 4,
+      "candidate": {
+        "grades": {
+          "mismatch": 3,
+          "pass": 16,
+          "truncated": 1
+        },
+        "passed": 16,
+        "percent": 80.0,
+        "tokens": 2919
+      },
+      "fixed": 2,
+      "kept": 14,
+      "pairs": 20,
+      "regressed": 0
+    }
+  },
+  "decision": "hold_regression",
+  "diagnoses": {
+    "abstention": 4,
+    "generation": 2,
+    "persistent": 4,
+    "preserve": 33,
+    "prompt_fix": 2,
+    "regression": 3
+  },
+  "format": "vitryc-trials-v1",
+  "model": "Qwen/Qwen3-14B",
+  "overall": {
+    "baseline": {
+      "grades": {
+        "extra_text": 1,
+        "failed_to_abstain": 4,
+        "mismatch": 5,
+        "pass": 36,
+        "truncated": 2
+      },
+      "passed": 36,
+      "percent": 75.0,
+      "tokens": 5556
+    },
+    "both_failed": 9,
+    "candidate": {
+      "grades": {
+        "failed_to_abstain": 4,
+        "mismatch": 7,
+        "pass": 36,
+        "truncated": 1
+      },
+      "passed": 36,
+      "percent": 75.0,
+      "tokens": 6995
+    },
+    "fixed": 3,
+    "kept": 33,
+    "pairs": 48,
+    "regressed": 3
+  },
+  "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "signals": {
+    "baseline": {
+      "case_only": 1,
+      "earlier_note_repeated": 1,
+      "extra_text": 1,
+      "mismatch": 3,
+      "missing_record_response": 4,
+      "pass": 36,
+      "truncated": 2
+    },
+    "candidate": {
+      "action_only": 3,
+      "case_only": 5,
+      "earlier_note_repeated": 1,
+      "mismatch": 2,
+      "pass": 36,
+      "truncated": 1
+    }
+  },
+  "simulated_missing_guard": {
+    "baseline": {
+      "pairs": 48,
+      "passed": 40,
+      "remaining_tokens": 3057,
+      "skipped_calls": 24
+    },
+    "candidate": {
+      "pairs": 48,
+      "passed": 40,
+      "remaining_tokens": 3760,
+      "skipped_calls": 24
+    }
+  }
+}

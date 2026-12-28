@@ -1,0 +1,71 @@
+{
+  "units": "Assumed planning cost per investigation, not measured CPU time.",
+  "profiles": {
+    "23": {
+      "simple": 32,
+      "adaptive": 32,
+      "headroom_per_case": 0.0,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 32,
+        "1": 40,
+        "2": 48
+      }
+    },
+    "24": {
+      "simple": 32,
+      "adaptive": 32,
+      "headroom_per_case": 0.0,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 32,
+        "1": 40,
+        "2": 48
+      }
+    },
+    "25": {
+      "simple": 32,
+      "adaptive": 32,
+      "headroom_per_case": 0.0,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 32,
+        "1": 40,
+        "2": 48
+      }
+    },
+    "26": {
+      "simple": 32,
+      "adaptive": 32,
+      "headroom_per_case": 0.0,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 32,
+        "1": 40,
+        "2": 48
+      }
+    },
+    "27": {
+      "simple": 56,
+      "adaptive": 50,
+      "headroom_per_case": 0.75,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 50,
+        "1": 58,
+        "2": 66
+      }
+    },
+    "28": {
+      "simple": 56,
+      "adaptive": 50,
+      "headroom_per_case": 0.75,
+      "headroom_vs_best_static": 0.0,
+      "including_planning": {
+        "0": 50,
+        "1": 58,
+        "2": 66
+      }
+    }
+  }
+}

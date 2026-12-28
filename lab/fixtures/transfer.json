@@ -1,0 +1,12 @@
+{
+  "rules": [
+    ["Check room capacity", "le", "booking.guests", "venue.seats"],
+    ["Approved event location", "in", "booking.room", "permit.rooms"]
+  ],
+  "evidence": {
+    "booking.guests": 80,
+    "venue.seats": 80,
+    "booking.room": "North",
+    "permit.rooms": ["North", "West"]
+  }
+}

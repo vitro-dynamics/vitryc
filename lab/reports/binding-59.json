@@ -1,0 +1,6 @@
+{
+  "recorded": "clear",
+  "different_self_report": "clear",
+  "mismatched_suite": "unknown",
+  "limit": "Matching identifiers are not authentication. A fabricated matching receipt can fool this lab."
+}

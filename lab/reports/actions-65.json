@@ -1,0 +1,4159 @@
+{
+  "experiment": 65,
+  "unit": "logical lookups, not network calls or human time",
+  "sha256": "1edd25e0dc3896dbf6e3fed60bbe9457fc9860dd9025e47172942dfa65218739",
+  "external": {
+    "cases": 60,
+    "labels": {
+      "clear": 45,
+      "violation": 14,
+      "unknown": 1
+    },
+    "unavailable": {
+      "lint": 1,
+      "tests": 1,
+      "type": 1
+    },
+    "fixed_order": [
+      "tests",
+      "lint",
+      "type"
+    ],
+    "fit_cases": 30,
+    "fit": "earlier heads",
+    "results": {
+      "all": {
+        "finished": 60,
+        "reads": 180,
+        "mean": 3.0,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 1
+      },
+      "fixed": {
+        "finished": 60,
+        "reads": 158,
+        "mean": 2.6333,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 1
+      },
+      "planner": {
+        "finished": 60,
+        "reads": 153,
+        "mean": 2.55,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 1
+      },
+      "tests_first": {
+        "finished": 60,
+        "reads": 158,
+        "mean": 2.6333,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 1
+      }
+    },
+    "planner_vs": {
+      "all": {
+        "wins": 14,
+        "ties": 46,
+        "losses": 0,
+        "reduction_pct": 15.0
+      },
+      "fixed": {
+        "wins": 6,
+        "ties": 53,
+        "losses": 1,
+        "reduction_pct": 3.165
+      },
+      "tests_first": {
+        "wins": 6,
+        "ties": 53,
+        "losses": 1,
+        "reduction_pct": 3.165
+      }
+    },
+    "threshold_met": false,
+    "attempts": [
+      {
+        "case": "37a13cdf3245e62cf985ef791e63b2012d0701fe",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "0a074cadfaccfbdd2f841d567a4c1a9132a72cd4",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "09e438401e08765fb17b492b2d541389d71e0776",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "1c8315e4eb20a6b73b7691086f78844d55f08f28",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "c44fb193f9bf21c8bc4b8b55985fe4835fbdeaae",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "dfe9ab8143fb71c72673738f25f0571347226b63",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "ea1c36c1b1a8364e234b6ad49ea05e3261636f8a",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "1be917108874d28ae47cc311297d30790302b648",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "b0d3707b04c81186f83e2c7c14196a29c2397e3f",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "412f581d7e7c27bfee4f042fcac89bae9a804afe",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "0372c26dda61220790ea0fa1199f92726e761834",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "f79accd4eb8f33494c84ce426a518186147c8a05",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "55599216e23d5e8a02499d0019e910e2c18563fd",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "2a480a1f56b6e32fd2ef0bcd6048ff468e2768ee",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "175e15339c4cd881308d5820387bf02bd3b79dda",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "51599157d669a044272a96d547b4065103e1e5f3",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "38b7702f0eb1659e73ae2ee86401ddf91530d9d3",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "1e0fa672ed7185d5c408e2dc6ce1e15abf1d488f",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "e7de262f368a21f83efe70d03bf27994b969b572",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "5b161d66e955cc7115898b7d84101e2a65377efd",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "be53ff13b12df758cba1220f48fca0be31bcf03c",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "8561a353cfa7bb44f90d30f5cbb3e596611f7ff1",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "2e61ec184775c72d80a32c447c5d9556e0974d6e",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "bf1abe67c486d3202e0cdb4d2051625246d3c8e4",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "cb28bfeeed4862344530ed99d64e5b9588a7fb4d",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "062993574e48e1ca0bb8dfb6123ae66ac5389bbb",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "a48896b732fd2d30fd7250c0de0314af2c31c64a",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "a5935d2f63450adae9663c92036a9a45ee1842ac",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "e30bd7cd52626740a0ba5546d9abd4ce61beb764",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "ee5173d05622d4aaca0b2a0ab2864748d16db3d1",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "f052a20b98675c0f9ad4f0620b0b310d10014c14",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "8051baa8cea20b8d57a94c32f57317eeb4b9af2e",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "6a515ba03efe2fc21355ef1201a9db862f454a30",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "b4b5aa4d264c78dcf4b4d95ddba880f164842f00",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "a0c50324646dea4efd509f0e85a05e37a1ad5ee5",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "01576fe18d99eb9a9874a13ca61f4ddd93c6998a",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "61cd0e68fa9255e9a6f73da00f83a8af36118b03",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "4b9735d4b3cd0202c5d932958c07db6cd4f536e5",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "5d53a1f3634de1e51ef9b6bf4a6e79e96820a608",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "a42344e766bcbc27ae1296f4c564cafdd3bfd66a",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "5eb28753421fe1d32fa5482f9320e78bf9dfb064",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "4cb8d62fe69e0fa95605b21b3f747cd858189c26",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "1e62a1d065cb8a332e5a20e58b2f83ecef4fd78c",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "bf790c6f65d3737c28278127681094b50d74b851",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "75240914c451505f0b40f90c1de30ef79d0301fc",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "508449a853980b3119305005cfd19e06c1d9cea1",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "3b9342848c5de80080dff749a2ab8a771a97d469",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "56b943471a2df56657b0a7cce6245c009c256c81",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "a7d2a5d259b74e97812c2db04acb34adf41ba22e",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "11878d009f50371f5add6a9c1fda420bb025e755",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "a1582a2186cbaaf5901486484ebb15d3b10f2fdd",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "f7396e7457911a671d04dab5d6c7f86759003c88",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "befc2cac571b254563dc67f16200f4026e0c583a",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "1667efd1c4dab05a049f56b43cf8bb60b107ede8",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "4b650316eeb7c1943dfc327a606d0ab38db360fb",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "aa845aeab828a3975b3e4c2e6c4f1c9e9094e2af",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests"
+          ]
+        }
+      },
+      {
+        "case": "8b9d2454f9c79f77cc10fe6d2798af2267d43482",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "unknown",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "d278cb5a655b4fa1b47353c6a84bc06073bfe77b",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      },
+      {
+        "case": "7ef10606716a5aa11cae9306fa2900eec6bae02f",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "lint"
+          ]
+        },
+        "tests_first": {
+          "status": "violation",
+          "reads": [
+            "tests",
+            "lint"
+          ]
+        }
+      },
+      {
+        "case": "3aa6f321c0c7d8639aa02b14d3f2707cd31716a1",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "lint",
+            "tests",
+            "type"
+          ]
+        },
+        "tests_first": {
+          "status": "clear",
+          "reads": [
+            "tests",
+            "lint",
+            "type"
+          ]
+        }
+      }
+    ]
+  },
+  "branch": {
+    "cases": 32,
+    "labels": {
+      "violation": 16,
+      "clear": 16
+    },
+    "unavailable": {
+      "route": 0,
+      "unit": 0,
+      "acceptance": 0,
+      "approval": 0,
+      "build": 0
+    },
+    "fixed_order": [
+      "route",
+      "acceptance",
+      "approval",
+      "build",
+      "unit"
+    ],
+    "fit_cases": 32,
+    "fit": "on-panel oracle",
+    "results": {
+      "all": {
+        "finished": 32,
+        "reads": 160,
+        "mean": 5.0,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 0
+      },
+      "fixed": {
+        "finished": 32,
+        "reads": 80,
+        "mean": 2.5,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 0
+      },
+      "planner": {
+        "finished": 32,
+        "reads": 80,
+        "mean": 2.5,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 0
+      }
+    },
+    "planner_vs": {
+      "all": {
+        "wins": 32,
+        "ties": 0,
+        "losses": 0,
+        "reduction_pct": 50.0
+      },
+      "fixed": {
+        "wins": 4,
+        "ties": 24,
+        "losses": 4,
+        "reduction_pct": 0.0
+      }
+    },
+    "threshold_met": false,
+    "attempts": [
+      {
+        "case": "00000",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00001",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00010",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00011",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00100",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00101",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00110",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01000",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01001",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01010",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01011",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01100",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01101",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01110",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "10000",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10001",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10010",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10011",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10100",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10101",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10110",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "10111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance"
+          ]
+        }
+      },
+      {
+        "case": "11000",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11001",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11010",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11011",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11100",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11101",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11110",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      },
+      {
+        "case": "11111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "acceptance"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "route",
+            "unit"
+          ]
+        }
+      }
+    ]
+  },
+  "withheld": {
+    "cases": 32,
+    "labels": {
+      "violation": 6,
+      "unknown": 20,
+      "clear": 6
+    },
+    "unavailable": {
+      "route": 32,
+      "unit": 0,
+      "acceptance": 0,
+      "approval": 0,
+      "build": 0
+    },
+    "fixed_order": [
+      "acceptance",
+      "approval",
+      "build",
+      "unit"
+    ],
+    "fit_cases": 32,
+    "fit": "on-panel oracle",
+    "results": {
+      "all": {
+        "finished": 32,
+        "reads": 128,
+        "mean": 4.0,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 20
+      },
+      "fixed": {
+        "finished": 32,
+        "reads": 96,
+        "mean": 3.0,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 20
+      },
+      "planner": {
+        "finished": 32,
+        "reads": 96,
+        "mean": 3.0,
+        "errors": 0,
+        "false_clear": 0,
+        "unknown": 20
+      }
+    },
+    "planner_vs": {
+      "all": {
+        "wins": 24,
+        "ties": 8,
+        "losses": 0,
+        "reduction_pct": 25.0
+      },
+      "fixed": {
+        "wins": 8,
+        "ties": 16,
+        "losses": 8,
+        "reduction_pct": 0.0
+      }
+    },
+    "threshold_met": false,
+    "attempts": [
+      {
+        "case": "00000",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00001",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00010",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00011",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00100",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00101",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "00110",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "00111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01000",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01001",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01010",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01011",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01100",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01101",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "01110",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "01111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "10000",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "10001",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "10010",
+        "truth": "violation",
+        "all": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "violation",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "violation",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "10011",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "10100",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "10101",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "10110",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "10111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "11000",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "11001",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "11010",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "11011",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build",
+            "unit"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "11100",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "11101",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval"
+          ]
+        }
+      },
+      {
+        "case": "11110",
+        "truth": "unknown",
+        "all": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "unknown",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "unknown",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      },
+      {
+        "case": "11111",
+        "truth": "clear",
+        "all": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "fixed": {
+          "status": "clear",
+          "reads": [
+            "acceptance",
+            "approval",
+            "build"
+          ]
+        },
+        "planner": {
+          "status": "clear",
+          "reads": [
+            "unit",
+            "approval",
+            "build"
+          ]
+        }
+      }
+    ]
+  }
+}

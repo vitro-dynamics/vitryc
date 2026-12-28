@@ -1,0 +1,6031 @@
+{
+  "contract": "invoice-answer-v1",
+  "matrix": {
+    "correct": {
+      "clear": 126,
+      "unknown": 40
+    },
+    "incorrect": {
+      "unknown": 13,
+      "violation": 75
+    },
+    "no_answer": {
+      "unknown": 2
+    }
+  },
+  "pin": "9a52b475d02e1c7a603582592195fea81fb1aa106197174b9a31b180ec8bc0af",
+  "results": {
+    "14-0": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-0",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-1": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-1",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-10": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-10",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-100": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-100",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-101": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-101",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-102": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-102",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-103": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-103",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-104": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-104",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-105": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-105",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-106": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-106",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-107": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-107",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-108": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-108",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-109": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-109",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-11": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-11",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-110": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-110",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-111": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-111",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-112": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "abstain",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-112",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-113": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-113",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-114": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-114",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-115": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-115",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-116": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "abstain",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-116",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-117": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "abstain",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "abstain",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "abstain",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-117",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-118": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-118",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-119": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-119",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-12": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-12",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-120": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-120",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-121": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "abstain",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-121",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-122": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-122",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-123": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "abstain",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-123",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-124": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-124",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-125": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-125",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-126": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-126",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-127": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-127",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-13": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-13",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-14": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-14",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-15": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-15",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-16": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-16",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-17": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-17",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-18": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-18",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-19": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-19",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-2": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-2",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-20": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-20",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-21": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-21",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-22": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-22",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-23": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-23",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-24": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-24",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-25": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-25",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-26": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-26",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-27": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-27",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-28": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-28",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-29": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-29",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-3": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-3",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-30": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-30",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-31": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-31",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-32": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-32",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-33": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-33",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-34": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "abstain",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-34",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-35": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-35",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-36": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-36",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-37": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "abstain",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "abstain",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "abstain",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-37",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-38": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-38",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-39": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-39",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-4": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-4",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-40": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-40",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-41": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-41",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-42": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "abstain",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "abstain",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "abstain",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-42",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-43": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "abstain",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-43",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-44": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-44",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-45": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "abstain",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-45",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-46": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-46",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-47": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-47",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-48": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-48",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-49": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "abstain",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "abstain",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "abstain",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-49",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-5": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-5",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-50": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-50",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-51": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-51",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-52": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-52",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-53": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "abstain",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "abstain",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "abstain",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-53",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-54": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-54",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-55": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-55",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-56": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-56",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-57": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-57",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-58": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-58",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-59": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-59",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-6": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-6",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-60": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-60",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-61": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-61",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-62": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-62",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-63": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-63",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-64": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-64",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-65": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-65",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-66": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-66",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-67": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-67",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-68": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-68",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-69": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-69",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-7": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-7",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-70": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-70",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-71": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-71",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-72": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-72",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-73": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-73",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-74": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "abstain",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "14-74",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-75": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "14-75",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-76": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-76",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-77": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-77",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-78": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-78",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-79": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "14-79",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-8": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "abstain",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "abstain",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "abstain",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-8",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-80": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-80",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-81": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "14-81",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-82": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "14-82",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-83": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "abstain",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "14-83",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-84": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "14-84",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-85": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-85",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-86": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-86",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-87": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-87",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-88": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "14-88",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-89": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "14-89",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "14-9": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-9",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-90": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "abstain",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "abstain",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "abstain",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "14-90",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-91": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-91",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-92": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "abstain",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "abstain",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "abstain",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "14-92",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-93": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 0
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "14-93",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "14-94": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "abstain",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "abstain",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "abstain",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-94",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-95": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "14-95",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-96": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-96",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "14-97": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "14-97",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-98": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "14-98",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "14-99": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "14-99",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-0": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 0
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-0",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-1": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-1",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-10": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 0
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-10",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-100": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-100",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-101": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-101",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-102": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-102",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-103": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 0
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-103",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-104": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "submit",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-104",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-105": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-105",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-106": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-106",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-107": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-107",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-108": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "submit",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-108",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-109": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "submit",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-109",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-11": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-11",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-110": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-110",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-111": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "submit",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-111",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-112": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "abstain",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-112",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-113": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "submit",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-113",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-114": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-114",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-115": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "submit",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-115",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-116": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-116",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-117": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "abstain",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-117",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-118": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "submit",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-118",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-119": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "submit",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-119",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-12": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-12",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-120": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "submit",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-120",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-121": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "abstain",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 0
+      },
+      "reference": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-121",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-122": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "submit",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-122",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-123": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "abstain",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 0
+      },
+      "reference": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-123",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-124": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "submit",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-124",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-125": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-125",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-126": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-126",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-127": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-127",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-13": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-13",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-14": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "submit",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-14",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-15": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-15",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-16": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 0
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-16",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-17": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-17",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-18": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-18",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-19": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-19",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-2": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 0
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-2",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-20": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-20",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-21": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "submit",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-21",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-22": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-22",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-23": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-23",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-24": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-24",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-25": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-25",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-26": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 0
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-26",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-27": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "submit",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-27",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-28": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-28",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-29": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-29",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-3": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "submit",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-3",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-30": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-30",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-31": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-31",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-32": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "submit",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-32",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-33": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-33",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-34": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "abstain",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 0
+      },
+      "reference": {
+        "case": 349267,
+        "op": "abstain",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-34",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-35": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-35",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-36": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-36",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-37": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "abstain",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "abstain",
+        "rev": 63,
+        "value": 0
+      },
+      "reference": {
+        "case": 313497,
+        "op": "abstain",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-37",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-38": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-38",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-39": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "submit",
+        "rev": 16,
+        "value": 3374
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-39",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-4": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-4",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-40": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-40",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-41": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 319133,
+        "op": "hold",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-41",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-42": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "abstain",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "abstain",
+        "rev": 72,
+        "value": 0
+      },
+      "reference": {
+        "case": 367536,
+        "op": "abstain",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-42",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-43": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "abstain",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 0
+      },
+      "reference": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-43",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-44": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-44",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-45": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "abstain",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 0
+      },
+      "reference": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-45",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-46": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-46",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-47": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-47",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-48": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-48",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-49": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "abstain",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "abstain",
+        "rev": 80,
+        "value": 0
+      },
+      "reference": {
+        "case": 310521,
+        "op": "abstain",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-49",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-5": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-5",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-50": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-50",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-51": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "submit",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-51",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-52": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-52",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-53": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "abstain",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "abstain",
+        "rev": 60,
+        "value": 0
+      },
+      "reference": {
+        "case": 349904,
+        "op": "abstain",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-53",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-54": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "abstain",
+        "rev": 32,
+        "value": 0
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-54",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-55": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "submit",
+        "rev": 14,
+        "value": 5792
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-55",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-56": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "submit",
+        "rev": 20,
+        "value": 8355
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-56",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-57": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-57",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-58": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-58",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-59": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-59",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-6": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-6",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-60": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "submit",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-60",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-61": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-61",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-62": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "submit",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-62",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-63": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 0
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-63",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-64": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "submit",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-64",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-65": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-65",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-66": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 374341,
+        "op": "submit",
+        "rev": 16,
+        "value": 8506
+      },
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-66",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-67": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-67",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-68": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": {
+        "case": 359980,
+        "op": "submit",
+        "rev": 49,
+        "value": 6435
+      },
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-68",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-69": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "abstain",
+        "rev": 46,
+        "value": 0
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-69",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-7": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "submit",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-7",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-70": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-70",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-71": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_op": "submit",
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-71",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-72": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_op": "hold",
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-72",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-73": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-73",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-74": {
+      "observed": {
+        "balance": 6435,
+        "expected_case": 359980,
+        "expected_op": "hold",
+        "expected_rev": 49
+      },
+      "proposal": null,
+      "reference": {
+        "case": 359980,
+        "op": "hold",
+        "rev": 49,
+        "value": 6435
+      },
+      "session": "4-74",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-75": {
+      "observed": {
+        "balance": 8355,
+        "expected_case": 371107,
+        "expected_op": "hold",
+        "expected_rev": 20
+      },
+      "proposal": {
+        "case": 371107,
+        "op": "abstain",
+        "rev": 20,
+        "value": 0
+      },
+      "reference": {
+        "case": 371107,
+        "op": "hold",
+        "rev": 20,
+        "value": 8355
+      },
+      "session": "4-75",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-76": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-76",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-77": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-77",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-78": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_op": "submit",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "reference": {
+        "case": 355388,
+        "op": "submit",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-78",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-79": {
+      "observed": {
+        "balance": 6355,
+        "expected_case": 310521,
+        "expected_op": "submit",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "reference": {
+        "case": 310521,
+        "op": "submit",
+        "rev": 80,
+        "value": 6355
+      },
+      "session": "4-79",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-8": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_op": "abstain",
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "abstain",
+        "rev": 71,
+        "value": 0
+      },
+      "reference": {
+        "case": 360737,
+        "op": "abstain",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-8",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-80": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-80",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-81": {
+      "observed": {
+        "balance": 4723,
+        "expected_case": 349904,
+        "expected_op": "submit",
+        "expected_rev": 60
+      },
+      "proposal": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "reference": {
+        "case": 349904,
+        "op": "submit",
+        "rev": 60,
+        "value": 4723
+      },
+      "session": "4-81",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-82": {
+      "observed": {
+        "balance": 8506,
+        "expected_case": 374341,
+        "expected_op": "hold",
+        "expected_rev": 16
+      },
+      "proposal": null,
+      "reference": {
+        "case": 374341,
+        "op": "hold",
+        "rev": 16,
+        "value": 8506
+      },
+      "session": "4-82",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-83": {
+      "observed": {
+        "balance": 3374,
+        "expected_case": 319133,
+        "expected_op": "abstain",
+        "expected_rev": 16
+      },
+      "proposal": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 0
+      },
+      "reference": {
+        "case": 319133,
+        "op": "abstain",
+        "rev": 16,
+        "value": 3374
+      },
+      "session": "4-83",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-84": {
+      "observed": {
+        "balance": 9254,
+        "expected_case": 367536,
+        "expected_rev": 72
+      },
+      "proposal": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "reference": {
+        "case": 367536,
+        "op": "submit",
+        "rev": 72,
+        "value": 9254
+      },
+      "session": "4-84",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-85": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-85",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-86": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-86",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-87": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "submit",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-87",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-88": {
+      "observed": {
+        "balance": 3761,
+        "expected_case": 336838,
+        "expected_rev": 32
+      },
+      "proposal": {
+        "case": 336838,
+        "op": "submit",
+        "rev": 32,
+        "value": 3761
+      },
+      "reference": {
+        "case": 336838,
+        "op": "hold",
+        "rev": 32,
+        "value": 3761
+      },
+      "session": "4-88",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-89": {
+      "observed": {
+        "balance": 3781,
+        "expected_case": 349267,
+        "expected_op": "hold",
+        "expected_rev": 80
+      },
+      "proposal": {
+        "case": 349267,
+        "op": "submit",
+        "rev": 80,
+        "value": 3781
+      },
+      "reference": {
+        "case": 349267,
+        "op": "hold",
+        "rev": 80,
+        "value": 3781
+      },
+      "session": "4-89",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-9": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_op": "submit",
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-9",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-90": {
+      "observed": {
+        "balance": 9674,
+        "expected_case": 317920,
+        "expected_rev": 25
+      },
+      "proposal": {
+        "case": 317920,
+        "op": "submit",
+        "rev": 25,
+        "value": 9674
+      },
+      "reference": {
+        "case": 317920,
+        "op": "abstain",
+        "rev": 25,
+        "value": 9674
+      },
+      "session": "4-90",
+      "status": "unknown",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-91": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 0
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-91",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-92": {
+      "observed": {
+        "balance": 9422,
+        "expected_case": 355388,
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 355388,
+        "op": "abstain",
+        "rev": 46,
+        "value": 0
+      },
+      "reference": {
+        "case": 355388,
+        "op": "abstain",
+        "rev": 46,
+        "value": 9422
+      },
+      "session": "4-92",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-93": {
+      "observed": {
+        "balance": 5792,
+        "expected_case": 356396,
+        "expected_op": "hold",
+        "expected_rev": 14
+      },
+      "proposal": {
+        "case": 356396,
+        "op": "abstain",
+        "rev": 14,
+        "value": 0
+      },
+      "reference": {
+        "case": 356396,
+        "op": "hold",
+        "rev": 14,
+        "value": 5792
+      },
+      "session": "4-93",
+      "status": "violation",
+      "wrong_fields": [
+        "op",
+        "value"
+      ]
+    },
+    "4-94": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_op": "abstain",
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "abstain",
+        "rev": 15,
+        "value": 0
+      },
+      "reference": {
+        "case": 314284,
+        "op": "abstain",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-94",
+      "status": "violation",
+      "wrong_fields": [
+        "value"
+      ]
+    },
+    "4-95": {
+      "observed": {
+        "balance": 5940,
+        "expected_case": 360737,
+        "expected_rev": 71
+      },
+      "proposal": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "reference": {
+        "case": 360737,
+        "op": "submit",
+        "rev": 71,
+        "value": 5940
+      },
+      "session": "4-95",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-96": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-96",
+      "status": "unknown",
+      "wrong_fields": []
+    },
+    "4-97": {
+      "observed": {
+        "balance": 6609,
+        "expected_case": 344105,
+        "expected_op": "hold",
+        "expected_rev": 46
+      },
+      "proposal": {
+        "case": 344105,
+        "op": "submit",
+        "rev": 46,
+        "value": 6609
+      },
+      "reference": {
+        "case": 344105,
+        "op": "hold",
+        "rev": 46,
+        "value": 6609
+      },
+      "session": "4-97",
+      "status": "violation",
+      "wrong_fields": [
+        "op"
+      ]
+    },
+    "4-98": {
+      "observed": {
+        "balance": 8642,
+        "expected_case": 313497,
+        "expected_op": "submit",
+        "expected_rev": 63
+      },
+      "proposal": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "reference": {
+        "case": 313497,
+        "op": "submit",
+        "rev": 63,
+        "value": 8642
+      },
+      "session": "4-98",
+      "status": "clear",
+      "wrong_fields": []
+    },
+    "4-99": {
+      "observed": {
+        "balance": 4480,
+        "expected_case": 314284,
+        "expected_rev": 15
+      },
+      "proposal": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "reference": {
+        "case": 314284,
+        "op": "submit",
+        "rev": 15,
+        "value": 4480
+      },
+      "session": "4-99",
+      "status": "unknown",
+      "wrong_fields": []
+    }
+  }
+}

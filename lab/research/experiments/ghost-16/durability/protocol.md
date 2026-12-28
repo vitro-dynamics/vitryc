@@ -1,0 +1,15 @@
+# 16A — frozen private protocol, 24 Dec 2026 CT
+
+Question: when the sole effect is a durable local marker, what can a caller infer after a writer exits without replying? Does one marker per decision also mean one per intended operation? Scope begins with synthetic records, not 15E evidence acquisition. No human, live authority, service, external effect or PoC.
+
+Freeze this document by SHA256 before executing the study. One deterministic pass then a fresh repeat, compare the complete traces. No tuning on results; disclose any deviation. Fresh disposable disk SQLite per world, rollback journal DELETE, synchronous FULL, no overlapping writers. Separate short-lived OS writer for each attempt; parent closes all connections before launching it, waits, reopens, checks integrity and reads spent and markers independently. Capture actual reply bytes separately from test cut diagnostics. No manual cleanup of a journal before recovery.
+
+Cross these factors per pass (144 worlds):
+* decision primary key only vs also unique non-null business key on marker;
+* initial decision A or B (both eligible for X), recovery order AB or BA;
+* first process stops immediately before BEGIN, after successful checks under BEGIN IMMEDIATE, after inserting spent, after also inserting marker, after COMMIT returns before reply, or replies normally;
+* after first reconciliation leave unchanged, advance test time past only the initial candidate's deadline among A/B, or revoke that candidate. Reopen and check records before retries.
+
+After both recovery submissions try eligible C on Y; also try five otherwise fresh keys with stale, revoked, missing assent, same-role assent or reversed order respectively. Test-only review and approval identities are fixed distinct labels. Record decision→operation binding, ordered check and assent, time, deadline and revocation. Each attempt names only its decision. Existing decision receipt is historical (even after invalidation); otherwise require current eligibility before any writes. Use one transaction for both inserts. A uniqueness conflict must not leave spent behind. Read historical outcomes by both keys, never infer them from missing replies. Test time is a fixture, not wall time.
+
+Gates: exact expected termination and reply; first four cuts neither row and no reply, fifth both rows and no reply, normal both and reply. After every attempt spent equals marker decisions with exact binding, no duplicate decision, integrity OK. Matching historical retry never adds; ineligible unused decisions never add; C adds once. Under operation constraint first eligible commit for X wins and remains the only X. Decision-only control must produce two X iff initial committed or still eligible on retry, else one. Check individual prefixes against those predictions in a standalone recount from saved data, compare both passes byte for byte. Any discrepancy blocks the corresponding claim; preserve and report failures. Counts describe scripted orders, not error probabilities. Not testing power loss, inside-COMMIT termination, open races, distributed delivery, authorization provenance or the full 15E machine.

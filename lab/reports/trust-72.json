@@ -1,0 +1,33 @@
+{
+  "experiment": 72,
+  "scope": "Finite decision states, not an identity service or live execution",
+  "evidence_pairs": 49,
+  "broker_states": 392,
+  "story_projections": 1568,
+  "decision_counts": {
+    "hold": 84,
+    "spent": 294,
+    "deny": 13,
+    "permit": 1
+  },
+  "wrong_evidence_labels": 0,
+  "unsupported_permits": 0,
+  "missed_permits": 0,
+  "narrative_dependent_states": 0,
+  "ambiguity_example": {
+    "identity": "yes",
+    "approval": "absent",
+    "worlds": [
+      [
+        true,
+        false
+      ],
+      [
+        true,
+        true
+      ]
+    ],
+    "claim": "identity AND approval",
+    "conclusion": "unknown"
+  }
+}

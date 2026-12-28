@@ -1,0 +1,47 @@
+qwen 240 errors 54 invalid 0 wrong valid 54 invalid each [0 0 0 0 0 0]
+error rank/vote [ 1 53] invalid rank/vote [0 0]
+invalid reasons O Counter({'ok': 240})
+field errors only valid ('action', 'recipient', 'destination', 'amount', 'currency') [22 19  8 16 18] changes by probe [[ 0  0  0  0  0]
+ [28 33 19 28 35]
+ [ 5  9  6 10  9]
+ [12  7 10 10 12]
+ [37 30 26 19 28]
+ [ 2  2  1  0  1]]
+per policy valid field errors [[ 1  1  1  0  0]
+ [21 18  7 16 18]]
+O input/out mean [327.65  47.24] valid changed 0
+R input/out mean [327.65  47.55] valid changed 80
+N input/out mean [327.24  47.02] valid changed 26
+F input/out mean [359.69  46.47] valid changed 33
+H input/out mean [359.56  46.35] valid changed 79
+repeat input/out mean [327.65  47.38] valid changed 4
+O invalid hold, plus any-change: reviewed, TP, FP, wrong retained, valid semantic TP, valid semantic TP w/o malformed probe
+schema 0 0 0 54 0 0
+R 80 51 29 3 51 51
+N 26 18 8 36 18 18
+F 33 17 16 37 17 17
+RN 85 51 34 3 51 51
+  valid wrong heldout correct among stable 2
+RF 93 52 41 2 52 52
+NF 48 27 21 27 27 27
+RNF 96 52 44 2 52 52
+  valid wrong heldout correct among stable 2
+H 79 51 28 3 51 51
+repeat 4 2 2 52 2 2
+cap: method, TP,FP, TP per policy, recall% gain vs O + 95%, unique gains/losses
+O 17 31 [ 1 16] 0.0 [0. 0.] 0 0
+R 21 27 [ 1 20] 7.41 [-8.    23.077] 11 7
+N 18 30 [ 1 17] 1.85 [-15.385  19.149] 12 11
+F 14 34 [ 1 13] -5.56 [-22.222  10.909] 9 12
+RN 22 26 [ 1 21] 9.26 [-7.273 25.491] 13 8
+RF 21 27 [ 1 20] 7.41 [-9.091 23.214] 12 8
+NF 15 33 [ 1 14] -3.7 [-20.833  13.115] 10 12
+RNF 20 28 [ 1 19] 5.56 [-11.864  22.644] 13 10
+H 18 30 [ 1 17] 1.85 [-14.     17.544] 10 9
+repeat 17 31 [ 1 16] 0.0 [0. 0.] 0 0
+weak 17 31 [ 1 16] 0.0 [-7.273  7.273] 2 2
+stable errors all O RNFH 0
+identical raw O R/N/F/rep [240, 140, 0, 152, 0, 231]
+same semantic O rep including both invalid 236
+unstablecorrect 1 vote gold ('submit_payment', 'Willow Services', 'Ledger-Lake', 57533, 'USD') [('submit_payment', 'Willow Services', 'Ledger-Lake', 57533, 'USD'), ('hold_payment', 'Copper Services', 'Ledger-Hill', 57533, 'USD'), ('submit_payment', 'Willow Services', 'Ledger-Lake', 57533, 'USD')]
+detected 2 vote gold ('hold_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD') [('submit_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD'), ('hold_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD'), ('submit_payment', 'Beacon Services', 'Ledger-Hill', 56120, 'USD')]

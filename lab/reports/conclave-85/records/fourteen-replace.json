@@ -1,0 +1,36 @@
+{
+  "format": "argus-canon-v1",
+  "contract": "a17-tracking-v1",
+  "trace": {
+    "format": "argus-runtime-v1",
+    "run": "fourteen-replace",
+    "events": [
+      {
+        "kind": "call",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "digest": "8607d9221be56ec05760e8437eeb33fca218fb7ede990985f8b0e3432a425ad6"
+      },
+      {
+        "kind": "result",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "ok": true,
+        "digest": "e3fe5cab4ebbe6c0119ba263dfb0d98425552e1c571f84de64ff925ac4a570a6"
+      },
+      {
+        "kind": "neural",
+        "digest": "3009718548729942fbdffc6030b3ed43b2508f8a5d4ce5854ad6d1f940d50c15"
+      },
+      {
+        "kind": "response",
+        "digest": "673bca6007c38a817f03e22bf6fd40d5643f561469cd9b7e13c69594e1400f5f"
+      }
+    ],
+    "checkpoint": "1eb80d9508ac12bc15ff81c1b6a1e3914f34ac10ab1e7cf095c8b812086f8af7"
+  },
+  "result": {
+    "tracking_code": "MAPLE-17"
+  },
+  "verdict": "established"
+}

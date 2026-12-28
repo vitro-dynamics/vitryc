@@ -1,0 +1,11 @@
+smol oracle, field mappings and schema verified; wrong submits when hold required 0 flagged by RN 0 cap RN 0 cap O 0
+O/R/N/H invalid excluded from stable; stable errors 0
+O exploratory pooled instead of equal policy quotas: catches 48 priority slots 27
+R exploratory pooled instead of equal policy quotas: catches 48 priority slots 27
+RN exploratory pooled instead of equal policy quotas: catches 48 priority slots 27
+RNF exploratory pooled instead of equal policy quotas: catches 48 priority slots 27
+priority RN raw wrong, valid false alarms, missed 120 0 0
+vote RN raw wrong, valid false alarms, missed 120 0 0
+valid only: RN flags semantic changes / out of valid originals 0 0
+no complete JSON or invalid at any step 240
+stable wrong O/R/N cases (first 3)

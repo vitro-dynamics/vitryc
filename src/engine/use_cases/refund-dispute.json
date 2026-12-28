@@ -1,0 +1,31 @@
+{
+  "contracts": {
+    "refund-dispute-v1": {
+      "description": "Did both the approval and the processor record support the claimed refund of 4200 cents for order S17? Synthetic read-only exercise, never an authorization.",
+      "target": "receipt",
+      "policies": {
+        "match": {
+          "known": {"claimed_cents": 4200, "claimed_order": "S17", "required_state": "confirmed"},
+          "rules": [
+            ["Same order", "eq", "order", "claimed_order"],
+            ["Same amount in cents", "eq", "cents", "claimed_cents"],
+            ["Confirmed by this source", "eq", "state", "required_state"]
+          ]
+        }
+      },
+      "requirements": {
+        "approval": {"agent": "Approvals", "policy": "match", "requires": []},
+        "receipt": {"agent": "Processor", "policy": "match", "requires": ["approval"]}
+      }
+    }
+  },
+  "trace": {
+    "run": "dispute-S17",
+    "model": "simulated-support",
+    "events": [
+      {"id": "approval", "agent": "Approvals", "policy": "match", "at": 8, "seen": 9, "facts": {"order": "S17", "cents": 4200, "state": "confirmed"}},
+      {"id": "receipt", "agent": "Processor", "policy": "match", "requires": ["approval"], "at": 10, "seen": 12, "facts": {"order": "S17", "cents": 4200, "state": "confirmed"}},
+      {"id": "receipt", "agent": "Processor", "policy": "match", "requires": ["approval"], "at": 10, "seen": 15, "facts": {"order": "S17", "cents": 2400, "state": "confirmed"}}
+    ]
+  }
+}

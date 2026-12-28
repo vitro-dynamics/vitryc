@@ -1,0 +1,14 @@
+{
+  "change": {
+    "before": "unknown",
+    "after": "clear",
+    "added": [],
+    "revised": [
+      "check:test_agent_acceptance.py",
+      "git",
+      "timing"
+    ]
+  },
+  "hypothetical_different_policy": "violation",
+  "original_replay": "clear"
+}

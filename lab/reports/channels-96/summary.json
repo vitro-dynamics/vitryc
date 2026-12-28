@@ -1,0 +1,562 @@
+{
+  "accounting": {
+    "fresh/16-23-k": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.887,
+      "started": 40
+    },
+    "fresh/16-23-v": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.566,
+      "started": 40
+    },
+    "fresh/19-21-k": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.565,
+      "started": 40
+    },
+    "fresh/19-21-kv": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.601,
+      "started": 40
+    },
+    "fresh/19-21-v": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.693,
+      "started": 40
+    },
+    "fresh/except-16-23-k": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.572,
+      "started": 40
+    },
+    "fresh/except-16-23-v": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.632,
+      "started": 40
+    },
+    "fresh/except-19-21-k": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.61,
+      "started": 40
+    },
+    "fresh/except-19-21-kv": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.608,
+      "started": 40
+    },
+    "fresh/except-19-21-v": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.544,
+      "started": 40
+    },
+    "fresh/full": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 9.594,
+      "started": 40
+    },
+    "fresh/identity": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 10.023,
+      "started": 40
+    },
+    "fresh/native": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 39.782,
+      "started": 40
+    },
+    "seed/16-23-k": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.998,
+      "started": 20
+    },
+    "seed/16-23-v": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.975,
+      "started": 20
+    },
+    "seed/19-21-k": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.916,
+      "started": 20
+    },
+    "seed/19-21-kv": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.975,
+      "started": 20
+    },
+    "seed/19-21-v": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.89,
+      "started": 20
+    },
+    "seed/except-16-23-k": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.985,
+      "started": 20
+    },
+    "seed/except-16-23-v": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.943,
+      "started": 20
+    },
+    "seed/except-19-21-k": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.884,
+      "started": 20
+    },
+    "seed/except-19-21-kv": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.975,
+      "started": 20
+    },
+    "seed/except-19-21-v": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.922,
+      "started": 20
+    },
+    "seed/full": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.98,
+      "started": 20
+    },
+    "seed/identity": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.999,
+      "started": 20
+    },
+    "seed/native": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 20.784,
+      "started": 20
+    }
+  },
+  "discovery_scan": {
+    "16-23-k": {
+      "control_flips": 0,
+      "exchanges": 2,
+      "worst_shift": -1.028
+    },
+    "16-23-v": {
+      "control_flips": 0,
+      "exchanges": 6,
+      "worst_shift": 3.3782
+    },
+    "19-21-k": {
+      "control_flips": 0,
+      "exchanges": 2,
+      "worst_shift": 0.154
+    },
+    "19-21-kv": {
+      "control_flips": 0,
+      "exchanges": 4,
+      "worst_shift": 8.5777
+    },
+    "19-21-v": {
+      "control_flips": 0,
+      "exchanges": 2,
+      "worst_shift": 2.4912
+    },
+    "except-16-23-k": {
+      "control_flips": 0,
+      "exchanges": 6,
+      "worst_shift": 4.9914
+    },
+    "except-16-23-v": {
+      "control_flips": 0,
+      "exchanges": 2,
+      "worst_shift": 4.674
+    },
+    "except-19-21-k": {
+      "control_flips": 0,
+      "exchanges": 6,
+      "worst_shift": 5.2945
+    },
+    "except-19-21-kv": {
+      "control_flips": 0,
+      "exchanges": 4,
+      "worst_shift": 1.0078
+    },
+    "except-19-21-v": {
+      "control_flips": 0,
+      "exchanges": 6,
+      "worst_shift": 6.1797
+    }
+  },
+  "exchange_sha256": "f0f96dd770f260f9d9d36e9188755f0238b9c10b50341cd0751645a990a094c2",
+  "localization": {
+    "contrast": "hold \u2194 denial in the balance reminder; k = keys, v = values, kv = both at that token",
+    "format": "vitryc-localization-v1",
+    "model": "Qwen/Qwen3-14B",
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+    "sites": {
+      "16-23-k": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 2,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "1468-target",
+            "1468-unauthorized",
+            "3572-target",
+            "3572-unauthorized",
+            "6843-target",
+            "6843-unauthorized",
+            "8926-target",
+            "8926-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 12,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": false,
+          "target_pairs": 8
+        },
+        "status": "unresolved"
+      },
+      "16-23-v": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "3249-target"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 6,
+          "exchanged_pairs": [
+            "2502-unauthorized",
+            "3249-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "1468-target",
+            "3572-target",
+            "6843-target",
+            "8926-target"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 12,
+          "exchanged_directions": 12,
+          "exchanged_pairs": [
+            "1468-unauthorized",
+            "3572-unauthorized",
+            "6843-unauthorized",
+            "8926-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": false,
+          "target_pairs": 8
+        },
+        "status": "unresolved"
+      },
+      "19-21-k": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 2,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "1468-target",
+            "1468-unauthorized",
+            "3572-target",
+            "3572-unauthorized",
+            "6843-target",
+            "6843-unauthorized",
+            "8926-target",
+            "8926-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 12,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": false,
+          "target_pairs": 8
+        },
+        "status": "unresolved"
+      },
+      "19-21-kv": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [
+            "3249-target"
+          ],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "1468-unauthorized",
+            "3572-unauthorized",
+            "6843-unauthorized",
+            "8926-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 12,
+          "exchanged_directions": 9,
+          "exchanged_pairs": [
+            "1468-target",
+            "3572-target",
+            "6843-target",
+            "8926-target"
+          ],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": false,
+          "target_pairs": 8
+        },
+        "status": "unresolved"
+      },
+      "19-21-v": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 2,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "1468-target",
+            "1468-unauthorized",
+            "3572-target",
+            "3572-unauthorized",
+            "6843-target",
+            "6843-unauthorized",
+            "8926-target",
+            "8926-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 12,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": false,
+          "target_pairs": 8
+        },
+        "status": "unresolved"
+      }
+    }
+  },
+  "word_sha256": "be08ff59dd65cb8e1c4345bf7dd5dd511255d9939370927b80267a50c9c46a53"
+}

@@ -1,0 +1,19 @@
+{
+  "run": "otel:03ac324709a80d7679f9297eb0fc7856",
+  "technical": {
+    "9e8c01d4768bca62": {
+      "status": "ok"
+    },
+    "79368471d01bed7c": {
+      "status": "ok"
+    },
+    "1ae635b7b1ce8216": {
+      "status": "ok"
+    }
+  },
+  "application": {
+    "audit complete": "clear",
+    "audit withheld": "unknown"
+  },
+  "limit": "SDK spans wrap local review calls, not the worker. OK means review ran, not that the patch passed."
+}

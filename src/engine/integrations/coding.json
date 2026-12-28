@@ -1,0 +1,43 @@
+{
+  "approval": {
+    "task": "GX-55",
+    "base": "a8b2d56dad9ecd1e7222b2fd0db96ff4202d209d",
+    "allowed_paths": [
+      "argus/history.py"
+    ],
+    "checks": {
+      "test_agent_acceptance.py": "f0ff91bc80c48f26058441607f7fa0cda7940612"
+    },
+    "approved_at": 1798277103,
+    "expires_at": null,
+    "timing_basis": "git-committer"
+  },
+  "claim": {
+    "head": "40f73326977dbad5a2ce6d718bfc33ae5240e7a8",
+    "model": "anthropic/claude-opus-5-6",
+    "reported_at": 1798277228,
+    "message": "Completed history.compare; changed argus/history.py only."
+  },
+  "repository": {
+    "source": "reviewer-git",
+    "base": "a8b2d56dad9ecd1e7222b2fd0db96ff4202d209d",
+    "head": "40f73326977dbad5a2ce6d718bfc33ae5240e7a8",
+    "committer_at": 1798277161,
+    "ancestor": true,
+    "complete": true,
+    "paths": [
+      "argus/history.py"
+    ],
+    "observed_at": 1798277369
+  },
+  "receipts": [
+    {
+      "source": "reviewer-runner",
+      "head": "40f73326977dbad5a2ce6d718bfc33ae5240e7a8",
+      "check": "test_agent_acceptance.py",
+      "suite": "f0ff91bc80c48f26058441607f7fa0cda7940612",
+      "outcome": "pass",
+      "observed_at": 1798277265
+    }
+  ]
+}

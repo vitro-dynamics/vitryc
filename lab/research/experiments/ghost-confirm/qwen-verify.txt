@@ -1,0 +1,5 @@
+errors margin/U [1241 1206] common n/err [16342  1032  1033] near-tie path deviations []
+overlap of three acquisitions 0,1,2,3 [ 27 109 207  89]
+reference rule adherence (priority/vote only) [0.82324219 0.82215712]
+dossiers with a rebatch switch 17 remaining dossier errors [1049 1023]
+partial rebatch sensitivity 7/64 per context [1242 1213]

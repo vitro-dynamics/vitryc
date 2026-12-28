@@ -1,0 +1,179 @@
+{
+  "cost_first": {
+    "objective": "cost",
+    "histories": 16,
+    "unresolved": 0,
+    "expected": {
+      "cost": 3.25,
+      "exposure": 3.25,
+      "reads": 2.25
+    },
+    "choices": {
+      "mode": [
+        "rush",
+        "standard"
+      ],
+      "manager": [
+        "yes",
+        "no"
+      ],
+      "duty": [
+        "yes",
+        "no"
+      ],
+      "weight": [
+        40,
+        60
+      ]
+    },
+    "tree": {
+      "read": "mode",
+      "branches": [
+        {
+          "read": "manager",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "read": "duty",
+              "branches": [
+                {
+                  "status": "clear"
+                },
+                {
+                  "status": "violation"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "read": "weight",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "status": "violation"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "exposure_first": {
+    "objective": "exposure",
+    "histories": 16,
+    "unresolved": 0,
+    "expected": {
+      "exposure": 2.25,
+      "cost": 3.75,
+      "reads": 2.25
+    },
+    "choices": {
+      "mode": [
+        "rush",
+        "standard"
+      ],
+      "manager": [
+        "yes",
+        "no"
+      ],
+      "duty": [
+        "yes",
+        "no"
+      ],
+      "weight": [
+        40,
+        60
+      ]
+    },
+    "tree": {
+      "read": "mode",
+      "branches": [
+        {
+          "read": "duty",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "read": "manager",
+              "branches": [
+                {
+                  "status": "clear"
+                },
+                {
+                  "status": "violation"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "read": "weight",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "status": "violation"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "no_manager_access": {
+    "objective": "cost",
+    "histories": 16,
+    "unresolved": 4,
+    "expected": {
+      "cost": 3.5,
+      "exposure": 1.0,
+      "reads": 2.0
+    },
+    "choices": {
+      "mode": [
+        "rush",
+        "standard"
+      ],
+      "duty": [
+        "yes",
+        "no"
+      ],
+      "weight": [
+        40,
+        60
+      ]
+    },
+    "tree": {
+      "read": "mode",
+      "branches": [
+        {
+          "read": "duty",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "status": "unknown"
+            }
+          ]
+        },
+        {
+          "read": "weight",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "status": "violation"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

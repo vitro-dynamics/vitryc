@@ -1,0 +1,19 @@
+"""Explicit saves only. Available on a named local project started with --allow-ingest."""
+type Mutation {
+  """Store a complete trace, including all knowledge times. Never triggers a tool or changes an earlier version. Re-read runs on VERSION_CONFLICT."""
+  ingest(
+    """Installed contract ID, selected independently of the trace."""
+    contract: ID!
+    """Full history, not only the most recent observations. Keep all previous events unchanged."""
+    trace: TraceInput!
+    """Zero for a new run, otherwise the last observed journal version."""
+    expectedVersion: Int!
+  ): SavedRun!
+}
+
+type SavedRun {
+  run: ID!
+  version: Int!
+  """False for a byte-equivalent normalized document at the expected current version."""
+  created: Boolean!
+}

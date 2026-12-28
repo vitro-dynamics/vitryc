@@ -1,0 +1,3 @@
+14 PASS native token decode, history, transport, oracle, event, close, projection, summary and branch checks: 128 sessions 2257 events 16 triplets
+4 PASS native token decode, history, transport, oracle, event, close, projection, summary and branch checks: 128 sessions 2250 events 15 triplets
+PASS 57 verdict cells; all locked jobs accounted for

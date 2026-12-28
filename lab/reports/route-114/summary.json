@@ -1,0 +1,45 @@
+{
+  "accounting": {
+    "failed": 0,
+    "finished": 144,
+    "hosted_usd": 0,
+    "input_tokens": 13100,
+    "missing": 0,
+    "planned": 144,
+    "retried": 0,
+    "seconds": 58.6216,
+    "started": 144
+  },
+  "formats": {
+    "claim": {
+      "correct": {
+        "ab": 38,
+        "bias": 43,
+        "native": 37,
+        "trained": 40
+      },
+      "false_support": 29,
+      "gains": 5,
+      "losses": 2,
+      "original_false_support": 33,
+      "passed": false,
+      "total": 72
+    },
+    "report": {
+      "correct": {
+        "ab": 38,
+        "bias": 45,
+        "native": 37,
+        "trained": 52
+      },
+      "false_support": 20,
+      "gains": 15,
+      "losses": 0,
+      "original_false_support": 25,
+      "passed": true,
+      "total": 72
+    }
+  },
+  "passed": false,
+  "withheld": 144
+}

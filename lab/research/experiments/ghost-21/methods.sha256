@@ -1,0 +1,5 @@
+e52c5c568f4c8d651be859375d703ce0c4cea408c39b024e84650d69ae6b21a2  run.py
+be7fbaf55814f6dc30d9ac7a7e4167ac3059bde7e665909f029611c63c0f94fa  ../../../engineering/payment.py
+829e9cf544dda9016ba3f016a3a51123afe34be1efb11dbdcd7a653e4641d7cd  ../../../engineering/evidence.py
+859c1671babbaeb8c00a1f7470bcbdeddc6291e6f900a1358b0a2b6f43c86fca  ../../../engineering/sandbox.py
+31eb778fed89b1239865c52141813d7ab83e19882f1bf0878764733d7963b9a3  ../../../engineering/qwen_local.py

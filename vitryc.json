@@ -1,0 +1,63 @@
+{
+  "studio": {
+    "home": "~/.local/share/vitryc-studio",
+    "port": 8129,
+    "organization": "Local workspace",
+    "project": "Investigation lab",
+    "empty_project": "My project",
+    "seed_examples": true,
+    "cases_per_project": 250,
+    "notes_per_case": 250,
+    "recent_activity": 250,
+    "poll_ms": 5000,
+    "request_timeout_ms": 30000
+  },
+  "langchain": {
+    "source": "langgraph",
+    "labels": {
+      "support-graph": "support-graph",
+      "gather": "gather",
+      "write": "write",
+      "lookup": "lookup",
+      "fallback": "fallback",
+      "GenericFakeChatModel": "local-model"
+    }
+  },
+  "github": {
+    "repository": "fictional/shop",
+    "workflow": 15,
+    "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "run_id": 7342,
+    "attempt": 2,
+    "known": 1767225700
+  },
+  "json": {
+    "starter": "publish",
+    "at": 20,
+    "known": 30,
+    "mapping": {
+      "tested": {
+        "id": "review",
+        "policy": "artifact-v1"
+      },
+      "uploaded": {
+        "id": "publish",
+        "policy": "artifact-v1"
+      }
+    }
+  },
+  "policies": {
+    "refund-dispute": {
+      "match": {"claimed_cents": 4200, "claimed_order": "S17", "required_state": "confirmed"}
+    },
+    "publish": {"artifact-v1": {"approved": "build-42"}},
+    "payment-review": {"amount": {"minimum": 1, "limit": 5000}},
+    "cold-chain": {"temperature": {"limit_c": 8}, "disposition": {"required": "released"}}
+  },
+  "starters": [
+    "refund-dispute",
+    "publish",
+    "payment-review",
+    "cold-chain"
+  ]
+}

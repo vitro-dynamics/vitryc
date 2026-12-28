@@ -1,0 +1,92 @@
+"""Core checks need only the standard library; exercise stdio when the MCP SDK is present."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from importlib import import_module
+from importlib.util import find_spec
+from io import StringIO
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from vitryc import Vitryc
+from vitryc.integrations import mcp
+
+
+class ToolTests(unittest.TestCase):
+    def test_example_and_supplied_trace_are_distinct(self):
+        allowed = ("publish",)
+        self.assertEqual(
+            [mcp._verify(allowed, "publish", 20, k)["status"] for k in (21, 25, 30)],
+            ["unknown", "clear", "violation"],
+        )
+        _, _, trace = Vitryc.starter("publish")
+        trace["events"].pop()
+        result = mcp._verify(allowed, "publish", 20, 30, trace)
+        self.assertEqual(result["status"], "clear")
+        self.assertNotIn("events", result)
+        for bad in ({}, {**trace, "policies": {}}, {**trace, "events": "trace.json"}):
+            with self.assertRaises(ValueError):
+                mcp._verify(allowed, "publish", 20, 25, bad)
+
+    def test_reject_paths_disabled_starters_and_bad_cutoffs_before_loading(self):
+        with patch.object(Vitryc, "starter") as starter:
+            for name in ("../publish.json", "/tmp/custom.json", "refund-dispute"):
+                with self.assertRaises(ValueError):
+                    mcp._verify(("publish",), name, 20, 25)
+            for at, known in ((True, 25), (-1, 25), (20, 19), (20, 2**53)):
+                with self.assertRaises(ValueError):
+                    mcp._verify(("publish",), "publish", at, known)
+            starter.assert_not_called()
+
+    @patch.dict(os.environ, clear=True)
+    def test_missing_sdk_keeps_stdout_clean(self):
+        out, err = StringIO(), StringIO()
+        missing = ModuleNotFoundError(name="mcp")
+        with patch.object(mcp, "import_module", side_effect=missing):
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(mcp.main(), 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("pip install", err.getvalue())
+
+
+@unittest.skipUnless(find_spec("mcp"), "Optional MCP SDK not installed")
+class StdioTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.sdk = import_module("mcp")
+        self.stdio = import_module("mcp.client.stdio")
+
+    async def test_client_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "vitryc.json"
+            config.write_text('{"starters": ["publish"]}', encoding="utf-8")
+            params = self.sdk.StdioServerParameters(
+                command=sys.executable,
+                args=["-B", "-m", "vitryc.integrations.mcp", "--config", str(config)],
+                env={"PYTHONPATH": os.environ.get("PYTHONPATH", "")},
+            )
+            async with self.stdio.stdio_client(params) as streams:
+                async with self.sdk.ClientSession(*streams) as session:
+                    await session.initialize()
+                    tools = (await session.list_tools()).tools
+                    self.assertCountEqual(
+                        [t.name for t in tools], ["list_starters", "verify_example", "verify_trace"]
+                    )
+                    self.assertTrue(all(t.annotations.readOnlyHint for t in tools))
+                    names = await session.call_tool("list_starters", {})
+                    self.assertEqual(names.structuredContent, {"starters": ["publish"]})
+                    args = {"starter": "publish", "at": 20, "known": 25}
+                    example = await session.call_tool("verify_example", args)
+                    self.assertEqual(example.structuredContent["status"], "clear")
+                    self.assertEqual(example.structuredContent["source"], "example")
+                    trace = {"run": "caller", "model": "test", "events": []}
+                    result = await session.call_tool("verify_trace", {**args, "trace": trace})
+                    self.assertEqual(result.structuredContent["status"], "unknown")
+                    self.assertEqual(result.structuredContent["source"], "trace")
+                    for change in ({"starter": "cold-chain"}, {"at": True}, {"trace": None}):
+                        bad = await session.call_tool(
+                            "verify_trace", {**args, "trace": trace, **change}
+                        )
+                        self.assertTrue(bad.isError)

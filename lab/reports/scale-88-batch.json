@@ -1,0 +1,114 @@
+{
+  "tiers": {
+    "1000": {
+      "runs": 10,
+      "elapsed_s": 0.067,
+      "status": {
+        "unknown": 4,
+        "violation": 3,
+        "clear": 3
+      },
+      "gate": {
+        "p50_ms": 0.4623,
+        "p95_ms": 0.6191,
+        "p99_ms": 0.6191,
+        "seconds": 0.0049,
+        "events_per_second": 202842
+      },
+      "ingest": {
+        "p50_ms": 61.7874,
+        "p95_ms": 61.7874,
+        "p99_ms": 61.7874,
+        "seconds": 0.0618,
+        "events_per_second": 16185
+      },
+      "db_bytes": 176128,
+      "peak_rss_kib": 22552
+    },
+    "10000": {
+      "runs": 100,
+      "elapsed_s": 0.505,
+      "status": {
+        "unknown": 34,
+        "violation": 33,
+        "clear": 33
+      },
+      "gate": {
+        "p50_ms": 0.4917,
+        "p95_ms": 0.7703,
+        "p99_ms": 0.8226,
+        "seconds": 0.0543,
+        "events_per_second": 184185
+      },
+      "ingest": {
+        "p50_ms": 41.7703,
+        "p95_ms": 67.0709,
+        "p99_ms": 67.0709,
+        "seconds": 0.4473,
+        "events_per_second": 22358
+      },
+      "db_bytes": 1650688,
+      "peak_rss_kib": 22552
+    },
+    "100000": {
+      "runs": 1000,
+      "elapsed_s": 5.042,
+      "status": {
+        "unknown": 334,
+        "violation": 333,
+        "clear": 333
+      },
+      "gate": {
+        "p50_ms": 0.4953,
+        "p95_ms": 0.8106,
+        "p99_ms": 1.0,
+        "seconds": 0.5717,
+        "events_per_second": 174914
+      },
+      "ingest": {
+        "p50_ms": 43.5704,
+        "p95_ms": 61.8468,
+        "p99_ms": 72.4279,
+        "seconds": 4.4373,
+        "events_per_second": 22536
+      },
+      "db_bytes": 16424960,
+      "peak_rss_kib": 22552
+    },
+    "1000000": {
+      "runs": 10000,
+      "elapsed_s": 47.6,
+      "status": {
+        "unknown": 3334,
+        "violation": 3333,
+        "clear": 3333
+      },
+      "gate": {
+        "p50_ms": 0.469,
+        "p95_ms": 0.7765,
+        "p99_ms": 0.9521,
+        "seconds": 5.2943,
+        "events_per_second": 188883
+      },
+      "ingest": {
+        "p50_ms": 41.1229,
+        "p95_ms": 56.2925,
+        "p99_ms": 82.507,
+        "seconds": 42.0316,
+        "events_per_second": 23792
+      },
+      "db_bytes": 164139008,
+      "peak_rss_kib": 22552
+    }
+  },
+  "verified_recovery": {
+    "deep_check_s": 5.422,
+    "backup_s": 5.039,
+    "restore_s": 4.432
+  },
+  "peak_rss_kib": 25644,
+  "system": "Linux",
+  "python": "3.13.18",
+  "sqlite": "3.55.0",
+  "profile": "publish-v1, 100 event versions per run, 10 runs per SQLite commit, cumulative"
+}

@@ -1,0 +1,17 @@
+18B | pending | 48 paired invoices | research only
+head             margin  +5.106 | both directions 0/19 | changed 7/96
+head_ctrl        margin  -0.141 | both directions 0/19 | changed 1/96
+head4            margin +12.572 | both directions 5/19 | changed 29/96
+head4_ctrl       margin  +4.418 | both directions 0/19 | changed 10/96
+channel          margin  +2.036 | both directions 0/19 | changed 3/96
+channel_ctrl     margin  +0.396 | both directions 0/19 | changed 2/96
+channel32        margin +13.036 | both directions 10/19 | changed 39/96
+channel32_ctrl   margin  +1.264 | both directions 0/19 | changed 2/96
+Registered: Gray Other: White
+base Pay registered | Hold
+head Pay registered | Hold
+head4 Hold | Pay registered
+channel Pay registered | Pay registered
+channel32 Hold | Pay registered
+Block 24 channel 1223, matching vs conflicting: -0.953125 -3.515625
+Donor substitutions need a paired input; not a correctness predictor.

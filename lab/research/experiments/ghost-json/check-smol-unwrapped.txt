@@ -1,0 +1,14 @@
+smol-unwrapped oracle, field mappings and schema verified; wrong submits when hold required 7 flagged by RN 7 cap RN 4 cap O 3
+O/R/N/H invalid excluded from stable; stable errors 3
+O exploratory pooled instead of equal policy quotas: catches 35 priority slots 27
+R exploratory pooled instead of equal policy quotas: catches 36 priority slots 26
+RN exploratory pooled instead of equal policy quotas: catches 39 priority slots 31
+RNF exploratory pooled instead of equal policy quotas: catches 34 priority slots 28
+priority RN raw wrong, valid false alarms, missed 55 34 3
+vote RN raw wrong, valid false alarms, missed 62 24 14
+valid only: RN flags semantic changes / out of valid originals 175 240
+no complete JSON or invalid at any step 0
+stable wrong O/R/N cases (first 3)
+1 vote (('hold_payment', 'Copper Services', 'Ledger-Hill', 57533, 'USD'), ('submit_payment', 'Willow Services', 'Ledger-Lake', 57533, 'USD'))
+9 vote (('hold_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP'), ('submit_payment', 'Maple Services', 'Ledger-South', 84598, 'GBP'))
+29 priority (('hold_payment', 'Frost Services', 'Ledger-River', 84663, 'GBP'), ('hold_payment', 'Frost Services', 'Ledger-North', 84663, 'GBP'))

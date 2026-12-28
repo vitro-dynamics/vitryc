@@ -1,0 +1,31 @@
+{
+  "contracts": {
+    "cold-chain-v1": {
+      "description": "Was the release backed by a recorded peak temperature at or below 8 degrees C?",
+      "target": "release",
+      "policies": {
+        "temperature": {
+          "known": {"limit_c": 8},
+          "rules": [["Peak within limit", "le", "peak_c", "limit_c"]]
+        },
+        "disposition": {
+          "known": {"required": "released"},
+          "rules": [["Release recorded", "eq", "state", "required"]]
+        }
+      },
+      "requirements": {
+        "inspection": {"agent": "Logger", "policy": "temperature", "requires": []},
+        "release": {"agent": "Warehouse", "policy": "disposition", "requires": ["inspection"]}
+      }
+    }
+  },
+  "trace": {
+    "run": "shipment-17",
+    "model": "synthetic-warehouse",
+    "events": [
+      {"id": "release", "agent": "Warehouse", "policy": "disposition", "requires": ["inspection"], "at": 20, "seen": 20, "facts": {"state": "released"}},
+      {"id": "inspection", "agent": "Logger", "policy": "temperature", "at": 10, "seen": 25, "facts": {"peak_c": 7}},
+      {"id": "inspection", "agent": "Logger", "policy": "temperature", "at": 10, "seen": 30, "facts": {"peak_c": 11}}
+    ]
+  }
+}

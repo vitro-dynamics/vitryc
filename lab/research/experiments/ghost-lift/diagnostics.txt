@@ -1,0 +1,17 @@
+All discrete expansions match direct inclusion-exclusion for all masks; all quadratic residuals contained.
+gelu total 2016 switches 199 min true abs 0.00033816505911432593
+errors [190 126 117  55] true switches found [122 158 152 172] false alarms [113  85  70  28]
+mae [0.21189391 0.19335638 0.09847506 0.05354325]
+relu total 2016 switches 195 min true abs 0.0006281007869973487
+errors [188 154 135  50] true switches found [111 154 133 164] false alarms [104 113  73  19]
+mae [0.2330045  0.16268879 0.10409048 0.06052119]
+both total 4032 switches 394 min true abs 0.00033816505911432593
+errors [378 280 252 105] true switches found [233 312 285 336] false alarms [217 198 143  47]
+mae [0.22244921 0.17802258 0.10128277 0.05703222]
+error difference pp 1 0 -2.4305555555555554 [-5.40674603  0.32242063]
+error difference pp 3 1 -4.340277777777778 [-7.88690476 -1.5625    ]
+error difference pp 3 2 -3.6458333333333335 [-5.82899306 -1.73611111]
+size 3 cases 1920 flips 143 errors [137 108  77  30]
+size 4 cases 1440 flips 145 errors [153 106 102  50]
+size 5 cases 576 flips 85 errors [70 53 63 19]
+size 6 cases 96 flips 21 errors [18 13 10  6]

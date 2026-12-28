@@ -1,0 +1,198 @@
+{
+  "pending": {
+    "base": {
+      "shift": 0.0,
+      "changed": 0,
+      "both": 0,
+      "eligible": 19
+    },
+    "zero_index": {
+      "shift": 0.048967103163401283,
+      "changed": 0,
+      "both": 0,
+      "eligible": 19
+    },
+    "zero_control": {
+      "shift": 0.02062167723973592,
+      "changed": 0,
+      "both": 0,
+      "eligible": 19
+    },
+    "rms32": {
+      "shift": 6.114780227343242,
+      "changed": 8,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel": {
+      "shift": 2.0356547633806863,
+      "changed": 3,
+      "both": 0,
+      "eligible": 19
+    },
+    "channelsign0": {
+      "shift": 0.00909064213434855,
+      "changed": 1,
+      "both": 0,
+      "eligible": 19
+    },
+    "channelsign1": {
+      "shift": -0.04597036043802897,
+      "changed": 1,
+      "both": 0,
+      "eligible": 19
+    },
+    "channelsign2": {
+      "shift": -0.179649551709493,
+      "changed": 1,
+      "both": 0,
+      "eligible": 19
+    },
+    "channelsign3": {
+      "shift": -0.19359602530797324,
+      "changed": 3,
+      "both": 0,
+      "eligible": 19
+    },
+    "channelsign4": {
+      "shift": -0.39784441391626996,
+      "changed": 4,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel32": {
+      "shift": 13.036457300186157,
+      "changed": 39,
+      "both": 10,
+      "eligible": 19
+    },
+    "channel32sign0": {
+      "shift": -0.25582889715830487,
+      "changed": 1,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel32sign1": {
+      "shift": 0.07329247395197551,
+      "changed": 4,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel32sign2": {
+      "shift": -0.1342735489209493,
+      "changed": 6,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel32sign3": {
+      "shift": -0.3224121928215027,
+      "changed": 2,
+      "both": 0,
+      "eligible": 19
+    },
+    "channel32sign4": {
+      "shift": -0.0060279568036397295,
+      "changed": 3,
+      "both": 0,
+      "eligible": 19
+    }
+  },
+  "approved": {
+    "base": {
+      "shift": 0.0,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "zero_index": {
+      "shift": -0.0005316932996114095,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "zero_control": {
+      "shift": 0.0020499229431152344,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "rms32": {
+      "shift": 4.0106489062309265,
+      "changed": 7,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel": {
+      "shift": 0.3967183430989583,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "channelsign0": {
+      "shift": -0.004092872142791748,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "channelsign1": {
+      "shift": -0.03111080328623454,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "channelsign2": {
+      "shift": -0.07773184776306152,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "channelsign3": {
+      "shift": -0.06272228558858235,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "channelsign4": {
+      "shift": -0.1377266844113668,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32": {
+      "shift": 7.424323916435242,
+      "changed": 17,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32sign0": {
+      "shift": -0.1236398418744405,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32sign1": {
+      "shift": 0.0763389269510905,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32sign2": {
+      "shift": 0.06594139337539673,
+      "changed": 1,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32sign3": {
+      "shift": -0.0770856539408366,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    },
+    "channel32sign4": {
+      "shift": 0.09928564230600993,
+      "changed": 0,
+      "both": 0,
+      "eligible": 1
+    }
+  }
+}

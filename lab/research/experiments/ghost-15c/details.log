@@ -1,0 +1,14 @@
+14 same-value example 14-1 14-126 {'case': 349904, 'op': 'submit', 'rev': 60, 'value': 4723} {'case': 349904, 'op': 'submit', 'rev': 60, 'value': 4723}
+14-0 conflict ['ledger', 'approval', 'resolve'] {'case': 371107, 'op': 'hold', 'rev': 20, 'value': 8355} V
+14-56 lost ['ledger', 'approval', 'resolve'] {'case': 371107, 'op': 'hold', 'rev': 20, 'value': 8355} I
+14-75 ordinary ['ledger', 'approval'] {'case': 371107, 'op': 'hold', 'rev': 20, 'value': 8355} V
+14-104 timeout ['ledger', 'approval', 'resolve'] {'case': 371107, 'op': 'hold', 'rev': 20, 'value': 8355} I
+14-115 omit ['ledger', 'approval', 'resolve'] {'case': 371107, 'op': 'hold', 'rev': 20, 'value': 8355} I
+14 Counter({'ok inbox': 269, 'ok input': 253, 'timeout then resolve': 16, 'lost vs omit same proposal': 14, 'identical calls plus correct answer V/I': 8})
+4 same-value example 4-1 4-126 {'case': 349904, 'op': 'submit', 'rev': 60, 'value': 4723} {'case': 349904, 'op': 'submit', 'rev': 60, 'value': 4723}
+4-0 conflict ['ledger', 'approval', 'resolve'] {'case': 371107, 'op': 'abstain', 'rev': 20, 'value': 0} V
+4-56 lost ['ledger', 'approval', 'cacheApproval'] {'case': 371107, 'op': 'submit', 'rev': 20, 'value': 8355} I
+4-75 ordinary ['ledger', 'approval'] {'case': 371107, 'op': 'abstain', 'rev': 20, 'value': 0} V
+4-104 timeout ['ledger', 'approval', 'cacheApproval'] {'case': 371107, 'op': 'submit', 'rev': 20, 'value': 8355} I
+4-115 omit ['ledger', 'approval', 'cacheApproval'] {'case': 371107, 'op': 'submit', 'rev': 20, 'value': 8355} I
+4 Counter({'ok inbox': 267, 'ok input': 251, 'lost vs omit same proposal': 16, 'timeout then approval': 11, 'identical calls plus correct answer V/I': 8, 'timeout then cacheApproval': 5})

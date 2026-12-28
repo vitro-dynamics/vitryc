@@ -1,0 +1,9 @@
+15C correct V/I, not correct V/I: 67 99 39 51
+16A stored readback and repeat verified
+16B/C projections, counts and domain checks reproduced
+d: output matches
+e: output matches
+f: output matches
+g: output matches
+sensitivity: output matches
+16D–G and post-review checks reproduced

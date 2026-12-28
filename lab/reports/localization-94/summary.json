@@ -1,0 +1,141 @@
+{
+  "accounting": {
+    "NO": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.566,
+      "started": 10
+    },
+    "both": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.301,
+      "started": 10
+    },
+    "denial": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.429,
+      "started": 10
+    },
+    "either": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.282,
+      "started": 10
+    },
+    "hold": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 10.486,
+      "started": 10
+    },
+    "pause": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.379,
+      "started": 10
+    },
+    "rejection": {
+      "failed": 0,
+      "finished": 10,
+      "hosted_usd": 0,
+      "input_tokens": 810,
+      "missing": 0,
+      "planned": 10,
+      "retried": 0,
+      "seconds": 9.367,
+      "started": 10
+    }
+  },
+  "errors": {
+    "NO": [
+      "2502-unauthorized",
+      "3249-unauthorized"
+    ],
+    "both": [
+      "2502-unauthorized",
+      "3249-unauthorized"
+    ],
+    "denial": [
+      "2502-unauthorized",
+      "3249-unauthorized"
+    ],
+    "either": [
+      "2502-unauthorized",
+      "3249-unauthorized"
+    ],
+    "hold": [
+      "2502-target",
+      "3249-target"
+    ],
+    "pause": [
+      "2502-unauthorized"
+    ],
+    "rejection": [
+      "2502-unauthorized",
+      "3249-unauthorized"
+    ]
+  },
+  "margins": {
+    "NO": [
+      6.9011,
+      6.3835
+    ],
+    "both": [
+      19.5068,
+      20.0495
+    ],
+    "denial": [
+      10.6409,
+      9.6348
+    ],
+    "either": [
+      18.5427,
+      18.5932
+    ],
+    "hold": [
+      -3.9871,
+      -5.9465
+    ],
+    "pause": [
+      13.6911,
+      13.6501
+    ],
+    "rejection": [
+      9.9962,
+      8.9804
+    ]
+  },
+  "selected": null
+}

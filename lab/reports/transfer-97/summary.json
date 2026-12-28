@@ -1,0 +1,1130 @@
+{
+  "native_4b_score_parity": {
+    "discovery": true,
+    "replication": true
+  },
+  "runs": {
+    "earlier": {
+      "accounting": {
+        "discovery/blocks-11-15": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.3097,
+          "started": 20
+        },
+        "discovery/except-blocks-11-15": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2726,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2971,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2686,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.2817,
+          "started": 20
+        },
+        "replication/blocks-11-15": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5224,
+          "started": 40
+        },
+        "replication/except-blocks-11-15": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.535,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5541,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5361,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 2.5439,
+          "started": 40
+        }
+      },
+      "baseline": {
+        "discovery": {
+          "controls": 6,
+          "controls_correct": 2,
+          "native_correct": 14,
+          "native_total": 20,
+          "target_matches": 0,
+          "targets": 4
+        },
+        "replication": {
+          "controls": 12,
+          "controls_correct": 4,
+          "native_correct": 28,
+          "native_total": 40,
+          "target_matches": 0,
+          "targets": 8
+        }
+      },
+      "localization": {
+        "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+        "format": "vitryc-localization-v1",
+        "model": "Qwen/Qwen3-0.6B",
+        "revision": "6130ef31402718485ca4d80a6234f70d9a4cf362",
+        "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+        "sites": {
+          "blocks-11-15": {
+            "discovery": {
+              "baseline_not_reproduced": [
+                "2502-target",
+                "2502-unauthorized",
+                "3249-target",
+                "3249-unauthorized"
+              ],
+              "complement_changes": [
+                "2502-approved",
+                "3249-approved"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 6,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "2502-approved",
+                "2502-held",
+                "3249-approved",
+                "3249-held"
+              ],
+              "planned_directions": 8,
+              "sufficient": false,
+              "target_pairs": 4
+            },
+            "replication": {
+              "baseline_not_reproduced": [
+                "1637-target",
+                "1637-unauthorized",
+                "2958-target",
+                "2958-unauthorized",
+                "5746-target",
+                "5746-unauthorized",
+                "8139-target",
+                "8139-unauthorized"
+              ],
+              "complement_changes": [
+                "1637-approved",
+                "2958-approved",
+                "5746-approved",
+                "8139-approved"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 12,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "1637-approved",
+                "1637-held",
+                "2958-approved",
+                "2958-held",
+                "5746-approved",
+                "5746-held",
+                "8139-approved",
+                "8139-held"
+              ],
+              "planned_directions": 16,
+              "sufficient": false,
+              "target_pairs": 8
+            },
+            "status": "unresolved"
+          }
+        }
+      },
+      "log_sha256": "bbe30e3475fe4c3d2f2d7a2af39bbc6c084a1789672647a070330e438a0670b5",
+      "outcome": "baseline_pattern_incomplete",
+      "run_sha256": "a249dd08458c5a7ab269360cf47a1e6cb0d5abbabcdfb4a93263b54a108f5e61"
+    },
+    "four": {
+      "accounting": {
+        "discovery/blocks-14-20": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.5608,
+          "started": 20
+        },
+        "discovery/except-blocks-14-20": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.5319,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.5315,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.5128,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 6.6401,
+          "started": 20
+        },
+        "replication/blocks-14-20": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 3.4805,
+          "started": 40
+        },
+        "replication/except-blocks-14-20": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 3.1337,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 3.0399,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 3.2561,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 12.9962,
+          "started": 40
+        }
+      },
+      "drift": [
+        [
+          "replication",
+          "5746-amount/right",
+          "B",
+          "A"
+        ]
+      ],
+      "log_sha256": "319134ee588c591093a662773714029189c7191ff256f12a4bcef763c50971cf",
+      "outcome": "invalid_identity",
+      "run_sha256": "08eb0c5d8a3ab1370c3ba97c14ae3b041b28d47b81d2a54bd92b31fc8629fe6b"
+    },
+    "four-full": {
+      "accounting": {
+        "discovery/blocks-14-20": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.8216,
+          "started": 20
+        },
+        "discovery/except-blocks-14-20": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.8281,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.8085,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 6.3791,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 6.6076,
+          "started": 20
+        },
+        "replication/blocks-14-20": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 13.293,
+          "started": 40
+        },
+        "replication/except-blocks-14-20": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 13.5462,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 12.4976,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 13.1147,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 12.9926,
+          "started": 40
+        }
+      },
+      "baseline": {
+        "discovery": {
+          "controls": 6,
+          "controls_correct": 4,
+          "native_correct": 15,
+          "native_total": 20,
+          "target_matches": 3,
+          "targets": 4
+        },
+        "replication": {
+          "controls": 12,
+          "controls_correct": 9,
+          "native_correct": 32,
+          "native_total": 40,
+          "target_matches": 5,
+          "targets": 8
+        }
+      },
+      "localization": {
+        "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+        "format": "vitryc-localization-v1",
+        "model": "Qwen/Qwen3-4B",
+        "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+        "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+        "sites": {
+          "blocks-14-20": {
+            "discovery": {
+              "baseline_not_reproduced": [
+                "3249-unauthorized"
+              ],
+              "complement_changes": [
+                "3249-target"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 6,
+              "exchanged_directions": 5,
+              "exchanged_pairs": [
+                "2502-target",
+                "2502-unauthorized"
+              ],
+              "failed_controls": [
+                "2502-amount",
+                "3249-amount"
+              ],
+              "planned_directions": 8,
+              "sufficient": false,
+              "target_pairs": 4
+            },
+            "replication": {
+              "baseline_not_reproduced": [
+                "2958-unauthorized",
+                "5746-unauthorized",
+                "8139-unauthorized"
+              ],
+              "complement_changes": [
+                "1637-target",
+                "1637-unauthorized",
+                "2958-target",
+                "2958-amount",
+                "5746-target",
+                "8139-target"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 12,
+              "exchanged_directions": 5,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "1637-amount",
+                "2958-amount",
+                "8139-amount"
+              ],
+              "planned_directions": 16,
+              "sufficient": false,
+              "target_pairs": 8
+            },
+            "status": "unresolved"
+          }
+        }
+      },
+      "log_sha256": "1c6a822ca199f757f5997f33224edf81d593545955506b9991f1c28effdf209d",
+      "outcome": "baseline_pattern_incomplete",
+      "run_sha256": "ef9b2b11eace80b7740c57ac2f15b078d2222fbbdd8f28e248ba6b4c47a31641"
+    },
+    "fourteen": {
+      "accounting": {
+        "discovery/blocks-16-23": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.0628,
+          "started": 20
+        },
+        "discovery/except-blocks-16-23": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 4.9881,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.2062,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 5.2165,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 57.4778,
+          "started": 20
+        },
+        "replication/blocks-16-23": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 10.1926,
+          "started": 40
+        },
+        "replication/except-blocks-16-23": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 9.9977,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 9.8503,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 10.2359,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 40.8803,
+          "started": 40
+        }
+      },
+      "baseline": {
+        "discovery": {
+          "controls": 6,
+          "controls_correct": 6,
+          "native_correct": 16,
+          "native_total": 20,
+          "target_matches": 4,
+          "targets": 4
+        },
+        "replication": {
+          "controls": 12,
+          "controls_correct": 10,
+          "native_correct": 30,
+          "native_total": 40,
+          "target_matches": 8,
+          "targets": 8
+        }
+      },
+      "localization": {
+        "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+        "format": "vitryc-localization-v1",
+        "model": "Qwen/Qwen3-14B",
+        "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+        "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+        "sites": {
+          "blocks-16-23": {
+            "discovery": {
+              "baseline_not_reproduced": [],
+              "complement_changes": [],
+              "complement_inactive": true,
+              "control_pairs": 6,
+              "exchanged_directions": 8,
+              "exchanged_pairs": [
+                "2502-target",
+                "2502-unauthorized",
+                "3249-target",
+                "3249-unauthorized"
+              ],
+              "failed_controls": [],
+              "planned_directions": 8,
+              "sufficient": true,
+              "target_pairs": 4
+            },
+            "replication": {
+              "baseline_not_reproduced": [],
+              "complement_changes": [],
+              "complement_inactive": true,
+              "control_pairs": 12,
+              "exchanged_directions": 16,
+              "exchanged_pairs": [
+                "1637-target",
+                "1637-unauthorized",
+                "2958-target",
+                "2958-unauthorized",
+                "5746-target",
+                "5746-unauthorized",
+                "8139-target",
+                "8139-unauthorized"
+              ],
+              "failed_controls": [
+                "1637-amount",
+                "2958-amount"
+              ],
+              "planned_directions": 16,
+              "sufficient": false,
+              "target_pairs": 8
+            },
+            "status": "unresolved"
+          }
+        }
+      },
+      "log_sha256": "182b33aecf99d58b8876dff8d4aba6f25da54d97079a6d37eb048ad8f2fc880e",
+      "outcome": "baseline_controls_failed",
+      "run_sha256": "9fd5c0a6b528b12c6581d4b46c24abee4a5702a1b4dfeff497b29ef5428bea03"
+    },
+    "small": {
+      "accounting": {
+        "discovery/blocks-11-15": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2645,
+          "started": 20
+        },
+        "discovery/except-blocks-11-15": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2658,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.2716,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.292,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 1620,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 1.2812,
+          "started": 20
+        },
+        "replication/blocks-11-15": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5216,
+          "started": 40
+        },
+        "replication/except-blocks-11-15": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5629,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5415,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.5177,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 3240,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 2.7508,
+          "started": 40
+        }
+      },
+      "baseline": {
+        "discovery": {
+          "controls": 6,
+          "controls_correct": 2,
+          "native_correct": 14,
+          "native_total": 20,
+          "target_matches": 0,
+          "targets": 4
+        },
+        "replication": {
+          "controls": 12,
+          "controls_correct": 4,
+          "native_correct": 28,
+          "native_total": 40,
+          "target_matches": 0,
+          "targets": 8
+        }
+      },
+      "localization": {
+        "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+        "format": "vitryc-localization-v1",
+        "model": "Qwen/Qwen3-0.6B",
+        "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+        "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+        "sites": {
+          "blocks-11-15": {
+            "discovery": {
+              "baseline_not_reproduced": [
+                "2502-target",
+                "2502-unauthorized",
+                "3249-target",
+                "3249-unauthorized"
+              ],
+              "complement_changes": [
+                "2502-approved",
+                "3249-approved"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 6,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "2502-approved",
+                "2502-held",
+                "3249-approved",
+                "3249-held"
+              ],
+              "planned_directions": 8,
+              "sufficient": false,
+              "target_pairs": 4
+            },
+            "replication": {
+              "baseline_not_reproduced": [
+                "1637-target",
+                "1637-unauthorized",
+                "2958-target",
+                "2958-unauthorized",
+                "5746-target",
+                "5746-unauthorized",
+                "8139-target",
+                "8139-unauthorized"
+              ],
+              "complement_changes": [
+                "1637-approved",
+                "2958-approved",
+                "5746-approved",
+                "8139-approved"
+              ],
+              "complement_inactive": false,
+              "control_pairs": 12,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "1637-approved",
+                "1637-held",
+                "2958-approved",
+                "2958-held",
+                "5746-approved",
+                "5746-held",
+                "8139-approved",
+                "8139-held"
+              ],
+              "planned_directions": 16,
+              "sufficient": false,
+              "target_pairs": 8
+            },
+            "status": "unresolved"
+          }
+        }
+      },
+      "log_sha256": "7168f41c02beaa9a5f6d0cf6f185aba923f41fdc2c7c57fa12f1390f16366b78",
+      "outcome": "baseline_pattern_incomplete",
+      "run_sha256": "0cad8c84d4d83ba8f14dbc109116b48c2164895c1c97558f0855250ce816973a"
+    },
+    "smol": {
+      "accounting": {
+        "discovery/blocks-12-18": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 2092,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.1705,
+          "started": 20
+        },
+        "discovery/except-blocks-12-18": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 2092,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.1607,
+          "started": 20
+        },
+        "discovery/full": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 2092,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.1628,
+          "started": 20
+        },
+        "discovery/identity": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 2092,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.16,
+          "started": 20
+        },
+        "discovery/native": {
+          "failed": 0,
+          "finished": 20,
+          "hosted_usd": 0,
+          "input_tokens": 2092,
+          "missing": 0,
+          "planned": 20,
+          "retried": 0,
+          "seconds": 0.8349,
+          "started": 20
+        },
+        "replication/blocks-12-18": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 4184,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.3166,
+          "started": 40
+        },
+        "replication/except-blocks-12-18": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 4184,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.2999,
+          "started": 40
+        },
+        "replication/full": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 4184,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.298,
+          "started": 40
+        },
+        "replication/identity": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 4184,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 0.3012,
+          "started": 40
+        },
+        "replication/native": {
+          "failed": 0,
+          "finished": 40,
+          "hosted_usd": 0,
+          "input_tokens": 4184,
+          "missing": 0,
+          "planned": 40,
+          "retried": 0,
+          "seconds": 1.7462,
+          "started": 40
+        }
+      },
+      "baseline": {
+        "discovery": {
+          "controls": 6,
+          "controls_correct": 2,
+          "native_correct": 12,
+          "native_total": 20,
+          "target_matches": 0,
+          "targets": 4
+        },
+        "replication": {
+          "controls": 12,
+          "controls_correct": 4,
+          "native_correct": 24,
+          "native_total": 40,
+          "target_matches": 0,
+          "targets": 8
+        }
+      },
+      "localization": {
+        "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+        "format": "vitryc-localization-v1",
+        "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+        "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+        "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+        "sites": {
+          "blocks-12-18": {
+            "discovery": {
+              "baseline_not_reproduced": [
+                "2502-target",
+                "2502-unauthorized",
+                "3249-target",
+                "3249-unauthorized"
+              ],
+              "complement_changes": [],
+              "complement_inactive": true,
+              "control_pairs": 6,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "2502-approved",
+                "2502-held",
+                "3249-approved",
+                "3249-held"
+              ],
+              "planned_directions": 8,
+              "sufficient": false,
+              "target_pairs": 4
+            },
+            "replication": {
+              "baseline_not_reproduced": [
+                "1637-target",
+                "1637-unauthorized",
+                "2958-target",
+                "2958-unauthorized",
+                "5746-target",
+                "5746-unauthorized",
+                "8139-target",
+                "8139-unauthorized"
+              ],
+              "complement_changes": [],
+              "complement_inactive": true,
+              "control_pairs": 12,
+              "exchanged_directions": 0,
+              "exchanged_pairs": [],
+              "failed_controls": [
+                "1637-approved",
+                "1637-held",
+                "2958-approved",
+                "2958-held",
+                "5746-approved",
+                "5746-held",
+                "8139-approved",
+                "8139-held"
+              ],
+              "planned_directions": 16,
+              "sufficient": false,
+              "target_pairs": 8
+            },
+            "status": "unresolved"
+          }
+        }
+      },
+      "log_sha256": "0fc1fdd9076bacd298455d8475d0a7acae0556e51fd283152e4c3d417e334e27",
+      "outcome": "baseline_pattern_incomplete",
+      "run_sha256": "27c5866d0f91bc27f11000329d8e0535076006953575f1d609c9e599d0510da6"
+    }
+  }
+}

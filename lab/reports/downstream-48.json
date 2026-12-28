@@ -1,0 +1,14 @@
+{
+  "failed": [
+    "review"
+  ],
+  "potentially_affected": [
+    "notify",
+    "settle",
+    "submit"
+  ],
+  "context_only_local_failure": [
+    "tag"
+  ],
+  "limit": "Reachable downstream nodes, not established harm or attribution."
+}

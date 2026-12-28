@@ -1,0 +1,16 @@
+{
+  "assumes": "The source supports field projection; counts exclude the common known facts.",
+  "unfiltered_fields": [
+    "diff.fields",
+    "diff.fields.private_note",
+    "audit.base_revision",
+    "audit.base_revision.private_note",
+    "store.record",
+    "store.record.private_note"
+  ],
+  "projected": {
+    "audit.base_revision": 16
+  },
+  "projected_status": "violation",
+  "full_status": "violation"
+}

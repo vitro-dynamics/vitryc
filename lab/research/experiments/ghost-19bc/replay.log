@@ -1,0 +1,32 @@
+{
+  "watch": 7,
+  "mapped_to": 27,
+  "rows": 4096,
+  "logit_max": 0.0,
+  "flips": 0,
+  "watch_rms": 0.9405451516245331,
+  "raw_change": 0.368896484375,
+  "corrected_max": 0.0,
+  "score_max": 0.0,
+  "corrected_flips": 0
+}
+
+real	0m0.081s
+user	0m0.077s
+sys	0m0.004s
+19B OK: 5 snapshots, 20480 paired rows, 25 invalid transfers rejected
+
+real	0m0.312s
+user	0m0.301s
+sys	0m0.011s
+3.12.13 2.10.0+cu128 1 CPU
+1901 0.052 seconds
+1902 0.0396 seconds
+1903 0.0369 seconds
+1904 0.0375 seconds
+1905 0.0367 seconds
+{'mapping': True, 'optimization': True, 'stability': False, 'screen': False} exact replay OK
+
+real	0m1.592s
+user	0m1.412s
+sys	0m0.165s

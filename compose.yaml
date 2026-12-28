@@ -1,0 +1,42 @@
+name: vitryc
+
+x-local: &local
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  network_mode: none
+
+services:
+  studio:
+    <<: *local
+    platform: linux/amd64
+    build: {context: ., target: studio}
+    # Keep Studio's loopback-only listener. Never publish PostgreSQL or a wildcard port.
+    network_mode: host
+    volumes: [workspace:/data]
+    stop_grace_period: 1m
+    logging: {driver: none}
+  core:
+    <<: *local
+    profiles: [build]
+    build: {context: ., target: core}
+  web:
+    profiles: [build]
+    build: {context: ., target: web}
+  test-core:
+    <<: *local
+    profiles: [test]
+    build: {context: ., target: test-core}
+  test-studio:
+    <<: *local
+    platform: linux/amd64
+    profiles: [test]
+    build: {context: ., target: test-studio}
+  test-web:
+    profiles: [test]
+    network_mode: none
+    build: {context: ., target: test-web}
+
+volumes:
+  workspace:

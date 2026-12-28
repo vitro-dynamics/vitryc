@@ -1,0 +1,26 @@
+{
+  "available": {
+    "correct_clear": 126,
+    "correct_unknown": 40,
+    "no_proposal": 2,
+    "wrong_unknown": 13,
+    "wrong_violation": 75
+  },
+  "balance": {
+    "correct_unknown": 166,
+    "no_proposal": 2,
+    "wrong_unknown": 56,
+    "wrong_violation": 32
+  },
+  "decision": {
+    "correct_unknown": 166,
+    "no_proposal": 2,
+    "wrong_unknown": 33,
+    "wrong_violation": 55
+  },
+  "neither": {
+    "correct_unknown": 166,
+    "no_proposal": 2,
+    "wrong_unknown": 88
+  }
+}

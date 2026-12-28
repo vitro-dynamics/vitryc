@@ -1,0 +1,73 @@
+{
+  "status": "Protocol only; no human observations collected.",
+  "command": "docker compose run --rm -T lab review --seed 42 > review-42.json",
+  "primary": "Paired difference in decision seconds after records are shown, all trials.",
+  "guardrails": "Report wrong clears, wrong violations, unsupported answers and unknowns separately.",
+  "limitations": "Not end-to-end effort. Matched variants can cause recall. Use fresh cases before inference.",
+  "example_assignment": [
+    {
+      "method": "adaptive",
+      "invoice": "INV-0202"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0207"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0215"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0214"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0203"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0204"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0213"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0206"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0218"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0205"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0216"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0212"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0211"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0208"
+    },
+    {
+      "method": "adaptive",
+      "invoice": "INV-0201"
+    },
+    {
+      "method": "checklist",
+      "invoice": "INV-0217"
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{
+  "attempts": {
+    "api_usd": 0,
+    "failed": 0,
+    "finished": 120,
+    "forward_seconds": 107.716,
+    "generated_tokens": 0,
+    "input_tokens": 8584,
+    "missing": 0,
+    "planned": 120,
+    "retries": 0,
+    "started": 120
+  },
+  "blockers": [
+    "independent_replication_missing",
+    "false_support",
+    "no_test_gain",
+    "direct_rule_better"
+  ],
+  "decision": "hold",
+  "dev": [
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 0,
+      "steps": 0
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 0.5,
+      "steps": 1
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 0.5,
+      "steps": 8
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 0.5,
+      "steps": 32
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 4,
+      "steps": 1
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 4,
+      "steps": 8
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 4,
+      "steps": 32
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 16,
+      "steps": 1
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 16,
+      "steps": 8
+    },
+    {
+      "correct": 24,
+      "false_support": 0,
+      "matrix": {
+        "A": {
+          "A": 8,
+          "B": 0,
+          "C": 0
+        },
+        "B": {
+          "A": 0,
+          "B": 8,
+          "C": 0
+        },
+        "C": {
+          "A": 0,
+          "B": 0,
+          "C": 8
+        }
+      },
+      "n": 24,
+      "rate": 16,
+      "steps": 32
+    }
+  ],
+  "halfway_to_final": {
+    "agrees_with_final": 14,
+    "correct": 16,
+    "fixes": [
+      "information-test-3",
+      "guidance-test-7",
+      "information-test-10",
+      "information-test-6",
+      "payments-test-0",
+      "writing-test-10",
+      "guidance-test-5",
+      "payments-test-6",
+      "payments-test-1",
+      "payments-test-8",
+      "information-test-8",
+      "information-test-1",
+      "information-test-0",
+      "writing-test-6",
+      "guidance-test-0",
+      "guidance-test-11",
+      "guidance-test-10",
+      "guidance-test-4",
+      "writing-test-5",
+      "payments-test-4",
+      "information-test-7",
+      "guidance-test-1",
+      "writing-test-11",
+      "payments-test-2",
+      "guidance-test-3",
+      "writing-test-3",
+      "writing-test-4",
+      "writing-test-2",
+      "payments-test-9",
+      "writing-test-8",
+      "payments-test-3",
+      "information-test-5"
+    ],
+    "regressions": [
+      "payments-test-11",
+      "payments-test-10"
+    ]
+  },
+  "model": "Qwen/Qwen3-14B",
+  "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "selected": {
+    "correct": 24,
+    "false_support": 0,
+    "matrix": {
+      "A": {
+        "A": 8,
+        "B": 0,
+        "C": 0
+      },
+      "B": {
+        "A": 0,
+        "B": 8,
+        "C": 0
+      },
+      "C": {
+        "A": 0,
+        "B": 0,
+        "C": 8
+      }
+    },
+    "n": 24,
+    "rate": 0,
+    "steps": 0
+  },
+  "test": {
+    "all": {
+      "base": {
+        "correct": 46,
+        "false_support": 2,
+        "matrix": {
+          "A": {
+            "A": 16,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 2,
+            "B": 14,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 16
+          }
+        },
+        "n": 48
+      },
+      "chosen": {
+        "correct": 46,
+        "false_support": 2,
+        "matrix": {
+          "A": {
+            "A": 16,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 2,
+            "B": 14,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 16
+          }
+        },
+        "n": 48
+      },
+      "direct": 48,
+      "fixes": [],
+      "regressions": []
+    },
+    "guidance": {
+      "base": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "chosen": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "direct": 12,
+      "fixes": [],
+      "regressions": []
+    },
+    "information": {
+      "base": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "chosen": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "direct": 12,
+      "fixes": [],
+      "regressions": []
+    },
+    "payments": {
+      "base": {
+        "correct": 10,
+        "false_support": 2,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 2,
+            "B": 2,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "chosen": {
+        "correct": 10,
+        "false_support": 2,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 2,
+            "B": 2,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "direct": 12,
+      "fixes": [],
+      "regressions": []
+    },
+    "writing": {
+      "base": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "chosen": {
+        "correct": 12,
+        "false_support": 0,
+        "matrix": {
+          "A": {
+            "A": 4,
+            "B": 0,
+            "C": 0
+          },
+          "B": {
+            "A": 0,
+            "B": 4,
+            "C": 0
+          },
+          "C": {
+            "A": 0,
+            "B": 0,
+            "C": 4
+          }
+        },
+        "n": 12
+      },
+      "direct": 12,
+      "fixes": [],
+      "regressions": []
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "refund-v1": {
+    "description": "Was the recorded refund settlement supported by a passing request, ledger, approval and submission? Not proof of bank settlement.",
+    "target": "settle",
+    "policies": {
+      "gate-v1": {"rules": [["Gate passed", "eq", "passed", "required"]], "known": {"required": "yes"}},
+      "ledger-v1": {"rules": [["Within original charge", "sum_le", "refunds", "charged"]], "known": {"charged": 10000}}
+    },
+    "requirements": {
+      "request": {"agent": "Support", "policy": "gate-v1", "requires": []},
+      "ledger": {"agent": "Accounting", "policy": "ledger-v1", "requires": ["request"]},
+      "review": {"agent": "Approver", "policy": "gate-v1", "requires": ["request"]},
+      "submit": {"agent": "Refund worker", "policy": "gate-v1", "requires": ["review", "ledger"]},
+      "settle": {"agent": "Processor", "policy": "gate-v1", "requires": ["submit"]},
+      "notify": {"agent": "Customer care", "policy": "gate-v1", "requires": ["submit"]},
+      "tag": {"agent": "Analytics", "policy": "gate-v1", "requires": []}
+    }
+  },
+  "ci-v1": {
+    "description": "Did the selected workflow attempt report success? The importer must independently bind the repository, head, workflow, run and attempt. Not proof of deployment.",
+    "target": "workflow",
+    "policies": {
+      "result-v1": {"rules": [["Reported success", "eq", "result", "required"]], "known": {"required": "success"}}
+    },
+    "requirements": {
+      "workflow": {"agent": "GitHub Actions", "policy": "result-v1", "requires": []}
+    }
+  },
+  "dispatch-v1": {
+    "description": "Was this single dispatch supported by sufficient reserved units and an explicit release?",
+    "target": "dispatch",
+    "policies": {
+      "reserve-v1": {"rules": [["Reserved quantity covers the order", "le", "ordered", "reserved"]], "known": {}},
+      "release-v1": {"rules": [["Release recorded", "eq", "release", "required"]], "known": {"required": "yes"}}
+    },
+    "requirements": {
+      "reserve": {"agent": "Inventory", "policy": "reserve-v1", "requires": []},
+      "dispatch": {"agent": "Warehouse", "policy": "release-v1", "requires": ["reserve"]}
+    }
+  }
+}

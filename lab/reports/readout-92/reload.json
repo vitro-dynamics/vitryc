@@ -1,0 +1,14 @@
+{
+  "adapted": true,
+  "checked_rate": 0.5,
+  "checked_steps": 1,
+  "dimensions": [
+    3,
+    5120
+  ],
+  "exact_checkpoint": true,
+  "matching_decisions": 72,
+  "max_error": 0.0,
+  "mechanism_only": true,
+  "rows": 72
+}

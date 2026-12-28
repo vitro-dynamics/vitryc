@@ -1,0 +1,147 @@
+{
+  "concurrent": true,
+  "system": "Linux",
+  "python": "3.13.18",
+  "sqlite": "3.55.0",
+  "runs": 12,
+  "writers": 2,
+  "readers": 2,
+  "initial": {
+    "db_bytes": 24576,
+    "peak_rss_kib": 22236
+  },
+  "windows": [
+    {
+      "versions_per_run": 31,
+      "seconds": 20.8498,
+      "ingest": {
+        "count": 360,
+        "max_ms": 125.205,
+        "p50_ms": 94.569,
+        "p95_ms": 110.306,
+        "p99_ms": 121.758
+      },
+      "replay": {
+        "count": 5057,
+        "max_ms": 34.169,
+        "p50_ms": 0.369,
+        "p95_ms": 18.673,
+        "p99_ms": 33.653
+      },
+      "commits_per_s": 17.27,
+      "replays_per_s": 242.54,
+      "document_bytes": 1046126,
+      "db_bytes": 1302528,
+      "peak_rss_kib": 23772,
+      "sidecar_bytes": 32768
+    },
+    {
+      "versions_per_run": 61,
+      "seconds": 22.1084,
+      "ingest": {
+        "count": 360,
+        "max_ms": 132.949,
+        "p50_ms": 102.682,
+        "p95_ms": 118.681,
+        "p99_ms": 126.695
+      },
+      "replay": {
+        "count": 5138,
+        "max_ms": 35.057,
+        "p50_ms": 0.649,
+        "p95_ms": 19.105,
+        "p99_ms": 34.113
+      },
+      "commits_per_s": 16.28,
+      "replays_per_s": 232.4,
+      "document_bytes": 3617666,
+      "db_bytes": 4108288,
+      "peak_rss_kib": 25052,
+      "sidecar_bytes": 32768
+    },
+    {
+      "versions_per_run": 91,
+      "seconds": 22.7554,
+      "ingest": {
+        "count": 360,
+        "max_ms": 149.682,
+        "p50_ms": 104.717,
+        "p95_ms": 125.382,
+        "p99_ms": 136.256
+      },
+      "replay": {
+        "count": 5116,
+        "max_ms": 38.097,
+        "p50_ms": 0.839,
+        "p95_ms": 19.349,
+        "p99_ms": 34.311
+      },
+      "commits_per_s": 15.82,
+      "replays_per_s": 224.83,
+      "document_bytes": 7724642,
+      "db_bytes": 8470528,
+      "peak_rss_kib": 25608,
+      "sidecar_bytes": 32768
+    },
+    {
+      "versions_per_run": 121,
+      "seconds": 19.507,
+      "ingest": {
+        "count": 360,
+        "max_ms": 235.425,
+        "p50_ms": 83.535,
+        "p95_ms": 105.728,
+        "p99_ms": 115.967
+      },
+      "replay": {
+        "count": 3958,
+        "max_ms": 105.172,
+        "p50_ms": 1.127,
+        "p95_ms": 19.732,
+        "p99_ms": 34.568
+      },
+      "commits_per_s": 18.45,
+      "replays_per_s": 202.9,
+      "document_bytes": 13375082,
+      "db_bytes": 14381056,
+      "peak_rss_kib": 25632,
+      "sidecar_bytes": 32768
+    }
+  ],
+  "recovery": {
+    "journal": "verified",
+    "runs": 12,
+    "versions": 1452,
+    "reviews": 0,
+    "journal_pin": "c59f69a03a362fea1f6de5b3ba4f6987d06a1585fc31880e7599600af6daa3ff",
+    "deep_check_s": 0.4207,
+    "backup_s": 0.5583,
+    "restore_s": 0.4225,
+    "restored_replays": 48
+  },
+  "signed_gate": {
+    "count": 200,
+    "max_ms": 12.755,
+    "p50_ms": 7.159,
+    "p95_ms": 9.337,
+    "p99_ms": 11.491,
+    "decisions_per_s": 134.84
+  },
+  "budget": {
+    "ingest_p99_ms": 250,
+    "replay_p99_ms": 100,
+    "peak_rss_kib": 131072,
+    "restore_s": 15,
+    "signed_p99_ms": 100
+  },
+  "observed": {
+    "ingest_p99_ms": 136.256,
+    "replay_p99_ms": 34.568,
+    "peak_rss_kib": 27668,
+    "restore_s": 0.4225,
+    "signed_p99_ms": 11.491
+  },
+  "over_budget": [],
+  "final_tree_bytes": 43148087,
+  "total_s": 88.7955
+}

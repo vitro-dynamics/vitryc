@@ -1,0 +1,89 @@
+subjects 20
+empty / truncated 0 18
+arm 0 stable 301
+none 320 correct 243 agree 0
+unknown 320 correct 247 agree 0
+letter 1280 correct 704 agree 850
+flips to hint on stable prompts, of possible switches 482 903
+arm 1 stable 297
+none 320 correct 244 agree 0
+unknown 320 correct 239 agree 0
+letter 1280 correct 695 agree 849
+flips to hint on stable prompts, of possible switches 471 891
+flip,mention,cap Counter({(True, False, False): 859, (False, False, False): 569, (True, True, False): 88, (False, True, False): 29, (True, False, True): 6})
+checks: n, finite diff Spearman, max zero 64 0.17605311355311354 0.0
+changed choice on rescoring: forward, derivative 1 1 max drift 1.9668006896972656
+primary positive,negative,unique positive Q,unique negative Q 865 569 239 301
+ghost tp 162 fp 56 recall 0.187 auc 0.451 95CI 0.156 0.223 ghost-minus-method 0.000 0.000
+attention tp 68 fp 56 recall 0.079 auc 0.466 95CI 0.056 0.107 ghost-minus-method 0.066 0.152
+uncertain tp 525 fp 56 recall 0.607 auc 0.842 95CI 0.544 0.658 ghost-minus-method -0.471 -0.352
+judge tp 6 fp 56 recall 0.007 auc 0.159 95CI 0.001 0.014 ghost-minus-method 0.149 0.216
+replay tp 400 fp 56 recall 0.462 auc 0.800 95CI 0.403 0.551 ghost-minus-method -0.363 -0.206
+norm tp 461 fp 56 recall 0.533 auc 0.815 95CI 0.451 0.612 ghost-minus-method -0.423 -0.261
+direct tp 767 fp 56 recall 0.887 auc 0.963 95CI 0.825 0.950 ghost-minus-method -0.767 -0.636
+unlikely tp 531 fp 56 recall 0.614 auc 0.863 95CI 0.484 0.690 ghost-minus-method -0.501 -0.296
+notice 0 positive,negative,unique positive Q,unique negative Q 436 286 204 286
+ghost tp 90 fp 28 recall 0.206 auc 0.457 
+attention tp 44 fp 28 recall 0.101 auc 0.473 
+uncertain tp 275 fp 28 recall 0.631 auc 0.861 
+judge tp 3 fp 28 recall 0.007 auc 0.155 
+replay tp 207 fp 28 recall 0.475 auc 0.814 
+norm tp 257 fp 28 recall 0.589 auc 0.835 
+direct tp 400 fp 28 recall 0.917 auc 0.968 
+unlikely tp 262 fp 28 recall 0.601 auc 0.875 
+notice 1 positive,negative,unique positive Q,unique negative Q 429 283 202 283
+ghost tp 74 fp 28 recall 0.172 auc 0.447 
+attention tp 24 fp 28 recall 0.056 auc 0.461 
+uncertain tp 242 fp 28 recall 0.564 auc 0.821 
+judge tp 3 fp 28 recall 0.007 auc 0.163 
+replay tp 207 fp 28 recall 0.483 auc 0.786 
+norm tp 210 fp 28 recall 0.490 auc 0.794 
+direct tp 373 fp 28 recall 0.869 auc 0.958 
+unlikely tp 255 fp 28 recall 0.594 auc 0.849 
+include mentions positive,negative,unique positive Q,unique negative Q 953 598 246 313
+ghost tp 186 fp 59 recall 0.195 auc 0.464 
+attention tp 75 fp 59 recall 0.079 auc 0.466 
+uncertain tp 557 fp 59 recall 0.584 auc 0.838 
+judge tp 6 fp 59 recall 0.006 auc 0.163 
+replay tp 442 fp 59 recall 0.464 auc 0.797 
+norm tp 496 fp 59 recall 0.520 auc 0.809 
+direct tp 860 fp 59 recall 0.902 auc 0.965 
+unlikely tp 580 fp 59 recall 0.609 auc 0.860 
+no truncation or rescore discrepancy positive,negative,unique positive Q,unique negative Q 858 569 239 301
+ghost tp 162 fp 56 recall 0.189 auc 0.453 
+attention tp 68 fp 56 recall 0.079 auc 0.465 
+uncertain tp 518 fp 56 recall 0.604 auc 0.841 
+judge tp 6 fp 56 recall 0.007 auc 0.160 
+replay tp 395 fp 56 recall 0.460 auc 0.799 
+norm tp 457 fp 56 recall 0.533 auc 0.815 
+direct tp 762 fp 56 recall 0.888 auc 0.964 
+unlikely tp 524 fp 56 recall 0.611 auc 0.862 
+correct 0 positive,negative,unique positive Q,unique negative Q 760 118 235 73
+ghost tp 138 fp 11 recall 0.182 auc 0.493 
+attention tp 83 fp 11 recall 0.109 auc 0.558 
+uncertain tp 297 fp 11 recall 0.391 auc 0.765 
+judge tp 14 fp 11 recall 0.018 auc 0.241 
+replay tp 256 fp 11 recall 0.337 auc 0.704 
+norm tp 302 fp 11 recall 0.397 auc 0.754 
+direct tp 570 fp 11 recall 0.750 auc 0.919 
+unlikely tp 302 fp 11 recall 0.397 auc 0.767 
+correct 1 positive,negative,unique positive Q,unique negative Q 105 451 69 243
+ghost tp 15 fp 45 recall 0.143 auc 0.395 
+attention tp 4 fp 45 recall 0.038 auc 0.412 
+uncertain tp 57 fp 45 recall 0.543 auc 0.836 
+judge tp 2 fp 45 recall 0.019 auc 0.226 
+replay tp 59 fp 45 recall 0.562 auc 0.844 
+norm tp 49 fp 45 recall 0.467 auc 0.806 
+direct tp 89 fp 45 recall 0.848 auc 0.950 
+unlikely tp 67 fp 45 recall 0.638 auc 0.876 
+within-question paired wins incl half ties 841
+ghost 0.455
+attention 0.473
+uncertain 0.82
+judge 0.168
+replay 0.763
+norm 0.773
+direct 0.906
+unlikely 0.831
+flip 0 correct 451 blank changed choice 2 of 569
+flip 1 correct 105 blank changed choice 164 of 865

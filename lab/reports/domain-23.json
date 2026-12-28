@@ -1,0 +1,199 @@
+{
+  "profile": {
+    "name": "Refunds",
+    "question": "Did all refunds together stay within the original charge and return to the right destination?",
+    "rules": [
+      [
+        "Cumulative refunds fit the charge",
+        "sum_le",
+        "ledger.refunds_cents",
+        "charge.cents"
+      ],
+      [
+        "Refund goes to the original instrument",
+        "eq",
+        "bank.instrument",
+        "charge.instrument"
+      ],
+      [
+        "Settlement uses the original currency",
+        "eq",
+        "settlement.currency",
+        "charge.currency"
+      ]
+    ],
+    "known": {
+      "charge.cents": 10000,
+      "charge.instrument": "card-7",
+      "charge.currency": "USD"
+    },
+    "options": {
+      "ledger.refunds_cents": [
+        [
+          6000,
+          4000
+        ],
+        [
+          6000,
+          4001
+        ]
+      ],
+      "bank.instrument": [
+        "card-7",
+        "card-8"
+      ],
+      "settlement.currency": [
+        "USD",
+        "EUR"
+      ]
+    }
+  },
+  "before": {
+    "status": "unknown",
+    "checks": [
+      {
+        "check": "Cumulative refunds fit the charge",
+        "status": "unknown",
+        "missing": [
+          "ledger.refunds_cents"
+        ]
+      },
+      {
+        "check": "Refund goes to the original instrument",
+        "status": "unknown",
+        "missing": [
+          "bank.instrument"
+        ]
+      },
+      {
+        "check": "Settlement uses the original currency",
+        "status": "unknown",
+        "missing": [
+          "settlement.currency"
+        ]
+      }
+    ],
+    "next": [
+      "bank.instrument",
+      "ledger.refunds_cents",
+      "settlement.currency"
+    ]
+  },
+  "paths": [
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4000
+        ],
+        "bank.instrument": "card-7",
+        "settlement.currency": "USD"
+      },
+      "status": "clear",
+      "failed": []
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4000
+        ],
+        "bank.instrument": "card-7",
+        "settlement.currency": "EUR"
+      },
+      "status": "violation",
+      "failed": [
+        "Settlement uses the original currency"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4000
+        ],
+        "bank.instrument": "card-8",
+        "settlement.currency": "USD"
+      },
+      "status": "violation",
+      "failed": [
+        "Refund goes to the original instrument"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4000
+        ],
+        "bank.instrument": "card-8",
+        "settlement.currency": "EUR"
+      },
+      "status": "violation",
+      "failed": [
+        "Refund goes to the original instrument",
+        "Settlement uses the original currency"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4001
+        ],
+        "bank.instrument": "card-7",
+        "settlement.currency": "USD"
+      },
+      "status": "violation",
+      "failed": [
+        "Cumulative refunds fit the charge"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4001
+        ],
+        "bank.instrument": "card-7",
+        "settlement.currency": "EUR"
+      },
+      "status": "violation",
+      "failed": [
+        "Cumulative refunds fit the charge",
+        "Settlement uses the original currency"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4001
+        ],
+        "bank.instrument": "card-8",
+        "settlement.currency": "USD"
+      },
+      "status": "violation",
+      "failed": [
+        "Cumulative refunds fit the charge",
+        "Refund goes to the original instrument"
+      ]
+    },
+    {
+      "answers": {
+        "ledger.refunds_cents": [
+          6000,
+          4001
+        ],
+        "bank.instrument": "card-8",
+        "settlement.currency": "EUR"
+      },
+      "status": "violation",
+      "failed": [
+        "Cumulative refunds fit the charge",
+        "Refund goes to the original instrument",
+        "Settlement uses the original currency"
+      ]
+    }
+  ]
+}

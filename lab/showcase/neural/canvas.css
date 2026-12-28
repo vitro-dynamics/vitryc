@@ -1,0 +1,179 @@
+#canvasPage .labbar,
+#canvasPage .row,
+#runHistory {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#canvasPage .labbar {
+  justify-content: space-between;
+  background: var(--sheet);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+}
+#canvasPage .canvas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 31%);
+  align-items: start;
+  background: var(--sheet);
+  border-right: 1px solid var(--line);
+}
+.g-stage {
+  min-width: 0;
+  background: #161815;
+  color: #eee;
+}
+.g-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #363833;
+  font:
+    12px/1.45 Mono,
+    monospace;
+}
+#graphCount {
+  color: #bcc0b3;
+  white-space: nowrap;
+}
+#wireMessage {
+  color: #ffa074;
+}
+#canvasPage .properties {
+  border: 0;
+  padding: 18px;
+  max-height: 650px;
+  overflow: auto;
+}
+#fields {
+  overflow-wrap: anywhere;
+}
+#fields label {
+  display: block;
+  margin-top: 16px;
+}
+#fields label input,
+#fields select {
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+  accent-color: var(--on);
+}
+#fields input:not([type="range"]) {
+  min-height: 37px;
+  font:
+    14px Geist,
+    sans-serif;
+  padding: 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid #85857f;
+}
+#fields button:not(.link) {
+  margin: 5px 0;
+  width: 100%;
+}
+#fields output {
+  color: var(--on);
+}
+#fields .weight-pads {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 10px;
+}
+#fields .weight-pads button {
+  padding: 4px 0;
+  min-height: 32px;
+}
+#fields .weight-pads [aria-pressed="true"],
+#runHistory [aria-pressed="true"] {
+  color: var(--on);
+  background: var(--wash);
+  border-color: var(--on);
+}
+#inputs {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 6px;
+}
+#inputs .link {
+  display: block;
+  text-transform: none;
+}
+#runGraph {
+  background: var(--hot);
+  color: var(--ink);
+  font-weight: 650;
+  border-color: transparent;
+}
+#runGraph:disabled {
+  background: var(--paper);
+  opacity: 1;
+  color: var(--dim);
+}
+.runner p {
+  margin: 3px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#startRunner,
+#canvasResults {
+  background: var(--sheet);
+  padding: 18px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+}
+#startRunner p {
+  margin-top: 10px;
+  font-size: 14px;
+}
+#runHistory {
+  margin-top: 12px;
+}
+.branch {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.branch details {
+  margin-top: 10px;
+  padding: 10px 0;
+  overflow: auto;
+}
+.branch table {
+  min-width: 570px;
+}
+@media (max-width: 1080px) {
+  #canvasPage .canvas-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #canvasPage .properties {
+    max-height: none;
+  }
+  #fields .weight-pads {
+    max-width: 390px;
+  }
+}
+@media (max-width: 560px) {
+  #canvasPage .labbar {
+    padding: 10px;
+  }
+  #canvasPage .row {
+    gap: 5px;
+  }
+  #canvasPage .labbar button {
+    font-size: 10px;
+    padding-inline: 6px;
+  }
+  #newKind {
+    font-size: 12px;
+    max-width: 95px;
+  }
+  .g-foot {
+    flex-wrap: wrap;
+  }
+}

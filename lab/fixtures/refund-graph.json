@@ -1,0 +1,151 @@
+{
+  "run": "refund-104",
+  "engine": "dag-v1",
+  "model": "synthetic-router-v1",
+  "policies": {
+    "gate-v1": {
+      "rules": [
+        [
+          "Gate passed",
+          "eq",
+          "passed",
+          "required"
+        ]
+      ],
+      "known": {
+        "required": "yes"
+      }
+    },
+    "ledger-v1": {
+      "rules": [
+        [
+          "Within original charge",
+          "sum_le",
+          "refunds",
+          "charged"
+        ]
+      ],
+      "known": {
+        "charged": 10000
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "request",
+      "agent": "Support",
+      "at": 10,
+      "seen": 10,
+      "requires": [],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      }
+    },
+    {
+      "id": "ledger",
+      "agent": "Accounting",
+      "at": 20,
+      "seen": 21,
+      "requires": [
+        "request"
+      ],
+      "links": [],
+      "policy": "ledger-v1",
+      "facts": {
+        "refunds": [
+          3000,
+          6000
+        ]
+      }
+    },
+    {
+      "id": "tag",
+      "agent": "Analytics",
+      "at": 22,
+      "seen": 23,
+      "requires": [],
+      "links": [
+        "request"
+      ],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "no"
+      }
+    },
+    {
+      "id": "submit",
+      "agent": "Refund worker",
+      "at": 30,
+      "seen": 31,
+      "requires": [
+        "review",
+        "ledger"
+      ],
+      "links": [
+        "tag"
+      ],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      }
+    },
+    {
+      "id": "settle",
+      "agent": "Processor",
+      "at": 40,
+      "seen": 42,
+      "requires": [
+        "submit"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      }
+    },
+    {
+      "id": "notify",
+      "agent": "Customer care",
+      "at": 41,
+      "seen": 43,
+      "requires": [
+        "submit"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      }
+    },
+    {
+      "id": "review",
+      "agent": "Approver",
+      "at": 20,
+      "seen": 50,
+      "requires": [
+        "request"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      }
+    },
+    {
+      "id": "review",
+      "agent": "Approver",
+      "at": 20,
+      "seen": 70,
+      "requires": [
+        "request"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "no"
+      }
+    }
+  ]
+}

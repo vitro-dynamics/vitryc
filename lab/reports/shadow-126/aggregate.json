@@ -1,0 +1,171 @@
+{
+  "schema": "vitryc-shadow-v1",
+  "evidence": "synthetic",
+  "sampling": "constructed",
+  "input_sha256": "7bfef4f28ef998682693e8995dade904594733e0b7f4777ef5d509e89f8e185f",
+  "method_sha256": "7e2171e655b70092020e0c737641a1a91c4d3f9c0080f72ff950e1194769e4d7",
+  "coverage": {
+    "registered_cases": 66,
+    "distinct_orders": 57,
+    "evaluated": 60,
+    "refund_not_in_export": 3,
+    "contradictory_order": 3,
+    "exact_duplicate_rows_ignored": 0
+  },
+  "adjudication": {
+    "agreed": 60,
+    "resolved": 3,
+    "unresolved": 3,
+    "single": 0,
+    "none": 0,
+    "unblinded_labels": 0,
+    "reference": {
+      "clear": 27,
+      "violation": 18,
+      "unknown": 18
+    }
+  },
+  "arms": {
+    "vitryc": {
+      "decided": {
+        "count": 45,
+        "of": 66,
+        "low": 0.5621,
+        "high": 0.7815
+      },
+      "correct": {
+        "count": 51,
+        "of": 63,
+        "low": 0.6959,
+        "high": 0.8875
+      },
+      "correct_decisions": 36,
+      "missed_violations": {
+        "count": 3,
+        "of": 18,
+        "low": 0.0584,
+        "high": 0.3922
+      },
+      "violations_held_for_review": {
+        "count": 0,
+        "of": 18,
+        "low": 0.0,
+        "high": 0.1759
+      },
+      "false_flags": {
+        "count": 3,
+        "of": 45,
+        "low": 0.0229,
+        "high": 0.1786
+      },
+      "unsupported_clears": {
+        "count": 0,
+        "of": 18,
+        "low": 0.0,
+        "high": 0.1759
+      },
+      "confusion": {
+        "clear": {
+          "clear": 21,
+          "violation": 3,
+          "unknown": 0,
+          "withheld": 3
+        },
+        "violation": {
+          "clear": 3,
+          "violation": 15,
+          "unknown": 0,
+          "withheld": 0
+        },
+        "unknown": {
+          "clear": 0,
+          "violation": 0,
+          "unknown": 15,
+          "withheld": 3
+        }
+      }
+    },
+    "sql": {
+      "decided": {
+        "count": 45,
+        "of": 66,
+        "low": 0.5621,
+        "high": 0.7815
+      },
+      "correct": {
+        "count": 51,
+        "of": 63,
+        "low": 0.6959,
+        "high": 0.8875
+      },
+      "correct_decisions": 36,
+      "missed_violations": {
+        "count": 3,
+        "of": 18,
+        "low": 0.0584,
+        "high": 0.3922
+      },
+      "violations_held_for_review": {
+        "count": 0,
+        "of": 18,
+        "low": 0.0,
+        "high": 0.1759
+      },
+      "false_flags": {
+        "count": 3,
+        "of": 45,
+        "low": 0.0229,
+        "high": 0.1786
+      },
+      "unsupported_clears": {
+        "count": 0,
+        "of": 18,
+        "low": 0.0,
+        "high": 0.1759
+      },
+      "confusion": {
+        "clear": {
+          "clear": 21,
+          "violation": 3,
+          "unknown": 0,
+          "withheld": 3
+        },
+        "violation": {
+          "clear": 3,
+          "violation": 15,
+          "unknown": 0,
+          "withheld": 0
+        },
+        "unknown": {
+          "clear": 0,
+          "violation": 0,
+          "unknown": 15,
+          "withheld": 3
+        }
+      }
+    }
+  },
+  "vitryc_vs_sql": {
+    "evaluated": 60,
+    "same_finding": 60,
+    "only_vitryc_correct": 0,
+    "only_sql_correct": 0
+  },
+  "review_timing": {
+    "status": "not_supplied"
+  },
+  "gates": {
+    "authorized_export": false,
+    "at_least_30_cases": true,
+    "consecutive_or_random_sample": false,
+    "every_case_adjudicated": false,
+    "every_adjudication_blinded": true,
+    "clear_and_violation_both_present": true,
+    "no_missed_violations": false,
+    "no_unsupported_clears": true,
+    "no_more_false_flags_than_sql": true,
+    "no_fewer_correct_decisions_than_sql": true,
+    "advantage_over_sql_measured": false
+  },
+  "decision": "hold"
+}

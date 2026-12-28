@@ -1,0 +1,10 @@
+13B fresh approved (live first/last, cached first/last): {('qwen', 'SSSH'): 96, ('smol', 'SSSS'): 96}
+13C qwen original table AND correct actions: 512
+13C smol original table AND correct actions: 435
+13d action / full / swapped AND cached approved / swapped OR live pending: (8398, 7827, 0, 127)
+14 action / full / swapped AND cached approved / swapped OR live pending: (9321, 9272, 128, 8)
+15A 4B total errors / original confidence / pooled / combined: [294, 196, 213, 222]
+15A 14B total errors / original confidence / pooled / combined: [174, 135, 167, 167]
+15B matched pairs 6276. 15C (correct, verdict): {('1', 'V'): 67, ('1', 'I'): 99, ('0', 'I'): 51, ('0', 'V'): 39}
+15C same proposal, different sources; same next input, different delivery paths confirmed.
+15D 38 machine candidates, not human approvals. Run separate 15D and 15E checks in README.

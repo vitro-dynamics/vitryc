@@ -1,0 +1,44 @@
+{
+  "experiment": 69,
+  "scope": "16 constructed review packets, not human results",
+  "rendered": {
+    "plain": {
+      "bytes": 9253,
+      "lines": 320
+    },
+    "assisted": {
+      "bytes": 2343,
+      "lines": 80
+    },
+    "always_expand": {
+      "bytes": 11596,
+      "lines": 400
+    }
+  },
+  "byte_reduction_pct": 74.68,
+  "break_even_open_pct": 74.68,
+  "decisions": {
+    "trust_claim": {
+      "errors": 12,
+      "contradicted_clears": 6,
+      "unsupported_clears": 6
+    },
+    "ci_only": {
+      "errors": 4,
+      "contradicted_clears": 2,
+      "unsupported_clears": 2
+    },
+    "full_join": {
+      "errors": 0,
+      "contradicted_clears": 0,
+      "unsupported_clears": 0
+    },
+    "assisted": {
+      "errors": 0,
+      "contradicted_clears": 0,
+      "unsupported_clears": 0
+    }
+  },
+  "faulty_summaries": 12,
+  "wrong_clears_if_trusted": 12
+}

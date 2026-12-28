@@ -1,0 +1,11 @@
+--- superseded/analyze.py	2026-12-24 15:17:48.372185002 -0600
++++ analyze.py	2026-12-24 15:17:48.383823255 -0600
+@@ -41,7 +41,7 @@
+         w=mult[:,groups[o]].astype('int16')
+         end=np.cumsum(w,axis=1,dtype='int16')
+         chosen=np.clip(256-end+w,0,w)
+-        rates.append((chosen@y)/denom)
++        rates.append((chosen@y[o])/denom)
+     boot=np.array(rates)
+     def ci(z):return np.percentile(z,[2.5,97.5]).tolist()
+     for j,k in enumerate(pred):

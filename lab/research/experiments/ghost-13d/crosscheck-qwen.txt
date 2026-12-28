@@ -1,0 +1,1 @@
+qwen from raw responses alone + input jobs: 9728 main; 100 summaries; 94 paired comparisons; all agree. Repeat differences out of 1216 (action/object/string/tokens) [7, 7, 14, 14]

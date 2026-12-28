@@ -1,0 +1,1351 @@
+{
+  "accounting": {
+    "test/claim-direct": {
+      "failed": 0,
+      "finished": 96,
+      "hosted_usd": 0,
+      "input_tokens": 7572,
+      "missing": 0,
+      "planned": 96,
+      "retried": 0,
+      "seconds": 33.099,
+      "started": 96
+    },
+    "test/claim-reverse": {
+      "failed": 0,
+      "finished": 96,
+      "hosted_usd": 0,
+      "input_tokens": 7572,
+      "missing": 0,
+      "planned": 96,
+      "retried": 0,
+      "seconds": 33.0817,
+      "started": 96
+    },
+    "test/report-direct": {
+      "failed": 0,
+      "finished": 96,
+      "hosted_usd": 0,
+      "input_tokens": 7572,
+      "missing": 0,
+      "planned": 96,
+      "retried": 0,
+      "seconds": 32.2105,
+      "started": 96
+    },
+    "test/report-reverse": {
+      "failed": 0,
+      "finished": 96,
+      "hosted_usd": 0,
+      "input_tokens": 7572,
+      "missing": 0,
+      "planned": 96,
+      "retried": 0,
+      "seconds": 33.1225,
+      "started": 96
+    }
+  },
+  "budget": {
+    "caught": 4,
+    "errors": 4,
+    "flagged": 14,
+    "lift": 4.0,
+    "model_items": 56,
+    "passed": true
+  },
+  "domains": {
+    "conflict": {
+      "budget": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 1
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "conversation": {
+      "budget": {
+        "correct": 5,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 3
+      },
+      "canonical": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 2
+      },
+      "total": 8
+    },
+    "editing": {
+      "budget": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 4,
+        "review": 4
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "entity": {
+      "budget": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 1
+      },
+      "canonical": {
+        "correct": 7,
+        "false_reject": 1,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 1
+      },
+      "total": 8
+    },
+    "extraction": {
+      "budget": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 1
+      },
+      "canonical": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 1,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 1,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 7,
+          "false_reject": 0,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 7,
+          "false_reject": 0,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 7,
+          "false_reject": 0,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 1
+      },
+      "total": 8
+    },
+    "math": {
+      "budget": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 3,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 3,
+          "false_reject": 4,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 2,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 4,
+          "false_reject": 2,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "missing": {
+      "budget": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 1
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 7,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 1
+      },
+      "total": 8
+    },
+    "planning": {
+      "budget": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 4,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 5,
+          "false_reject": 3,
+          "false_support": 0,
+          "gains": 1,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 5,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 3,
+          "false_reject": 4,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 4,
+          "false_reject": 2,
+          "false_support": 2,
+          "gains": 2,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "retrieval": {
+      "budget": {
+        "correct": 5,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 3,
+        "review": 3
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 2,
+        "review": 2
+      },
+      "total": 8
+    },
+    "software": {
+      "budget": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 3,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 5,
+          "false_reject": 2,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 5,
+          "false_reject": 2,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 2,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 4,
+          "false_reject": 2,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "time": {
+      "budget": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 2,
+        "losses": 0,
+        "review": 0
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 2,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 4,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 4,
+          "false_reject": 4,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 2,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 6,
+          "false_reject": 1,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 6,
+          "false_reject": 2,
+          "false_support": 0,
+          "gains": 1,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 2,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "tools": {
+      "budget": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "canonical": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 5,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 3,
+          "false_reject": 4,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 3,
+          "false_reject": 4,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 8,
+          "false_reject": 0,
+          "false_support": 0,
+          "gains": 4,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 4,
+          "false_reject": 4,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 4,
+          "false_reject": 4,
+          "false_support": 0,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 4,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    }
+  },
+  "forecast": {
+    "constant": {
+      "auc": 0.5,
+      "top_quarter_recall": 0.25
+    },
+    "early": {
+      "auc": 0.7905405405405406,
+      "top_quarter_recall": 0.6818181818181818
+    },
+    "errors": 22,
+    "label_disagreement": {
+      "auc": 0.36855036855036855,
+      "top_quarter_recall": 0.1527272727272727
+    },
+    "late": {
+      "auc": 0.8587223587223587,
+      "top_quarter_recall": 0.6363636363636364
+    },
+    "passed": false,
+    "total": 96
+  },
+  "grammar": {
+    "alternate": {
+      "budget": {
+        "correct": 42,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 9,
+        "losses": 5,
+        "review": 6
+      },
+      "canonical": {
+        "correct": 47,
+        "false_reject": 1,
+        "false_support": 0,
+        "gains": 9,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 47,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 10,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 37,
+          "false_reject": 10,
+          "false_support": 1,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 38,
+          "false_reject": 9,
+          "false_support": 1,
+          "gains": 1,
+          "losses": 0,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 47,
+          "false_reject": 1,
+          "false_support": 0,
+          "gains": 10,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 37,
+          "false_reject": 9,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 38,
+          "false_reject": 7,
+          "false_support": 3,
+          "gains": 2,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 46,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 9,
+        "losses": 1,
+        "review": 2
+      },
+      "total": 48
+    },
+    "original": {
+      "budget": {
+        "correct": 40,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 9,
+        "losses": 5,
+        "review": 8
+      },
+      "canonical": {
+        "correct": 45,
+        "false_reject": 2,
+        "false_support": 1,
+        "gains": 9,
+        "losses": 0,
+        "review": 0
+      },
+      "claim": {
+        "hybrid": {
+          "correct": 45,
+          "false_reject": 3,
+          "false_support": 0,
+          "gains": 10,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 35,
+          "false_reject": 11,
+          "false_support": 2,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 35,
+          "false_reject": 11,
+          "false_support": 2,
+          "gains": 1,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "report": {
+        "hybrid": {
+          "correct": 45,
+          "false_reject": 2,
+          "false_support": 1,
+          "gains": 9,
+          "losses": 0,
+          "review": 0
+        },
+        "paired": {
+          "correct": 36,
+          "false_reject": 7,
+          "false_support": 5,
+          "gains": 0,
+          "losses": 0,
+          "review": 0
+        },
+        "single": {
+          "correct": 36,
+          "false_reject": 8,
+          "false_support": 4,
+          "gains": 1,
+          "losses": 1,
+          "review": 0
+        }
+      },
+      "selective": {
+        "correct": 43,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 9,
+        "losses": 2,
+        "review": 5
+      },
+      "total": 48
+    }
+  },
+  "overall": {
+    "budget": {
+      "correct": 82,
+      "false_reject": 0,
+      "false_support": 0,
+      "gains": 18,
+      "losses": 10,
+      "review": 14
+    },
+    "canonical": {
+      "correct": 92,
+      "false_reject": 3,
+      "false_support": 1,
+      "gains": 18,
+      "losses": 0,
+      "review": 0
+    },
+    "claim": {
+      "hybrid": {
+        "correct": 92,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 20,
+        "losses": 0,
+        "review": 0
+      },
+      "paired": {
+        "correct": 72,
+        "false_reject": 21,
+        "false_support": 3,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "single": {
+        "correct": 73,
+        "false_reject": 20,
+        "false_support": 3,
+        "gains": 2,
+        "losses": 1,
+        "review": 0
+      }
+    },
+    "report": {
+      "hybrid": {
+        "correct": 92,
+        "false_reject": 3,
+        "false_support": 1,
+        "gains": 19,
+        "losses": 0,
+        "review": 0
+      },
+      "paired": {
+        "correct": 73,
+        "false_reject": 16,
+        "false_support": 7,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "single": {
+        "correct": 74,
+        "false_reject": 15,
+        "false_support": 7,
+        "gains": 3,
+        "losses": 2,
+        "review": 0
+      }
+    },
+    "selective": {
+      "correct": 89,
+      "false_reject": 0,
+      "false_support": 0,
+      "gains": 18,
+      "losses": 3,
+      "review": 7
+    },
+    "total": 96
+  },
+  "passes": {
+    "claim": true,
+    "report": true
+  },
+  "selective_pass": true,
+  "sha256": "afa6b4073c054f4b4f7a07b32005d06ac683ae59c1e92fff0d5e68bfd0a284c9",
+  "specialist": {
+    "budget": {
+      "correct": 40,
+      "false_reject": 0,
+      "false_support": 0,
+      "gains": 18,
+      "losses": 0,
+      "review": 0
+    },
+    "canonical": {
+      "correct": 40,
+      "false_reject": 0,
+      "false_support": 0,
+      "gains": 18,
+      "losses": 0,
+      "review": 0
+    },
+    "claim": {
+      "hybrid": {
+        "correct": 40,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 20,
+        "losses": 0,
+        "review": 0
+      },
+      "paired": {
+        "correct": 20,
+        "false_reject": 17,
+        "false_support": 3,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "single": {
+        "correct": 20,
+        "false_reject": 17,
+        "false_support": 3,
+        "gains": 1,
+        "losses": 1,
+        "review": 0
+      }
+    },
+    "report": {
+      "hybrid": {
+        "correct": 40,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 19,
+        "losses": 0,
+        "review": 0
+      },
+      "paired": {
+        "correct": 21,
+        "false_reject": 13,
+        "false_support": 6,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "single": {
+        "correct": 22,
+        "false_reject": 12,
+        "false_support": 6,
+        "gains": 3,
+        "losses": 2,
+        "review": 0
+      }
+    },
+    "selective": {
+      "correct": 40,
+      "false_reject": 0,
+      "false_support": 0,
+      "gains": 18,
+      "losses": 0,
+      "review": 0
+    },
+    "total": 40
+  }
+}

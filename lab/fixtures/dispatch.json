@@ -1,0 +1,9 @@
+{
+  "run": "shipment-7",
+  "model": "example-v1",
+  "events": [
+    {"id":"reserve", "agent":"Inventory", "policy":"reserve-v1", "at":1, "seen":1, "requires":[], "links":[], "facts":{"ordered":4}},
+    {"id":"dispatch", "agent":"Warehouse", "policy":"release-v1", "at":2, "seen":3, "requires":["reserve"], "links":[], "facts":{"release":"yes"}},
+    {"id":"reserve", "agent":"Inventory", "policy":"reserve-v1", "at":1, "seen":4, "requires":[], "links":[], "facts":{"ordered":4,"reserved":5}}
+  ]
+}

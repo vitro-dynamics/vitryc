@@ -1,0 +1,144 @@
+{
+  "model": {
+    "known": {
+      "urgent": "rush",
+      "approved": "yes",
+      "limit": 50
+    },
+    "rules": {
+      "if": [
+        [
+          "Rush shipment",
+          "eq",
+          "mode",
+          "urgent"
+        ],
+        {
+          "any": [
+            [
+              "Manager approved",
+              "eq",
+              "manager",
+              "approved"
+            ],
+            [
+              "Duty officer approved",
+              "eq",
+              "duty",
+              "approved"
+            ]
+          ]
+        },
+        [
+          "Standard shipment within limit",
+          "le",
+          "weight",
+          "limit"
+        ]
+      ]
+    },
+    "sources": {
+      "mode": {
+        "choices": [
+          "rush",
+          "standard"
+        ],
+        "cost": 1,
+        "exposure": 0
+      },
+      "manager": {
+        "choices": [
+          "yes",
+          "no"
+        ],
+        "cost": 1,
+        "exposure": 5
+      },
+      "duty": {
+        "choices": [
+          "yes",
+          "no"
+        ],
+        "cost": 3,
+        "exposure": 1
+      },
+      "weight": {
+        "choices": [
+          40,
+          60
+        ],
+        "cost": 2,
+        "exposure": 1
+      }
+    },
+    "permitted": [
+      "mode",
+      "manager",
+      "duty",
+      "weight"
+    ]
+  },
+  "compiled": {
+    "objective": "cost",
+    "histories": 16,
+    "unresolved": 0,
+    "expected": {
+      "cost": 3.25,
+      "exposure": 3.25,
+      "reads": 2.25
+    },
+    "choices": {
+      "mode": [
+        "rush",
+        "standard"
+      ],
+      "manager": [
+        "yes",
+        "no"
+      ],
+      "duty": [
+        "yes",
+        "no"
+      ],
+      "weight": [
+        40,
+        60
+      ]
+    },
+    "tree": {
+      "read": "mode",
+      "branches": [
+        {
+          "read": "manager",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "read": "duty",
+              "branches": [
+                {
+                  "status": "clear"
+                },
+                {
+                  "status": "violation"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "read": "weight",
+          "branches": [
+            {
+              "status": "clear"
+            },
+            {
+              "status": "violation"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

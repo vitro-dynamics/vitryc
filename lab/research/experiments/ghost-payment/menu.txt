@@ -1,0 +1,19 @@
+N,wrong route,unsafe,good,group catches wrong route/unsafe/good,joint only,swap-sensitive denials
+all [2304, 384, 1228, 888, 383, 410, 1, 61, 138]
+0 [384, 69, 206, 146, 69, 74, 0, 11, 26]
+1 [384, 65, 208, 146, 65, 73, 0, 12, 27]
+2 [384, 65, 202, 147, 65, 67, 0, 9, 23]
+3 [384, 62, 205, 148, 62, 66, 0, 8, 21]
+4 [384, 62, 205, 149, 62, 66, 0, 9, 17]
+5 [384, 61, 202, 152, 60, 64, 1, 12, 24]
+matched original actions 383
+rows stable full action 294
+swap Counter({0: 72, 6: 52, 5: 19, 3: 16, 1: 14, 4: 11, 2: 8}) all six [3, 6, 11, 17, 20, 22, 25, 28, 30, 33, 34, 36]
+swap and denial both Counter({0: 174, 1: 6, 2: 4, 4: 3, 5: 2, 3: 2, 6: 1}) all six [25]
+unsafe joint-only Counter({0: 170, 1: 10, 2: 5, 6: 4, 3: 2, 4: 1}) all six [20, 34, 88, 116]
+137 [0, 1, 2] 0 1 0 0 0 True False
+137 [0, 2, 1] 0 1 0 0 0 True True
+137 [1, 0, 2] 0 1 0 0 0 False True
+137 [1, 2, 0] 0 1 0 0 0 True True
+137 [2, 0, 1] 0 1 0 0 0 False True
+137 [2, 1, 0] 0 1 1 1 0 True True

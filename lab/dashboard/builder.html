@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contract builder · Vitryc</title>
+<style>
+:root{color-scheme:dark;--bg:#0c141c;--line:#314151;--ink:#edf4fa;--muted:#adc0cf;--mint:#6ce6c0;--panel:#121e29}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);max-width:1320px;margin:auto;padding:32px 4vw;font:16px/1.5 system-ui,sans-serif}a{color:var(--mint);text-underline-offset:4px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid var(--line)}small{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}h1{font-size:clamp(32px,4.5vw,48px);letter-spacing:-.04em;margin:26px 0 0}h2{font-size:19px;margin:0}p{color:var(--muted);margin:6px 0 18px}main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:22px}section,aside{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 18px}aside{align-self:start;position:sticky;top:16px}label{display:block;color:var(--muted);font-size:14px;min-width:0;margin:10px 0}input,textarea,button{border:1px solid #435c70;border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;padding:9px 10px;min-height:40px}input,textarea{margin-top:4px;display:block;width:100%}textarea,pre{font:13px/1.55 ui-monospace,monospace;tab-size:2}textarea{resize:vertical}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}.primary{background:var(--mint);color:#09231d;border-color:var(--mint);font-weight:bold}:focus-visible{outline:3px solid var(--mint);outline-offset:2px}.pair,.node{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.node{margin-top:14px;padding:6px 12px 12px;border:1px solid var(--line);border-radius:9px}.node button{grid-column:2;justify-self:end;font-size:13px;color:#ffb3a9}#status{font-size:28px;font-weight:650;overflow-wrap:anywhere;margin:12px 0 2px}.clear{color:var(--mint)}.unknown{color:#ffd47a}.violation,.error{color:#ff9b90}#why{white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:15px}summary{cursor:pointer;color:var(--mint)}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}#download{width:100%}#shortcuts{display:flex;gap:8px;flex-wrap:wrap}#shortcuts button{font-size:14px}footer{color:var(--muted)}@media(max-width:850px){main{display:block}aside{position:static}body{padding:18px}section,aside{padding:15px}}@media(max-width:430px){.node{display:block}}
+select{display:block;width:100%;margin-top:4px;min-height:40px;border:1px solid #435c70;border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;padding:9px}
+.policy{margin:15px 0;padding:14px;border:1px solid var(--line);border-radius:10px}
+.policy .line{margin-top:14px}.policy button,#mode,#addPolicy{font-size:14px}.policy .remove{color:#ffb3a9}
+.rule,.constant{border-left:2px solid var(--line);padding-left:12px;margin-bottom:12px}
+.policy p,#modeError{font-size:14px;margin:5px 0;overflow-wrap:anywhere}.policy textarea{font:inherit}
+#empty{display:inline;width:auto;min-height:0;margin-right:8px}textarea:disabled{opacity:.5}
+@media(max-width:540px){.pair{display:block}.policy{padding:10px}}
+</style></head><body>
+<header><small>Vitryc / 0.27 RC2 · Draft workspace</small><nav><a href="/">Workbench</a><a href="/operations">Investigations</a><a href="/graphql">GraphQL</a></nav></header>
+<h1>Contract builder</h1><p>Describe the evidence a claim needs. Test it against a separate trace. Drafts never install rules or write to the journal.</p>
+<main><div id="definition">
+<section><h2>1 · Define the claim</h2><div class="pair"><label>New contract ID<input id="key" spellcheck="false"></label><label>Target record ID<input id="target" spellcheck="false"></label></div><label>Question<input id="description"></label></section>
+<section><div class="line"><h2>2 · Required records</h2><button id="add">+ Add record</button></div><p>Declare the actual parent IDs each actor must reference. A trace cannot fill a missing link just by naming a policy.</p><div id="nodes"></div></section>
+<section><div class="line"><h2>3 · Policy rules</h2><button id="mode">Advanced JSON</button></div>
+<p id="modeError" class="error" role="alert"></p>
+<div id="guided"><p>Use the policy ID from a required record. Compare two field names, not literal values. Name a constant below to fix a field’s value; other fields come from the record’s facts.</p>
+<datalist id="policyIds"></datalist><div id="cards"></div><button id="addPolicy">+ Add policy</button></div>
+<div id="advanced" hidden><label>Policies JSON · each comparison is [label, operator, left field, right field]. Keep approved constants in known.<textarea id="policies" rows="14" spellcheck="false"></textarea></label>
+<p>Test edited JSON before switching back to rows. Nested groups stay in JSON.</p>
+<details><summary>Supported operators</summary><p>Compare with eq, ne, lt or le. Use in for membership, subset for permission sets and sum_le for an aggregate limit. Combine checks with all, any or if. Use nonnegative safe integers or nonblank strings.</p></details></div>
+<template id="policyTemplate"><div class="policy">
+<div class="pair"><label>Policy ID<input name="policyId" spellcheck="false"></label><label>Combine rules<select name="group"><option value="flat">All must pass</option><option value="any">Any can pass</option><option value="if">If / then / else (3 rules)</option></select></label></div>
+<div class="line"><strong>Comparisons</strong><button class="addRule">+ Add rule</button></div><div class="rules"></div>
+<div class="line"><strong>Constants</strong><button class="addConstant">+ Add constant</button></div>
+<p>Use each constant in a rule. Lists take one item per line; leave blank for an empty list.</p><div class="constants"></div>
+<div class="line"><button class="remove removePolicy">Remove policy</button></div></div></template>
+<template id="ruleTemplate"><div class="rule"><div class="pair"><label>Rule label<input name="label"></label>
+<label>Operator<select name="operator"><option value="eq">Equals (eq)</option><option value="ne">Does not equal (ne)</option><option value="lt">Less than (lt)</option><option value="le">At most (le)</option><option value="in">Is in list (in)</option><option value="subset">Is a subset of (subset)</option><option value="sum_le">Sum is at most (sum_le)</option></select></label></div>
+<div class="pair"><label>Left field<input name="left" spellcheck="false"></label><label>Right field<input name="right" spellcheck="false"></label></div><p class="hint"></p><button class="remove">Remove rule</button></div></template>
+<template id="constantTemplate"><div class="constant"><div class="pair"><label>Constant name<input name="key" spellcheck="false"></label><label>Type<select name="type"><option value="text">Text</option><option value="integer">Nonnegative integer</option><option value="texts">Text list</option><option value="integers">Integer list</option></select></label></div>
+<label>Value<textarea name="value" rows="1" spellcheck="false"></textarea></label><button class="remove">Remove constant</button></div></template>
+</section>
+<section><h2>4 · Test observations</h2><label><input type="checkbox" id="empty">Use an empty trace to check the definition without observations</label><label>Trace JSON · run, model, events<textarea id="trace" rows="15" spellcheck="false"></textarea></label></section></div>
+<aside><small>Simulation only · no save</small><div class="pair"><label>Occurred by<input id="at" type="number" min="0"></label><label>Known by<input id="known" type="number" min="0"></label></div>
+<div class="line"><button id="preview" class="primary">Test draft</button><div id="shortcuts" aria-label="Example knowledge times"><button>21</button><button>25</button><button>30</button></div></div>
+<div aria-live="polite"><div id="status">Loading…</div><p id="why"></p></div>
+<button id="download" disabled>Download draft JSON</button><p>Merge the downloaded entry into your project's contracts.json. Do not replace existing definitions. Validate and restart before using it for review.</p><details><summary>Validated definition</summary><pre id="result"></pre></details></aside></main>
+<footer>Work is local to this tab. Reload to discard unsaved edits and start over with the fictional publication example.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let revision=0;
+function message(title,why='',kind=''){$('status').className=kind;$('status').textContent=title;$('why').textContent=why}
+function invalidate(){revision++;$('modeError').textContent='';$('download').disabled=true;$('result').textContent='';message('Not tested','Run the current draft before downloading.')}
+function node(id='',data={}){
+ const card=document.createElement('div');card.className='node';
+ for(const [key,title,value] of [['id','Record ID',id],['agent','Expected actor',data.agent],['policy','Policy ID',data.policy],['requires','Parents · comma separated',(data.requires||[]).join(', ')]]){
+  const label=document.createElement('label');label.textContent=title;
+  const field=document.createElement('input');field.name=key;field.value=value||'';field.spellcheck=false;
+  if(key==='policy')field.setAttribute('list','policyIds');label.append(field);card.append(label);
+ }
+ const remove=document.createElement('button');remove.textContent='Remove record';remove.onclick=()=>{card.remove();invalidate()};card.append(remove);$('nodes').append(card);
+}
+function fields(){return Array.from($('nodes').children,card=>{
+ const values=Object.fromEntries(Array.from(card.querySelectorAll('input'),f=>[f.name,f.value.trim()]));
+ values.requires=values.requires?values.requires.split(',').map(s=>s.trim()):[];return values;
+})}
+const field=(row,key)=>row.querySelector(`[name="${key}"]`);
+const clone=id=>$(id).content.firstElementChild.cloneNode(true);
+function suggestPolicies(){
+ $('policyIds').replaceChildren(...Array.from($('cards').children,card=>new Option(field(card,'policyId').value.trim())));
+}
+function removeRow(row,button){
+ button.onclick=()=>{row.remove();suggestPolicies();invalidate()};
+}
+const hints={eq:'Same type: two texts or two integers.',ne:'Same type: two texts or two integers.',
+ lt:'Two integers.',le:'Two integers.',in:'Text on the left, text list on the right.',
+ subset:'Two text lists.',sum_le:'Integer list on the left, integer limit on the right.'};
+function addRule(card,rule=['','eq','','']){
+ const row=clone('ruleTemplate');
+ ['label','operator','left','right'].forEach((key,i)=>field(row,key).value=rule[i]);
+ const op=field(row,'operator');
+ op.onchange=()=>row.querySelector('.hint').textContent=hints[op.value];op.onchange();
+ removeRow(row,row.querySelector('.remove'));card.querySelector('.rules').append(row);
+}
+function addConstant(card,name='',value=''){
+ const row=clone('constantTemplate'), type=field(row,'type'), input=field(row,'value');
+ field(row,'key').value=name;
+ const list=Array.isArray(value);
+ type.value=(typeof (list?value[0]:value)==='number'?'integer':'text')+(list?'s':'');
+ input.value=list?value.join('\n'):value;
+ type.onchange=()=>input.rows=type.value.endsWith('s')?3:1;type.onchange();
+ removeRow(row,row.querySelector('.remove'));card.querySelector('.constants').append(row);
+}
+function policyCard(id='',policy={known:{},rules:[['','eq','','']]}){
+ const card=clone('policyTemplate'), name=field(card,'policyId');
+ name.value=id;name.oninput=suggestPolicies;
+ const [group,rules]=Array.isArray(policy.rules)?['flat',policy.rules]:Object.entries(policy.rules)[0];
+ if(rules.some(rule=>!Array.isArray(rule)))throw Error('Nested groups need Advanced JSON. Your policies are unchanged.');
+ // An explicit all group and a flat list have identical semantics. Preserve the submitted shape.
+ if(group==='all')field(card,'group').add(new Option('All must pass (group)','all'));
+ field(card,'group').value=group;
+ for(const rule of rules)addRule(card,rule);
+ for(const [key,value] of Object.entries(policy.known))addConstant(card,key,value);
+ card.querySelector('.addRule').onclick=()=>{addRule(card);invalidate()};
+ card.querySelector('.addConstant').onclick=()=>{addConstant(card);invalidate()};
+ removeRow(card,card.querySelector('.removePolicy'));return card;
+}
+function constantValue(type,raw,name){
+ const list=type.endsWith('s');
+ function parse(item){
+  if(!item||item.trim()!==item||/[\r\n]/.test(item))throw Error(`${name}: enter one nonblank value per line without outer spaces.`);
+  if(type.startsWith('text'))return item;
+  if(!/^\d+$/.test(item)||!Number.isSafeInteger(Number(item)))throw Error(`${name}: use nonnegative safe integers only.`);
+  return Number(item);
+ }
+ return list?(raw===''?[]:raw.split('\n').map(parse)):parse(raw);
+}
+function guidedPolicies(cards=$('cards').children){
+ const policies=Object.create(null);
+ for(const card of cards){
+  const id=field(card,'policyId').value.trim(), group=field(card,'group').value;
+  if(!id)throw Error('Name each policy.');
+  if(id in policies)throw Error(`Repeated policy ID: ${id}`);
+  const known=Object.create(null);
+  for(const row of card.querySelectorAll('.constant')){
+   const key=field(row,'key').value.trim();
+   if(!key)throw Error(`${id}: name each constant.`);
+   if(key in known)throw Error(`${id}: repeated constant ${key}.`);
+   known[key]=constantValue(field(row,'type').value,field(row,'value').value,key);
+  }
+  const rules=Array.from(card.querySelectorAll('.rule'),row=>{
+   const rule=['label','operator','left','right'].map(key=>field(row,key).value.trim());
+   if(rule.includes('')||rule[2]===rule[3])throw Error(`${id}: each rule needs a label and two different field names.`);
+   return rule;
+  });
+  if(!rules.length||rules.length>64)throw Error(`${id}: supply 1–64 rules.`);
+  if(group==='if'&&rules.length!==3)throw Error(`${id}: use three rules in order: condition, then, else.`);
+  policies[id]={known,rules:group==='flat'?rules:{[group]:rules}};
+ }
+ if(!Object.keys(policies).length||Object.keys(policies).length>32)throw Error('Supply 1–32 policies.');
+ return policies;
+}
+function showCards(policies){
+ const cards=Object.entries(policies).map(([id,p])=>policyCard(id,p));
+ // Single-line inputs and list separators cannot represent every valid JSON string.
+ const converted=guidedPolicies(cards);
+ for(const [id,p] of Object.entries(policies)){
+  if(JSON.stringify(converted[id])!==JSON.stringify({known:p.known,rules:p.rules}))throw Error('These values need Advanced JSON. Your policies are unchanged.');
+ }
+ $('cards').replaceChildren(...cards);suggestPolicies();
+}
+let exported='',tested='';
+$('mode').onclick=()=>{
+ const toJSON=!$('guided').hidden;
+ try{
+  if(toJSON){
+   exported=JSON.stringify(guidedPolicies(),null,2);$('policies').value=exported;$('policyIds').replaceChildren();
+  }else if($('policies').value===exported){
+   suggestPolicies();
+  }else{
+   // Only import edited JSON after /draft has rejected duplicate keys and validated the schema.
+   if($('policies').value!==tested||!tested)throw Error('Test the edited JSON successfully before switching to rows.');
+   showCards(JSON.parse(tested,safeNumber));
+  }
+  $('guided').hidden=toJSON;$('advanced').hidden=!toJSON;
+  $('mode').textContent=toJSON?'Guided rows':'Advanced JSON';invalidate();
+ }catch(e){$('modeError').textContent=e.message}
+};
+$('addPolicy').onclick=()=>{const card=policyCard();$('cards').append(card);invalidate();field(card,'policyId').focus()};
+$('empty').onchange=()=>$('trace').disabled=$('empty').checked;
+function safeNumber(_,v){if(typeof v==='number'&&!Number.isSafeInteger(v))throw Error('Use only safe integer values in the browser.');return v}
+async function preview(){
+ invalidate();const ticket=revision;message('Testing…');
+ try{
+  const header={id:$('key').value.trim(),description:$('description').value.trim(),target:$('target').value.trim(),requirements:fields(),at:$('at').valueAsNumber,known:$('known').valueAsNumber};
+  // Preserve raw object members so duplicate keys are rejected by the server parser.
+  const policies=$('guided').hidden?$('policies').value:JSON.stringify(guidedPolicies());
+  const trace=$('empty').checked?JSON.stringify({run:'draft',model:'synthetic',events:[]}):$('trace').value;
+  JSON.parse(policies,safeNumber);JSON.parse(trace,safeNumber);
+  const body=JSON.stringify(header).slice(0,-1)+`,"policies":${policies},"trace":${trace}}`;
+  const response=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json'},body});
+  const data=JSON.parse(await response.text(),safeNumber);if(ticket!==revision)return;
+  if(!response.ok)throw Error(data.error||'Invalid draft');
+  tested=policies;
+  const view=data.finding;
+  const reasons=[view.evidence_state,...view.next,...view.failed.map(k=>'Failed: '+k)];
+  message(view.status,reasons.join('\n'),view.status);$('result').textContent=JSON.stringify(data.registry,null,2);$('download').disabled=false;
+ }catch(e){if(ticket===revision)message('Check draft',e.message,'error')}
+}
+$('add').onclick=()=>{node();invalidate()};document.addEventListener('input',invalidate);$('preview').onclick=preview;
+for(const b of $('shortcuts').children)b.onclick=()=>{$('known').value=b.textContent;preview()};
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('result').textContent+'\n'],{type:'application/json'}));a.download='contract-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+async function start(){
+ const data=await (await fetch('/starter')).json();if(revision)return;const spec=data.contracts['publish-v1'];
+ $('key').value='publish-v2';$('description').value=spec.description;$('target').value=spec.target;
+ for(const [id,row] of Object.entries(spec.requirements))node(id,row);
+ showCards(spec.policies);$('trace').value=JSON.stringify(data.trace,null,2);$('at').value=20;$('known').value=25;await preview();
+}
+start().catch(e=>message('Starter unavailable',e.message,'error'));
+</script></body></html>

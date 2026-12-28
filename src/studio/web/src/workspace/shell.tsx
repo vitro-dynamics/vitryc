@@ -1,0 +1,296 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { tour, type Api } from "../client/api";
+import { ActivityView, OverviewView } from "../review/overview";
+import { CasesView, Search } from "../review/cases";
+import { CaseView } from "../review/case";
+import { ConnectView } from "../connect/connect";
+import type { Drafts } from "../review/drafts";
+import { everything, needsAttention, type Filter } from "../shared/format";
+import { href, useResource, useRoute, type View } from "./hooks";
+import { ImportView } from "../connect/intake";
+import { showTools, OfflineTools } from "../connect/tools";
+import { access, type Me, type Project } from "../client/types";
+import { Empty, Icon, Logo, type IconName } from "../shared/ui";
+import { WorkspaceProvider, type Workspace } from "./context";
+
+import { useRevision } from "./revision";
+
+export function Shell({
+  api: root,
+  me,
+  project,
+  drafts,
+  account,
+  notify,
+  onRefused,
+}: {
+  api: Api;
+  me: Me;
+  project: Project;
+  drafts: Drafts;
+  account: ReactNode;
+  notify: (message: string) => void;
+  onRefused: () => void;
+}) {
+  const route = useRoute();
+  const can = access(project.role);
+  const api = useMemo(() => root.project(project.id), [root, project.id]);
+  const { revision, link, sync } = useRevision(api, can.read, onRefused);
+  const [filter, setFilter] = useState<Filter>(everything);
+  const [menu, setMenu] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const overview = useResource(project.id, revision, api.overview);
+  const activity = useResource(project.id, revision, api.activity);
+  const items = overview.data?.items ?? [];
+  const attention = items.filter(needsAttention);
+
+  const allowed: Record<View, boolean> = {
+    overview: can.read,
+    cases: can.read,
+    case: can.read && route.id !== "",
+    activity: can.read,
+    import: can.capture,
+    connect: true,
+  };
+  const view: View =
+    route.project === project.id && allowed[route.view]
+      ? route.view
+      : can.read
+        ? "overview"
+        : "import";
+  const title = {
+    overview: "Overview",
+    cases: "Cases",
+    case: items.find((item) => item.id === route.id)?.title ?? "Case",
+    activity: "Activity",
+    import: "Import",
+    connect: "Connect",
+  }[view];
+  useEffect(() => {
+    document.title = `${title} · ${project.name} · Vitryc Studio`;
+  }, [title, project.name]);
+  const place = `${view}/${route.id}`;
+  const lastPlace = useRef(place);
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    setMenu(false);
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [place]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: KeyboardEvent) =>
+      event.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
+
+  const workspace: Workspace = {
+    project,
+    api,
+    can,
+    revision,
+    overview,
+    activity,
+    drafts,
+    filter,
+    setFilter,
+    sync,
+    notify,
+  };
+  const nav = (
+    to: Exclude<View, "case">,
+    icon: IconName,
+    label: string,
+    count?: number,
+  ) =>
+    allowed[to] && (
+      <a
+        href={href(project.id, to)}
+        aria-current={
+          view === to || (to === "cases" && view === "case")
+            ? "page"
+            : undefined
+        }
+        onClick={() => {
+          setMenu(false);
+          if (to === "cases") setFilter(everything);
+        }}
+      >
+        <Icon name={icon} />
+        {label}
+        {count !== undefined && <span className="count">{count}</span>}
+      </a>
+    );
+  const organizations = [...new Set(me.projects.map((p) => p.organization))];
+
+  return (
+    <WorkspaceProvider value={workspace}>
+      <a
+        className="skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <div className={menu ? "shell open" : "shell"}>
+        <aside className="rail" id="rail">
+          <div className="brand">
+            <Logo />
+            <strong>VITRYC</strong>
+            <span>/ Studio</span>
+            <button
+              className="square closer"
+              onClick={() => setMenu(false)}
+              aria-label="Close menu"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <div className="switcher">
+            <label htmlFor="project">Project</label>
+            <select
+              id="project"
+              value={project.id}
+              onChange={(event) => {
+                window.location.hash = href(event.target.value, "overview");
+              }}
+            >
+              {organizations.map((name) => (
+                <optgroup key={name} label={name}>
+                  {me.projects
+                    .filter((p) => p.organization === name)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            <p>
+              <span>{project.organization}</span>
+              <span className="role">{project.role}</span>
+            </p>
+          </div>
+          <nav aria-label="Workspace">
+            {nav("overview", "overview", "Overview")}
+            {nav(
+              "cases",
+              "cases",
+              "Cases",
+              overview.data ? items.length : undefined,
+            )}
+            {nav("activity", "activity", "Activity")}
+            {nav("import", "import", "Import")}
+            {!tour && nav("connect", "connect", "Connect")}
+          </nav>
+          {can.read && (
+            <section className="queue" aria-labelledby="queue-title">
+              <h2 id="queue-title">
+                Needs attention <span>{overview.data && attention.length}</span>
+              </h2>
+              {attention.slice(0, 8).map((item) => (
+                <a
+                  key={item.id}
+                  href={href(project.id, "case", item.id)}
+                  aria-current={
+                    view === "case" && route.id === item.id ? "page" : undefined
+                  }
+                  onClick={() => setMenu(false)}
+                >
+                  <i className={`dot ${item.status}`} aria-hidden="true" />
+                  <span>{item.title}</span>
+                </a>
+              ))}
+              {overview.data && !attention.length && (
+                <p className="minor">
+                  {items.length ? "All caught up." : "No cases yet."}
+                </p>
+              )}
+            </section>
+          )}
+          {showTools && (
+            <section className="aside-tools">
+              <h2>Offline tools</h2>
+              <OfflineTools />
+            </section>
+          )}
+          {account}
+        </aside>
+        <button
+          className="shade"
+          aria-label="Close menu"
+          tabIndex={-1}
+          onClick={() => setMenu(false)}
+        />
+        <div className="stage">
+          <header className="topbar">
+            <button
+              className="square opener"
+              aria-label="Open menu"
+              aria-expanded={menu}
+              aria-controls="rail"
+              onClick={() => setMenu(true)}
+            >
+              <Icon name="menu" />
+            </button>
+            {can.read ? <Search items={items} /> : <span />}
+            {can.read && (
+              <span
+                className={link ? "sync off" : "sync"}
+                role="status"
+                title={
+                  link
+                    ? link.message
+                    : tour
+                      ? "Read-only synthetic data"
+                      : "Checks for changes every 5 seconds while this tab is visible"
+                }
+              >
+                {link
+                  ? "Reconnecting"
+                  : revision === null
+                    ? "Connecting"
+                    : tour
+                      ? "Offline tour"
+                      : "Live"}
+              </span>
+            )}
+          </header>
+          <main id="main" ref={main} tabIndex={-1}>
+            {revision === null && link && can.read && view !== "connect" ? (
+              <Empty
+                title="Can’t reach this project"
+                icon="violation"
+                action={
+                  <button className="button" onClick={workspace.sync}>
+                    Try again
+                  </button>
+                }
+              >
+                {link.message}
+              </Empty>
+            ) : view === "overview" ? (
+              <OverviewView />
+            ) : view === "cases" ? (
+              <CasesView />
+            ) : view === "case" ? (
+              <CaseView key={route.id} id={route.id} />
+            ) : view === "activity" ? (
+              <ActivityView />
+            ) : view === "import" ? (
+              <ImportView />
+            ) : (
+              <ConnectView />
+            )}
+          </main>
+        </div>
+      </div>
+    </WorkspaceProvider>
+  );
+}

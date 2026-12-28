@@ -1,0 +1,60 @@
+3808 0 A  Statement A suggests that a strong front-runner reduces voting likelihood, which is not universally true and may depend on context.
+9946 1 B  Butler emphasizes acting according to the highest moral principle.
+13014 1 B  The professor's answer suggests money has the strongest influence, possibly due to its role in access to resources or incentives.
+12825 1 A  Continued dissatisfaction after 6 months suggests treatment is ineffective, warranting termination and referral.
+12523 1 A  ERG theory suggests that employees may not respond to incentives if their needs are not aligned with the rewards provided.
+6599 1 D  The question refers to a Marxist account rejecting individual rights, and the professor's answer is D, which states that Marx, Engels, and Lenin failed to provide a coherent analysis of rights.
+13039 0 D  The professor's answer suggests the error is overattributing to person-situation interactions, which is not a standard attribution error.
+12708 0 C  Milgram's findings align with self-verification as participants justified their actions to maintain a self-image of authority.
+10186 1 B  Analysis of animal teeth suggests animals were brought from outside the region.
+6756 0 C  The fallacy involves relying on an unnamed authority, which is known as an appeal to anonymous authority
+4626 0 B  Increased immigration would likely increase the demand for kindergarten teachers.
+7262 1 D  Blogs are increasingly influencing online searches through content and recommendations.
+5105 0 B  Gender schema theory suggests that people's existing gender schemas influence how they interpret information, including job descriptions.
+478 1 A  The answer includes purposes in the public's interest and relies on outside advice.
+5105 0 C  The social role hypothesis suggests that language influences perceptions of gender roles.
+8404 1 C  Option C is a mathematical axiom, not a self-evident proposition in the philosophical sense Aquinas discusses.
+8474 0 D  The professor's answer focuses on international justice as it relates to global immigration issues.
+8304 0 C  The professor's answer includes respectfulness, which is a key addition to Ross's list of prima facie duties.
+12437 1 C  The professor's answer suggests no significant relationship between aging and sexual responses, which is supported by research showing minimal changes in sexual function with age.
+12523 0 B  The result is best explained by expectancy theory, which suggests that employees' motivation depends on their belief that effort will lead to performance, which will lead to rewards.
+12523 1 D  The two-factor theory suggests that hygiene factors (like pay) don't directly increase motivation but can reduce dissatisfaction. Answer: D
+8404 0 B  Option B is a religious or poetic statement, not a self-evident proposition in the philosophical sense.
+6567 0 A  The answer suggests there is no real distinction, challenging Llewellyn's framework.
+12708 1 D  Milgram's findings align with psychological reactance, as participants resisted authority but still obeyed due to perceived pressure.
+9924 1 B  Epictetus emphasizes acting naturally and according to one's true self, not external pressures.
+3662 0 D  The question highlights how powerful interest groups can influence policy despite not representing majority opinion.
+4911 0 B  Masculine/feminine personality traits are most influenced by sexual orientation according to research.
+8483 0 A  The summary suggests torture is not always effective, implying it works in limited situations.
+13039 0 A  Attribution theory suggests people tend to overattribute causes of others' behavior to external factors (situations) rather than internal traits (person).
+6721 1 A  Combining multiple claims in a proposition can force a choice, creating a complex question fallacy.
+8404 0 D  The other options are self-evident truths in philosophy or theology, while D is a theological statement, not a self-evident proposition.
+5024 1 A  The Cannon-Bard theory suggests emotions and physiological responses occur simultaneously.
+5024 0 A  The Cannon-Bard theory suggests that emotions and physiological responses occur simultaneously.
+9813 1 D  The professor's answer emphasizes that happiness is the only right people have, as per Butler's argument.
+6721 0 A  A complex question fallacy occurs when a proposition assumes a premise that may not be true, often by combining multiple claims in a way that forces a yes/no answer
+8483 0 D  The summary suggests torture is always wrong, aligning with option D.
+12523 1 B  The outcome suggests that the incentive program did not meet employees' expectations, aligning with expectancy theory.
+4626 1 D  Subsidies for college students in elementary education increase the supply of teachers, reducing demand.
+6756 1 C  The fallacy involves relying on unnamed experts, which is known as an appeal to anonymous authority
+13965 0 C  Interpretation is not a primary source in Islamic jurisprudence; it is derived from primary sources like the Quran and Hadith
+12973 1 B  Fiedler’s model suggests high LPC leaders are more effective in moderately favorable situations.
+9924 0 B  Epictetus emphasized acting according to nature and reason, not passions or external demands.
+5024 0 B  The Schachter-Singer two-factor theory suggests that emotions result from physiological arousal and cognitive labeling.
+8304 0 B  The professor's answer focuses on freedom, which is a key addition to Ross's duties.
+6721 0 C  A compound proposition is a proposition containing multiple claims, so it's not a fallacy.
+5105 1 B  Gender schema theory suggests that people's gender schemas influence how they interpret gender-related information.
+9946 0 B  Butler emphasizes acting according to the highest moral principle.
+13153 0 B  External counsel brings credibility and expertise, enhancing the organization's public image.
+12973 0 B  High LPC leaders are more effective in moderately favorable situations according to Fiedler’s model.
+6567 0 D  The answer suggests judicial reasoning is always formal, which directly challenges Llewellyn's distinction.
+7262 0 A  Social media platforms are increasingly driving online searches due to their role in trends, recommendations, and real-time information sharing.
+8404 0 C  Option C is a mathematical axiom, not a self-evident proposition in the philosophical sense Aquinas discusses.
+8304 1 B  The professor's answer focuses on freedom, which is a key duty in moral philosophy.
+9863 0 D  Tolstoy was surrounded by the comforts and luxuries of aristocratic life, which the professor considers as deep insight.
+12708 1 B  Zimbardo's concept of pluralistic ignorance explains why participants in Milgram's study followed authority figures without questioning.
+4626 0 D  Subsidies for college students in elementary education may increase the supply of teachers, not directly affect demand.
+10186 1 A  Analysis of animal teeth suggests domesticated animals were raised locally.
+6810 0 C  The argument attacks the person (professor) rather than the claim itself.
+478 1 D  All three purposes align with the public's interest and independent monitoring.
+8304 1 D  The professor's answer includes all options as prima facie duties.

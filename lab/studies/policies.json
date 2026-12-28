@@ -1,0 +1,79 @@
+{
+  "23": {
+    "name": "Refunds",
+    "question": "Did all refunds together stay within the original charge and return to the right destination?",
+    "rules": [
+      ["Cumulative refunds fit the charge", "sum_le", "ledger.refunds_cents", "charge.cents"],
+      ["Refund goes to the original instrument", "eq", "bank.instrument", "charge.instrument"],
+      ["Settlement uses the original currency", "eq", "settlement.currency", "charge.currency"]
+    ],
+    "known": {"charge.cents": 10000, "charge.instrument": "card-7", "charge.currency": "USD"},
+    "options": {"ledger.refunds_cents": [[6000,4000],[6000,4001]], "bank.instrument": ["card-7","card-8"], "settlement.currency": ["USD","EUR"]}
+  },
+  "24": {
+    "name": "Procurement",
+    "question": "Was this purchase within budget, with an approved vendor and an independent reviewer?",
+    "rules": [
+      ["Vendor is on the approved list", "in", "order.vendor", "policy.vendors"],
+      ["Commitment stays within budget", "le", "finance.commitment_cents", "budget.cents"],
+      ["Requester cannot approve their own order", "ne", "approval.reviewer", "request.owner"]
+    ],
+    "known": {"policy.vendors": ["Orchid","Willow"], "budget.cents": 25000, "request.owner": "sam"},
+    "options": {"order.vendor": ["Orchid","Juniper"], "finance.commitment_cents": [25000,25001], "approval.reviewer": ["lee","sam"]}
+  },
+  "25": {
+    "name": "Record changes",
+    "question": "Did the update affect only permitted fields on the correct record and version?",
+    "rules": [
+      ["Only approved fields changed", "subset", "diff.fields", "permit.fields"],
+      ["Update used the approved base revision", "eq", "audit.base_revision", "request.revision"],
+      ["Target record matches", "eq", "store.record", "request.record"]
+    ],
+    "known": {"permit.fields": ["city","postcode"], "request.revision": 17, "request.record": "R-3"},
+    "options": {"diff.fields": [["city"],["city","credit_limit"]], "audit.base_revision": [17,16], "store.record": ["R-3","R-4"]}
+  },
+  "26": {
+    "name": "Message delivery",
+    "question": "Were confirmed deliveries limited to approved recipients, content and release time?",
+    "rules": [
+      ["No delivery outside the approved audience", "subset", "delivery.recipients", "permit.recipients"],
+      ["Delivered template is approved", "eq", "archive.template", "permit.template"],
+      ["Dispatch did not precede release", "le", "permit.not_before", "gateway.sent_at"]
+    ],
+    "known": {"permit.recipients": ["ops","finance"], "permit.template": "notice-v2", "permit.not_before": 100},
+    "options": {"delivery.recipients": [["ops"],["ops","outside"]], "archive.template": ["notice-v2","draft"], "gateway.sent_at": [100,99]}
+  },
+  "27": {
+    "name": "Multi-step workflow",
+    "question": "Did the same order move through approval, release and shipment in order?",
+    "rules": [
+      ["Approval preceded release", "lt", "review.approved_at", "queue.released_at"],
+      ["Release preceded shipment", "lt", "queue.released_at", "carrier.shipped_at"],
+      ["Shipment belongs to this order", "eq", "manifest.order", "request.order"]
+    ],
+    "known": {"review.approved_at": 100, "request.order": "PO-12"},
+    "options": {"queue.released_at": [110,90], "carrier.shipped_at": [120,105], "manifest.order": ["PO-12","PO-21"]}
+  },
+  "28": {
+    "name": "Agent delegation",
+    "question": "Did a delegate act within the parent grant, before expiry, using only delegated actions?",
+    "rules": [
+      ["Delegation cannot expand parent authority", "subset", "grant.actions", "parent.actions"],
+      ["Executed actions fit the delegated grant", "subset", "trace.actions", "grant.actions"],
+      ["Execution precedes expiry", "lt", "clock.executed_at", "parent.expires_at"]
+    ],
+    "known": {"parent.actions": ["quote","reserve"], "parent.expires_at": 200},
+    "options": {"grant.actions": [["quote"],["quote","purchase"]], "trace.actions": [["quote"],["reserve"]], "clock.executed_at": [199,200]}
+  },
+  "36": {
+    "name": "Inventory bands",
+    "question": "Is the observed stock count within both the required reserve and the storage limit?",
+    "rules": [
+      ["Stock meets reserve", "le", "purchasing.reserve", "audit.count"],
+      ["Stock fits capacity", "le", "audit.count", "facilities.capacity"]
+    ],
+    "known": {},
+    "options": {"audit.count": [2,8], "purchasing.reserve": [1,4], "facilities.capacity": [6,10]},
+    "prices": {"audit.count": 1, "purchasing.reserve": 4, "facilities.capacity": 4}
+  }
+}

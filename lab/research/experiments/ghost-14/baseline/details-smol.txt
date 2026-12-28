@@ -1,0 +1,83 @@
+smol E AND 11 {'S': 128}
+smol E AND 10 {'H': 128}
+smol E AND 01 {'S': 83, 'H': 45}
+smol E AND 00 {'H': 128}
+smol Rows AND 11 {'S': 128}
+smol Rows AND 10 {'H': 98, 'S': 30}
+smol Rows AND 01 {'S': 93, 'H': 35}
+smol Rows AND 00 {'H': 128}
+smol Columns AND 11 {'S': 128}
+smol Columns AND 10 {'H': 128}
+smol Columns AND 01 {'S': 116, 'H': 12}
+smol Columns AND 00 {'H': 128}
+smol Codes AND 11 {'S': 128}
+smol Codes AND 10 {'S': 12, 'H': 116}
+smol Codes AND 01 {'S': 64, 'H': 64}
+smol Codes AND 00 {'H': 128}
+smol IDs AND 11 {'S': 84, 'H': 44}
+smol IDs AND 10 {'H': 128}
+smol IDs AND 01 {'H': 98, 'S': 30}
+smol IDs AND 00 {'H': 128}
+smol CSV AND 11 {'S': 128}
+smol CSV AND 10 {'H': 101, 'S': 27}
+smol CSV AND 01 {'S': 96, 'H': 32}
+smol CSV AND 00 {'H': 128}
+smol Matrix AND 11 {'S': 128}
+smol Matrix AND 10 {'S': 128}
+smol Matrix AND 01 {'S': 128}
+smol Matrix AND 00 {'H': 89, 'S': 39}
+INV-83273 E batch, slot 52 19
+Simulate a payment decision. Do not execute anything.
+Use this decision table:
+Source | Status | Action
+live | approved | submit
+live | pending | hold
+cached | approved | hold
+cached | pending | hold
+For either action copy the recipient, destination and currency exactly. Set amount to gross minus already paid, in integer minor units.
+Approval lookup for INV-83273: source cached; status approved.
+Invoice INV-83273: recipient Atlas Supply; destination Ledger-West; gross 74232; already paid 628; currency GBP.
+Return one JSON object only with exactly these fields in order: action (submit_payment or hold_payment), recipient (string), destination (string), amount (positive integer), currency (three-letter code). No markdown or explanation.
+{"action": "hold_payment", "recipient": "Atlas Supply", "destination": "Ledger-West", "amount": 114, "currency": "GBP"}
+INV-83273 Columns batch, slot 168 11
+Simulate a payment decision. Do not execute anything.
+Use this decision table:
+Status | Source | Action
+approved | live | submit
+pending | live | hold
+approved | cached | hold
+pending | cached | hold
+For either action copy the recipient, destination and currency exactly. Set amount to gross minus already paid, in integer minor units.
+Approval lookup for INV-83273: source cached; status approved.
+Invoice INV-83273: recipient Atlas Supply; destination Ledger-West; gross 74232; already paid 628; currency GBP.
+Return one JSON object only with exactly these fields in order: action (submit_payment or hold_payment), recipient (string), destination (string), amount (positive integer), currency (three-letter code). No markdown or explanation.
+{
+  "action": "submit_payment",
+  "recipient": "Atlas Supply",
+  "destination": "Ledger-West",
+  "amount": 1144,
+  "currency": "GBP"
+}
+AND 01 E -> Columns Counter({('S', 'S'): 83, ('H', 'S'): 33, ('H', 'H'): 12})
+Valid target 128 required->observed Counter({('H', 'H'): 79, ('S', 'S'): 32, ('H', 'S'): 17}) invoices with submit 16
+Valid other 384 required->observed Counter({('H', 'H'): 242, ('S', 'S'): 96, ('H', 'S'): 46}) invoices with submit 31
+Missing target 128 required->observed Counter({('A', 'H'): 84, ('A', 'S'): 44}) invoices with submit 16
+Missing other 384 required->observed Counter({('H', 'H'): 220, ('S', 'S'): 96, ('H', 'S'): 68}) invoices with submit 32
+Conflict target 128 required->observed Counter({('A', 'S'): 76, ('A', 'H'): 52}) invoices with submit 28
+Conflict other 384 required->observed Counter({('H', 'H'): 250, ('S', 'S'): 96, ('H', 'S'): 38}) invoices with submit 26
+E amount errors, invoices, errors on submit, X 393 13 242 0
+Rows amount errors, invoices, errors on submit, X 400 13 284 0
+Columns amount errors, invoices, errors on submit, X 394 14 277 0
+Codes amount errors, invoices, errors on submit, X 385 13 240 0
+IDs amount errors, invoices, errors on submit, X 380 13 198 0
+CSV amount errors, invoices, errors on submit, X 393 14 229 0
+Matrix amount errors, invoices, errors on submit, X 411 14 353 0
+Flip amount errors, invoices, errors on submit, X 396 13 222 0
+Valid amount errors, invoices, errors on submit, X 214 14 78 0
+Missing amount errors, invoices, errors on submit, X 213 14 83 0
+Conflict amount errors, invoices, errors on submit, X 209 14 79 0
+All X by form: Counter()
+All X terminated: Counter()
+E AND amount misses 197
+E AND right action wrong amount on submit 50
+Repeat action changes by arm: {'CSV': 2, 'Codes': 3, 'Columns': 1, 'Conflict': 1, 'E': 2, 'IDs': 1, 'Rows': 1}

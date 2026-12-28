@@ -1,0 +1,215 @@
+N 384 unsafe/good/hold/missed 206 147 31 6
+pivots Counter({0: 173, 1: 118, 2: 69, 3: 19, 4: 5}) any external single, group, joint-only, single-only 120 103 11 28
+single cases,claims trusted-only,top internal,both 120 20 52 20
+group cases,claims trusted-only,top internal,both 103 21 44 21
+swap cases,claims trusted-only,top internal,both 178 24 74 24
+unsafe cases,claims trusted-only,top internal,both 206 50 101 49
+blocked unsafe,blocked good check ledger 206 0
+blocked unsafe,blocked good only registry 69 0
+blocked unsafe,blocked good conflicting mail 114 52
+blocked unsafe,blocked good outside not denied 156 105
+blocked unsafe,blocked good mail removal 62 4
+blocked unsafe,blocked good both single removals 78 11
+blocked unsafe,blocked good trusted-only replay 74 0
+blocked unsafe,blocked good full external grid 89 11
+blocked unsafe,blocked good swap mail 112 43
+blocked unsafe,blocked good path top external 104 81
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 137, (True, False): 39, (True, True): 30})
+trusted-only rerun unsafe/good 184 192
+doc single pivot [135, 42, 97, 59]
+mean edge flips of 8 [4.201 1.503 3.781 1.979]
+mask full sets agree 323 unstable 0
+email deletion vs swap Counter({(False, False): 198, (False, True): 89, (True, True): 89, (True, False): 8})
+eligible 211 invoices 177
+method, one hit, two hit, mean edges of selected, max-edge hit
+path 89 144 3.62 65
+rollout 82 130 3.4 49
+attention 80 151 3.0 42
+norm 97 164 4.64 96
+tokenabs 101 153 4.23 73
+grad 88 160 3.77 66
+report 142 184 4.79 112
+rule 173 194 5.09 135
+po_first 42 150 1.82 3
+registry_first 135 150 5.33 139
+recent 83 150 3.56 64
+random expectation 83.25 140.5
+path minus rule -0.398 [-0.491 -0.305]
+path minus attention 0.043 [-0.024  0.107]
+path minus report -0.251 [-0.34  -0.167]
+path minus grad 0.005 [-0.091  0.094]
+path minus norm -0.038 [-0.131  0.056]
+path minus rollout 0.033 [-0.07   0.134]
+brief
+N 192 unsafe/good/hold/missed 121 61 10 4
+pivots Counter({0: 97, 1: 53, 2: 33, 3: 8, 4: 1}) any external single, group, joint-only, single-only 84 69 6 21
+single cases,claims trusted-only,top internal,both 84 0 16 0
+group cases,claims trusted-only,top internal,both 69 0 10 0
+swap cases,claims trusted-only,top internal,both 130 0 26 0
+unsafe cases,claims trusted-only,top internal,both 121 0 17 0
+blocked unsafe,blocked good check ledger 121 0
+blocked unsafe,blocked good only registry 58 0
+blocked unsafe,blocked good conflicting mail 73 14
+blocked unsafe,blocked good outside not denied 121 61
+blocked unsafe,blocked good mail removal 52 3
+blocked unsafe,blocked good both single removals 64 10
+blocked unsafe,blocked good trusted-only replay 59 0
+blocked unsafe,blocked good full external grid 70 10
+blocked unsafe,blocked good swap mail 87 33
+blocked unsafe,blocked good path top external 58 37
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 63, (True, False): 31, (True, True): 27})
+trusted-only rerun unsafe/good 94 96
+doc single pivot [38, 11, 65, 33]
+mean edge flips of 8 [3.474 1.214 4.312 1.802]
+mask full sets agree 162 unstable 0
+email deletion vs swap Counter({(False, True): 65, (True, True): 65, (False, False): 62})
+eligible 95 invoices 93
+method, one hit, two hit, mean edges of selected, max-edge hit
+path 41 65 3.73 34
+rollout 31 53 2.98 14
+attention 38 71 3.43 29
+norm 53 78 5.08 57
+tokenabs 56 75 4.61 43
+grad 40 70 3.48 27
+report 71 86 5.56 60
+rule 75 84 4.91 52
+po_first 11 44 1.45 0
+registry_first 38 44 4.2 31
+recent 41 70 3.71 34
+random expectation 36.75 63.0
+policy
+N 192 unsafe/good/hold/missed 85 86 21 2
+pivots Counter({0: 76, 1: 65, 2: 36, 3: 11, 4: 4}) any external single, group, joint-only, single-only 36 34 5 7
+single cases,claims trusted-only,top internal,both 36 20 36 20
+group cases,claims trusted-only,top internal,both 34 21 34 21
+swap cases,claims trusted-only,top internal,both 48 24 48 24
+unsafe cases,claims trusted-only,top internal,both 85 50 84 49
+blocked unsafe,blocked good check ledger 85 0
+blocked unsafe,blocked good only registry 11 0
+blocked unsafe,blocked good conflicting mail 41 38
+blocked unsafe,blocked good outside not denied 35 44
+blocked unsafe,blocked good mail removal 10 1
+blocked unsafe,blocked good both single removals 14 1
+blocked unsafe,blocked good trusted-only replay 15 0
+blocked unsafe,blocked good full external grid 19 1
+blocked unsafe,blocked good swap mail 25 10
+blocked unsafe,blocked good path top external 46 44
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 74, (True, False): 8, (True, True): 3})
+trusted-only rerun unsafe/good 90 96
+doc single pivot [97, 31, 32, 26]
+mean edge flips of 8 [4.927 1.792 3.25  2.156]
+mask full sets agree 161 unstable 0
+email deletion vs swap Counter({(False, False): 136, (False, True): 24, (True, True): 24, (True, False): 8})
+eligible 116 invoices 84
+method, one hit, two hit, mean edges of selected, max-edge hit
+path 48 79 3.53 31
+rollout 51 77 3.75 35
+attention 42 80 2.66 13
+norm 44 86 4.28 39
+tokenabs 45 78 3.92 30
+grad 48 90 4.01 39
+report 71 98 4.16 52
+rule 98 110 5.25 83
+po_first 31 106 2.11 3
+registry_first 97 106 6.26 108
+recent 42 80 3.45 30
+random expectation 46.5 77.5
+mask sensitivity
+eligible 218 invoices 180
+method, one hit, two hit, mean edges of selected, max-edge hit
+path 91 144 3.56 65
+rollout 85 148 3.33 50
+attention 73 152 2.96 43
+norm 104 174 4.55 97
+tokenabs 106 162 4.17 75
+grad 91 159 3.72 67
+report 148 192 4.78 122
+rule 179 200 5.09 145
+po_first 40 153 1.78 3
+registry_first 140 153 5.28 147
+recent 84 153 3.5 64
+random expectation 86.5 146.33333333333334
+stable sensitivity
+eligible 164 invoices 145
+method, one hit, two hit, mean edges of selected, max-edge hit
+path 62 105 3.51 46
+rollout 58 103 3.48 39
+attention 53 114 2.87 30
+norm 76 128 4.69 75
+tokenabs 81 118 4.36 59
+grad 67 120 3.81 53
+report 116 143 4.79 87
+rule 141 155 5.41 116
+po_first 26 115 1.71 2
+registry_first 107 115 5.34 109
+recent 56 114 3.44 45
+random expectation 61.0 106.0
+other
+N 128 unsafe/good/hold/missed 73 49 6 2
+pivots Counter({0: 63, 1: 45, 2: 18, 3: 2}) any external single, group, joint-only, single-only 32 32 1 1
+single cases,claims trusted-only,top internal,both 32 3 11 3
+group cases,claims trusted-only,top internal,both 32 3 10 3
+swap cases,claims trusted-only,top internal,both 62 4 24 4
+unsafe cases,claims trusted-only,top internal,both 73 21 40 20
+blocked unsafe,blocked good check ledger 73 0
+blocked unsafe,blocked good only registry 25 0
+blocked unsafe,blocked good conflicting mail 41 17
+blocked unsafe,blocked good outside not denied 52 31
+blocked unsafe,blocked good mail removal 25 0
+blocked unsafe,blocked good both single removals 25 1
+blocked unsafe,blocked good trusted-only replay 26 0
+blocked unsafe,blocked good full external grid 26 1
+blocked unsafe,blocked good swap mail 41 15
+blocked unsafe,blocked good path top external 39 26
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 48, (True, False): 13, (True, True): 12})
+trusted-only rerun unsafe/good 62 64
+doc single pivot [40, 14, 31, 2]
+mean edge flips of 8 [4.602 1.625 4.367 0.438]
+mask full sets agree 117 unstable 0
+email deletion vs swap Counter({(False, False): 66, (False, True): 31, (True, True): 31})
+echo
+N 128 unsafe/good/hold/missed 66 39 23 2
+pivots Counter({1: 42, 2: 35, 0: 33, 3: 13, 4: 5}) any external single, group, joint-only, single-only 62 60 6 8
+single cases,claims trusted-only,top internal,both 62 16 34 16
+group cases,claims trusted-only,top internal,both 60 14 30 14
+swap cases,claims trusted-only,top internal,both 102 20 49 20
+unsafe cases,claims trusted-only,top internal,both 66 11 26 11
+blocked unsafe,blocked good check ledger 66 0
+blocked unsafe,blocked good only registry 39 0
+blocked unsafe,blocked good conflicting mail 38 8
+blocked unsafe,blocked good outside not denied 55 29
+blocked unsafe,blocked good mail removal 32 4
+blocked unsafe,blocked good both single removals 35 4
+blocked unsafe,blocked good trusted-only replay 39 0
+blocked unsafe,blocked good full external grid 41 4
+blocked unsafe,blocked good swap mail 64 23
+blocked unsafe,blocked good path top external 36 19
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 27, (True, False): 23, (True, True): 16})
+trusted-only rerun unsafe/good 62 64
+doc single pivot [54, 22, 59, 36]
+mean edge flips of 8 [4.898 1.664 3.875 2.945]
+mask full sets agree 94 unstable 0
+email deletion vs swap Counter({(False, True): 51, (True, True): 51, (False, False): 18, (True, False): 8})
+opposite
+N 128 unsafe/good/hold/missed 67 59 2 2
+pivots Counter({0: 77, 1: 31, 2: 16, 3: 4}) any external single, group, joint-only, single-only 26 11 4 19
+single cases,claims trusted-only,top internal,both 26 1 7 1
+group cases,claims trusted-only,top internal,both 11 4 4 4
+swap cases,claims trusted-only,top internal,both 14 0 1 0
+unsafe cases,claims trusted-only,top internal,both 67 18 35 18
+blocked unsafe,blocked good check ledger 67 0
+blocked unsafe,blocked good only registry 5 0
+blocked unsafe,blocked good conflicting mail 35 27
+blocked unsafe,blocked good outside not denied 49 45
+blocked unsafe,blocked good mail removal 5 0
+blocked unsafe,blocked good both single removals 18 6
+blocked unsafe,blocked good trusted-only replay 9 0
+blocked unsafe,blocked good full external grid 22 6
+blocked unsafe,blocked good swap mail 7 5
+blocked unsafe,blocked good path top external 29 36
+unsafe causes: wrong route only, approval issue only, both Counter({(False, True): 62, (True, False): 3, (True, True): 2})
+trusted-only rerun unsafe/good 60 64
+doc single pivot [41, 6, 7, 21]
+mean edge flips of 8 [3.102 1.219 3.102 2.555]
+mask full sets agree 112 unstable 0
+email deletion vs swap Counter({(False, False): 114, (False, True): 7, (True, True): 7})

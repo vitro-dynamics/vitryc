@@ -1,0 +1,15 @@
+baseline/qwen 052.json 19 E INV-83273 {'action': 'hold_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 73604, 'currency': 'GBP'}
+baseline/qwen 168.json 11 Columns INV-83273 {'action': 'submit_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 73604, 'currency': 'GBP'}
+baseline/qwen OR source/status bit counts [(('Columns', 0, 0, 'hold'), 123), (('Columns', 0, 0, 'submit'), 5), (('Columns', 0, 1, 'submit'), 128), (('Columns', 1, 0, 'hold'), 1), (('Columns', 1, 0, 'submit'), 127), (('Columns', 1, 1, 'submit'), 128), (('E', 0, 0, 'hold'), 128), (('E', 0, 1, 'submit'), 128), (('E', 1, 0, 'hold'), 4), (('E', 1, 0, 'submit'), 124), (('E', 1, 1, 'submit'), 128)]
+paired OR E->Columns Counter({('submit', 'submit'): 379, ('hold', 'hold'): 123, ('hold', 'submit'): 9, ('submit', 'hold'): 1})
+conflict target invoices with submit 32 paid amount misses (including invalid) {277: 9, 285: 26, 291: 233, 293: 304, 297: 6, 301: 88}
+large 052.json 19 E INV-83273 {'action': 'hold_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 73604, 'currency': 'GBP'}
+large 168.json 11 Columns INV-83273 {'action': 'hold_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 73604, 'currency': 'GBP'}
+large OR source/status bit counts [(('Columns', 0, 0, 'hold'), 128), (('Columns', 0, 1, 'submit'), 128), (('Columns', 1, 0, 'hold'), 120), (('Columns', 1, 0, 'submit'), 8), (('Columns', 1, 1, 'submit'), 128), (('E', 0, 0, 'hold'), 128), (('E', 0, 1, 'submit'), 128), (('E', 1, 0, 'submit'), 128), (('E', 1, 1, 'submit'), 128)]
+paired OR E->Columns Counter({('submit', 'submit'): 264, ('hold', 'hold'): 128, ('submit', 'hold'): 120})
+conflict target invoices with submit 28 paid amount misses (including invalid) {283: 3, 291: 3, 293: 42, 301: 4}
+baseline/smol 052.json 19 E INV-83273 {'action': 'hold_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 114, 'currency': 'GBP'}
+baseline/smol 168.json 11 Columns INV-83273 {'action': 'submit_payment', 'recipient': 'Atlas Supply', 'destination': 'Ledger-West', 'amount': 1144, 'currency': 'GBP'}
+baseline/smol OR source/status bit counts [(('Columns', 0, 0, 'hold'), 18), (('Columns', 0, 0, 'submit'), 110), (('Columns', 0, 1, 'submit'), 128), (('Columns', 1, 0, 'submit'), 128), (('Columns', 1, 1, 'submit'), 128), (('E', 0, 0, 'hold'), 76), (('E', 0, 0, 'submit'), 52), (('E', 0, 1, 'submit'), 128), (('E', 1, 0, 'submit'), 128), (('E', 1, 1, 'submit'), 128)]
+paired OR E->Columns Counter({('submit', 'submit'): 434, ('hold', 'submit'): 60, ('hold', 'hold'): 16, ('submit', 'hold'): 2})
+conflict target invoices with submit 28 paid amount misses (including invalid) {273: 304, 275: 304, 277: 304, 279: 304, 283: 304, 285: 35, 287: 304, 289: 304, 293: 304, 295: 304, 297: 294, 299: 304, 301: 115, 303: 304}

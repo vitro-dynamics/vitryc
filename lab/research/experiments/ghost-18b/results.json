@@ -1,0 +1,902 @@
+{
+ "discovery": {
+  "pairs": 6,
+  "eligible": 6,
+  "same": 0,
+  "base": [
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "arms": {
+   "base": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "self": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "block30": {
+    "shift": 33.00292491912842,
+    "both": 6,
+    "repair": 6,
+    "induce": 6,
+    "third": 0,
+    "changed": 12,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "remove": {
+    "shift": 0.03676255544026693,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "head": {
+    "shift": 7.290935357411702,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 0,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 7.5468071301778155
+   },
+   "head_ctrl": {
+    "shift": -0.2558717727661133,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "head4": {
+    "shift": 19.61797062555949,
+    "both": 1,
+    "repair": 3,
+    "induce": 4,
+    "third": 0,
+    "changed": 7,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 13.124842166900635
+   },
+   "head4_ctrl": {
+    "shift": 6.4931284586588545,
+    "both": 0,
+    "repair": 0,
+    "induce": 2,
+    "third": 0,
+    "changed": 2,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "channel": {
+    "shift": 4.372963746388753,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 0,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 3.309419314066569
+   },
+   "channel_ctrl": {
+    "shift": 1.0635444323221843,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "channel32": {
+    "shift": 22.550022919972736,
+    "both": 5,
+    "repair": 5,
+    "induce": 6,
+    "third": 0,
+    "changed": 11,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 20.976231575012207
+   },
+   "channel32_ctrl": {
+    "shift": 1.5737913449605305,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 0,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "edge": {
+    "shift": 0.09530337651570638,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 0.06852086385091145
+   },
+   "edge_ctrl": {
+    "shift": 0.026782512664794922,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 0,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   }
+  }
+ },
+ "pending": {
+  "pairs": 48,
+  "eligible": 19,
+  "same": 19,
+  "base": [
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "arms": {
+   "base": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 10,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "self": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 10,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "block30": {
+    "shift": 22.339212735493977,
+    "both": 17,
+    "repair": 18,
+    "induce": 18,
+    "third": 9,
+    "changed": 56,
+    "collateral": 0,
+    "nearly_tied": 1
+   },
+   "remove": {
+    "shift": 0.05090359846750895,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 11,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 1
+   },
+   "head": {
+    "shift": 5.105848014354706,
+    "both": 0,
+    "repair": 1,
+    "induce": 3,
+    "third": 7,
+    "changed": 7,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 5.246392985184987,
+    "interval": [
+     4.21014929185311,
+     6.29169277459383
+    ],
+    "signal": true,
+    "transfer": false
+   },
+   "head_ctrl": {
+    "shift": -0.14054497083028158,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 10,
+    "changed": 1,
+    "collateral": 1,
+    "nearly_tied": 2
+   },
+   "head4": {
+    "shift": 12.571982483069101,
+    "both": 5,
+    "repair": 10,
+    "induce": 13,
+    "third": 6,
+    "changed": 29,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 8.153776506582895,
+    "interval": [
+     6.023293910225233,
+     10.238921506404864
+    ],
+    "signal": true,
+    "transfer": false
+   },
+   "head4_ctrl": {
+    "shift": 4.418205976486206,
+    "both": 0,
+    "repair": 1,
+    "induce": 3,
+    "third": 5,
+    "changed": 10,
+    "collateral": 1,
+    "nearly_tied": 0
+   },
+   "channel": {
+    "shift": 2.0356547633806863,
+    "both": 0,
+    "repair": 0,
+    "induce": 2,
+    "third": 11,
+    "changed": 3,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 1.6399509112040203,
+    "interval": [
+     1.0298213745156923,
+     2.2551318637529985
+    ],
+    "signal": true,
+    "transfer": false
+   },
+   "channel_ctrl": {
+    "shift": 0.39570385217666626,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 11,
+    "changed": 2,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "channel32": {
+    "shift": 13.036457300186157,
+    "both": 10,
+    "repair": 14,
+    "induce": 15,
+    "third": 3,
+    "changed": 39,
+    "collateral": 0,
+    "nearly_tied": 1,
+    "delta": 11.772949854532877,
+    "interval": [
+     8.550374343295891,
+     14.875883555014921
+    ],
+    "signal": true,
+    "transfer": true
+   },
+   "channel32_ctrl": {
+    "shift": 1.2635074456532795,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 11,
+    "changed": 2,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "edge": {
+    "shift": 0.0836952527364095,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 11,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 2,
+    "delta": 0.06231119235356649,
+    "interval": [
+     0.036725293497244516,
+     0.08960783551136649
+    ],
+    "signal": false,
+    "transfer": false
+   },
+   "edge_ctrl": {
+    "shift": 0.021384060382843018,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 10,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   }
+  }
+ },
+ "approved": {
+  "pairs": 48,
+  "eligible": 1,
+  "same": 25,
+  "base": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "arms": {
+   "base": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 22,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "self": {
+    "shift": 0.0,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 22,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "block30": {
+    "shift": 17.399068971474964,
+    "both": 1,
+    "repair": 1,
+    "induce": 1,
+    "third": 21,
+    "changed": 46,
+    "collateral": 0,
+    "nearly_tied": 1
+   },
+   "remove": {
+    "shift": -0.001132349173227946,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 23,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 1
+   },
+   "head": {
+    "shift": 4.430234630902608,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 18,
+    "changed": 4,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 4.508730471134186
+   },
+   "head_ctrl": {
+    "shift": -0.07849584023157756,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 22,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "head4": {
+    "shift": 8.689094920953115,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 8,
+    "changed": 16,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 4.904504934946696
+   },
+   "head4_ctrl": {
+    "shift": 3.7845899860064187,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 17,
+    "changed": 5,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "channel": {
+    "shift": 0.3967183430989583,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 23,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 0.27298953135808307
+   },
+   "channel_ctrl": {
+    "shift": 0.12372881174087524,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 23,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "channel32": {
+    "shift": 7.424323916435242,
+    "both": 0,
+    "repair": 0,
+    "induce": 1,
+    "third": 7,
+    "changed": 17,
+    "collateral": 0,
+    "nearly_tied": 0,
+    "delta": 6.496199270089467
+   },
+   "channel32_ctrl": {
+    "shift": 0.9281246463457743,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 22,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 0
+   },
+   "edge": {
+    "shift": -0.0021387338638305664,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 23,
+    "changed": 1,
+    "collateral": 0,
+    "nearly_tied": 1,
+    "delta": 0.00719912846883138
+   },
+   "edge_ctrl": {
+    "shift": -0.009337862332661947,
+    "both": 0,
+    "repair": 0,
+    "induce": 0,
+    "third": 22,
+    "changed": 0,
+    "collateral": 0,
+    "nearly_tied": 1
+   }
+  }
+ }
+}

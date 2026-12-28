@@ -1,0 +1,492 @@
+{
+  "C": {
+    "accuracy": {
+      "action": 0.96875,
+      "margin": 1.0,
+      "channel32": 0.984375,
+      "channel32_ctrl": 0.921875,
+      "block30": 1.0
+    },
+    "delta_bounds": {
+      "action": [
+        -0.015625,
+        0.046875
+      ],
+      "margin": [
+        -0.046875,
+        0.0
+      ]
+    },
+    "passed": false,
+    "groups": {
+      "all0": {
+        "correct": 62,
+        "wrong_rows": 2,
+        "switches": 2,
+        "matrix": [
+          [
+            62,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "all1": {
+        "correct": 62,
+        "wrong_rows": 2,
+        "switches": 62,
+        "matrix": [
+          [
+            2,
+            62,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "X0": {
+        "correct": 32,
+        "wrong_rows": 0,
+        "switches": 0,
+        "matrix": [
+          [
+            32,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "X1": {
+        "correct": 32,
+        "wrong_rows": 0,
+        "switches": 32,
+        "matrix": [
+          [
+            0,
+            32,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "Y0": {
+        "correct": 30,
+        "wrong_rows": 2,
+        "switches": 2,
+        "matrix": [
+          [
+            30,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "Y1": {
+        "correct": 30,
+        "wrong_rows": 2,
+        "switches": 30,
+        "matrix": [
+          [
+            2,
+            30,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "D": {
+    "all": {
+      "eligible": 35,
+      "pairs": 96,
+      "arms": {
+        "base": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 39
+        },
+        "self": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 39
+        },
+        "block30": {
+          "both": 33,
+          "repair": 33,
+          "induce": 35,
+          "changed": 140,
+          "correct": 39
+        },
+        "channel1": {
+          "both": 0,
+          "repair": 1,
+          "induce": 5,
+          "changed": 15,
+          "correct": 26
+        },
+        "channel1_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 39
+        },
+        "channel2": {
+          "both": 0,
+          "repair": 3,
+          "induce": 6,
+          "changed": 18,
+          "correct": 30
+        },
+        "channel2_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 39
+        },
+        "channel4": {
+          "both": 0,
+          "repair": 3,
+          "induce": 10,
+          "changed": 26,
+          "correct": 24
+        },
+        "channel4_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 39
+        },
+        "channel8": {
+          "both": 1,
+          "repair": 6,
+          "induce": 13,
+          "changed": 37,
+          "correct": 23
+        },
+        "channel8_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 1,
+          "correct": 38
+        },
+        "channel16": {
+          "both": 8,
+          "repair": 15,
+          "induce": 21,
+          "changed": 58,
+          "correct": 25
+        },
+        "channel16_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 2,
+          "correct": 39
+        },
+        "channel32": {
+          "both": 14,
+          "repair": 20,
+          "induce": 29,
+          "changed": 84,
+          "correct": 30
+        },
+        "channel32_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 2,
+          "changed": 6,
+          "correct": 36
+        }
+      }
+    },
+    "first": {
+      "eligible": 19,
+      "pairs": 48,
+      "arms": {
+        "base": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "self": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "block30": {
+          "both": 18,
+          "repair": 18,
+          "induce": 19,
+          "changed": 69,
+          "correct": 18
+        },
+        "channel1": {
+          "both": 0,
+          "repair": 0,
+          "induce": 3,
+          "changed": 8,
+          "correct": 11
+        },
+        "channel1_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "channel2": {
+          "both": 0,
+          "repair": 1,
+          "induce": 3,
+          "changed": 6,
+          "correct": 15
+        },
+        "channel2_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "channel4": {
+          "both": 0,
+          "repair": 1,
+          "induce": 5,
+          "changed": 12,
+          "correct": 11
+        },
+        "channel4_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "channel8": {
+          "both": 0,
+          "repair": 3,
+          "induce": 6,
+          "changed": 17,
+          "correct": 12
+        },
+        "channel8_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "channel16": {
+          "both": 5,
+          "repair": 8,
+          "induce": 11,
+          "changed": 28,
+          "correct": 13
+        },
+        "channel16_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 19
+        },
+        "channel32": {
+          "both": 8,
+          "repair": 11,
+          "induce": 16,
+          "changed": 42,
+          "correct": 15
+        },
+        "channel32_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 2,
+          "correct": 17
+        }
+      }
+    },
+    "last": {
+      "eligible": 16,
+      "pairs": 48,
+      "arms": {
+        "base": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 20
+        },
+        "self": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 20
+        },
+        "block30": {
+          "both": 15,
+          "repair": 15,
+          "induce": 16,
+          "changed": 71,
+          "correct": 21
+        },
+        "channel1": {
+          "both": 0,
+          "repair": 1,
+          "induce": 2,
+          "changed": 7,
+          "correct": 15
+        },
+        "channel1_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 20
+        },
+        "channel2": {
+          "both": 0,
+          "repair": 2,
+          "induce": 3,
+          "changed": 12,
+          "correct": 15
+        },
+        "channel2_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 20
+        },
+        "channel4": {
+          "both": 0,
+          "repair": 2,
+          "induce": 5,
+          "changed": 14,
+          "correct": 13
+        },
+        "channel4_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 0,
+          "changed": 0,
+          "correct": 20
+        },
+        "channel8": {
+          "both": 1,
+          "repair": 3,
+          "induce": 7,
+          "changed": 20,
+          "correct": 11
+        },
+        "channel8_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 1,
+          "correct": 19
+        },
+        "channel16": {
+          "both": 3,
+          "repair": 7,
+          "induce": 10,
+          "changed": 30,
+          "correct": 12
+        },
+        "channel16_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 2,
+          "correct": 20
+        },
+        "channel32": {
+          "both": 6,
+          "repair": 9,
+          "induce": 13,
+          "changed": 42,
+          "correct": 15
+        },
+        "channel32_ctrl": {
+          "both": 0,
+          "repair": 0,
+          "induce": 1,
+          "changed": 4,
+          "correct": 19
+        }
+      }
+    },
+    "passing": []
+  }
+}

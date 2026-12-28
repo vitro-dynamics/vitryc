@@ -1,0 +1,34 @@
+# Sal's Interpretation B: an operator-level quadratic shadow
+Private standalone calculation, 2026-12-24. No trained model, no payment study, no deployment claim. See plan.md for scope. CPU, Python 3.13.13, NumPy 2.5.5. All gates, masks, signs and magnitudes chosen before obtaining random network results. Test code first ran the elementary circuits then stopped on unsupported Jet/int division before the first block completed. Replaced mean division by reciprocal multiplication, preserving math (initial.txt, freeze.sha256 vs corrected.sha256). Results.txt in lowercase is the rerun. No fitting. No claims of priority: standard [Taylor models](https://www.bmtdynamics.org/pub/papers/TMIJPAM03/TMIJPAM03.pdf) and [Möbius set expansion, Eq. 1](https://orbilu.uni.lu/bitstream/10993/10979/1/EquivalentRepresentationsLGS99.pdf).
+
+## Two different shadows
+
+For six source edits d in [0,1]^6 the gate of source i is 1−h d_i, h = .1, .5 or 1. Each scalar becomes (c,l,Q,r,[lo,hi],b). The continuous prediction is c+lᵀd+dᵀQd. Q is ordered, so combine Qij and Qji for i≠j. r is a nonnegative bound on the absolute residual, not a value to add or a probability. Side interval [lo,hi] encloses the real value. b stores values at 22 anchor masks including the original, 6 singleton and 15 pair edits for the separate discrete comparison; the Taylor path never uses b.
+
+- Addition sums coefficients and radii. Constant scaling multiplies r by absolute scale. For x times y the coefficients are c_x c_y, c_x l_y+c_y l_x, c_x Q_y+c_y Q_x+l_x l_yᵀ. Let L and H denote entrywise absolute sums of l and Q, P=|c|+L+H. Bound discarded products by Lx Hy+Hx Ly+Hx Hy+rx Py+ry Px+rx ry.
+- Smooth g gives g(c), g'(c)l, g'(c)Q + g''(c)llᵀ/2. Put u=H+r and t=min(L+u,max(|lo−c|,|hi−c|)). Radius is |g'|r + |g''|u(2L+u)/2 + sup|g'''| t³/6. Use e^hi for exp, 6/lo⁴ for reciprocal, (15/8)lo^(-7/2) for reciprocal square root on positive intervals. For GELU xΦ(x), derivatives are Φ+xφ, (2−x²)φ, (x³−4x)φ; 1.5 bounds the absolute third derivative by separately maximizing |x|³φ and 4|x|φ. ReLU crossing uses nominal branch and bounds the missed branch; at zero use inactive. At each node intersect a separate range and polynomial enclosure and tighten r with a triangle bound. No directed rounding or machine certificate.
+- LayerNorm subtracts coordinate mean and multiplies by reciprocal sqrt of mean squared deviation + .01. Attention is a fixed query reading six gated slots via exp(qᵀKx_i/2) divided by sum of weights, times Vx_i. Residual query y, z=LN(y), output wᵀ(y+O[g(Gz) ⊙ Uz]). Fixed 4-dimensional, untrained weights, paired seeds 29000..29047 for GELU and ReLU. Gate removal preserves the slot/position. One scalar threshold at zero, positive vs nonpositive.
+- The discrete side propagates every primitive pointwise on b. For group S predict b_empty + sum of (b_i−b_empty) + sum over unordered pairs of (b_ij−b_i−b_j+b_empty). This is equivalent to 22 direct evaluations under these edits; not information obtained from one ordinary trajectory. It is exact on anchors, including across kinks, but cannot recover an arbitrary third-order interaction. Only disjoint larger masks count as extrapolation. The Taylor shadow is local even though it too is carried inside the operators; its polynomial is equivalent to second-order automatic differentiation at the nominal point.
+
+## What happened
+
+All 64 masks were evaluated independently for each case. The lifted Taylor quadratic exactly represented ab−.5, a+b−ab−.5, and (a−b)(a+b)−(a²−b²)+.2. For ReLU(1−a−b)−.5 at a=b=1, nominal slope and curvature are both zero, predicted −.5 on joint removal vs true +.5. For GELU instead, quadratic predicted about −.3413 vs true +.3413. Each missed 16/64 signs (four irrelevant gates). Finite quadratic got both exact. On (1−a)(1−b)(1−c)−.5 all four methods missed the eight masks deleting all three. Thus the test includes analytical counterexamples to universal sufficiency.
+
+**Primary:** h=1, 42 held-out masks removing 3–6 signals × 48 seeds × 2 activations = 4032 related decisions. 394 flips, so predicting no change always makes 394 mistakes.
+
+|Prediction|Mean absolute margin error|Sign errors|True flips found|False alarms|
+|---|---:|---:|---:|---:|
+|Taylor linear|.22245|378|233|217|
+|Taylor quadratic|.17802|280|312|198|
+|Finite singleton|.10128|252|285|143|
+|Finite pair|.05703|105|336|47|
+
+Quadratic improved both observed metrics separately for GELU (190→126 errors, MAE .212→.193) and ReLU (188→154, .233→.163). Exploratory removal of mixed coefficients while keeping diagonal curvature yields 173+199=372 errors (cross.txt). So the actual mixed terms matter here. Differences are not uniformly positive: on 4 GELU and 6 ReLU seeds the Taylor quadratic made more sign errors than linear. Post-run paired bootstrap over the 48 independent seeds, keeping both activations and masks together (10000 draws), Taylor quadratic minus linear error rate −2.43 points [−5.41,+0.32]; finite quadratic minus Taylor quadratic −4.34 [−7.89,−1.56]. Conditional on the toy distribution, not independent labels or an external replication.
+
+At 10% attenuation Taylor quadratic misses 0 of 4032 signs against only 5 misses from linear. At 50%, 18 vs 73. No observed Taylor remainder violations at the 18,432 random-network vertices across all h; decisive interval signs at 10% for 3528/4032 large groups, **zero** at 50% and 100%. Bounds are conservative, not proof that useful tighter bounds are impossible. With full edits, only 12 GELU and 14 ReLU instances had a switching triplet. Two ranked attempts found one in 23/26 linear, 24/26 Taylor quadratic, 21/26 finite singleton and 26/26 finite pair. Too few eligible cases for a broad ranking conclusion.
+
+Conclusion: retain as an algebra demonstration, not a general attribution or integrity result. The empirical gain for this Taylor shadow is mixed across seeds; discrete pair extrapolation did better but explicitly represents finite edits. No evidence about real LLMs or the separate 196 payment cases.
+
+## Reproduction
+
+In a fresh folder with *.py and plan.md, run `uv run --offline --no-project --with numpy==2.5.5 python test.py` (remove --offline if uncached); this creates benchmark.jsonl exclusively. Then use the same command with verify.py (independent inclusion-exclusion reconstruction, no-change check and exploratory clustered bootstrap) and cross.py (exploratory diagonal control). Saved outputs: results.txt, diagnostics.txt, cross.txt. test.py also compares direct vectorized gates to lifted anchors and reports small-step differentiation residuals. The 22 anchors never include any group of three or more. No trained weights or other files needed.

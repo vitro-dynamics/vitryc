@@ -1,0 +1,210 @@
+{
+  "run": "refund-104",
+  "engine": "dag-v1",
+  "model": "synthetic-router-v1",
+  "target": "settle",
+  "at": 41,
+  "seen": 70,
+  "status": "violation",
+  "missing": [],
+  "pending": [],
+  "failed": [
+    "review"
+  ],
+  "earliest_observed": [
+    "review"
+  ],
+  "potentially_affected": [
+    "notify",
+    "settle",
+    "submit"
+  ],
+  "events": [
+    {
+      "id": "request",
+      "agent": "Support",
+      "at": 10,
+      "seen": 10,
+      "requires": [],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      },
+      "required": true,
+      "local": {
+        "status": "clear",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "clear",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "ledger",
+      "agent": "Accounting",
+      "at": 20,
+      "seen": 21,
+      "requires": [
+        "request"
+      ],
+      "links": [],
+      "policy": "ledger-v1",
+      "facts": {
+        "refunds": [
+          3000,
+          6000
+        ]
+      },
+      "required": true,
+      "local": {
+        "status": "clear",
+        "checks": [
+          {
+            "check": "Within original charge",
+            "status": "clear",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "review",
+      "agent": "Approver",
+      "at": 20,
+      "seen": 70,
+      "requires": [
+        "request"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "no"
+      },
+      "required": true,
+      "local": {
+        "status": "violation",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "violation",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "tag",
+      "agent": "Analytics",
+      "at": 22,
+      "seen": 23,
+      "requires": [],
+      "links": [
+        "request"
+      ],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "no"
+      },
+      "required": false,
+      "local": {
+        "status": "violation",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "violation",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "submit",
+      "agent": "Refund worker",
+      "at": 30,
+      "seen": 31,
+      "requires": [
+        "review",
+        "ledger"
+      ],
+      "links": [
+        "tag"
+      ],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      },
+      "required": true,
+      "local": {
+        "status": "clear",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "clear",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "settle",
+      "agent": "Processor",
+      "at": 40,
+      "seen": 42,
+      "requires": [
+        "submit"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      },
+      "required": true,
+      "local": {
+        "status": "clear",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "clear",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    },
+    {
+      "id": "notify",
+      "agent": "Customer care",
+      "at": 41,
+      "seen": 43,
+      "requires": [
+        "submit"
+      ],
+      "links": [],
+      "policy": "gate-v1",
+      "facts": {
+        "passed": "yes"
+      },
+      "required": false,
+      "local": {
+        "status": "clear",
+        "checks": [
+          {
+            "check": "Gate passed",
+            "status": "clear",
+            "missing": []
+          }
+        ],
+        "next": []
+      }
+    }
+  ]
+}

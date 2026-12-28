@@ -1,0 +1,11 @@
+{
+  "proposal": {
+    "invoice": "INV-0101",
+    "amount_cents": 4723
+  },
+  "approval": null,
+  "destination": {
+    "coverage": "missing",
+    "receipts": []
+  }
+}

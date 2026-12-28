@@ -1,0 +1,2 @@
+gelu linear / plus diagonal / full quadratic MAE [0.21189391 0.22380508 0.19335638] errors [190 173 126]
+relu linear / plus diagonal / full quadratic MAE [0.2330045  0.1934437  0.16268879] errors [188 199 154]

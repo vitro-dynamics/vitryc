@@ -1,0 +1,78 @@
+{
+  "earliest_observed_in_final_slice": [
+    "review"
+  ],
+  "first_known_violation": 70,
+  "history": [
+    {
+      "seen": 10,
+      "status": "unknown",
+      "missing": [
+        "settle"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 21,
+      "status": "unknown",
+      "missing": [
+        "settle"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 23,
+      "status": "unknown",
+      "missing": [
+        "settle"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 31,
+      "status": "unknown",
+      "missing": [
+        "settle"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 42,
+      "status": "unknown",
+      "missing": [
+        "review"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 43,
+      "status": "unknown",
+      "missing": [
+        "review"
+      ],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 50,
+      "status": "clear",
+      "missing": [],
+      "pending": [],
+      "failed": []
+    },
+    {
+      "seen": 70,
+      "status": "violation",
+      "missing": [],
+      "pending": [],
+      "failed": [
+        "review"
+      ]
+    }
+  ]
+}

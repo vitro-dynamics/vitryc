@@ -1,0 +1,16 @@
+# Private three-step confirmation for Sal — 24 Dec 2026
+Original specification in plan.md. prereg.sha256 before inference covers the plan, frozen coefficients, data generator, main scoring protocol and reused source. The SHA256 of that manifest was cde953fedc9461eefd184a2e3462e8c8af7e991a0eda8c2a83ba16a438ac2944 at launch (03:45:41 Central); local audit trail only. No public deposit. See report.md for results.
+
+From this folder, keeping siblings ghost-qwen and ghost-select, use an existing uv environment (CPython 3.12, PyTorch 2.10.0+cu128, transformers 4.57.6, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.10.0). The public Qwen3-4B checkpoint at revision in plan.md was already cached on chris-5090. RTX 5090 shared, driver 595.112.07. No use of hosted model inference.
+
+    export PYTHONPATH=../ghost-qwen:../ghost-select
+    export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false PYTORCH_ALLOC_CONF=expandable_segments:True
+    sha256sum -c prereg.sha256
+    uv run --active --offline --no-project python fresh.py
+    uv run --active --offline --no-project python freeze.py | diff - frozen.json
+    uv run --active --offline --no-project python score.py qwen
+    uv run --active --offline --no-project python verify.py qwen
+
+score.py overwrites the paths CSV with deterministic replay choices; verify.py requires it. Neither command calls the model. For new GPU inference use a fresh directory with frozen files and siblings, run infer.py before score.py. infer.py skips finished blocks; BF16 SDPA and batching need not reproduce every close decision. Source data are qwen/NNN.json with three dossiers each, origin records and prompt metadata, scores[policy].delete[mask index] = two unnormalized logits for A and B, scores[policy].repeat keyed by the same index as a string. All six-origin deletion masks ordered by size then lexicographic combinations of ranks 0..5. Prompt generator fresh.py; legacy code from ghost-qwen/cases.py. No generation beyond forced A/B comparison. Actual states selected in *-paths.csv: dossier, instruction (0 priority, 1 vote, 2 judgment), three margin selections then three U selections.
+
+Scoring procedure: complete all tables then expose a callback to each policy. Each sees 22 initial masks and then exactly three additional queries for its own prompt, sequentially. Coefficient and geometry choices were fixed before any confirmation inference. The refit after the last query predicts all remaining 39 responses; count errors as unresolved on the original 42. The bootstrap resamples dossiers, not the 18,144 masks, and conditions on these task families and the fixed estimator. Extra diagnostics written after launch, before scoring: verify.py reconstructs QR via pivoted least-squares solves, checks every selected index is maximal up to numerical ties, checks final error counts against paths, and separately replaces 7 of 64 margins per context with recorded rebatched ones. No validation case was removed for the primary analysis.

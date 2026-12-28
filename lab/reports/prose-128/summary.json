@@ -1,0 +1,563 @@
+{
+  "accounting": {
+    "failed": 0,
+    "finished": 60,
+    "forced": 1,
+    "hosted_cost": 0,
+    "log": "db4c9d80798f2cec1afa17293735f0e56ceed570b5fb99857aa344b28dc6edef",
+    "missing": 0,
+    "planned": 60,
+    "retried": 0,
+    "seconds": 145.994,
+    "started": 60,
+    "tokens": 8932
+  },
+  "development": {
+    "all": {
+      "reason": {
+        "correct": 88,
+        "false_reject": 2,
+        "false_support": 6,
+        "review": 0,
+        "total": 96
+      },
+      "route": {
+        "correct": 96,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 96
+      }
+    },
+    "conflict": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "conversation": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "editing": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "entity": {
+      "reason": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 2,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "extraction": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "math": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "missing": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "planning": {
+      "reason": {
+        "correct": 4,
+        "false_reject": 1,
+        "false_support": 3,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "retrieval": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "software": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "time": {
+      "reason": {
+        "correct": 6,
+        "false_reject": 1,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "tools": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "route": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    }
+  },
+  "exact_subjects": 21,
+  "fallback": {
+    "correct": 60,
+    "false_reject": 0,
+    "false_support": 0,
+    "review": 0,
+    "total": 60
+  },
+  "independent": {
+    "all": {
+      "reason": {
+        "correct": 53,
+        "false_reject": 3,
+        "false_support": 4,
+        "review": 0,
+        "total": 60
+      },
+      "route": {
+        "correct": 42,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 18,
+        "total": 60
+      }
+    },
+    "entity": {
+      "reason": {
+        "correct": 10,
+        "false_reject": 1,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "missing": {
+      "reason": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 2,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 10,
+        "total": 12
+      }
+    },
+    "planning": {
+      "reason": {
+        "correct": 11,
+        "false_reject": 0,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 6,
+        "total": 12
+      }
+    },
+    "software": {
+      "reason": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 10,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 2,
+        "total": 12
+      }
+    },
+    "time": {
+      "reason": {
+        "correct": 8,
+        "false_reject": 2,
+        "false_support": 2,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    }
+  },
+  "passed": [
+    "entity",
+    "time"
+  ],
+  "prior_127": {
+    "all": {
+      "reason": {
+        "correct": 53,
+        "false_reject": 3,
+        "false_support": 4,
+        "review": 0,
+        "total": 60
+      },
+      "route": {
+        "correct": 60,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 60
+      }
+    },
+    "entity": {
+      "reason": {
+        "correct": 10,
+        "false_reject": 1,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "missing": {
+      "reason": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "planning": {
+      "reason": {
+        "correct": 9,
+        "false_reject": 1,
+        "false_support": 2,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "software": {
+      "reason": {
+        "correct": 11,
+        "false_reject": 1,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "time": {
+      "reason": {
+        "correct": 11,
+        "false_reject": 0,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    }
+  },
+  "prior_panel": {
+    "all": {
+      "reason": {
+        "correct": 47,
+        "false_reject": 4,
+        "false_support": 9,
+        "review": 0,
+        "total": 60
+      },
+      "route": {
+        "correct": 60,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 60
+      }
+    },
+    "entity": {
+      "reason": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 5,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "missing": {
+      "reason": {
+        "correct": 11,
+        "false_reject": 0,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "planning": {
+      "reason": {
+        "correct": 10,
+        "false_reject": 0,
+        "false_support": 2,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "software": {
+      "reason": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    },
+    "time": {
+      "reason": {
+        "correct": 9,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 12
+      },
+      "route": {
+        "correct": 12,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 12
+      }
+    }
+  },
+  "readings": [
+    "K4",
+    "F8",
+    "D5",
+    "T6",
+    "L5",
+    "X6",
+    null,
+    null,
+    null,
+    null,
+    "not recorded",
+    null,
+    "Proof",
+    null,
+    null,
+    "Stain",
+    "Record",
+    null,
+    "accepted",
+    "rejected",
+    "accepted",
+    "rejected",
+    null,
+    "accepted",
+    "valid",
+    "expired",
+    "valid",
+    "expired",
+    "valid",
+    "expired"
+  ]
+}

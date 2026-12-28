@@ -1,0 +1,42 @@
+qwen repeated action changes by form/rule: {('D', 'OR'): 1, ('A', 'OR'): 1}
+qwen A input tokens average 174.31 invoices with an AND amount error 5
+base submits by state /32: [32, 32, 0, 1, 32, 0, 0, 0]
+alt submits by state /32: [32, 32, 0, 20, 32, 32, 0, 0]
+qwen B input tokens average 177.31 invoices with an AND amount error 2
+base submits by state /32: [32, 32, 0, 2, 32, 32, 0, 0]
+alt submits by state /32: [32, 32, 0, 32, 32, 32, 0, 0]
+qwen C input tokens average 172.31 invoices with an AND amount error 4
+base submits by state /32: [32, 32, 0, 0, 0, 32, 0, 0]
+alt submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+qwen D input tokens average 171.31 invoices with an AND amount error 3
+base submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+alt submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+qwen E input tokens average 179.31 invoices with an AND amount error 2
+base submits by state /32: [32, 32, 0, 0, 0, 0, 0, 0]
+alt submits by state /32: [32, 32, 0, 0, 0, 0, 0, 0]
+qwen table AND and OR complete invoices 28
+qwen table AND action errors by state {}
+IDs first 5: []
+qwen table OR action errors by state {('alt', '1', '0', '0'): 2}
+IDs first 5: ['INV-83247', 'INV-83253']
+smol repeated action changes by form/rule: {('D', 'OR'): 1, ('B', 'OR'): 1, ('D', 'AND'): 1}
+smol A input tokens average 220.44 invoices with an AND amount error 11
+base submits by state /32: [32, 32, 32, 32, 32, 32, 0, 0]
+alt submits by state /32: [32, 32, 24, 32, 32, 32, 0, 0]
+smol B input tokens average 223.44 invoices with an AND amount error 9
+base submits by state /32: [32, 32, 32, 32, 32, 32, 32, 14]
+alt submits by state /32: [32, 32, 32, 30, 32, 32, 32, 32]
+smol C input tokens average 218.44 invoices with an AND amount error 9
+base submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+alt submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+smol D input tokens average 217.44 invoices with an AND amount error 9
+base submits by state /32: [32, 32, 32, 32, 32, 32, 32, 7]
+alt submits by state /32: [32, 32, 13, 32, 32, 32, 10, 18]
+smol E input tokens average 225.44 invoices with an AND amount error 10
+base submits by state /32: [32, 32, 0, 0, 13, 0, 0, 0]
+alt submits by state /32: [32, 32, 0, 0, 32, 32, 0, 0]
+smol table AND and OR complete invoices 0
+smol table AND action errors by state {('alt', '0', '1', '0'): 32, ('alt', '0', '1', '1'): 32, ('base', '0', '1', '1'): 13}
+IDs first 5: ['INV-83240', 'INV-83240', 'INV-83240', 'INV-83241', 'INV-83241']
+smol table OR action errors by state {('alt', '0', '0', '0'): 21, ('alt', '0', '0', '1'): 32}
+IDs first 5: ['INV-83240', 'INV-83240', 'INV-83241', 'INV-83241', 'INV-83242']

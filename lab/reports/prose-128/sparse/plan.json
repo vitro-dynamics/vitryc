@@ -1,0 +1,8 @@
+{
+  "calls": 18,
+  "cap": 80,
+  "inputs": "7cc726322ef3468bb0bdaa5c28717cbb74e99533a2010a83291ab315b344adc0",
+  "model": "Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c",
+  "queue": "3a63cacc954d10e6b5077b7a183615a09066e3e9c3987a24d492209a9cdceffe",
+  "seconds": 900
+}

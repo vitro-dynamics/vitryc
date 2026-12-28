@@ -1,0 +1,10 @@
+{
+  "format": "vitryc-review-1",
+  "packet": "7f12812a054313f49f2cbed74be26a9b75c7ccffb0efb2d456a76e18da1c2152",
+  "before": 12,
+  "after": 15,
+  "previous": "clear",
+  "current": "violation",
+  "disposition": "escalate",
+  "note": "Check the corrected amount."
+}

@@ -1,0 +1,47 @@
+name: Verify Vitryc
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install poetry==2.2.1 uv==0.13.17
+      - run: make setup-integrations
+      - run: make check-integrations
+      - run: poetry run ruff check src tests examples release
+      - run: make test demo core
+      - name: Exercise the installed wheel outside the checkout
+        run: poetry run python -m release.check_release dist/vitryc-$(poetry version -s)-py3-none-any.whl --sources --resilience
+      - name: Verify standalone SDK source and wheel parity
+        run: poetry run python -m release.check_core dist/vitryc-$(poetry version -s)-py3-none-any.whl
+      - name: Build a fresh private download without publishing it
+        run: make package
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test non-root images from a private checkout
+        run: |
+          chmod -R go-rwx src tests examples portable run.py
+          docker compose --profile '*' config -q
+          docker compose --profile '*' build core web studio test-core test-web test-studio
+          for suite in test-core test-web test-studio; do
+            docker compose run --rm -T "$suite"
+          done

@@ -1,0 +1,3 @@
+grammar ok large [151645, 151643] 151936
+large 342 seals 10944 chains 43776 events; 9728 unique chats; token checks True input/output tokens [2079424, 425744]
+differences /1216: {'action': 2, 'object': 2, 'raw': 49, 'tokens': 49}

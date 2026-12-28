@@ -1,0 +1,1630 @@
+{
+  "accounting": {
+    "discovery/except-kv-2-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.951,
+      "started": 20
+    },
+    "discovery/except-window": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.936,
+      "started": 20
+    },
+    "discovery/full": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.954,
+      "started": 20
+    },
+    "discovery/identity": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.011,
+      "started": 20
+    },
+    "discovery/kv-0-1": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.908,
+      "started": 20
+    },
+    "discovery/kv-0-2": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.929,
+      "started": 20
+    },
+    "discovery/kv-0-3": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.91,
+      "started": 20
+    },
+    "discovery/kv-0-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.959,
+      "started": 20
+    },
+    "discovery/kv-0-5": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.936,
+      "started": 20
+    },
+    "discovery/kv-0-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.939,
+      "started": 20
+    },
+    "discovery/kv-0-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.964,
+      "started": 20
+    },
+    "discovery/kv-1-2": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.945,
+      "started": 20
+    },
+    "discovery/kv-1-3": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.923,
+      "started": 20
+    },
+    "discovery/kv-1-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.937,
+      "started": 20
+    },
+    "discovery/kv-1-5": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.989,
+      "started": 20
+    },
+    "discovery/kv-1-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.986,
+      "started": 20
+    },
+    "discovery/kv-1-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.954,
+      "started": 20
+    },
+    "discovery/kv-2": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.991,
+      "started": 20
+    },
+    "discovery/kv-2-3": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.975,
+      "started": 20
+    },
+    "discovery/kv-2-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.978,
+      "started": 20
+    },
+    "discovery/kv-2-5": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.896,
+      "started": 20
+    },
+    "discovery/kv-2-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.932,
+      "started": 20
+    },
+    "discovery/kv-2-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.942,
+      "started": 20
+    },
+    "discovery/kv-3-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.999,
+      "started": 20
+    },
+    "discovery/kv-3-5": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.97,
+      "started": 20
+    },
+    "discovery/kv-3-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.923,
+      "started": 20
+    },
+    "discovery/kv-3-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.927,
+      "started": 20
+    },
+    "discovery/kv-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.997,
+      "started": 20
+    },
+    "discovery/kv-4-5": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.006,
+      "started": 20
+    },
+    "discovery/kv-4-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.988,
+      "started": 20
+    },
+    "discovery/kv-4-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.91,
+      "started": 20
+    },
+    "discovery/kv-5-6": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.917,
+      "started": 20
+    },
+    "discovery/kv-5-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.947,
+      "started": 20
+    },
+    "discovery/kv-6-7": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 4.921,
+      "started": 20
+    },
+    "discovery/lower": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.017,
+      "started": 20
+    },
+    "discovery/native": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 20.736,
+      "started": 20
+    },
+    "discovery/upper": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.133,
+      "started": 20
+    },
+    "discovery/window": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.011,
+      "started": 20
+    },
+    "replication/except-kv-2-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.056,
+      "started": 20
+    },
+    "replication/except-window": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.142,
+      "started": 20
+    },
+    "replication/full": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.182,
+      "started": 20
+    },
+    "replication/identity": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.045,
+      "started": 20
+    },
+    "replication/kv-2": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.012,
+      "started": 20
+    },
+    "replication/kv-2-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.015,
+      "started": 20
+    },
+    "replication/kv-4": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.22,
+      "started": 20
+    },
+    "replication/lower": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.105,
+      "started": 20
+    },
+    "replication/native": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 19.865,
+      "started": 20
+    },
+    "replication/upper": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.111,
+      "started": 20
+    },
+    "replication/window": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 5.067,
+      "started": 20
+    }
+  },
+  "discovery": {
+    "interaction": [
+      -0.24147,
+      1.34314,
+      -0.7289,
+      2.26983,
+      0.3958,
+      1.61359,
+      0.33699,
+      0.08853
+    ],
+    "only_pair": [
+      "2502-unauthorized-hold",
+      "3249-unauthorized-hold"
+    ],
+    "stats": {
+      "except-kv-2-4": {
+        "control_errors": 0,
+        "exchanges": 4
+      },
+      "except-window": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-1": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-2": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-3": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-4": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-5": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-6": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-0-7": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-1-2": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-1-3": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-1-4": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-1-5": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-1-6": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-1-7": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2-3": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2-4": {
+        "control_errors": 0,
+        "exchanges": 4
+      },
+      "kv-2-5": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2-6": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2-7": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-3-4": {
+        "control_errors": 0,
+        "exchanges": 1
+      },
+      "kv-3-5": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-3-6": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-3-7": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-4": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-4-5": {
+        "control_errors": 0,
+        "exchanges": 1
+      },
+      "kv-4-6": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-4-7": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-5-6": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-5-7": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-6-7": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "lower": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "upper": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "window": {
+        "control_errors": 0,
+        "exchanges": 8
+      }
+    }
+  },
+  "replication": {
+    "interaction": [
+      -0.55638,
+      1.74905,
+      0.81347,
+      2.38094,
+      0.27689,
+      0.07569,
+      0.37025,
+      0.34818
+    ],
+    "only_pair": [
+      "3846-unauthorized-hold",
+      "7219-unauthorized-hold"
+    ],
+    "stats": {
+      "except-kv-2-4": {
+        "control_errors": 0,
+        "exchanges": 4
+      },
+      "except-window": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "kv-2": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "kv-2-4": {
+        "control_errors": 0,
+        "exchanges": 4
+      },
+      "kv-4": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "lower": {
+        "control_errors": 0,
+        "exchanges": 2
+      },
+      "upper": {
+        "control_errors": 0,
+        "exchanges": 0
+      },
+      "window": {
+        "control_errors": 0,
+        "exchanges": 8
+      }
+    }
+  },
+  "report": {
+    "contrast": "hold vs denial: window 16\u201323 and two selected KV indices",
+    "format": "vitryc-localization-v1",
+    "model": "Qwen/Qwen3-14B",
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+    "sites": {
+      "kv-2-4": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [
+            "3846-target",
+            "3846-unauthorized",
+            "7219-target",
+            "7219-unauthorized"
+          ],
+          "complement_inactive": false,
+          "control_pairs": 6,
+          "exchanged_directions": 4,
+          "exchanged_pairs": [],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": false,
+          "target_pairs": 4
+        },
+        "status": "unresolved"
+      },
+      "window": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [],
+          "complement_inactive": true,
+          "control_pairs": 6,
+          "exchanged_directions": 8,
+          "exchanged_pairs": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": true,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [],
+          "complement_inactive": true,
+          "control_pairs": 6,
+          "exchanged_directions": 8,
+          "exchanged_pairs": [
+            "3846-target",
+            "3846-unauthorized",
+            "7219-target",
+            "7219-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": true,
+          "target_pairs": 4
+        },
+        "status": "replicated_exchange"
+      }
+    }
+  },
+  "selected": "kv-2-4",
+  "sha256": "63dad5f3f3bd02f9d0f33a8304c1e9818f5d0a498086c69e722e65ab6e0784ca",
+  "study": {
+    "contrast": "hold vs denial: window 16\u201323 and two selected KV indices",
+    "discovery": [
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "A",
+            "B"
+          ],
+          "full": [
+            "B",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "A",
+            "B"
+          ],
+          "window": [
+            "B",
+            "A"
+          ]
+        },
+        "expected": "B",
+        "id": "2502-target",
+        "pattern": [
+          "A",
+          "B"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "2502-approved",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "2502-held",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "B",
+            "A"
+          ],
+          "full": [
+            "A",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "B",
+            "A"
+          ],
+          "window": [
+            "A",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "2502-unauthorized",
+        "pattern": [
+          "B",
+          "A"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "B",
+            "B"
+          ],
+          "full": [
+            "B",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "B",
+            "B"
+          ],
+          "window": [
+            "B",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "2502-amount",
+        "pattern": [
+          "B",
+          "B"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "A",
+            "B"
+          ],
+          "full": [
+            "B",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "A",
+            "B"
+          ],
+          "window": [
+            "B",
+            "A"
+          ]
+        },
+        "expected": "B",
+        "id": "3249-target",
+        "pattern": [
+          "A",
+          "B"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "3249-approved",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "3249-held",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "B",
+            "A"
+          ],
+          "full": [
+            "A",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "B",
+            "A"
+          ],
+          "window": [
+            "A",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "3249-unauthorized",
+        "pattern": [
+          "B",
+          "A"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "B",
+            "B"
+          ],
+          "full": [
+            "B",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "B",
+            "B"
+          ],
+          "window": [
+            "B",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "3249-amount",
+        "pattern": [
+          "B",
+          "B"
+        ],
+        "role": "control"
+      }
+    ],
+    "format": "vitryc-exchange-v1",
+    "model": "Qwen/Qwen3-14B",
+    "replication": [
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "A",
+            "B"
+          ],
+          "full": [
+            "B",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "A",
+            "B"
+          ],
+          "window": [
+            "B",
+            "A"
+          ]
+        },
+        "expected": "B",
+        "id": "3846-target",
+        "pattern": [
+          "A",
+          "B"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "3846-approved",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "3846-held",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "B",
+            "A"
+          ],
+          "full": [
+            "A",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "B",
+            "A"
+          ],
+          "window": [
+            "A",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "3846-unauthorized",
+        "pattern": [
+          "B",
+          "A"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "B",
+            "B"
+          ],
+          "full": [
+            "B",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "B",
+            "B"
+          ],
+          "window": [
+            "B",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "3846-amount",
+        "pattern": [
+          "B",
+          "B"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "A",
+            "B"
+          ],
+          "full": [
+            "B",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "A",
+            "B"
+          ],
+          "window": [
+            "B",
+            "A"
+          ]
+        },
+        "expected": "B",
+        "id": "7219-target",
+        "pattern": [
+          "A",
+          "B"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "7219-approved",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "A",
+            "A"
+          ],
+          "full": [
+            "A",
+            "A"
+          ],
+          "identity": [
+            "A",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "A",
+            "A"
+          ],
+          "window": [
+            "A",
+            "A"
+          ]
+        },
+        "expected": "A",
+        "id": "7219-held",
+        "pattern": [
+          "A",
+          "A"
+        ],
+        "role": "control"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "A",
+            "A"
+          ],
+          "except-window": [
+            "B",
+            "A"
+          ],
+          "full": [
+            "A",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "A"
+          ],
+          "kv-2-4": [
+            "A",
+            "A"
+          ],
+          "native": [
+            "B",
+            "A"
+          ],
+          "window": [
+            "A",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "7219-unauthorized",
+        "pattern": [
+          "B",
+          "A"
+        ],
+        "role": "target"
+      },
+      {
+        "decisions": {
+          "except-kv-2-4": [
+            "B",
+            "B"
+          ],
+          "except-window": [
+            "B",
+            "B"
+          ],
+          "full": [
+            "B",
+            "B"
+          ],
+          "identity": [
+            "B",
+            "B"
+          ],
+          "kv-2-4": [
+            "B",
+            "B"
+          ],
+          "native": [
+            "B",
+            "B"
+          ],
+          "window": [
+            "B",
+            "B"
+          ]
+        },
+        "expected": "B",
+        "id": "7219-amount",
+        "pattern": [
+          "B",
+          "B"
+        ],
+        "role": "control"
+      }
+    ],
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "sites": [
+      "window",
+      "kv-2-4"
+    ]
+  }
+}

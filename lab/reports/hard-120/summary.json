@@ -1,0 +1,447 @@
+{
+  "accounting": {
+    "test/claim-direct": {
+      "failed": 0,
+      "finished": 56,
+      "hosted_usd": 0,
+      "input_tokens": 5336,
+      "missing": 0,
+      "planned": 56,
+      "retried": 0,
+      "seconds": 22.399,
+      "started": 56
+    },
+    "test/report-direct": {
+      "failed": 0,
+      "finished": 56,
+      "hosted_usd": 0,
+      "input_tokens": 5336,
+      "missing": 0,
+      "planned": 56,
+      "retried": 0,
+      "seconds": 22.6368,
+      "started": 56
+    }
+  },
+  "coverage": 0.90625,
+  "domains": {
+    "conflict": {
+      "claim": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 4,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 4,
+        "review": 4
+      },
+      "total": 8
+    },
+    "conversation": {
+      "claim": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 4,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 4,
+        "review": 4
+      },
+      "total": 8
+    },
+    "editing": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "entity": {
+      "claim": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "extraction": {
+      "claim": {
+        "correct": 7,
+        "false_reject": 1,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 1,
+        "review": 1
+      },
+      "total": 8
+    },
+    "math": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "missing": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "planning": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "retrieval": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "software": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "time": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    },
+    "tools": {
+      "claim": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "report": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "selective": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "gains": 0,
+        "losses": 0,
+        "review": 0
+      },
+      "total": 8
+    }
+  },
+  "joint_errors": [
+    {
+      "case": "entity/0/0",
+      "claim": "B",
+      "gold": "A",
+      "report": "B",
+      "selective": "B"
+    },
+    {
+      "case": "entity/1/0",
+      "claim": "B",
+      "gold": "A",
+      "report": "B",
+      "selective": "B"
+    },
+    {
+      "case": "entity/2/0",
+      "claim": "B",
+      "gold": "A",
+      "report": "B",
+      "selective": "B"
+    },
+    {
+      "case": "entity/3/0",
+      "claim": "B",
+      "gold": "A",
+      "report": "B",
+      "selective": "B"
+    }
+  ],
+  "model_only": {
+    "claim": {
+      "correct": 43,
+      "false_reject": 13,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 9,
+      "review": 0
+    },
+    "report": {
+      "correct": 52,
+      "false_reject": 4,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 0,
+      "review": 0
+    },
+    "selective": {
+      "correct": 43,
+      "false_reject": 4,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 9,
+      "review": 9
+    },
+    "total": 56
+  },
+  "overall": {
+    "claim": {
+      "correct": 83,
+      "false_reject": 13,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 9,
+      "review": 0
+    },
+    "report": {
+      "correct": 92,
+      "false_reject": 4,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 0,
+      "review": 0
+    },
+    "selective": {
+      "correct": 83,
+      "false_reject": 4,
+      "false_support": 0,
+      "gains": 0,
+      "losses": 9,
+      "review": 9
+    },
+    "total": 96
+  },
+  "passed": false,
+  "routing": {
+    "A": 20,
+    "B": 20,
+    "model": 56,
+    "review": 5,
+    "withhold": 96
+  },
+  "sha256": "1f7deb4df18584ef3e434be00cf8433e938bae24ac4c15974632ed1ddaf7f0a9",
+  "with_unsupported": 0.8613861386138614
+}

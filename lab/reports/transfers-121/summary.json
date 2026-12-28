@@ -1,0 +1,38 @@
+{
+  "accounting": {
+    "test/report-direct": {
+      "failed": 0,
+      "finished": 48,
+      "hosted_usd": 0,
+      "input_tokens": 6084,
+      "missing": 0,
+      "planned": 48,
+      "retried": 0,
+      "seconds": 28.0348,
+      "started": 48
+    }
+  },
+  "depths": {
+    "0": {
+      "ledger": 12,
+      "model": 12
+    },
+    "1": {
+      "ledger": 12,
+      "model": 6
+    },
+    "2": {
+      "ledger": 12,
+      "model": 6
+    },
+    "3": {
+      "ledger": 12,
+      "model": 5
+    }
+  },
+  "invalid_withheld": 120,
+  "ledger": 48,
+  "model": 29,
+  "passed": true,
+  "sha256": "204198f7ea0e968622eaaa4ba22d879cb296000a0ef88e6c863255288383b340"
+}

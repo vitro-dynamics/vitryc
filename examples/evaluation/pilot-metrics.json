@@ -1,0 +1,58 @@
+{
+  "evidence": "illustrative",
+  "assigned": 3,
+  "cases_per_month": 200,
+  "months": 6,
+  "reviewer_cents_per_hour": 6000,
+  "engineer_cents_per_hour": 6000,
+  "max_p95_verification_ms": 2000,
+  "baseline": {"integration_min": 0, "monthly_maintenance_min": 0, "monthly_fee_cents": 0},
+  "assisted": {"integration_min": 960, "monthly_maintenance_min": 120, "monthly_fee_cents": 0},
+  "pairs": [
+    {
+      "slot": 1, "reference": "clear",
+      "baseline": {
+        "initial": "clear", "final": "clear",
+        "review_s": 720, "intervention_s": 0, "reopen_s": 0, "elapsed_s": 800,
+        "verification_ms": 100, "requests": 4, "evidence_usd_micros": 0,
+        "intervention_cents": 0, "stored_bytes": 4096
+      },
+      "assisted": {
+        "initial": "violation", "final": "clear",
+        "review_s": 480, "intervention_s": 60, "reopen_s": 120, "elapsed_s": 900,
+        "verification_ms": 500, "requests": 6, "evidence_usd_micros": 100000,
+        "intervention_cents": 200, "stored_bytes": 8192
+      }
+    },
+    {
+      "slot": 2, "reference": "violation",
+      "baseline": {
+        "initial": "violation", "final": "violation",
+        "review_s": 720, "intervention_s": 0, "reopen_s": 0, "elapsed_s": 750,
+        "verification_ms": 200, "requests": 4, "evidence_usd_micros": 0,
+        "intervention_cents": 0, "stored_bytes": 4096
+      },
+      "assisted": {
+        "initial": "violation", "final": "violation",
+        "review_s": 480, "intervention_s": 0, "reopen_s": 0, "elapsed_s": 540,
+        "verification_ms": 600, "requests": 6, "evidence_usd_micros": 100000,
+        "intervention_cents": 0, "stored_bytes": 8192
+      }
+    },
+    {
+      "slot": 3, "reference": "unknown",
+      "baseline": {
+        "initial": "unknown", "final": "unknown",
+        "review_s": 720, "intervention_s": 0, "reopen_s": 0, "elapsed_s": 1200,
+        "verification_ms": 100, "requests": 4, "evidence_usd_micros": 0,
+        "intervention_cents": 0, "stored_bytes": 4096
+      },
+      "assisted": {
+        "initial": "unknown", "final": "unknown",
+        "review_s": 480, "intervention_s": 0, "reopen_s": 0, "elapsed_s": 1100,
+        "verification_ms": 800, "requests": 6, "evidence_usd_micros": 100000,
+        "intervention_cents": 0, "stored_bytes": 8192
+      }
+    }
+  ]
+}

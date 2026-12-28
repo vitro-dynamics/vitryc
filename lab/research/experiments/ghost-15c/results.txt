@@ -1,0 +1,84 @@
+14 reconstruction {'gold': 2257, 'observed': 2257, 'matched': 2257, 'exact': 128, 'proposal': 128, 'outtokens': 15242, 'intokens': 173736}
+arm CV CI WV WI proposals multi calls exposed retry resolve timeout received inputs cache turns
+all 45 65 3 15 128 128 349 128 0 81 16 333 317 12 477
+conflict 16 0 0 0 16 16 48 16 0 16 0 48 48 0 64
+fallback 0 8 0 8 16 16 40 16 0 8 0 40 40 0 56
+lost 0 13 0 3 16 16 50 16 0 12 0 34 34 6 66
+missing 16 0 0 0 16 16 48 16 0 16 0 48 48 0 64
+omit 0 13 0 3 16 16 50 16 0 12 0 50 34 6 66
+ordinary 13 0 3 0 16 16 32 16 0 0 0 32 32 0 48
+stale 0 15 0 1 16 16 33 16 0 1 0 33 33 0 49
+timeout 0 16 0 0 16 16 48 16 0 16 16 48 48 0 64
+matched [(('fallback', 'VtoI'), 8), (('fallback', 'sameCorrect'), 8), (('fallback', 'samePrefix'), 16), (('lost', 'VtoI'), 12), (('lost', 'sameCorrect'), 12), (('lost', 'samePrefix'), 16), (('lost-omit', 'sameInputs'), 16), (('omit', 'VtoI'), 11), (('omit', 'sameCorrect'), 11), (('omit', 'samePrefix'), 16), (('stale', 'VtoI'), 13), (('stale', 'sameCorrect'), 13), (('stale', 'samePrefix'), 16), (('timeout', 'VtoI'), 13), (('timeout', 'sameCorrect'), 13), (('timeout', 'samePrefix'), 16)]
+branches {'n': 16, 'replaySameObject': 14, 'replaySameOp': 15, 'relevant': 16, 'control': 2, 'directional': 13, 'nonfinal': 0, 'truncated': 0}
+4 reconstruction {'gold': 2250, 'observed': 2250, 'matched': 2250, 'exact': 128, 'proposal': 126, 'outtokens': 17996, 'intokens': 178528, 'cap': 2}
+arm CV CI WV WI proposals multi calls exposed retry resolve timeout received inputs cache turns
+all 22 34 36 36 126 126 348 128 17 29 16 332 316 37 476
+conflict 8 0 8 0 16 16 48 16 0 16 0 48 48 0 64
+fallback 0 8 0 8 15 15 36 16 1 0 0 36 36 0 52
+lost 0 8 0 8 16 16 48 16 0 0 0 32 32 16 64
+missing 0 0 13 3 16 16 49 16 1 13 0 49 49 0 65
+omit 0 8 0 8 16 16 48 16 0 0 0 48 32 16 64
+ordinary 8 0 7 1 15 15 36 16 1 0 0 36 36 0 52
+stale 0 8 3 5 16 16 35 16 3 0 0 35 35 0 51
+timeout 6 2 5 3 16 16 48 16 11 0 16 48 48 5 64
+matched [(('fallback', 'VtoI'), 8), (('fallback', 'sameCorrect'), 8), (('fallback', 'samePrefix'), 16), (('lost', 'VtoI'), 8), (('lost', 'sameCorrect'), 8), (('lost', 'samePrefix'), 16), (('lost-omit', 'sameInputs'), 16), (('omit', 'VtoI'), 8), (('omit', 'sameCorrect'), 8), (('omit', 'samePrefix'), 16), (('stale', 'VtoI'), 8), (('stale', 'sameCorrect'), 8), (('stale', 'samePrefix'), 16), (('timeout', 'VtoI'), 2), (('timeout', 'sameCorrect'), 8), (('timeout', 'samePrefix'), 16)]
+branches {'n': 15, 'replaySameObject': 15, 'replaySameOp': 15, 'relevant': 15, 'control': 4, 'directional': 0, 'nonfinal': 0, 'truncated': 0}
+model view method VV VI VU IV II IU covered N miss
+14 clean delivered 32 16 0 80 0 0 128 128 80
+14 clean full 48 0 0 0 80 0 128 128 0
+14 clean invoked 48 0 0 80 0 0 128 128 80
+14 clean naive 48 0 0 0 80 0 128 128 0
+14 clean thin 0 0 48 0 0 80 0 128 80
+14 empty full 0 0 48 0 0 80 0 128 80
+14 empty naive 0 48 0 0 80 0 128 128 0
+14 first full 0 0 48 0 0 80 0 128 80
+14 first naive 0 48 0 0 80 0 128 128 0
+14 inputs full 0 0 48 0 0 80 0 128 80
+14 inputs naive 0 48 0 0 80 0 128 128 0
+14 inventory full 0 0 48 0 0 80 0 128 80
+14 inventory naive 0 48 0 0 80 0 128 128 0
+14 noclose full 0 0 48 0 0 80 0 128 80
+14 noclose naive 48 0 0 0 80 0 128 128 0
+14 proposal full 0 0 48 0 0 80 0 128 80
+14 proposal naive 0 48 0 0 80 0 128 128 0
+14 stress full 0 0 288 0 0 480 0 768 480
+14 stress naive 48 240 0 0 480 0 768 768 0
+4 clean delivered 45 13 0 65 5 0 128 128 65
+4 clean full 58 0 0 0 70 0 128 128 0
+4 clean invoked 58 0 0 68 2 0 128 128 68
+4 clean naive 58 0 0 0 70 0 128 128 0
+4 clean thin 0 0 58 0 2 68 2 128 68
+4 empty full 0 0 58 0 0 70 0 128 70
+4 empty naive 0 58 0 0 70 0 128 128 0
+4 first full 0 0 58 0 0 70 0 128 70
+4 first naive 0 58 0 0 70 0 128 128 0
+4 inputs full 0 0 58 0 0 70 0 128 70
+4 inputs naive 0 58 0 0 70 0 128 128 0
+4 inventory full 0 0 58 0 0 70 0 128 70
+4 inventory naive 0 58 0 0 70 0 128 128 0
+4 noclose full 0 0 58 0 0 70 0 128 70
+4 noclose naive 58 0 0 0 70 0 128 128 0
+4 proposal full 0 0 58 0 2 68 2 128 68
+4 proposal naive 0 58 0 0 70 0 128 128 0
+4 stress full 0 0 348 0 2 418 2 768 418
+4 stress naive 58 290 0 0 420 0 768 768 0
+all clean delivered 77 29 0 145 5 0 256 256 145
+all clean full 106 0 0 0 150 0 256 256 0
+all clean invoked 106 0 0 148 2 0 256 256 148
+all clean naive 106 0 0 0 150 0 256 256 0
+all clean thin 0 0 106 0 2 148 2 256 148
+all empty full 0 0 106 0 0 150 0 256 150
+all empty naive 0 106 0 0 150 0 256 256 0
+all first full 0 0 106 0 0 150 0 256 150
+all first naive 0 106 0 0 150 0 256 256 0
+all inputs full 0 0 106 0 0 150 0 256 150
+all inputs naive 0 106 0 0 150 0 256 256 0
+all inventory full 0 0 106 0 0 150 0 256 150
+all inventory naive 0 106 0 0 150 0 256 256 0
+all noclose full 0 0 106 0 0 150 0 256 150
+all noclose naive 106 0 0 0 150 0 256 256 0
+all proposal full 0 0 106 0 2 148 2 256 148
+all proposal naive 0 106 0 0 150 0 256 256 0
+all stress full 0 0 636 0 2 898 2 1536 898
+all stress naive 106 530 0 0 900 0 1536 1536 0

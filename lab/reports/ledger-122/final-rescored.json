@@ -1,0 +1,1067 @@
+{
+  "accounting": {
+    "costs": {
+      "direct": {
+        "calls": 96,
+        "input_tokens": 8329,
+        "output_tokens": 96,
+        "seconds": 48.0
+      },
+      "ledger": {
+        "calls": 48,
+        "input_tokens": 9121,
+        "output_tokens": 2216,
+        "seconds": 180.1
+      },
+      "reason": {
+        "calls": 96,
+        "input_tokens": 10609,
+        "output_tokens": 3353,
+        "seconds": 139.3
+      }
+    },
+    "finished": 240,
+    "planned": 240,
+    "started": 240
+  },
+  "all_green": false,
+  "domains": {
+    "conflict": {
+      "confirmed": {
+        "correct": 3,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 5,
+        "total": 8
+      },
+      "direct": {
+        "correct": 3,
+        "false_reject": 4,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 3,
+        "false_reject": 4,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "conversation": {
+      "confirmed": {
+        "correct": 5,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 3,
+        "total": 8
+      },
+      "direct": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "editing": {
+      "confirmed": {
+        "correct": 5,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 3,
+        "total": 8
+      },
+      "direct": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 2,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "entity": {
+      "confirmed": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 4,
+        "total": 8
+      },
+      "direct": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "extraction": {
+      "confirmed": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "direct": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "math": {
+      "confirmed": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 4,
+        "total": 8
+      },
+      "direct": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 0,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 8,
+        "total": 8
+      }
+    },
+    "missing": {
+      "confirmed": {
+        "correct": 5,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 3,
+        "total": 8
+      },
+      "direct": {
+        "correct": 5,
+        "false_reject": 3,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 6,
+        "false_reject": 1,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 5,
+        "false_reject": 3,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "planning": {
+      "confirmed": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "direct": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 0,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 8,
+        "total": 8
+      }
+    },
+    "retrieval": {
+      "confirmed": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 2,
+        "total": 8
+      },
+      "direct": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 2,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 6,
+        "false_reject": 2,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      }
+    },
+    "software": {
+      "confirmed": {
+        "correct": 2,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 6,
+        "total": 8
+      },
+      "direct": {
+        "correct": 4,
+        "false_reject": 3,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 6,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 2,
+        "total": 8
+      },
+      "reason": {
+        "correct": 7,
+        "false_reject": 0,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 0,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 8,
+        "total": 8
+      }
+    },
+    "time": {
+      "confirmed": {
+        "correct": 3,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 5,
+        "total": 8
+      },
+      "direct": {
+        "correct": 5,
+        "false_reject": 3,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 4,
+        "total": 8
+      },
+      "reason": {
+        "correct": 5,
+        "false_reject": 1,
+        "false_support": 2,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 0,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 8,
+        "total": 8
+      }
+    },
+    "tools": {
+      "confirmed": {
+        "correct": 4,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 4,
+        "total": 8
+      },
+      "direct": {
+        "correct": 4,
+        "false_reject": 4,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "ledger": {
+        "correct": 8,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 0,
+        "total": 8
+      },
+      "reason": {
+        "correct": 5,
+        "false_reject": 2,
+        "false_support": 1,
+        "review": 0,
+        "total": 8
+      },
+      "rules120": {
+        "correct": 0,
+        "false_reject": 0,
+        "false_support": 0,
+        "review": 8,
+        "total": 8
+      }
+    }
+  },
+  "green": {
+    "confirmed": [
+      "extraction"
+    ],
+    "direct": [
+      "extraction"
+    ],
+    "ledger": [
+      "entity",
+      "conflict",
+      "retrieval",
+      "conversation",
+      "editing",
+      "missing",
+      "extraction",
+      "math",
+      "tools"
+    ],
+    "reason": [
+      "conflict",
+      "extraction",
+      "math"
+    ],
+    "rules120": [
+      "extraction"
+    ]
+  },
+  "improved": true,
+  "log_sha256": "c62703b9de73ae33a7cacf25822157c76e5374ef806934829775b5f5cdf2d338",
+  "misses": [
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "entity",
+      "gold": "A",
+      "id": "final/entity/0/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conflict",
+      "gold": "A",
+      "id": "final/conflict/0/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "A",
+      "domain": "conversation",
+      "gold": "B",
+      "id": "final/conversation/0/1",
+      "ledger": "B",
+      "reason": "B",
+      "rules120": "A"
+    },
+    {
+      "confirmed": "review",
+      "direct": "A",
+      "domain": "editing",
+      "gold": "B",
+      "id": "final/editing/0/1",
+      "ledger": "B",
+      "reason": "B",
+      "rules120": "A"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "missing",
+      "gold": "A",
+      "id": "final/missing/0/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "missing",
+      "gold": "B",
+      "id": "final/missing/0/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "math",
+      "gold": "A",
+      "id": "final/math/0/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "A",
+      "domain": "software",
+      "gold": "A",
+      "id": "final/software/0/0",
+      "ledger": "review",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "software",
+      "gold": "B",
+      "id": "final/software/0/1",
+      "ledger": "review",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "A",
+      "direct": "A",
+      "domain": "time",
+      "gold": "A",
+      "id": "final/time/0/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "planning",
+      "gold": "A",
+      "id": "final/planning/0/0",
+      "ledger": "B",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "tools",
+      "gold": "A",
+      "id": "final/tools/0/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "tools",
+      "gold": "B",
+      "id": "final/tools/0/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "entity",
+      "gold": "A",
+      "id": "final/entity/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conflict",
+      "gold": "A",
+      "id": "final/conflict/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "A",
+      "domain": "conflict",
+      "gold": "B",
+      "id": "final/conflict/1/1",
+      "ledger": "B",
+      "reason": "B",
+      "rules120": "A"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "retrieval",
+      "gold": "A",
+      "id": "final/retrieval/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "retrieval",
+      "gold": "B",
+      "id": "final/retrieval/1/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conversation",
+      "gold": "A",
+      "id": "final/conversation/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "conversation",
+      "gold": "B",
+      "id": "final/conversation/1/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "editing",
+      "gold": "A",
+      "id": "final/editing/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "editing",
+      "gold": "B",
+      "id": "final/editing/1/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "missing",
+      "gold": "A",
+      "id": "final/missing/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "math",
+      "gold": "A",
+      "id": "final/math/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "software",
+      "gold": "A",
+      "id": "final/software/1/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "time",
+      "gold": "A",
+      "id": "final/time/1/0",
+      "ledger": "review",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "time",
+      "gold": "B",
+      "id": "final/time/1/1",
+      "ledger": "review",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "planning",
+      "gold": "B",
+      "id": "final/planning/1/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "tools",
+      "gold": "A",
+      "id": "final/tools/1/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "entity",
+      "gold": "A",
+      "id": "final/entity/2/0",
+      "ledger": "A",
+      "reason": "B",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conflict",
+      "gold": "A",
+      "id": "final/conflict/2/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "math",
+      "gold": "A",
+      "id": "final/math/2/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "software",
+      "gold": "A",
+      "id": "final/software/2/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "time",
+      "gold": "A",
+      "id": "final/time/2/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "time",
+      "gold": "B",
+      "id": "final/time/2/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "planning",
+      "gold": "A",
+      "id": "final/planning/2/0",
+      "ledger": "B",
+      "reason": "B",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "tools",
+      "gold": "A",
+      "id": "final/tools/2/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "entity",
+      "gold": "A",
+      "id": "final/entity/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conflict",
+      "gold": "A",
+      "id": "final/conflict/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "retrieval",
+      "gold": "A",
+      "id": "final/retrieval/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "retrieval",
+      "gold": "B",
+      "id": "final/retrieval/3/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "conversation",
+      "gold": "A",
+      "id": "final/conversation/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "editing",
+      "gold": "A",
+      "id": "final/editing/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "B",
+      "direct": "B",
+      "domain": "editing",
+      "gold": "B",
+      "id": "final/editing/3/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "missing",
+      "gold": "A",
+      "id": "final/missing/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "B"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "math",
+      "gold": "A",
+      "id": "final/math/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "software",
+      "gold": "A",
+      "id": "final/software/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "A",
+      "domain": "software",
+      "gold": "B",
+      "id": "final/software/3/1",
+      "ledger": "B",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "time",
+      "gold": "A",
+      "id": "final/time/3/0",
+      "ledger": "review",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "time",
+      "gold": "B",
+      "id": "final/time/3/1",
+      "ledger": "review",
+      "reason": "A",
+      "rules120": "review"
+    },
+    {
+      "confirmed": "review",
+      "direct": "B",
+      "domain": "tools",
+      "gold": "A",
+      "id": "final/tools/3/0",
+      "ledger": "A",
+      "reason": "A",
+      "rules120": "review"
+    }
+  ],
+  "overall": {
+    "confirmed": {
+      "correct": 55,
+      "false_reject": 2,
+      "false_support": 0,
+      "review": 39,
+      "total": 96
+    },
+    "direct": {
+      "correct": 59,
+      "false_reject": 33,
+      "false_support": 4,
+      "review": 0,
+      "total": 96
+    },
+    "ledger": {
+      "correct": 88,
+      "false_reject": 2,
+      "false_support": 0,
+      "review": 6,
+      "total": 96
+    },
+    "reason": {
+      "correct": 77,
+      "false_reject": 8,
+      "false_support": 11,
+      "review": 0,
+      "total": 96
+    },
+    "rules120": {
+      "correct": 36,
+      "false_reject": 17,
+      "false_support": 3,
+      "review": 40,
+      "total": 96
+    }
+  },
+  "paired_vs": {
+    "direct": {
+      "baseline_only": 4,
+      "ledger_only": 33
+    },
+    "reason": {
+      "baseline_only": 5,
+      "ledger_only": 16
+    },
+    "rules120": {
+      "ledger_only": 52
+    }
+  },
+  "plan": "fcbaf22ba2bf78d35c7b905b29f92b502d7027eefde37b4a09e54fdc8a10a0b8",
+  "split": "final"
+}

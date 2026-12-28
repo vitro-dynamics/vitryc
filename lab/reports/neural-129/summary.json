@@ -1,0 +1,267 @@
+{
+  "accounting": {
+    "elapsed": 131.161005,
+    "failed": 0,
+    "finished": 200,
+    "hosted_usd": 0,
+    "input_tokens": 26088,
+    "missing": 0,
+    "planned": 200,
+    "retried": 0,
+    "seconds": 131.0865,
+    "started": 200
+  },
+  "answer_controls_correct": {
+    "constant_yes": 100,
+    "direct_only": 183,
+    "exact": 200
+  },
+  "bootstrap": {
+    "auc_95": {
+      "18": [
+        0.288503937007874,
+        0.5031669150521609
+      ],
+      "27": [
+        0.5148953301127214,
+        0.6099491237987563
+      ],
+      "9": [
+        0.42272727272727273,
+        0.6119901547116737
+      ],
+      "characters": [
+        0.42634884384813015,
+        0.682937181663837
+      ],
+      "constant": [
+        0.5,
+        0.5
+      ],
+      "final": [
+        0.6440850815850816,
+        0.7787044322056124
+      ],
+      "possible_indirect": [
+        0.6408698433002878,
+        0.808851884312007
+      ]
+    },
+    "draws": 4000,
+    "invalid": 0,
+    "lower_gains": {
+      "18": {
+        "cheap": -0.4691156462585033,
+        "final": -0.45447070914696813
+      },
+      "27": {
+        "cheap": -0.27232459248759744,
+        "final": -0.2115408225905463
+      },
+      "9": {
+        "cheap": -0.34391534391534395,
+        "final": -0.3223004694835681
+      }
+    },
+    "owners": [
+      "astral-sh",
+      "denoland",
+      "huggingface",
+      "numpy",
+      "pandas-dev",
+      "pypa",
+      "pytest-dev",
+      "python",
+      "scikit-learn",
+      "scipy",
+      "vitejs"
+    ]
+  },
+  "by_relation": {
+    "absent": {
+      "errors": 41,
+      "false_reject": 0,
+      "false_support": 41,
+      "n": 100,
+      "ties": 0
+    },
+    "direct": {
+      "errors": 4,
+      "false_reject": 4,
+      "false_support": 0,
+      "n": 83,
+      "ties": 0
+    },
+    "indirect": {
+      "errors": 0,
+      "false_reject": 0,
+      "false_support": 0,
+      "n": 17,
+      "ties": 0
+    }
+  },
+  "by_repo": {
+    "astral-sh/ruff": {
+      "errors": 3,
+      "false_reject": 0,
+      "false_support": 3,
+      "n": 16,
+      "ties": 0
+    },
+    "astral-sh/uv": {
+      "errors": 12,
+      "false_reject": 0,
+      "false_support": 12,
+      "n": 24,
+      "ties": 0
+    },
+    "denoland/deno": {
+      "errors": 2,
+      "false_reject": 1,
+      "false_support": 1,
+      "n": 12,
+      "ties": 0
+    },
+    "huggingface/transformers": {
+      "errors": 3,
+      "false_reject": 0,
+      "false_support": 3,
+      "n": 24,
+      "ties": 0
+    },
+    "numpy/numpy": {
+      "errors": 5,
+      "false_reject": 3,
+      "false_support": 2,
+      "n": 24,
+      "ties": 0
+    },
+    "pandas-dev/pandas": {
+      "errors": 0,
+      "false_reject": 0,
+      "false_support": 0,
+      "n": 2,
+      "ties": 0
+    },
+    "pypa/pip": {
+      "errors": 8,
+      "false_reject": 0,
+      "false_support": 8,
+      "n": 24,
+      "ties": 0
+    },
+    "pytest-dev/pytest": {
+      "errors": 4,
+      "false_reject": 0,
+      "false_support": 4,
+      "n": 12,
+      "ties": 0
+    },
+    "python/cpython": {
+      "errors": 1,
+      "false_reject": 0,
+      "false_support": 1,
+      "n": 4,
+      "ties": 0
+    },
+    "scikit-learn/scikit-learn": {
+      "errors": 3,
+      "false_reject": 0,
+      "false_support": 3,
+      "n": 24,
+      "ties": 0
+    },
+    "scipy/scipy": {
+      "errors": 3,
+      "false_reject": 0,
+      "false_support": 3,
+      "n": 24,
+      "ties": 0
+    },
+    "vitejs/vite": {
+      "errors": 1,
+      "false_reject": 0,
+      "false_support": 1,
+      "n": 10,
+      "ties": 0
+    }
+  },
+  "earliest_superior": null,
+  "earliest_useful": null,
+  "eligible": true,
+  "metrics": {
+    "18": {
+      "auc": 0.4106093189964158,
+      "lift": 0.4444444444444444,
+      "recall": 0.1111111111111111
+    },
+    "27": {
+      "auc": 0.5575627240143369,
+      "lift": 0.35555555555555557,
+      "recall": 0.08888888888888889
+    },
+    "9": {
+      "auc": 0.5310394265232975,
+      "lift": 1.333333333333333,
+      "recall": 0.3333333333333333
+    },
+    "characters": {
+      "auc": 0.590752688172043,
+      "lift": 1.4222222222222223,
+      "recall": 0.35555555555555557
+    },
+    "constant": {
+      "auc": 0.5,
+      "lift": 1.0,
+      "recall": 0.25
+    },
+    "final": {
+      "auc": 0.7182795698924731,
+      "lift": 1.6,
+      "recall": 0.4
+    },
+    "possible_indirect": {
+      "auc": 0.7405017921146954,
+      "lift": 1.9204389574759944,
+      "recall": 0.4801097393689986
+    }
+  },
+  "overall": {
+    "errors": 45,
+    "false_reject": 4,
+    "false_support": 41,
+    "n": 200,
+    "ties": 0
+  },
+  "run": {
+    "device": "cpu",
+    "dtype": "torch.bfloat16",
+    "kind": "run",
+    "plan_sha256": "06cb33c1e03a5ffa61d02c7f95acd9b9534289e5608460205826f2aeacbb3de6",
+    "threads": 4,
+    "time": "2026-12-28T01:59:07.931869+00:00",
+    "torch": "2.8.0+cpu",
+    "transformers": "4.57.3"
+  },
+  "sha256": "e7537969db57203b23eae0c508923b18db836220a47e9cee80ae125408e6c1c3",
+  "within_gold_auc": {
+    "A": {
+      "18": 0.2890625,
+      "27": 1.0,
+      "9": 0.75,
+      "characters": 0.3385416666666667,
+      "constant": 0.5,
+      "final": 0.9453125,
+      "possible_indirect": 0.4114583333333333
+    },
+    "B": {
+      "18": 0.4208350558081852,
+      "27": 0.0,
+      "9": 0.5535345183960314,
+      "characters": 0.6163704009921455,
+      "constant": 0.5,
+      "final": 0.5055808185200497,
+      "possible_indirect": 0.6810665564282762
+    }
+  }
+}

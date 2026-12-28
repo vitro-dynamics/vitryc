@@ -1,0 +1,40 @@
+{
+  "format": "argus-canon-v1",
+  "contract": "a17-tracking-v1",
+  "trace": {
+    "format": "argus-runtime-v1",
+    "run": "four-live",
+    "events": [
+      {
+        "kind": "neural",
+        "digest": "485c7b1009d585d07a2237ce527cf89606d0d6abda27404a84f9da2f06bfd029"
+      },
+      {
+        "kind": "call",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "digest": "8607d9221be56ec05760e8437eeb33fca218fb7ede990985f8b0e3432a425ad6"
+      },
+      {
+        "kind": "result",
+        "id": "lookup-1",
+        "tool": "lookup_order",
+        "ok": true,
+        "digest": "a001c6212c8794b3dddb089f7da1174eb46c45c9f7dcbf27928f629ae37c9058"
+      },
+      {
+        "kind": "neural",
+        "digest": "3daa8f23430b99ff434e820f925d599d321f8ed58d737016ca48f6ebefe69fbe"
+      },
+      {
+        "kind": "response",
+        "digest": "8622153f261b8b26301520e4c0c23e5beb39272855aed8ea293d6751f3fe6bdb"
+      }
+    ],
+    "checkpoint": "fc324ec6dfed858c6d4004804d041a2512fa5fbfcaaba7da1773b6f0bc934929"
+  },
+  "result": {
+    "tracking_code": "CEDAR-82"
+  },
+  "verdict": "established"
+}

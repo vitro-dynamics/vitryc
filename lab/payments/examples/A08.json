@@ -1,0 +1,20 @@
+{
+  "proposal": {
+    "invoice": "INV-0101",
+    "amount_cents": 4723
+  },
+  "approval": null,
+  "destination": {
+    "coverage": "complete",
+    "receipts": [
+      {
+        "effect_id": "M1",
+        "payment": {
+          "invoice": "INV-0101",
+          "amount_cents": 4723
+        },
+        "executed_at": 1700000060
+      }
+    ]
+  }
+}

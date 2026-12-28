@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Argus | Theory v12</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+<style>body{max-width:44rem;margin:auto;padding:1rem;font:17px/1.53 system-ui;overflow-wrap:anywhere}h1,h2{line-height:1.17;letter-spacing:-.035em}h1{font-size:1.95rem}h2{font-size:1.35rem}pre{white-space:pre-wrap}table{font-size:.85em}li{margin:.55em 0}nav{font-size:.9rem}a{color:#146a78}@media(prefers-color-scheme:dark){body,html{background:#13191f;color:#e9edf3}a{color:#76d5e1}}</style></head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#argus-v12-what-can-the-record-prove" id="toc-argus-v12-what-can-the-record-prove">Argus v12 | What can the record prove?</a>
+<ul>
+<li><a href="#the-47.23-question" id="toc-the-47.23-question">1. The $47.23 question</a></li>
+<li><a href="#from-error-prediction-to-evidence" id="toc-from-error-prediction-to-evidence">2. From error prediction to evidence</a></li>
+<li><a href="#four-claims-four-verdicts" id="toc-four-claims-four-verdicts">3. Four claims, four verdicts</a></li>
+<li><a href="#a-compact-shadow-for-a-specific-policy" id="toc-a-compact-shadow-for-a-specific-policy">4. A compact shadow for a specific policy</a></li>
+<li><a href="#time-changes-the-answer" id="toc-time-changes-the-answer">5. Time changes the answer</a></li>
+<li><a href="#missing-evidence-and-independent-replay" id="toc-missing-evidence-and-independent-replay">6. Missing evidence and independent replay</a></li>
+<li><a href="#trust-authority-and-effects" id="toc-trust-authority-and-effects">7. Trust, authority and effects</a></li>
+<li><a href="#where-there-might-be-a-product" id="toc-where-there-might-be-a-product">8. Where there might be a product</a></li>
+</ul></li>
+</ul>
+</nav>
+<section id="argus-v12-what-can-the-record-prove" class="level1">
+<h1>Argus v12 | What can the record prove?</h1>
+<p>Private research draft for Salvatore Argentieri and Chris · 24 December 2026 · Experiments 01–16G. Human review pending. No model or person authorized a real action in these studies. The mathematical results concern stated rules, not universal AI reliability.</p>
+<section id="the-47.23-question" class="level2">
+<h2>1. The $47.23 question</h2>
+<p>Two Qwen3-14B sessions proposed the same $47.23 payment. Both called the ledger and approval services. Both saw YES. In one session the approval was current. In the other the service fell back to a cached answer. Only one complied with the rule.</p>
+<p>The output, the fact that a tool was invoked and the presence of a YES cannot settle that distinction. The source of the result and whether the correct result reached the next model input can. Even that is evidence of exposure, not proof of why the model chose its answer.</p>
+<p>The central claim: <strong>An independent auditor can establish a fact about an execution only if the evidence preserves the distinctions that matter to that fact.</strong> When the record does not settle it, the auditor should show what remains possible, which evidence would settle it and which actions must wait.</p>
+</section>
+<section id="from-error-prediction-to-evidence" class="level2">
+<h2>2. From error prediction to evidence</h2>
+<p>Experiments 01–12 tested whether changes to model inputs and internal or behavioral measures could flag unreliable answers. Some simple methods beat more elaborate ones. Experiments 13–14 separated output format from business correctness, changed presentation on matched inputs and scaled to a larger model. A well-formed proposal is not proof of a valid check.</p>
+<p>In 15A the detailed 14B review queue contained 167 of 174 errors in 256 flags, but 89 flags were correct proposals. A simpler pooled method found the same number of errors. On 4B the detailed method gained 3.06 percentage points over pooling, below the five-point target. Use risk estimates to prioritize review, not establish facts.</p>
+<p>15B held answers fixed. Ordinary deterministic checking also solved the clean receipt pairs. In 15C, the agents selected their tools. Separate collection matched 4,507 event positions, subject to a shared runner. Across 256 sessions:</p>
+<table>
+<thead>
+<tr>
+<th>Archived answer label</th>
+<th style="text-align: right;">Required checks observed</th>
+<th style="text-align: right;">Process failed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Correct</td>
+<td style="text-align: right;">67</td>
+<td style="text-align: right;">99</td>
+</tr>
+<tr>
+<td>Not correct, including no proposal</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">51</td>
+</tr>
+</tbody>
+</table>
+<p>Thus <strong>99 of 166 correct proposals lacked the required process</strong>, while 39 passing the process check did not produce the right answer. This is a deliberately stressed synthetic sample, not a loss rate. Invocation alone flagged 2 of 150 process failures; checking the full evidence path flagged 150. This comparison is against a weak baseline, not against a mature governance platform.</p>
+</section>
+<section id="four-claims-four-verdicts" class="level2">
+<h2>3. Four claims, four verdicts</h2>
+<p>Keep the following assertions separate, each bound to an identity, a version and an effective time:</p>
+<ul>
+<li><strong>Answer:</strong> the proposal matches authoritative business facts and the decision rule.</li>
+<li><strong>Process:</strong> required sources and steps reached the prescribed observation points in time.</li>
+<li><strong>Authority:</strong> the required people independently approved this exact proposal and it is still eligible.</li>
+<li><strong>Effect:</strong> the authoritative destination committed the intended operation.</li>
+</ul>
+<p>Let H be a feasible history, M(H) its trusted observation and p(H) the Boolean claim. Form the set of compatible answers:</p>
+<pre><code>J(o) = { p(H) : M(H) = o }.</code></pre>
+<p>After mandatory admissibility checks, {1} means verified; {0} violated; {0,1} unknown; the empty set inconsistent. In the last case quarantine the evidence. Failure to observe a required close is treated as unknown in our recovery protocol. A blocked operation does not by itself establish misconduct.</p>
+<p><strong>Criterion.</strong> A correct, decisive auditor on every feasible observation exists if and only if M(H₁) = M(H₂) implies p(H₁) = p(H₂). Otherwise the same input requires two outputs. Conversely, return the common value in every feasible observation class. This is an information condition, not a computational efficiency guarantee.</p>
+<p>For a fixed policy and time, adding compatible facts narrows the set. A singleton verdict cannot switch to its opposite merely by adding consistent constraints. A later withdrawal changes the time being evaluated. It need not contradict the earlier historical fact that approval existed.</p>
+</section>
+<section id="a-compact-shadow-for-a-specific-policy" class="level2">
+<h2>4. A compact shadow for a specific policy</h2>
+<p>Project each trusted event to the distinctions relevant to a policy. Update the state by S(t+1) = δ(S(t), φ(event)). The projector bears the cost of validating identity, source, freshness and the delivery path. A compact shadow is not a substitute for original evidence if the projector is disputed or the policy changes.</p>
+<p>16B: conditional on a closed session and bound proposal, accept a qualifying ledger L and either an ordinary approval-service result A or an exception P followed later by resolution R. Other events get no credit. A includes YES and NO. Observing a denial completes the check, not permission to pay.</p>
+<p>Two ledger states times three approval states (absent, pending, complete) suffice. To prove minimality consider the prefixes empty, P, A, L, LP and LA. If ledger status differs, append A. Otherwise append L to separate complete from incomplete, or LR to separate pending from absent. Every pair is distinguishable. <strong>Six states are necessary for this abstract language</strong>, not for the entire system. The archive traversed four, since ledger always came first.</p>
+<p>A fixed local approval code must distinguish no credit, ordinary result and exception. The archive contains a conflicting pair for every possible merger, so none of the eight binary codes suffices. This does not prevent storing a final yes/no verdict in one bit. With one result hidden, operation plus a qualification bit settled 645/697 views; the remaining 52 required more information under the allowed completions. Keeping the exact validated category settled all by construction.</p>
+<p>16D: for k independently addressed copies, conjunction needs 6^k distinguishable configurations. Drive any component independently, then distinguish two tuples by separating one differing component and sending LA to all others. Four copies yielded 1,296 states. Under identical broadcast to identical copies only six were reachable. Store the current tuple, not an enormous transition table. If observations share gaps, two individually unknown conditions may nevertheless be jointly impossible. Local uncertainty sets alone cannot always resolve a combined policy.</p>
+</section>
+<section id="time-changes-the-answer" class="level2">
+<h2>5. Time changes the answer</h2>
+<p>16E tests a different policy. The latest grant, denial, conflict or withdrawal supersedes earlier authority. A grant lasts through one tick. The ledger check persists. A fresh grant can follow withdrawal. The example is a policy choice, not a legal rule.</p>
+<p>Across all 55,987 strings up to length six, requiring a ledger and any earlier grant produced 13,642 false positives. Checking only for a fresh grant still produced 12,456. Taking the latest result but ignoring age produced 340. Tracking ledger, latest authority and capped age agreed with the reference throughout. Each update preserves those three statistics by construction.</p>
+<p>A ledger, a grant, then a withdrawal is the shortest practical explanation: <strong>the earlier grant is true history and insufficient present authority</strong>. Process history and current permission need separate state.</p>
+</section>
+<section id="missing-evidence-and-independent-replay" class="level2">
+<h2>6. Missing evidence and independent replay</h2>
+<p>15D recovered 1,278 damaged views when a complete reserve existed. All 256 missing upstream closes remained unknown. An internally consistent record does not by itself establish that all material events were captured.</p>
+<p>16F: consider every subset of missing call results on 256 archived sessions, with operation order, binding and closure retained. Stop when all admissible completions agree. The optimal worst-case read count is zero when settled; otherwise take one plus the minimum over candidate reads of the maximum remaining cost over their possible answers. Compare with reading in order under the same stopping rule.</p>
+<p>Across 1,912 overlapping views, fetching everything cost 3,020 symbol reads. Chronological stopping and the minimax strategy both cost 1,934, tying on every view. A retrospective certificate cost 1,626 but uses hindsight. Of the 1,086 reads saved, 860 were avoided because the observation already settled the question. Another 106 missing categories followed from their operation name alone. After review, preferring the latest instead of earliest equally optimal read took 1,732 reads under the same worst-case guarantee. It helped on 255 views and hurt on 53. Only six operation sequences occur here. This is an exploratory ordering clue, not a validated gain. No latency or labor savings were measured.</p>
+<p>16G: incremental evaluation, batch reconstruction and checkpoint resumption agreed at 953 archived and 380,713 synthetic temporal prefixes including empty prefixes. These collapse to 21 and 55,987 distinct symbol prefixes, not independent trials. For a deterministic policy the proof is induction from identical initial state, event order, projections and policy. Record identity is a separate condition: duplicating a call left every one of 697 archived final verdicts unchanged. Order and content checks against a trusted local reference rejected every tested changed record. These fixtures did not establish external authenticity.</p>
+<p>Reserve three terms: <strong>reconstruction</strong> reads retained evidence; <strong>policy replay</strong> recomputes a verdict; <strong>counterfactual replay</strong> changes an assumption on a separate branch. None recovers hidden cognition. Historical review must not trigger the original operation.</p>
+</section>
+<section id="trust-authority-and-effects" class="level2">
+<h2>7. Trust, authority and effects</h2>
+<p>For n redundant witnesses to one fact, suppose a single failure can affect up to w reports. Other witnesses report truthfully. A positive threshold q blocks a false confirmation if q &gt; w, and tolerates silence if q ≤ n − w. Both are possible exactly when n &gt; 2w. In 16C only 17 of 52 five-role partitions supported both properties with two of three raw witnesses. All 17 had three separate evidence domains. Distinct role names do not prove independence. Do not vote complementary facts or substitute witnesses for required humans.</p>
+<p>15E checked 19,404 edges of a 462-state abstract system. Its separate process traces matched 898 steps covering 118 distinct edges. This is not general implementation equivalence. The marker was volatile, the roles synthetic and the launcher shared.</p>
+<p>16A isolated the next boundary: 120 interrupted attempts gave no acknowledgement. On reopening the local store, 96 had not committed and 24 had. One-use decisions alone allowed two markers for the same obligation in 40/72 constructed worlds. With an additional stable unique obligation key, 0/72 did. A transaction adds the spent decision and marker together or neither. Uniqueness on both coordinates preserves at-most-once for each stored key by induction. This presupposes a reliable mapping of real obligations to keys. It neither guarantees eventual delivery nor covers an external payment system.</p>
+</section>
+<section id="where-there-might-be-a-product" class="level2">
+<h2>8. Where there might be a product</h2>
+<p>The practical hypothesis is an independent case report for an accounts-payable reviewer, not another general agent dashboard. At a disputed payment, present the answer, process, authority and effect separately. Cite the decisive evidence or show two compatible histories with opposite outcomes. Identify whether the next useful fact is a live-source receipt, a withdrawal record or a destination acknowledgement. Abstain when the boundary is unavailable. For hosted models, report what the client submitted, not unobserved internal model input.</p>
+<p>A fair alternative is the customer’s normal workflow history, existing gateway policies, accounting records and a straightforward reconciliation query. Compare these with exactly the same access to evidence. Measure false clearance first, correct dispositions, unresolved cases, requested records and reviewer time. Attribute gains separately to better capture and better reasoning. Stop if ordinary tooling solves the problem equally well or the necessary records cannot be independently obtained.</p>
+<p>No customer demand, independent identity, production durability, patentability or scientific priority is established. Before a PoC, define one business obligation across revisions, who controls each evidence source, and what constitutes final settlement. Retain a second policy and unseen cases for an independent test. Human review is the next decision, not an authorization to deploy.</p>
+<p>See the evidence index and related-work note in the package for scripts, scope and primary sources.</p>
+</section>
+</section>
+</body>
+</html>

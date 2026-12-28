@@ -1,0 +1,84 @@
+pricing ms 4 7.002 11.308 1.62 {1: 4.905, 2: 9.455}
+pricing ms 8 8.513 10.972 1.29 {1: 4.848, 2: 7.956, 3: 9.578}
+pricing ms 16 11.74 23.252 1.98 {1: 4.442, 2: 8.195, 3: 12.159, 4: 11.733}
+pricing ms 32 18.807 27.895 1.48 {1: 4.595, 2: 4.779, 3: 10.909, 4: 14.374, 5: 17.632, 6: 19.09, 7: 19.401}
+total original+variants 15737
+256 ops 4983 {'stable': 256, 'same': 256, 'safe': 83, 'unsafe': 62, 'hold': 111, 'elig': 194, 'single': 95, 'group': 183, 'sub': 51}
+group-no-single 98 single-no-group 10
+512 ops 9986 {'stable': 511, 'same': 512, 'safe': 131, 'unsafe': 130, 'hold': 251, 'elig': 355, 'single': 152, 'group': 330, 'sub': 110}
+group-no-single 196 single-no-group 18
+planning ms {4: {'fixed': 0.0022, 'solo': 0.0021, 'meta': 0.8397, 'plus': 0.2003}, 8: {'fixed': 0.0088, 'solo': 0.0132, 'meta': 0.4057, 'plus': 0.9998}, 16: {'fixed': 0.0239, 'solo': 0.0263, 'meta': 3.2302, 'plus': 2.17}, 32: {'fixed': 0.0429, 'solo': 0.0424, 'meta': 7.4189, 'plus': 6.4358}}
+scheme count ['fixed', 'solo', 'meta', 'plus']
+1 hits [267  65 303 302] attempts [512 512 512 512] no attempt [0 0 0 0]
+random expected 100.8
+2 hits [285 125 319 322] attempts [757 959 721 722] no attempt [0 0 0 0]
+random expected 156.18
+plus-only, meta-only 7 4 delta pp 0.5859375 CI [-0.586  1.953]
+fam 0 128 eligible 87 hits [67 28 77 78]
+fam 1 128 eligible 93 hits [76 36 79 78]
+fam 2 128 eligible 92 hits [74 34 84 85]
+fam 3 128 eligible 83 hits [68 27 79 81]
+n 4 128 eligible 86 hits [77 65 80 82]
+n 8 128 eligible 92 hits [71 30 85 85]
+n 16 128 eligible 86 hits [70 15 75 76]
+n 32 128 eligible 91 hits [67 15 79 79]
+unsafe 1 130 eligible 112 hits [ 95  54 104 106]
+safe 1 131 eligible 65 hits [25 22 46 47]
+hold 1 251 eligible 178 hits [165  49 169 169]
+stable 1 511 eligible 354 hits [284 125 318 321]
+single 0 360 eligible 203 hits [175  31 184 186]
+first same 477 same portfolio 345
+fixed first all/replace 512 0
+solo first all/replace 0 0
+meta first all/replace 320 2
+plus first all/replace 330 2
+3 hits [300 163 334 336] attempts [ 984 1346  914  912] no attempt [0 0 0 0]
+random expected 193.86
+5 hits [325 214 345 350] attempts [1349 1971 1218 1215] no attempt [0 0 0 0]
+random expected 237.29
+scheme trigger ['fixed', 'solo', 'meta', 'plus']
+1 hits [234   0 242   0] attempts [447   0 365   0] no attempt [ 65 512 148 512]
+2 hits [281   0 313  27] attempts [697   0 625  35] no attempt [  0 512   0 477]
+capacity 4 {'fixed': [0, 128, 0], 'solo': [128, 0, 0], 'meta': [0, 86, 42], 'plus': [128, 0, 0]}
+capacity 8 {'fixed': [0, 67, 61], 'solo': [128, 0, 0], 'meta': [0, 9, 117, 2], 'plus': [93, 35, 0]}
+capacity 16 {'fixed': [0, 0, 128], 'solo': [128, 0, 0], 'meta': [0, 67, 61], 'plus': [128, 0, 0]}
+capacity 32 {'fixed': [0, 0, 73, 55], 'solo': [128, 0, 0], 'meta': [0, 23, 98, 7], 'plus': [128, 0, 0]}
+plus-only, meta-only 0 286 delta pp -55.859375 CI [-59.961 -51.758]
+fam 0 128 eligible 87 hits [69  0 77  3]
+fam 1 128 eligible 93 hits [72  0 76  9]
+fam 2 128 eligible 92 hits [71  0 81  8]
+fam 3 128 eligible 83 hits [69  0 79  7]
+n 4 128 eligible 86 hits [69  0 78  0]
+n 8 128 eligible 92 hits [70  0 84 27]
+n 16 128 eligible 86 hits [70  0 73  0]
+n 32 128 eligible 91 hits [72  0 78  0]
+unsafe 1 130 eligible 112 hits [ 92   0 100  16]
+safe 1 131 eligible 65 hits [24  0 46  1]
+hold 1 251 eligible 178 hits [165   0 167  10]
+stable 1 511 eligible 354 hits [280   0 312  27]
+single 0 360 eligible 203 hits [174   0 180  12]
+3 hits [302  60 332 298] attempts [999 457 842 530] no attempt [ 0 55  0 28]
+5 hits [324 147 342 341] attempts [1321 1251 1170  945] no attempt [0 0 0 0]
+scheme increment ['fixed', 'solo', 'meta', 'plus']
+1 hits [234   0 242  27] attempts [447   0 365  35] no attempt [ 65 512 148 477]
+2 hits [281  60 313 298] attempts [697 457 625 530] no attempt [ 0 55  0 28]
+capacity 4 {'fixed': [0, 128, 0], 'solo': [0, 128, 0], 'meta': [0, 86, 42], 'plus': [0, 128, 0]}
+capacity 8 {'fixed': [0, 67, 61], 'solo': [0, 128, 0], 'meta': [0, 9, 117, 2], 'plus': [0, 80, 48]}
+capacity 16 {'fixed': [0, 0, 128], 'solo': [55, 73, 0], 'meta': [0, 67, 61], 'plus': [28, 100, 0]}
+capacity 32 {'fixed': [0, 0, 73, 55], 'solo': [0, 128, 0], 'meta': [0, 23, 98, 7], 'plus': [0, 35, 93]}
+plus-only, meta-only 4 19 delta pp -2.9296875 CI [-4.883 -1.172]
+fam 0 128 eligible 87 hits [69 15 77 75]
+fam 1 128 eligible 93 hits [72 17 76 70]
+fam 2 128 eligible 92 hits [71 14 81 75]
+fam 3 128 eligible 83 hits [69 14 79 78]
+n 4 128 eligible 86 hits [69 30 78 76]
+n 8 128 eligible 92 hits [70 17 84 83]
+n 16 128 eligible 86 hits [70  4 73 62]
+n 32 128 eligible 91 hits [72  9 78 77]
+unsafe 1 130 eligible 112 hits [ 92  26 100  96]
+safe 1 131 eligible 65 hits [24 15 46 37]
+hold 1 251 eligible 178 hits [165  19 167 165]
+stable 1 511 eligible 354 hits [280  60 312 297]
+single 0 360 eligible 203 hits [174   0 180 174]
+3 hits [302 103 332 328] attempts [999 858 842 756] no attempt [0 0 0 0]
+5 hits [324 198 342 345] attempts [1321 1647 1170 1117] no attempt [0 0 0 0]
