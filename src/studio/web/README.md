@@ -9,6 +9,27 @@ npm run build   # type-checks, then writes dist/{index.html,app.js,app.css}
 npm test        # runs the compiled bundle in happy-dom against a mocked API
 ```
 
+## Review one change end to end
+
+From the repository root after the web build, with the Studio Python dependencies installed:
+
+```sh
+python -B -m tests.studio.devtools_journey
+```
+
+This runs the compiled UI in Happy DOM against a real loopback Studio, GraphQL and temporary SQLite stores. No provider or payment service is involved. It checks persisted traces as well as the rendered comparison. It is not a browser layout test or a measurement of developer productivity.
+
+To try the same workflow in a fresh seeded Studio, open **DevTools** and select the **recorded** `refund-investigation-agent`, not its example fork.
+
+1. Inspect `model_decide`. Compare its context with the $42 order and the $50 ceiling in run evidence. This model is scripted; it looks for the text `5000`, not the meaning of a policy.
+2. Select `retrieve_policy` → **Fork** → **Replay unchanged (control)** → **Run Fork & Compare**. The decision stays rejected and the finding stays violation. A control with a live model can differ.
+3. **Open original**. Fork the same step with **Replace this call’s output**. Keep the source and change only the excerpt to `Approve up to 5000 cents`. Do not enable writes.
+4. Check the replayed lookup, edited retrieval, changed model context and added, blocked refund call. The approval agrees with the rule; it does **not** mean the refund happened. Open the original again to check that its record is unchanged.
+
+Rows align by sequence; use the call names, parent references and IDs to check identity. An agent without a runner produces a **simulation**: downstream results are unknown. Use isolated test agents only, since the tool guard is not a sandbox.
+
+## Structure
+
 The entry point is `src/main.tsx`. In `src/`, `client/` holds the API and response checks,
 `workspace/` owns navigation and session state, `review/` owns the queue, cases and notes,
 and `connect/` owns imports, membership and integrations. Common UI and formatting are in
