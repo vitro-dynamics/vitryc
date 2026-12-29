@@ -18,6 +18,7 @@ import inspect
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
 from typing import Any
 from uuid import uuid4
 
@@ -51,13 +52,17 @@ class LocalRunner:
     def __call__(self) -> Any:
         # Only import agent code in the guarded child, not in the HTTP process.
         sys.path.insert(0, str(self.directory))
-        module = import_module(self.module)
-        if Path(module.__file__).resolve() != self.directory / f"{self.module}.py":
-            raise ValueError("Runner module name already in use")
-        agent = getattr(module, self.function)
-        if not inspect.isfunction(agent) or inspect.iscoroutinefunction(agent):
-            raise ValueError("Expected a synchronous Python function")
-        return agent()
+        # A same-size save within one second can otherwise reuse a stale .pyc.
+        # -B alone stops writes, not reads. Cover local imports inside agent() too.
+        with TemporaryDirectory() as cache:
+            sys.pycache_prefix = cache
+            module = import_module(self.module)
+            if Path(module.__file__).resolve() != self.directory / f"{self.module}.py":
+                raise ValueError("Runner module name already in use")
+            agent = getattr(module, self.function)
+            if not inspect.isfunction(agent) or inspect.iscoroutinefunction(agent):
+                raise ValueError("Expected a synchronous Python function")
+            return agent()
 
 
 def local_runners(spec: str) -> RunnerRegistry:

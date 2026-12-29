@@ -8,6 +8,31 @@ Vitryc is a standalone, local-first debugging and verification workspace by Vitr
 
 ---
 
+## Debug a bad release recommendation
+
+Run **`make try`** from a trusted checkout with Python 3.12, Node 24 and npm.
+Use the URL and private token printed in the terminal. Open **DevTools**.
+A local agent recommended promoting a build that doesn’t match the approved release.
+No API keys, provider calls or live writes. The scenario is synthetic; the Python
+source, re-executions and evidence check are real.
+
+1. Open the **recorded** `release-check`. Compare the two entries returned by
+   `registry_history` with the output of `published_build`. Which entry did it use?
+2. Fork `published_build`. Replace only its output with the JSON string
+   `"build-99"`. In the older **Override JSON** editor, enter
+   `{"published_build":{"output":"build-99"}}` instead.
+   The recommendation should move from **promote** to **hold**
+   and the evidence finding from **violation** to **clear**. This is a hypothesis,
+   not a patch.
+3. In the editable file printed at startup, change `history[0]` to `history[-1]`.
+   Save. From the original, fork the **first** step with no overrides (`{}`). Expect
+   **hold** again, this time with no replayed or overridden calls. Undo the edit
+   and repeat to see the failure return. The original record must not change.
+
+Each launch creates a fresh directory under `.vitryc/` and keeps your edits.
+The check compares the recommendation with separate CI and registry observations,
+not the output you replaced. It cannot establish whether the source records are true.
+
 ## Native Studio in a private checkout
 
 With Python 3.12 (including venv), Node 24 and npm, run `make setup` from the

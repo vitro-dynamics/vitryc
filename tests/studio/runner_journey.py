@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import py_compile
 import re
 import signal
 import subprocess
@@ -18,6 +19,10 @@ def check(folder: Path) -> None:
     for name in ("my_agent.py", "debug.py"):
         code, = [s for s in snippets if s.startswith("# " + name)]
         (folder / name).write_text(code)
+    module = folder / "my_agent.py"
+    timestamp = (1700000000, 1700000000)
+    os.utime(module, timestamp)
+    py_compile.compile(str(module), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
     subprocess.run([sys.executable, "debug.py"], cwd=folder, check=True, timeout=20)
     command = [
         str(Path(sys.executable).with_name("vitryc")), "studio", "--port", "0",
@@ -48,6 +53,13 @@ def check(folder: Path) -> None:
             run = body["run"]
             assert run["mode"] == "reexecution" and run["decision"] == "approved"
             assert run["spans"][0]["status"] == "replayed"
+            # Save a same-size fix in the same timestamp tick. No override can mask stale code.
+            module.write_text(module.read_text().replace("2000", "5000"))
+            os.utime(module, timestamp)
+            code, body = api.fork(root, from_span="db_lookup", overrides={})
+            assert code == 200 and body["run"]["decision"] == "approved"
+            assert body["run"]["overrides"] == {}
+            assert all(s["status"] == "ok" for s in body["run"]["spans"])
             assert api.get("/runs/" + root)["decision"] == "rejected"
         finally:
             if process.poll() is None:

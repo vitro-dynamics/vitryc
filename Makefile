@@ -21,10 +21,11 @@ help:
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
 	@echo 'make setup          Native editable Studio with SQLite (Python 3.12, Node 24 + npm)'
 	@echo 'make web            Install and build the Studio web client only'
+	@echo 'make try            Set up Studio and investigate a stale build recommendation'
 
 # Native developer path. The Docker targets below don't need a host venv.
 PYTHON ?= python3
-.PHONY: setup web
+.PHONY: setup web try
 
 setup: web
 	$(PYTHON) -m venv .venv
@@ -33,6 +34,15 @@ setup: web
 
 web:
 	cd src/studio/web && npm ci --no-audit --no-fund && npm run build
+
+# Each investigation gets its own module and database. Never overwrite a source edit.
+try: setup
+	@set -e; mkdir -p .vitryc; folder=$$(mktemp -d .vitryc/release.XXXXXXXX); \
+	cp examples/registry_agent.py "$$folder"; \
+	echo "Editable agent: $$folder/registry_agent.py"; \
+	echo "In DevTools, inspect published_build and compare both registry entries."; \
+	cd "$$folder"; ../../.venv/bin/python registry_agent.py; \
+	exec ../../.venv/bin/vitryc studio --port 0 --db runs.sqlite3 --runner release-check=registry_agent:run
 
 build:
 	docker compose build studio python
