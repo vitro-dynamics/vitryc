@@ -34,6 +34,10 @@ def _parser(workbench=None):
     )
     sub = parser.add_subparsers(dest="action", metavar="COMMAND")
     studio = sub.add_parser("studio", help="Launch Vitryc Studio (local DevTools web workspace)")
+    studio.add_argument(
+        "--runner", metavar="NAME=MODULE:FUNCTION",
+        help="Use a trusted local agent for guarded forks with --db (temporary private Studio)",
+    )
     studio.add_argument("--config", type=Path, default=None, help="Path to vitryc.json")
     studio.add_argument("--port", type=int, default=None, help="Override Studio HTTP port")
     studio.add_argument("--db", type=Path, default=None, help="Local SQLite execution database path")
@@ -137,17 +141,28 @@ def main(*, workbench=None):
         neural_server.serve(args.page, args.output, {}, port=args.port)
         return 0
     if args.action == "studio":
+        # Studio is a sibling in an editable checkout, not part of the SDK wheel.
+        root = Path(__file__).resolve().parents[3]
+        if not (root / "src/studio/api/app.py").is_file() or (
+            Path(__file__).resolve().parent != root / "src/engine/commands"
+        ):
+            parser.error("Studio needs the Vitryc source checkout. Run make setup there.")
+        from importlib.util import find_spec
+
+        if find_spec("graphql") is None:
+            parser.error("Studio dependencies missing. Run make setup in the checkout.")
+        sys.path.insert(0, str(root))
         from src.studio.api import app as studio_app
 
-        argv = []
-        if args.config is not None:
-            argv.extend(["--config", str(args.config)])
+        argv = [] if args.config is None else ["--config", str(args.config)]
+        argv.append("start")
         if args.port is not None:
             argv.extend(["--port", str(args.port)])
         if args.db is not None:
             argv.extend(["--db", str(args.db)])
-        argv.append("start")
-        return int(studio_app.main(argv) or 0)
+        if args.runner is not None:
+            argv.extend(["--runner", args.runner])
+        return studio_app.main(argv)
     try:
         if args.action == "policy-recover":
             print(json.dumps(governance.recover(args.project), indent=2))

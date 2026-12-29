@@ -19,6 +19,26 @@ help:
 	@echo 'make verify-math    Run lab formal policy math checks in Docker'
 	@echo 'make verify-replay  Check Fork & Replay against its model and a live Studio in Docker'
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
+	@echo 'make try            Investigate an editable agent in Docker with Postgres + Electric'
+	@echo 'make try-native     Optional host Python + SQLite version'
+	@echo 'make setup          Optional native Studio with SQLite (Python 3.12, Node 24 + npm)'
+	@echo 'make web            Install and build the Studio web client only'
+
+
+# Docker owns Python, npm, the review profile and trace storage. Only the
+# editable exercise directory crosses the host boundary, mounted read-only.
+.PHONY: try
+try:
+	@set -e; mkdir -p .vitryc; folder=$$(mktemp -d .vitryc/release.XXXXXXXX); \
+	cp examples/registry_agent.py "$$folder"; chmod 755 "$$folder"; chmod 644 "$$folder/registry_agent.py"; \
+	echo "Editable agent: $$folder/registry_agent.py"; \
+	exec docker compose run --rm --build --publish 127.0.0.1:8130:8130 \
+	  --volume "$$PWD/$$folder:/agent:ro" --workdir /agent --entrypoint /bin/sh \
+	  -e PYTHONPATH=/vitryc -e VITRYC_RUNNER_CONTAINER=1 \
+	  -e VITRYC_TRACES_DB="/data/.vitryc/$${folder##*/}.sqlite3" studio -ec \
+	  'env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL python -B registry_agent.py; \
+	   exec python -B -m src.studio --config /vitryc/vitryc.json start --port 8130 \
+	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
 
 build:
 	docker compose build studio python
@@ -67,3 +87,24 @@ test-web:
 	docker compose run --rm --build test-web
 
 test: test-core test-studio test-web
+
+# Native developer path. The Docker targets above don't need a host venv.
+PYTHON ?= python3
+.PHONY: setup web try-native
+
+setup: web
+	$(PYTHON) -m venv .venv
+	.venv/bin/python -m pip install -e '.[studio,dev]'
+	@echo 'Run .venv/bin/vitryc studio from this checkout.'
+
+web:
+	cd src/studio/web && npm ci --no-audit --no-fund && npm run build
+
+# Each investigation gets its own module and database. Never overwrite a source edit.
+try-native: setup
+	@set -e; mkdir -p .vitryc; folder=$$(mktemp -d .vitryc/release.XXXXXXXX); \
+	cp examples/registry_agent.py "$$folder"; \
+	echo "Editable agent: $$folder/registry_agent.py"; \
+	echo "In DevTools, inspect published_build and compare both registry entries."; \
+	cd "$$folder"; ../../.venv/bin/python registry_agent.py; \
+	exec ../../.venv/bin/vitryc studio --port 0 --db runs.sqlite3 --runner release-check=registry_agent:run

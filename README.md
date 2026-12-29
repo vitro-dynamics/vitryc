@@ -13,6 +13,7 @@ Vitryc is a standalone, local-first debugging and verification workspace by Vitr
 All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
 
 ```sh
+make try          # editable release agent in Docker at http://127.0.0.1:8130
 make up           # starts Postgres 16 + Electric Sync + Vitryc Studio on http://127.0.0.1:8129
 make logs         # shows the local owner token printed by Studio
 make test         # runs all Python engine, Studio API, and React web tests inside Docker
@@ -27,6 +28,40 @@ Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
 - **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `make py CMD="-m vitryc.commands.cli neural status"`.
 - **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
 
+## Debug a bad release recommendation
+
+Run **`make try`** from a trusted checkout with Docker Compose. No host Python or Node installation is required.
+The host edits the agent; Docker runs it with a dedicated Postgres review project and Electric
+shape proxy. Executions remain in SQLite on the Studio volume, not a replicated trace stream.
+Use the URL and private token printed in the terminal. Open **DevTools**.
+A local agent recommended promoting a build that doesn’t match the approved release.
+No API keys, provider calls or live writes. The scenario is synthetic; the Python
+source, re-executions and evidence check are real.
+
+1. Open the **recorded** `release-check`. Compare the two entries returned by
+   `registry_history` with the output of `published_build`. Which entry did it use?
+2. Fork `published_build`. Replace only its output with the JSON string
+   `"build-99"`. In the older **Override JSON** editor, enter
+   `{"published_build":{"output":"build-99"}}` instead.
+   The recommendation should move from **promote** to **hold**
+   and the evidence finding from **violation** to **clear**. This is a hypothesis,
+   not a patch.
+3. In the editable file printed at startup, change `history[0]` to `history[-1]`.
+   Save. Select **Recheck current agent** to rerun from the beginning without overrides. Expect
+   **hold** again, this time with no replayed or overridden calls. Undo the edit
+   and repeat to see the failure return. The original record must not change.
+
+Each launch creates a fresh directory under `.vitryc/` and keeps your edits.
+The check compares the recommendation with separate CI and registry observations,
+not the output you replaced. It cannot establish whether the source records are true.
+
+## Optional native fallback • `make try-native`
+
+With Python 3.12 (including venv), Node 24 and npm, run `make setup` from the
+repository root. It builds the web app and installs Studio into `.venv`.
+Run `.venv/bin/vitryc studio` and use the private owner token printed in your
+terminal. No Docker or model key required. An SDK-only install is not Studio.
+
 ### Capture, Fork & Replay in Python
 
 ```python
@@ -39,11 +74,12 @@ def db_lookup(order_id: str) -> dict:
 
 @vitryc.tool(kind="retrieval", effect="read")
 def retrieve_policy(topic: str) -> dict:
-    return {"policy": "reject all refunds above 2000 cents"}
+    return {"ceiling_cents": 2000}
 
 @vitryc.tool(kind="model", effect="read")
 def model_decide(context: dict, model: str = "model-a") -> dict:
-    allow = "5000" in context["policy"]
+    # Deterministic fixture, not a real model.
+    allow = context["paid_cents"] <= context["ceiling_cents"]
     return {
         "decision": "approved" if allow else "rejected",
         "usage": {"input_tokens": 3810 if allow else 4280, "output_tokens": 30},
@@ -73,12 +109,39 @@ forked = vitryc.fork_run(
     orig.run.id,
     from_span="retrieve_policy",
     agent_fn=run_agent,
-    overrides={"retrieve_policy": {"output": {"policy": "approve refunds up to 5000 cents"}}},
+    overrides={"retrieve_policy": {"output": {"ceiling_cents": 5000}}},
 )
 
 diff = vitryc.compare_runs(orig.run, forked)
 print(diff["summary"])
 ```
+
+### Reopen a local agent
+
+Save the two snippets as `my_agent.py` and `debug.py` in a trusted directory.
+Activate the setup environment (`. .venv/bin/activate` from the checkout) first.
+From the directory with the snippets:
+
+```sh
+python debug.py
+vitryc studio --db .vitryc/traces.sqlite3 --runner refund-agent=my_agent:run_agent
+```
+
+In DevTools, select the recorded `refund-agent`, fork `retrieve_policy` and
+replace its output with `{"ceiling_cents":5000}`. Expect a replayed lookup and
+a recomputed approval. That change alone is **not** evidence of correctness.
+Without a matching runner you get a simulation, not a new decision.
+
+For your own agent, use its recorded name and a synchronous, zero-argument
+function in a local Python file. Only use your own isolated, sanitized test
+module and database, with no real credentials. The function and module-level
+code run on each fork in a guarded process. Live-write opt-in is disabled for
+this runner. [The guard is not a sandbox](docs/validation.md); unwrapped code
+can still act. Without Postgres, the profile and reviews are temporary. With
+`VITRYC_STUDIO_DSN`, an isolated owner-only runner profile persists under
+the Studio home and can use `VITRYC_ELECTRIC_URL`. The Docker runner binds
+inside its container and publishes only to host loopback. Keep the token and
+execution database private.
 
 ---
 

@@ -7,7 +7,7 @@
 | Area | Finding | Change or remaining gate |
 | --- | --- | --- |
 | Architecture | The journal depended on SDK code for project opening and validation. | Journal owns both. The SDK keeps its public entry points. Continue to keep Studio and lab imports out of the engine. |
-| Python SDK | First verification required writing a project. Studio reread those files on each import. | `Vitryc.starter()` validates a starter without creating a journal. Studio uses it behind its server-controlled policy list. `make setup-core` skips Node and Studio. |
+| Python SDK | First verification required writing a project. Studio reread those files on each import. | `Vitryc.starter()` validates a starter without creating a journal. Studio uses it behind its server-controlled policy list. `python -m pip install -e .` skips Node and Studio. |
 | Product experience | The first screen didn't identify a useful case, and the outcome was below the controls. | Guided synthetic example, result first, trace-clock explanation, explicit review action and role-specific connection instructions. Check these with unfamiliar users on desktop and mobile. |
 | Storage | An empty installation directory could trigger reinitialization. Restore didn't check the profile against the database. Project and owner creation could split. | Reopen fails on missing data. Restore requires the staged database to recognize the owner and project. Project, revision and ownership are committed together. Neither a checksum nor an owner match independently authenticates backup provenance. |
 | Packaging | Reusing a build directory could ship deleted code. Restricted checkout modes could prevent non-root container reads. | Fresh, inventory-checked wheel builds and explicit Docker copy permissions. A GitHub Actions workflow in the repository specifies native and Docker jobs. A workflow definition is not a hosted test result. |
@@ -16,7 +16,7 @@
 
 ## Validation checklist
 
-From a fresh download: open `Vitryc.html`, run the wheel instructions in [README](../README.md), then `make setup test demo`. In the full repository, use `make setup-lab test-lab`, `make release-check RELEASE_FLAGS="--resilience --sources"` and `poetry run python -m release.check_core dist/vitryc-$(poetry version -s)-py3-none-any.whl`. Only the repository includes lab checks and Git-based packaging. The isolated release checks also require uv, Node and OpenSSH. Optional neural tests skip without PyTorch/NumPy.
+From a clean checkout, run `make setup` and `.venv/bin/python -B -m tests.studio.runner_journey`. Follow the [native Studio instructions](../README.md#reopen-a-local-agent) independently. Docker checks (`make test demo`) require a Docker-enabled host. Optional neural tests skip without PyTorch/NumPy.
 
 Before expanding access:
 
