@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from importlib import import_module
 import inspect
+import os
 from pathlib import Path
 import re
 import sys
@@ -51,13 +52,16 @@ class LocalRunner:
 
     def __call__(self) -> Any:
         # Only import agent code in the guarded child, not in the HTTP process.
+        for key in ("VITRYC_STUDIO_DSN", "VITRYC_ELECTRIC_URL", "VITRYC_ELECTRIC_SECRET"):
+            os.environ.pop(key, None)
         sys.path.insert(0, str(self.directory))
         # A same-size save within one second can otherwise reuse a stale .pyc.
         # -B alone stops writes, not reads. Cover local imports inside agent() too.
         with TemporaryDirectory() as cache:
             sys.pycache_prefix = cache
             module = import_module(self.module)
-            if Path(module.__file__).resolve() != self.directory / f"{self.module}.py":
+            origin = getattr(module, "__file__", None)
+            if not origin or Path(origin).resolve() != self.directory / f"{self.module}.py":
                 raise ValueError("Runner module name already in use")
             agent = getattr(module, self.function)
             if not inspect.isfunction(agent) or inspect.iscoroutinefunction(agent):

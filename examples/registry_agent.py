@@ -49,7 +49,9 @@ def run():
 
 
 if __name__ == "__main__":
-    store = start("runs.sqlite3")
+    import os
+
+    store = start(os.environ.get("VITRYC_TRACES_DB") or "runs.sqlite3")
     with trace("release-check", store=store):
         run()
     store.close()

@@ -8,9 +8,31 @@ Vitryc is a standalone, local-first debugging and verification workspace by Vitr
 
 ---
 
+## Quickstart (Docker-First Local Python + Electric Sync)
+
+All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
+
+```sh
+make try          # editable release agent in Docker at http://127.0.0.1:8130
+make up           # starts Postgres 16 + Electric Sync + Vitryc Studio on http://127.0.0.1:8129
+make logs         # shows the local owner token printed by Studio
+make test         # runs all Python engine, Studio API, and React web tests inside Docker
+make demo         # runs Fork & Replay and offline verification demos inside Docker
+make shell        # opens a shell inside the containerized Python dev environment
+make py CMD="-m vitryc.commands.cli --help"
+```
+
+Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
+
+- **DevTools UI:** Open Studio → **DevTools** to inspect full execution payloads, fork from any step with deterministic cassette replay + write-tool guardrails, compare Original vs. Fork side by side, and view **Embedded GraphQL Schema Docs** (`GET /api/projects/{id}/graphql/schema`, `POST /api/projects/{id}/graphql`).
+- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `make py CMD="-m vitryc.commands.cli neural status"`.
+- **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
+
 ## Debug a bad release recommendation
 
-Run **`make try`** from a trusted checkout with Python 3.12, Node 24 and npm.
+Run **`make try`** from a trusted checkout with Docker Compose. No host Python or Node installation is required.
+The host edits the agent; Docker runs it with a dedicated Postgres review project and Electric
+shape proxy. Executions remain in SQLite on the Studio volume, not a replicated trace stream.
 Use the URL and private token printed in the terminal. Open **DevTools**.
 A local agent recommended promoting a build that doesn’t match the approved release.
 No API keys, provider calls or live writes. The scenario is synthetic; the Python
@@ -25,7 +47,7 @@ source, re-executions and evidence check are real.
    and the evidence finding from **violation** to **clear**. This is a hypothesis,
    not a patch.
 3. In the editable file printed at startup, change `history[0]` to `history[-1]`.
-   Save. From the original, fork the **first** step with no overrides (`{}`). Expect
+   Save. Select **Recheck current agent** to rerun from the beginning without overrides. Expect
    **hold** again, this time with no replayed or overridden calls. Undo the edit
    and repeat to see the failure return. The original record must not change.
 
@@ -33,31 +55,12 @@ Each launch creates a fresh directory under `.vitryc/` and keeps your edits.
 The check compares the recommendation with separate CI and registry observations,
 not the output you replaced. It cannot establish whether the source records are true.
 
-## Native Studio in a private checkout
+## Optional native fallback • `make try-native`
 
 With Python 3.12 (including venv), Node 24 and npm, run `make setup` from the
 repository root. It builds the web app and installs Studio into `.venv`.
 Run `.venv/bin/vitryc studio` and use the private owner token printed in your
 terminal. No Docker or model key required. An SDK-only install is not Studio.
-
-## Quickstart (Docker-First Local Python + Electric Sync)
-
-All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
-
-```sh
-make up           # starts Postgres 16 + Electric Sync + Vitryc Studio on http://127.0.0.1:8129
-make logs         # shows the local owner token printed by Studio
-make test         # runs all Python engine, Studio API, and React web tests inside Docker
-make demo         # runs Fork & Replay and offline verification demos inside Docker
-make shell        # opens a shell inside the containerized Python dev environment
-make py CMD="-m vitryc.commands.cli --help"
-```
-
-Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
-
-- **DevTools UI:** Open Studio → **DevTools** to inspect full execution payloads, fork from any step with deterministic cassette replay + write-tool guardrails, compare Original vs. Fork side by side, and view **Embedded GraphQL Schema Docs** (`GET /api/projects/{id}/graphql/schema`, `POST /api/projects/{id}/graphql`).
-- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `make py CMD="-m vitryc.commands.cli neural status"`.
-- **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
 
 ### Capture, Fork & Replay in Python
 
@@ -134,9 +137,11 @@ function in a local Python file. Only use your own isolated, sanitized test
 module and database, with no real credentials. The function and module-level
 code run on each fork in a guarded process. Live-write opt-in is disabled for
 this runner. [The guard is not a sandbox](docs/validation.md); unwrapped code
-can still act. A temporary loopback Studio profile isolates this session from
-existing members. Closing it removes reviews and the token; original and fork
-traces persist in the supplied database. Keep that file private.
+can still act. Without Postgres, the profile and reviews are temporary. With
+`VITRYC_STUDIO_DSN`, an isolated owner-only runner profile persists under
+the Studio home and can use `VITRYC_ELECTRIC_URL`. The Docker runner binds
+inside its container and publishes only to host loopback. Keep the token and
+execution database private.
 
 ---
 

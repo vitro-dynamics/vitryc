@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from secrets import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -168,12 +169,14 @@ class Server(ThreadingHTTPServer):
         client: Any = None,
         executions: ExecutionStore | None = None,
         runners: RunnerRegistry | None = None,
+        runner_owner: tuple[str, str] | None = None,
     ) -> None:
         self.store = store
         self.assets = assets
         self.client = client
         self.executions = executions
         self.runners = runners if runners is not None else RUNNERS
+        self.runner_owner = runner_owner
         bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
         if bind_host not in ("127.0.0.1", "0.0.0.0"):
             raise ValueError("VITRYC_STUDIO_BIND must be 127.0.0.1 or 0.0.0.0")
@@ -254,6 +257,9 @@ class Handler(BaseHTTPRequestHandler):
     def api(self) -> Json | tuple[int, bytes, dict[str, str]]:
         store = self.server.store
         token = self.token()
+        owner = self.server.runner_owner
+        if owner and not compare_digest(token.encode(), owner[1].encode()):
+            raise Unauthorized
         path, query = self._split_target()
         if path == "/api/me" and self.command == "GET":
             return {
@@ -265,6 +271,8 @@ class Handler(BaseHTTPRequestHandler):
         if not m:
             raise NotFound
         project, action, run_id, run_fork, shape_table, case, review = m.groups()
+        if owner and project != owner[0]:
+            raise Forbidden
         if str(UUID(project)) != project or (case and str(UUID(case)) != case):
             raise NotFound
         if shape_table is not None:

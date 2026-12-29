@@ -2,7 +2,8 @@
 
 ## Working in the full repository
 
-- For native Studio, run `make setup` (Python 3.12 with venv, Node 24 with npm)
+- Use Docker Compose: `make up` for Studio, `make try` for the editable agent, `make test` for CI parity.
+- For optional native Studio, run `make setup` (Python 3.12 with venv, Node 24 with npm)
   and `. .venv/bin/activate`. For MCP and graph integration tests, add
   `python -m pip install -e '.[integrations]'`. An SDK-only editable install
   (`python -m pip install -e .`) maps `src/engine` to `vitryc` but omits Studio dependencies.

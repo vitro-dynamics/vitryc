@@ -75,7 +75,7 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 ## Validation Session Protocol (5+ Independent Agent Developers)
 
-1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + a clean checkout. Use `make setup` then `.venv/bin/vitryc studio` (Python 3.12, Node 24, npm; [private runner instructions](../README.md#reopen-a-local-agent)). The SDK alone does not include the Studio UI. Record setup minutes and every blocker without intervening.
+1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + a clean checkout. Use Docker Compose with `make up` or `make try` (editable exercise; [private runner instructions](../README.md#reopen-a-local-agent)). The SDK alone does not include the Studio UI. Record setup minutes and every blocker without intervening.
 2. **Task:**
    - Open the recorded failure in **Vitryc Studio → DevTools**.
    - Identify which step caused the bad decision (bad retrieval, stale policy, wrong tool output, or model error).

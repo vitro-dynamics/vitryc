@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 from typing import Any, Iterator
 from tempfile import TemporaryDirectory
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from vitryc.execution import ExecutionStore, RunnerRegistry
 from vitryc.settings import Settings, load
@@ -173,7 +173,10 @@ def serve(
         if client:
             resources.enter_context(client)
         host = resources.enter_context(
-            Server(store, assets(), port, client, executions=executions, runners=runners)
+            Server(
+                store, assets(), port, client, executions=executions, runners=runners,
+                runner_owner=(profile.project, profile.token) if runners is not None else None,
+            )
         )
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
@@ -207,7 +210,7 @@ def parser() -> argparse.ArgumentParser:
         if name == "start":
             cmd.add_argument("--port", type=int)
             cmd.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
-                             help="Trusted agent in this directory; requires --db and local SQLite")
+                             help="Trusted agent in this directory; requires --db and an isolated owner profile")
             cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
     commands.add_parser("doctor", help="Check installed assets, owner and project revision")
     commands.add_parser("demo", help="Add the synthetic examples idempotently")
@@ -293,30 +296,46 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "start" and args.port is None:
             args.port = settings.studio.port
         if args.command == "start" and args.runner is not None:
-            if os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1") != "127.0.0.1":
-                p.error("--runner only supports loopback")
-            if args.home or args.external or any(
-                os.getenv(key) for key in ("VITRYC_STUDIO_DSN", "VITRYC_ELECTRIC_URL")
-            ):
-                p.error("--runner requires an isolated local profile; omit --home and external services")
+            external = bool(os.getenv("VITRYC_STUDIO_DSN"))
+            container = os.getenv("VITRYC_RUNNER_CONTAINER") == "1" and external
+            if os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1") != "127.0.0.1" and not container:
+                p.error("--runner only supports loopback outside the Docker stack")
+            if args.external and not external:
+                p.error("Set VITRYC_STUDIO_DSN for Postgres")
             if not args.db or not args.db.is_file():
                 p.error("--runner requires --db pointing to an existing local trace database")
             try:
                 runners = local_runners(args.runner)
             except ValueError as exc:
                 p.error(str(exc))
-            # Never share the agent with members of an existing Studio installation.
-            with TemporaryDirectory() as temp:
-                root = Path(temp)
-                assets()
-                with connect(root, external=False, create=True, settings=settings) as store:
+            assets()
+            with ExitStack() as resources:
+                if external:
+                    # A dedicated project, never the normal workspace's memberships.
+                    root = (args.home or Path(settings.studio.home)).expanduser().absolute() / "runner"
+                    profile = existing(root, args, p)
+                    store = resources.enter_context(connect(root, external=True, settings=settings))
+                    if profile is None:
+                        with staged(root) as temp:
+                            store.install()
+                            project, token = store.create_owned(
+                                settings.studio.organization, f"Agent experiments {uuid4().hex[:12]}"
+                            )
+                            profile = Profile(project, token, True)
+                            profile.save(temp)
+                    if not profile.external or not any(
+                        item["id"] == profile.project and item["role"] == "owner"
+                        for item in store.me(profile.token)["projects"]
+                    ):
+                        raise Forbidden
+                else:
+                    root = Path(resources.enter_context(TemporaryDirectory()))
+                    store = resources.enter_context(connect(root, external=False, settings=settings))
                     profile = initialize(root, store, demo=False)
                     print("Temporary review profile; only the execution database persists.", file=sys.stderr)
-                    executions = ExecutionStore(args.db)
-                    try:
-                        serve(store, profile, args.port, executions=executions, runners=runners)
-                    finally:
-                        executions.close()
+                executions = ExecutionStore(args.db)
+                resources.callback(executions.close)
+                serve(store, profile, args.port, executions=executions, runners=runners)
             return 0
         root = (args.home or Path(settings.studio.home)).expanduser().absolute()
         if args.command in ("backup", "restore"):
