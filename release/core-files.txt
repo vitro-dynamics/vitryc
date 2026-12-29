@@ -1,11 +1,13 @@
 CONTRIBUTING.md
 SECURITY.md
+examples/differential.py
 examples/evaluation/panel.py
 examples/evidence/actions-run.json
 examples/evidence/capture.py
 examples/evidence/events.json
 examples/integrations/langchain_graph.py
 examples/quickstart.py
+examples/release_agent.py
 examples/review/content_checks.py
 examples/review/custody.py
 examples/review/report-scope.json
@@ -83,6 +85,7 @@ src/engine/runtime.py
 src/engine/runtime_journal.py
 src/engine/sdk/__init__.py
 src/engine/sdk/diagnostics.py
+src/engine/sdk/differential.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
 src/engine/settings.py
@@ -118,6 +121,7 @@ tests/engine/rules/test_gate.py
 tests/engine/rules/test_order_profile.py
 tests/engine/sdk/__init__.py
 tests/engine/sdk/test_capture.py
+tests/engine/sdk/test_differential.py
 tests/engine/sdk/test_execution_fork.py
 tests/engine/sdk/test_phase6_integrity.py
 tests/engine/sdk/test_mcp.py
