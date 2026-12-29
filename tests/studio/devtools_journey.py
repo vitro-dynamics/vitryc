@@ -56,8 +56,12 @@ def main():
 
         assert executions.get_run(original).to_dict() == recorded
         runs = [executions.get_run(row["id"]) for row in executions.list_runs()]
-        assert len(runs) == 6, "Expected three fixtures and exactly three UI submissions"
-        control = next(r for r in runs if r.parent_run_id == original and not r.overrides)
+        assert len(runs) == 7, "Expected three fixtures and exactly four UI submissions"
+        controls = {r.forked_from_span_id: r for r in runs if r.parent_run_id == original and not r.overrides}
+        fresh = controls[recorded["spans"][0]["id"]]
+        assert fresh.mode == "reexecution" and fresh.decision == "rejected"
+        assert all(not s.overridden and not s.replayed_from_span_id for s in fresh.spans)
+        control = controls[recorded["spans"][1]["id"]]
         assert (control.decision, control.evidence_status) == ("rejected", "violation")
         branch = next(r for r in runs if r.parent_run_id == original and r.status == "blocked")
         assert list(branch.overrides) == [recorded["spans"][1]["id"]]
@@ -69,7 +73,7 @@ def main():
         assert [s.output for s in simulation.spans] == ["first", "replacement", None]
         assert simulation.decision is None and simulation.evidence_status == "unknown"
         print(
-            "DevTools: control, guarded intervention, simulated repeated call and original verified."
+            "DevTools: control, guarded edit, fresh recheck, simulation and original verified."
         )
 
 

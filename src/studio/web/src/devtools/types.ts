@@ -8,7 +8,9 @@ export type DevSpan = {
   status: string;
   model: string | null;
   input: unknown;
+  inputJson: string | null;
   output: unknown;
+  outputJson: string | null;
   context: unknown;
   error: string | null;
   input_tokens: number;
@@ -35,6 +37,7 @@ export type DevRunSummary = {
 };
 
 export type DevRunDetail = DevRunSummary & {
+  decisionJson: string | null;
   overrides: Record<string, unknown>;
   evidence: Record<string, unknown> | null;
   spans: DevSpan[];

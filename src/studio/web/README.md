@@ -26,6 +26,12 @@ To try the same workflow in a fresh seeded Studio, open **DevTools** and select 
 3. **Open original**. Fork the same step with **Replace this call’s output**. Keep the source and change only the excerpt to `Approve up to 5000 cents`. Do not enable writes.
 4. Check the replayed lookup, edited retrieval, changed model context and added, blocked refund call. The approval agrees with the rule; it does **not** mean the refund happened. Open the original again to check that its record is unchanged.
 
+5. On the edited run, click **Recheck current agent**. The unchanged fixture rejects again.
+   This is the point: a successful override is not a fix. When debugging your own runner,
+   save the source change and recheck. Each attempt starts a new guarded branch from
+   the first recorded call with no replacements. Read calls can run again, including
+   paid provider requests. Check the new trace and test other cases separately.
+
 Rows align by sequence; use the call names, parent references and IDs to check identity. An agent without a runner produces a **simulation**: downstream results are unknown. Use isolated test agents only, since the tool guard is not a sandbox.
 
 ## Structure

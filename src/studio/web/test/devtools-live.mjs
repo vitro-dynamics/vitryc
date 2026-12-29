@@ -100,6 +100,13 @@ try {
   assert.doesNotMatch(prompts[1].querySelector("mark").textContent, /paid_cents/);
   assert.match(text('[aria-label="Output"]'), /rejected[\s\S]*approved/);
 
+  await click("Recheck current agent");
+  await wait(() => $(".recheck [role=status]"), "fresh run");
+  assert.match(text(".recheck"), /did not produce the replacement output/);
+  assert.match(text(".recheck"), /approved.*rejected/);
+  assert.match(text(".recheck"), /clearviolation/);
+  assert.ok($(".recheck a").href.includes("/devtools/"));
+
   await open(unregistered);
   await wait(() => text(".inspector-box h2").includes("#1"), "second lookup");
   await click("Fork from lookup");
@@ -107,6 +114,7 @@ try {
   type("#fork-overrides", '"replacement"');
   await submit();
   assert.match(text(".diff-box"), /Simulation only/);
+  assert.equal($(".recheck"), null);
   assert.match(text(".diff-table"), /Not computed/);
   assert.match(step(2).textContent, /uncomputed/);
 } finally {

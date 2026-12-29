@@ -23,6 +23,10 @@
 .devtools .pill.violation, .devtools .pill.error, .devtools .pill.blocked { background: var(--bad-fill); color: var(--bad); }
 .devtools .pill.override, .devtools .pill.uncomputed { background: var(--wait-fill); color: var(--wait); }
 .devtools .pill.replayed { color: var(--focus); }
+.recheck { margin-top: 16px; padding: 14px; background: var(--well); border-left: 3px solid var(--accent); }
+.recheck .panel-bar { margin-bottom: 6px; }
+.recheck [role="status"] { margin-top: 14px; font-size: 14px; }
+.recheck td div { max-height: 7em; overflow: auto; white-space: pre-wrap; }
 .diff-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12px/1.5 var(--code); }
 .diff-table th, .diff-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .diff-table th { font: 500 13px/1.4 var(--sans); color: var(--dim); }

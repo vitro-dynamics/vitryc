@@ -4,6 +4,7 @@ import { Empty, Icon, Load, Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource, useRoute } from "../workspace/hooks";
 import { ExecutionMap, Inspector, Outcome } from "./trace";
+import { Recheck } from "./recheck";
 import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
 
 export function DevToolsView() {
@@ -139,6 +140,19 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
           )}
         </div>
         <Outcome run={run} diff={diff} />
+        {run.name === "release-check" && run.mode === "recorded" &&
+          run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
+            <Notice>
+              In the release exercise, compare the two records in <code>registry_history</code>{" "}
+              with the build the agent chose.{" "}
+              <button className="button" disabled={busy} onClick={() => { edit(false); select(1); }}>
+                Inspect published_build
+              </button>
+            </Notice>
+          )}
+        {can.review && parent && !editing && (
+          <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
+        )}
         {parentId && comparison.loading && <p role="status">Loading original…</p>}
         {comparison.error && (
           <Notice
@@ -172,6 +186,7 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             {can.review && span && !editing && (
               <button
                 className="button primary"
+                disabled={busy}
                 onClick={() => {
                   select(span.seq);
                   edit(true);
@@ -293,6 +308,14 @@ function ForkEditor({
             Offline example: replay unchanged first. Then replace only the excerpt with{" "}
             <code>Approve up to 5000 cents</code>. Compare the model’s context, decision and the
             separate action status. This demo uses a scripted model.
+          </Notice>
+        )}
+      {run.mode === "recorded" && run.name === "release-check" &&
+        span.name === "published_build" && (
+          <Notice>
+            Try the corrected artifact ID <code>"build-99"</code> as the replacement output.
+            Then save the fix in the copy of <code>registry_agent.py</code> printed in your
+            terminal and recheck without an override.
           </Notice>
         )}
       <label htmlFor="fork-mode">Intervention</label>
