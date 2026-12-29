@@ -114,7 +114,6 @@ def compare(
         seen.add(run.id)
         if run is not original and (
             run.parent_run_id != original.id
-            or run.name != original.name
             or run.forked_from_span_id not in {s.id for s in original.spans}
             or run.mode not in ("simulation", "reexecution")
         ):
