@@ -34,8 +34,9 @@ def _parse():
     )
     run.add_argument("--model", help="Non-sensitive model label")
     serve = commands.add_parser("serve", help="Open the local experiment canvas backend")
-    serve.add_argument("--page", type=Path, default=Path("Neural.html"))
-    serve.add_argument("--output", type=Path, default=Path("runs"))
+    page = Path(__file__).resolve().parents[2] / "src/studio/web/dist/Neural.html"
+    serve.add_argument("--page", type=Path, default=page)
+    serve.add_argument("--output", type=Path, default=Path(".vitryc/neural-runs"))
     serve.add_argument("--port", type=int, default=0)
     serve.add_argument(
         "--checkpoint",
@@ -78,42 +79,7 @@ def _parse():
     mode = sensitivity.add_mutually_exclusive_group(required=True)
     mode.add_argument("--checkpoint", type=Path)
     mode.add_argument("--audit", action="store_true")
-    domains = commands.add_parser(
-        "domains", help="Cross-fit twelve synthetic domains or replay a finished study"
-    )
-    domains.add_argument("output", type=Path)
-    domains.add_argument("--pin", required=True, choices=("mini", "q25", "small", "smol", "four"))
-    action = domains.add_mutually_exclusive_group(required=True)
-    action.add_argument("--checkpoint", type=Path)
-    action.add_argument("--audit", action="store_true")
     return parser.parse_args()
-
-
-def _domains(args):
-    from tools.model_checks.domains import run
-    from tools.model_checks.check_domains import audit
-
-    evidence = args.output / "evidence"
-    report = args.output / "summary.json"
-    if not args.audit:
-        args.output.mkdir(mode=0o700)
-        run(args.pin, evidence, args.output / "private-weights", path=args.checkpoint)
-    result = audit(args.pin, evidence)
-    if args.audit:
-        if digest(result) != digest(read(report)):
-            raise ValueError("Domain report differs from capture")
-    else:
-        with report.open("x") as stream:
-            print(json.dumps(result, indent=2, sort_keys=True), file=stream)
-    print(
-        json.dumps(
-            {
-                k: result[k]
-                for k in ("overall", "visible", "transfer", "prediction", "rollback", "deploy")
-            },
-            indent=2,
-        )
-    )
 
 
 def _sensitivity(args):
@@ -155,8 +121,8 @@ def _calibrate(args):
 
 
 def _score(args):
-    from lab.studies.localization import localize
-    from lab.studies.localization_report import html
+    from .localization import localize
+    from .localization_report import html
 
     study = read(args.study)
     finding = localize(study)
@@ -203,6 +169,8 @@ def _serve(args):
     from .server import serve
     from .snapshots import catalog
 
+    if not args.page.is_file():
+        raise ValueError("Build Studio first or pass --page pointing to a trusted Neural.html")
     pins = {}
     for item in args.checkpoint:
         key, _, path = item.partition("=")
@@ -218,7 +186,6 @@ def main():
     args = _parse()
     actions = {
         "serve": _serve,
-        "domains": _domains,
         "sensitivity": _sensitivity,
         "models": _models,
         "calibrate": _calibrate,

@@ -183,6 +183,13 @@ export function Shell({
           <nav aria-label="Workspace">
             {nav("overview", "overview", "Overview")}
             {nav("devtools", "devtools", "DevTools")}
+            {!tour && can.read && (
+              <a href="/tools/Neural.html" target="_blank" rel="noopener noreferrer">
+                <Icon name="neural" /> Neural Lab
+                <span className="sr"> (offline research, opens in a new tab)</span>
+                <Icon name="out" />
+              </a>
+            )}
             {nav(
               "cases",
               "cases",

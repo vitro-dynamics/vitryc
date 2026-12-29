@@ -2,7 +2,7 @@
 
 Research, formal verification, and optional neural experimentation workspace for **Vitryc**.
 
-The product (`src/engine/`, `src/studio/`) never imports from `lab/`. Historical experiment logs, raw model traces, and intermediate Argus v10–v14 artifacts from Studies 1–129 are preserved in git baseline commit `2e9737a` and summarized in [FINDINGS.md](FINDINGS.md).
+The SDK runtime and Studio server do not import research code. Studio bundles the standalone Neural Lab page at build time. The optional `vitryc neural serve` command launches the checkout runner in a separate process. Historical experiment logs, raw model traces, and intermediate Argus v10–v14 artifacts from Studies 1–129 are preserved in git baseline commit `2e9737a` and summarized in [FINDINGS.md](FINDINGS.md).
 
 ## Contents
 
@@ -12,7 +12,7 @@ The product (`src/engine/`, `src/studio/`) never imports from `lab/`. Historical
 | [FINDINGS.md](FINDINGS.md) | Consolidated record of validated formal proofs, falsified hypotheses, and pilot/competitive benchmarks |
 | [ELECTRIC.md](ELECTRIC.md) | Security boundaries, pgoutput/Shapes learnings, and integration gates for [electric.ax](https://electric.ax/) |
 | [verification/](verification/) | Bounded mathematical audits, mutation checks, and optional Z3 invariants for the policy & bitemporal engine |
-| [neural/](neural/) | Optional local open-weight model inspection and intervention sandbox (`neural_lab`) |
+| [neural/](neural/) | [Neural Lab](neural/README.md): offline experiments and optional CPU interventions on pinned local checkpoints |
 
 ## Running formal verification checks
 

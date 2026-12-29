@@ -7,7 +7,14 @@ export SOURCE_DATE_EPOCH := 1577836800
 
 .PHONY: help build up down logs studio studio-sqlite py shell demo verify-math verify-replay test test-core test-studio test-web config
 
+.PHONY: neural-lab
+
+neural-lab:
+	docker build --target neural-kit --output type=local,dest=dist/neural-lab .
+	@echo 'Open dist/neural-lab/Neural.html or extract Vitryc-Neural-Lab.zip for the runner.'
+
 help:
+	@echo 'make neural-lab     Export the offline experiment canvas and optional Python runner'
 	@echo 'make build          Build the local Python + Studio Docker images'
 	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
 	@echo 'make down           Stop all containers'

@@ -13,6 +13,7 @@ import {
   Copy as CopyIcon,
   Download,
   ExternalLink,
+  FlaskConical,
   GitBranch,
   LayoutDashboard,
   List,
@@ -29,6 +30,7 @@ import {
 const icons = {
   overview: LayoutDashboard,
   devtools: GitBranch,
+  neural: FlaskConical,
   cases: List,
   activity: Activity,
   import: Upload,

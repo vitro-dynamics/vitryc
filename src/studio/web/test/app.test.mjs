@@ -559,6 +559,10 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await see("Electric Sync: Enabled");
   await see("refund-agent");
   await see("db_lookup");
+  const lab = $('nav a[href="/tools/Neural.html"]');
+  assert.match(lab.textContent, /Neural Lab/);
+  assert.equal(lab.target, "_blank");
+  assert.equal(lab.rel, "noopener noreferrer");
 
   // Open embedded GraphQL Schema Docs
   await click("GraphQL Schema Docs");

@@ -7,11 +7,27 @@ COPY src/studio/web/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY src/studio/web/build.mjs src/studio/web/THIRD_PARTY.txt src/studio/web/tsconfig.json ./
 COPY src/studio/web/src/ src/
+COPY src/studio/web/neural.mjs ./
+COPY src/studio/web/fonts/ fonts/
+COPY lab/neural/web/ /lab/neural/web/
+COPY lab/neural/payments.json /lab/neural/payments.json
 RUN npm run build
 
 FROM web AS test-web
 COPY src/studio/web/test/ test/
 CMD ["npm", "test"]
+
+# Offline distribution: static browser lab plus a standard-library loopback runner.
+FROM python:3.12-slim AS neural-package
+WORKDIR /kit
+COPY lab/__init__.py lab/__init__.py
+COPY lab/neural/ lab/neural/
+COPY src/engine/adapters.py src/engine/adapters.py
+COPY --from=web /web/dist/Neural.html src/studio/web/dist/Neural.html
+RUN python -B -m lab.neural.package
+
+FROM scratch AS neural-kit
+COPY --from=neural-package /kit/dist/neural-lab/ /
 
 FROM python:3.12-slim AS python-base
 WORKDIR /vitryc
@@ -31,6 +47,7 @@ COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json run.py ./
 COPY examples/ examples/
 COPY tests/ tests/
+COPY lab/neural/ lab/neural/
 COPY lab/verification/ lab/verification/
 COPY lab/__init__.py lab/__init__.py
 ENTRYPOINT ["python", "-B"]

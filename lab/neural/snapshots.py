@@ -8,8 +8,6 @@ from .protocol import read, digest
 
 def catalog():
     root = Path(__file__).resolve().parent
-    if not (root / "inputs.json").exists():
-        root = root.parent / "tools" / "model_checks"
     return {**read(root / "inputs.json"), **read(root / "open-98.json")}
 
 

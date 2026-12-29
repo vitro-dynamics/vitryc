@@ -1,4 +1,5 @@
-// Compile to exactly dist/{index.html,app.js,app.css}. The Studio server supplies the fonts.
+// Studio and the self-contained, offline Neural Lab companion.
+import { buildNeural } from "./neural.mjs";
 import { copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { build } from "esbuild";
 
@@ -50,6 +51,7 @@ await build({
   logLevel: "warning",
 });
 await copyFile(at("src/index.html"), at("dist/index.html"));
+buildNeural(import.meta.dirname);
 const files = (await readdir(at("dist"))).sort().join();
-if (files !== "app.css,app.js,index.html")
+if (files !== "Neural.html,app.css,app.js,index.html")
   throw Error(`Unexpected build output: ${files}`);

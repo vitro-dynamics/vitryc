@@ -25,7 +25,9 @@ make py CMD="-m vitryc.commands.cli --help"
 Prefer zero-Postgres SQLite mode inside Docker? Run `make studio-sqlite`.
 
 - **DevTools UI:** Open Studio → **DevTools** to inspect full execution payloads, fork from any step with deterministic cassette replay + write-tool guardrails, compare Original vs. Fork side by side, and view **Embedded GraphQL Schema Docs** (`GET /api/projects/{id}/graphql/schema`, `POST /api/projects/{id}/graphql`).
-- **Optional Neural Debugging (`lab/neural/`):** Check availability across the Agent / Model / Neural inspection levels with `make py CMD="-m vitryc.commands.cli neural status"`.
+- **[Neural Lab](lab/neural/README.md) · research preview:** Open **Studio → Neural Lab**. Swap a channel in the guided simulation, then choose **Explore in Canvas → Compare another window → Run graph**. Compare held-out pairs and controls, not just the answer that flipped. The browser experiment is synthetic and never reads Studio traces or calls a provider.
+
+  For an offline copy, run `make neural-lab` and open `dist/neural-lab/Neural.html`. For real checkpoint experiments extract `Vitryc-Neural-Lab.zip` from that directory, follow its README to install the optional dependencies and run `python3 start.py --checkpoint mini=/absolute/path/to/SmolLM2-135M-Instruct`. This is local research on supported open weights, not a production gate or an explanation of a closed model’s internals.
 - **Developer Validation Protocol:** See [docs/validation.md](docs/validation.md).
 
 ## Debug a bad release recommendation
