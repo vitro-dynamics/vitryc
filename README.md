@@ -163,6 +163,10 @@ export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
 
 ---
 
+## Controlled experiments
+
+[Compare a decision with independent evidence](docs/experiments.md) before and after a single replay edit. Try `python -m examples.differential` from an editable checkout. No API key required.
+
 ## Repository Structure
 
 ```text
