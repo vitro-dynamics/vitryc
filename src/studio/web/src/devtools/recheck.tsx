@@ -14,10 +14,8 @@ function finding(edit: DevRunDetail, fresh: DevRunDetail, target: DevSpan, actua
     Object.keys(fresh.overrides).length ||
     fresh.spans.some((step) => step.overridden || step.replayed_from_span_id)
   ) return "Not a fresh run of the original. Inspect the trace.";
-  if (
-    !actual || actual.name !== target.name || actual.kind !== target.kind ||
-    actual.inputJson == null || actual.inputJson !== target.inputJson
-  ) return "The call or its inputs changed. Compare the traces before judging the result.";
+  if (!actual)
+    return "The call moved, changed or disappeared. Inspect the fresh trace to locate it.";
   if (actual.status !== "ok" || actual.outputJson === undefined || actual.outputJson !== target.outputJson)
     return "The current agent did not produce the replacement output.";
   if (fresh.decisionJson == null || edit.decisionJson == null)
@@ -80,7 +78,11 @@ export function Recheck({ original, edit, busy, setBusy, refresh }: Props) {
     }
   }
 
-  const actual = fresh?.spans.find((step) => step.seq === target.seq);
+  // Never display another call's output in the edited step's row after a path shift.
+  const actual = fresh?.spans.find((step) =>
+    step.seq === target.seq && step.name === target.name && step.kind === target.kind &&
+    step.inputJson != null && step.inputJson === target.inputJson
+  );
   return (
     <section className="recheck" aria-label="Check current agent">
       <div className="panel-bar">
