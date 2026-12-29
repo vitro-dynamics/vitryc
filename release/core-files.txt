@@ -6,6 +6,7 @@ examples/evidence/actions-run.json
 examples/evidence/capture.py
 examples/evidence/events.json
 examples/integrations/langchain_graph.py
+examples/localize.py
 examples/model_matrix.py
 examples/portable_review.py
 examples/quickstart.py
@@ -90,6 +91,7 @@ src/engine/sdk/__init__.py
 src/engine/sdk/diagnostics.py
 src/engine/sdk/differential.py
 src/engine/sdk/experiments.py
+src/engine/sdk/localization.py
 src/engine/sdk/receipt.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
@@ -128,6 +130,7 @@ tests/engine/sdk/__init__.py
 tests/engine/sdk/test_capture.py
 tests/engine/sdk/test_differential.py
 tests/engine/sdk/test_execution_fork.py
+tests/engine/sdk/test_localization.py
 tests/engine/sdk/test_model_matrix.py
 tests/engine/sdk/test_phase6_integrity.py
 tests/engine/sdk/test_mcp.py

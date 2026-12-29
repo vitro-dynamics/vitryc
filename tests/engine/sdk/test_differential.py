@@ -45,7 +45,7 @@ class Differential(TestCase):
             spans=[replace(s, run_id="x") for s in root.spans],
         )
         for trial in [
-            replace(branch, mode="simulation"),
+            replace(branch, mode="simulation", name=f"{root.name} (simulation)"),
             replace(branch, status="blocked"),
             replace(branch, finished_at=None),
             replace(branch, status="error"),
@@ -53,8 +53,15 @@ class Differential(TestCase):
             row = compare(client, q, evidence, root, trial)["runs"][1]
             self.assertEqual(row["support"], "unknown")
             self.assertEqual(row["changed"], dict(decision=None, support=None, path=None))
+        named = replace(
+            branch, name="Test correction", metadata={**branch.metadata, "vitryc_runner": root.name}
+        )
+        self.assertEqual(
+            compare(client, q, evidence, root, named)["runs"][1]["support"], "supported"
+        )
         for trial in [
             replace(branch, parent_run_id="other"),
+            replace(named, forked_from_span_id="other"),
             replace(branch, metadata={}),
             replace(branch, spans=branch.spans * 2),
         ]:
