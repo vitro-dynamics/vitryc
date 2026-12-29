@@ -23,6 +23,81 @@ def _register(sub, group):
     group.register(add)
 
 
+def _neural(args):
+    from importlib.util import find_spec
+    import subprocess
+
+    # The SDK wheel intentionally excludes the lab. Only launch the sibling checkout,
+    # never a package called "lab" found in an arbitrary caller's working directory.
+    engine = Path(__file__).resolve().parent.parent
+    root = engine.parent.parent
+    source = engine == root / "src/engine" and (root / "lab/neural/__main__.py").is_file()
+    page = args.page or root / "src/studio/web/dist/Neural.html"
+    packages = {
+        name: find_spec(name) is not None
+        for name in ("torch", "numpy", "transformers", "safetensors")
+    }
+    if args.neural_action == "status":
+        print(
+            json.dumps(
+                {
+                    "levels": {
+                        "agent": {
+                            "available": True,
+                            "models": "Any instrumented open or closed model",
+                        },
+                        "model": {
+                            "available": True,
+                            "models": "OpenAI, Anthropic, LangGraph metadata",
+                        },
+                        "neural": {
+                            "available": source and all(packages.values()),
+                            "models": "Local open-weight checkpoints only; file and token checks run at execution",
+                            "canvas_available": source and page.is_file(),
+                            "source_available": source,
+                            **{f"{name}_installed": ok for name, ok in packages.items()},
+                            "install": "Use the Neural Lab kit or the full checkout; see lab/neural/README.md",
+                        },
+                    }
+                },
+                indent=2,
+            )
+        )
+        return 0
+    if not source or not page.is_file():
+        print(
+            "Neural Lab needs the full checkout and Studio web build, or use the offline kit's start.py.",
+            file=sys.stderr,
+        )
+        return 2
+    if args.checkpoint and not all(packages.values()):
+        print("Missing checkpoint dependencies. See lab/neural/requirements.txt.", file=sys.stderr)
+        return 2
+    command = [
+        sys.executable,
+        "-B",
+        "-m",
+        "lab.neural",
+        "serve",
+        "--page",
+        str(page.resolve()),
+        "--output",
+        str(args.output.resolve()),
+        "--port",
+        str(args.port),
+    ]
+    for item in args.checkpoint:
+        pin, _, path = item.partition("=")
+        if not path:
+            print("Use --checkpoint PIN=PATH", file=sys.stderr)
+            return 2
+        command.extend(["--checkpoint", f"{pin}={Path(path).expanduser().resolve()}"])
+    try:
+        return subprocess.run(command, cwd=root).returncode
+    except KeyboardInterrupt:
+        return 130
+
+
 def _parser(workbench=None):
     parser = argparse.ArgumentParser(
         description="Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents"
@@ -36,13 +111,24 @@ def _parser(workbench=None):
     studio = sub.add_parser("studio", help="Launch Vitryc Studio (local DevTools web workspace)")
     studio.add_argument("--config", type=Path, default=None, help="Path to vitryc.json")
     studio.add_argument("--port", type=int, default=None, help="Override Studio HTTP port")
-    studio.add_argument("--db", type=Path, default=None, help="Local SQLite execution database path")
+    studio.add_argument(
+        "--db", type=Path, default=None, help="Local SQLite execution database path"
+    )
     neural = sub.add_parser(
-        "neural", help="Optional open-weight neural debugging lab (requires PyTorch + local weights)"
+        "neural", help="Local research canvas; only open-weight inference needs PyTorch"
     )
     neural.add_argument("neural_action", choices=("status", "serve"), default="status", nargs="?")
-    neural.add_argument("--page", type=Path, default=Path("Neural.html"), help="Neural Lab HTML page")
-    neural.add_argument("--output", type=Path, default=Path(".vitryc/neural-runs"), help="Output folder")
+    neural.add_argument("--page", type=Path, help="Trusted Neural.html (default: Studio build)")
+    neural.add_argument(
+        "--checkpoint",
+        action="append",
+        default=[],
+        metavar="PIN=PATH",
+        help="Register a local checkpoint on the runner; repeat for more models",
+    )
+    neural.add_argument(
+        "--output", type=Path, default=Path(".vitryc/neural-runs"), help="Output folder"
+    )
     neural.add_argument("--port", type=int, default=8135, help="Port for local Neural Lab server")
     for group in (projects, decisions, history, inputs, integrations, tasks, trials):
         _register(sub, group)
@@ -105,37 +191,7 @@ def main(*, workbench=None):
         )
         return 0
     if args.action == "neural":
-        import importlib.util
-
-        has_torch = importlib.util.find_spec("torch") is not None
-        has_numpy = importlib.util.find_spec("numpy") is not None
-        info = {
-            "levels": {
-                "agent": {"available": True, "models": "Any instrumented open or closed model"},
-                "model": {"available": True, "models": "OpenAI, Anthropic, LangGraph metadata"},
-                "neural": {
-                    "available": has_torch and has_numpy,
-                    "models": "Local open-weight PyTorch models only (never simulated for closed APIs)",
-                    "torch_installed": has_torch,
-                    "numpy_installed": has_numpy,
-                    "install": 'pip install "vitryc[neural]"',
-                },
-            }
-        }
-        if args.neural_action == "status":
-            print(json.dumps(info, indent=2))
-            return 0
-        if not (has_torch and has_numpy):
-            print(
-                'Error: Neural Lab requires optional neural dependencies. Run: pip install "vitryc[neural]"',
-                file=sys.stderr,
-            )
-            return 2
-        from lab.neural import server as neural_server
-
-        args.output.mkdir(parents=True, exist_ok=True)
-        neural_server.serve(args.page, args.output, {}, port=args.port)
-        return 0
+        return _neural(args)
     if args.action == "studio":
         from src.studio.api import app as studio_app
 
@@ -161,3 +217,7 @@ def main(*, workbench=None):
     except (OSError, ValueError, RecursionError, EOFError, sqlite3.Error) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -161,7 +161,7 @@ def _checkpoint(pin, path, folder, cfg, panel):
         sys.executable,
         "-B",
         "-m",
-        "neural_lab",
+        "lab.neural",
         "run",
         str(path),
         str(folder / "capture"),
@@ -179,7 +179,7 @@ def _checkpoint(pin, path, folder, cfg, panel):
     with (folder / "runner.log").open("x") as log:
         status = subprocess.run(
             args,
-            cwd=Path(__file__).resolve().parents[1],
+            cwd=Path(__file__).resolve().parents[2],
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -229,6 +229,8 @@ def execute(graph, directory, pins, progress):
             dict(
                 id=key,
                 model=study["model"],
+                revision=study["revision"],
+                contrast=study["contrast"],
                 site=study["sites"][0],
                 evaluations=checks,
                 baseline=baseline,

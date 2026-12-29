@@ -9,6 +9,7 @@
 !src/studio/web/*.json
 !src/studio/web/THIRD_PARTY.txt
 !src/studio/web/build.mjs
+!src/studio/web/neural.mjs
 !src/studio/web/fonts/**
 !src/studio/web/src/**
 !src/studio/web/test/**
@@ -16,6 +17,14 @@
 !tests/**
 !lab/__init__.py
 !lab/verification/**
+!lab/neural/*.py
+!lab/neural/requirements.txt
+!lab/neural/README.md
+!lab/neural/inputs.json
+!lab/neural/open-98.json
+!lab/neural/example.json
+!lab/neural/payments.json
+!lab/neural/web/**
 !release/**
 **/__pycache__
 **/.DS_Store

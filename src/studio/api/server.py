@@ -62,9 +62,12 @@ def static_files(web: Path, tools: Path) -> dict[str, Path]:
     mapping = {"/": web / "index.html", "/app.css": web / "app.css", "/app.js": web / "app.js"}
     for font in ("geist", "geist-mono", "doto"):
         mapping[f"/{font}.woff2"] = web.parent / "fonts" / f"{font}.woff2"
+    # Only the bundled page is exposed; never serve prompts, captures or local model files.
+    if (web / "Neural.html").is_file():
+        mapping["/tools/Neural.html"] = web / "Neural.html"
     if not tools.is_dir():
         return mapping
-    for name in ("Studio", "Builder", "Neural", "Pilot"):
+    for name in ("Studio", "Builder", "Pilot"):
         path = tools / f"{name}.html"
         if path.is_file():
             mapping[f"/tools/{name}.html"] = path

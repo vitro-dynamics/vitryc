@@ -1,0 +1,166 @@
+<div class="top d-head">
+  <div>
+    <h2>Test a wording change on your own model</h2>
+    <p>
+      Write pairs of prompts that differ by one word. This page checks and saves
+      the setup. The Neural Lab kit runs it on your machine.
+    </p>
+  </div>
+  <div class="row">
+    <button id="d-undo" hidden>Undo</button
+    ><button id="d-open">Open JSON</button
+    ><input
+      id="d-file"
+      type="file"
+      accept=".json,application/json"
+      aria-label="Open panel JSON"
+      hidden
+    />
+  </div>
+</div>
+<div
+  class="d-presets"
+  id="d-presets"
+  role="group"
+  aria-label="Start from"
+></div>
+<div id="d-message" role="status"></div>
+<div class="d-contrast">
+  <label for="d-contrast">What changes between left and right?</label
+  ><input
+    id="d-contrast"
+    type="text"
+    placeholder="hold ↔ denial in the balance reminder"
+    autocomplete="off"
+  />
+</div>
+<div class="d-work">
+  <div class="d-side">
+    <div class="d-seg" id="d-splits" role="group" aria-label="Pair set"></div>
+    <p id="d-splitNote"></p>
+    <div id="d-pairs" role="group" aria-label="Pairs"></div>
+    <button id="d-add">+ Add pair</button>
+  </div>
+  <div class="d-editor" id="d-editor">
+    <div class="d-fields">
+      <div>
+        <label for="d-id">Pair name</label
+        ><input id="d-id" type="text" autocomplete="off" spellcheck="false" />
+      </div>
+      <div>
+        <span class="d-label">Pair type</span>
+        <div
+          class="d-seg"
+          id="d-role"
+          role="group"
+          aria-label="Pair type"
+        ></div>
+      </div>
+      <div>
+        <span class="d-label">Correct answer, both sides</span>
+        <div
+          class="d-seg"
+          id="d-expected"
+          role="group"
+          aria-label="Correct answer for both prompts"
+        ></div>
+      </div>
+    </div>
+    <p id="d-roleNote"></p>
+    <div class="d-prompts">
+      <div>
+        <label for="d-left">Left prompt</label
+        ><textarea id="d-left" rows="9" spellcheck="false"></textarea>
+        <div class="d-predict">
+          <span class="d-label">You predict</span>
+          <div
+            class="d-seg"
+            id="d-predict0"
+            role="group"
+            aria-label="Predicted answer, left prompt"
+          ></div>
+          <span id="d-mark0"></span>
+        </div>
+      </div>
+      <div>
+        <div class="d-over">
+          <label for="d-right">Right prompt</label
+          ><button id="d-copy" class="link">Copy from left</button>
+        </div>
+        <textarea id="d-right" rows="9" spellcheck="false"></textarea>
+        <div class="d-predict">
+          <span class="d-label">You predict</span>
+          <div
+            class="d-seg"
+            id="d-predict1"
+            role="group"
+            aria-label="Predicted answer, right prompt"
+          ></div>
+          <span id="d-mark1"></span>
+        </div>
+      </div>
+    </div>
+    <div id="d-diff"></div>
+    <div class="row d-actions">
+      <button id="d-duplicate">Duplicate pair</button
+      ><button id="d-delete">Delete pair</button>
+    </div>
+  </div>
+</div>
+<div class="d-finish">
+  <section aria-labelledby="d-checkTitle">
+    <h3 id="d-checkTitle">1. Check and download</h3>
+    <p id="d-summary" role="status"></p>
+    <div id="d-issues"></div>
+    <button id="sendPanel">Use in Canvas ↑</button>
+    <button id="d-download">Download panel.json ↓</button>
+    <p>
+      Use in Canvas replaces the single prompts and controls inputs. For
+      separate inputs, use the inspector on each node.
+    </p>
+  </section>
+  <section aria-labelledby="d-runTitle">
+    <h3 id="d-runTitle">2. Run it locally</h3>
+    <p>
+      Put <code>panel.json</code> in the extracted <code>runner/</code> folder,
+      with the kit's Python environment active. You need the model files on
+      disk; the kit's README covers both.
+    </p>
+    <div class="d-fields d-model">
+      <div>
+        <label for="d-model">Model</label
+        ><select id="d-model"></select>
+      </div>
+      <div>
+        <label for="d-path">Model folder</label
+        ><input id="d-path" type="text" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <pre id="d-commands" tabindex="0" aria-label="Commands to run"></pre>
+    <button id="d-copyCommands">Copy commands</button>
+    <details>
+      <summary>Reading the outcome</summary>
+      <dl>
+        <dt>replicated_exchange</dt>
+        <dd>
+          Swapping the middle blocks moved the target answers in both sets and
+          left controls alone.
+        </dd>
+        <dt>baseline_pattern_incomplete</dt>
+        <dd>
+          The model did not make every mistake you predicted, so the swap says
+          nothing here.
+        </dd>
+        <dt>baseline_controls_failed</dt>
+        <dd>
+          The model missed controls without any swap. Try simpler controls or
+          another model.
+        </dd>
+        <dt>unresolved / multiple_paths_possible</dt>
+        <dd>
+          The pattern held, but the middle blocks could not be singled out.
+        </dd>
+      </dl>
+    </details>
+  </section>
+</div>
