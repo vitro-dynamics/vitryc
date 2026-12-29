@@ -10,6 +10,8 @@ from unittest import TestCase
 import vitryc
 from vitryc.execution import (
     ExecutionStore,
+    RunRecord,
+    SpanRecord,
     compare_runs,
     fork_run,
     tool,
@@ -126,6 +128,18 @@ class ExecutionAndForkTests(TestCase):
         self.assertEqual(diff["summary"]["decision"], {"original": "rejected", "experiment": "approved"})
         self.assertEqual(diff["summary"]["evidence"], {"original": "violation", "experiment": "clear"})
         self.assertEqual(diff["summary"]["input_tokens"]["delta"], -470)
+
+    def test_comparison_counts_insertions_and_removals_without_phantom_calls(self) -> None:
+        def run(key: str, seq: int) -> RunRecord:
+            call = SpanRecord(id=f"call-{key}", run_id=key, seq=seq, name="lookup", kind="tool")
+            return RunRecord(id=key, name="agent", status="ok", started_at="2026-01-01T00:00:00Z", spans=[call])
+
+        before, after = run("a", 1), run("b", 3)
+        diff = compare_runs(before, after)
+        self.assertEqual(diff["diverged_steps"], 2)
+        self.assertEqual([s["seq"] for s in diff["steps"]], [1, 3])
+        self.assertIsNone(diff["steps"][0]["experiment_status"])
+        self.assertIsNone(diff["steps"][1]["original_status"])
 
     def test_fork_blocks_write_side_effects_by_default(self) -> None:
         store = ExecutionStore(":memory:")

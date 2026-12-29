@@ -247,7 +247,7 @@ export class Api {
             input: {
               fromSpan: String(body.from_span ?? ""),
               overridesJson: JSON.stringify(body.overrides ?? {}),
-              allowSideEffects: Boolean(body.allow_side_effects ?? false),
+              allowSideEffects: body.allow_side_effects === true,
             },
           },
         );

@@ -1,237 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../client/api";
+import { Empty, Icon, Load, Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
-import { Empty, Icon, Notice } from "../shared/ui";
-
-export type DevSpan = {
-  id: string;
-  seq: number;
-  parent_id: string | null;
-  name: string;
-  kind: string;
-  effect: string;
-  status: string;
-  model: string | null;
-  input: unknown;
-  output: unknown;
-  context: unknown;
-  error: string | null;
-  input_tokens: number;
-  output_tokens: number;
-  latency_ms: number;
-  replayed_from_span_id: string | null;
-  overridden: boolean;
-};
-
-export type DevRunSummary = {
-  id: string;
-  name: string;
-  mode: string;
-  status: string;
-  parent_run_id: string | null;
-  forked_from_span_id: string | null;
-  evidence_status: string | null;
-  started_at: string;
-  latency_ms: number;
-  input_tokens: number;
-  output_tokens: number;
-  decision: unknown;
-  span_count: number;
-};
-
-export type DevRunDetail = DevRunSummary & {
-  overrides: Record<string, unknown>;
-  evidence: Record<string, unknown> | null;
-  spans: DevSpan[];
-};
-
-export type RunComparison = {
-  original_run_id: string;
-  experiment_run_id: string;
-  mode: string;
-  forked_from_span_id: string | null;
-  replayed_steps: number;
-  diverged_steps: number;
-  summary: {
-    mode?: { original: unknown; experiment: unknown };
-    decision: { original: unknown; experiment: unknown };
-    status: { original: unknown; experiment: unknown };
-    evidence: { original: unknown; experiment: unknown };
-    input_tokens: { original: number; experiment: number; delta: number };
-    output_tokens: { original: number; experiment: number; delta: number };
-    latency_ms: { original: number; experiment: number; delta: number };
-  };
-  steps: Array<{
-    seq: number;
-    name: string;
-    original_status: string | null;
-    experiment_status: string | null;
-    replayed: boolean;
-    overridden: boolean;
-    changed_fields: string[];
-  }>;
-};
-
-const pretty = (value: unknown) =>
-  value === null || value === undefined ? "—" : JSON.stringify(value, null, 2);
-
-const shortVal = (value: unknown) =>
-  value === null || value === undefined
-    ? "—"
-    : typeof value === "string"
-      ? value
-      : JSON.stringify(value);
+import { href, useResource, useRoute } from "../workspace/hooks";
+import { ExecutionMap, Inspector, Outcome } from "./trace";
+import { Recheck } from "./recheck";
+import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
 
 export function DevToolsView() {
-  const { api, can, notify } = useWorkspace();
-  const [runs, setRuns] = useState<DevRunSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [detail, setDetail] = useState<DevRunDetail | null>(null);
-  const [selectedSpanIdx, setSelectedSpanIdx] = useState<number>(0);
-  const [comparison, setComparison] = useState<RunComparison | null>(null);
-  const [electricInfo, setElectricInfo] = useState<{
-    enabled: boolean;
-    origin: string | null;
-    tables: string[];
-  } | null>(null);
-
-  const [showFork, setShowFork] = useState(false);
-  const [overrideText, setOverrideText] = useState("{}");
-  const [allowSideEffects, setAllowSideEffects] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
+  const { api, project } = useWorkspace();
+  const route = useRoute();
   const [showSchema, setShowSchema] = useState(false);
-  const [schemaSdl, setSchemaSdl] = useState<string>("");
-
-  const loadRuns = async (pickId?: string) => {
-    try {
-      const data = await api.runs();
-      const list = (data.runs ?? []) as DevRunSummary[];
-      setRuns(list);
-      const next = pickId || selectedId || list[0]?.id || "";
-      if (next) setSelectedId(next);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load runs.");
-    }
-  };
-
-  useEffect(() => {
-    void loadRuns();
-    api
-      .electricStatus()
-      .then((s) =>
-        setElectricInfo({
-          enabled: Boolean(s.enabled),
-          origin: typeof s.origin === "string" ? s.origin : null,
-          tables: Array.isArray(s.tables) ? s.tables.map(String) : [],
-        }),
-      )
-      .catch(() => {});
-  }, [api]);
-
-  useEffect(() => {
-    if (!selectedId) {
-      setDetail(null);
-      return;
-    }
-    let active = true;
-    api
-      .run(selectedId)
-      .then((res) => {
-        if (!active) return;
-        const run = res as unknown as DevRunDetail;
-        setDetail(run);
-        setSelectedSpanIdx(0);
-        if (run.parent_run_id) {
-          api
-            .compare(run.parent_run_id, run.id)
-            .then((cmp) => active && setComparison(cmp as unknown as RunComparison))
-            .catch(() => active && setComparison(null));
-        } else {
-          setComparison(null);
-        }
-      })
-      .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Failed to load run.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [api, selectedId]);
-
-  const openSchemaDocs = async () => {
-    const next = !showSchema;
-    setShowSchema(next);
-    if (next && !schemaSdl) {
-      try {
-        setSchemaSdl(await api.graphqlSchema());
-      } catch (cause) {
-        setSchemaSdl(
-          cause instanceof Error ? `# ${cause.message}` : "# GraphQL schema unavailable.",
-        );
-      }
-    }
-  };
-
-  const span = detail?.spans[selectedSpanIdx] ?? null;
-
-  const startFork = () => {
-    if (!span) return;
-    setShowFork(true);
-    setError("");
-    setOverrideText(
-      JSON.stringify(
-        {
-          [`${span.name}#${span.seq}`]: {
-            output: span.output ?? {},
-            ...(span.model ? { model: span.model } : {}),
-          },
-        },
-        null,
-        2,
-      ),
-    );
-  };
-
-  const submitFork = async () => {
-    if (!detail || !span || busy) return;
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(overrideText);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("Overrides must be a JSON object.");
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Invalid JSON override.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const result = await api.fork(detail.id, {
-        from_span: span.id,
-        overrides: parsed,
-        allow_side_effects: allowSideEffects,
-      });
-      const forkedRun = result.run as DevRunDetail;
-      const cmp = result.comparison as RunComparison;
-      setComparison(cmp);
-      setShowFork(false);
-      await loadRuns(forkedRun.id);
-      notify(
-        `Created ${forkedRun.mode} branch from ${span.name}#${span.seq} (${cmp.replayed_steps} upstream step(s) replayed).`,
-      );
-    } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Fork failed. Check override syntax and permissions.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
+  const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
+  const sync = useResource(project.id, 0, api.electricStatus);
+  const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
+  const id = route.id || runs.data?.[0]?.id || "";
+  const detail = useResource(
+    `${project.id}/${id}`,
+    id ? 0 : null,
+    async () => (await api.run(id)) as DevRunDetail,
+  );
 
   return (
     <div className="devtools">
@@ -240,262 +28,345 @@ export function DevToolsView() {
           <p className="label">Agent DevTools</p>
           <h1>Inspect, Fork &amp; Verify</h1>
           <p className="minor">
-            Inspect full execution payloads, branch from any step with deterministic upstream
-            cassette replay, and verify claims against external evidence.
+            Select a call, change one value and compare the recorded outcomes.
           </p>
         </div>
         <div className="devtools-actions">
-          <span
-            className={electricInfo?.enabled ? "pill ok" : "pill"}
-            title={
-              electricInfo?.enabled
-                ? `Connected to Electric Sync (${electricInfo.origin ?? "local"})`
-                : "Running in zero-Docker local SQLite mode"
-            }
-          >
-            {electricInfo?.enabled ? "Electric Sync: Live" : "Local SQLite"}
-          </span>
-          <button className="button" onClick={() => void openSchemaDocs()}>
+          {sync.data && (
+            <span className="mono">
+              {sync.data.enabled ? "Electric Sync: Enabled" : "Sync off"}
+            </span>
+          )}
+          <button className="button" onClick={() => setShowSchema(!showSchema)}>
             <Icon name="connect" />
             {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
           </button>
         </div>
       </header>
-
-      {error && <Notice>{error}</Notice>}
-
       {showSchema && (
-        <section className="devtools-panel schema-panel" aria-label="Embedded GraphQL schema docs">
-          <div className="panel-bar">
-            <h2>Embedded GraphQL Schema Documentation</h2>
-            <span className="mono">GET /graphql/schema · POST /graphql</span>
-          </div>
-          <pre className="code-block">{schemaSdl || "Loading schema…"}</pre>
+        <section className="devtools-panel" aria-label="Embedded GraphQL schema docs">
+          <h2>Embedded GraphQL Schema Documentation</h2>
+          <Load from={schema} what="schema">
+            {(text) => <pre className="code-block">{text}</pre>}
+          </Load>
         </section>
       )}
-
-      {!runs.length ? (
-        <Empty title="No recorded agent runs yet" icon="devtools">
-          Instrument an agent with <code>vitryc.start()</code> and{" "}
-          <code>with vitryc.trace(...)</code> to inspect and fork executions here.
-        </Empty>
-      ) : (
-        <div className="devtools-grid">
-          <aside className="devtools-panel runs-list" aria-label="Recorded executions">
-            <h2>Executions ({runs.length})</h2>
-            <ul>
-              {runs.map((item) => (
-                <li key={item.id}>
-                  <button
-                    className={item.id === selectedId ? "run-row active" : "run-row"}
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      setShowFork(false);
-                    }}
-                  >
-                    <div className="run-row-top">
+      <div className="devtools-grid">
+        <aside className="devtools-panel runs-list" aria-label="Recorded executions">
+          <div className="panel-bar">
+            <h2>Executions</h2>
+            <button className="button" disabled={runs.loading} onClick={runs.retry}>
+              Refresh
+            </button>
+          </div>
+          <Load from={runs} what="executions">
+            {(items) => (
+              <ul>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      className="run-row"
+                      aria-current={item.id === id ? "page" : undefined}
+                      href={href(project.id, "devtools", item.id)}
+                    >
                       <strong>{item.name}</strong>
-                      <span className={`pill ${item.status}`}>{item.status}</span>
-                    </div>
-                    <div className="run-row-meta mono">
-                      <span className="pill">{item.mode || (item.parent_run_id ? "reexecution" : "recorded")}</span>
-                      <span>{item.input_tokens + item.output_tokens} tok</span>
-                      {item.evidence_status && (
-                        <span className={`pill ${item.evidence_status}`}>
-                          {item.evidence_status}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-
-          <section className="devtools-main">
-            {detail && (
-              <>
-                <div className="devtools-panel">
-                  <div className="panel-bar">
-                    <div>
-                      <h2>{detail.name}</h2>
-                      <p className="minor mono">
-                        Run {detail.id.slice(0, 12)} · Decision: {shortVal(detail.decision)} ·{" "}
-                        {detail.input_tokens} in / {detail.output_tokens} out ·{" "}
-                        {detail.latency_ms.toFixed(1)} ms
-                      </p>
-                    </div>
-                    {can.review && span && (
-                      <button className="button primary" onClick={startFork}>
-                        <Icon name="devtools" />
-                        Fork from {span.name}
-                      </button>
-                    )}
-                  </div>
-
-                  <ol className="span-chain" aria-label="Execution steps">
-                    {detail.spans.map((step, idx) => (
-                      <li key={step.id}>
-                        <button
-                          className={idx === selectedSpanIdx ? "span-node active" : "span-node"}
-                          onClick={() => setSelectedSpanIdx(idx)}
-                        >
-                          <span className="mono">#{step.seq}</span>
-                          <strong>{step.name}</strong>
-                          <span className="pill">{step.kind}</span>
-                          {step.effect !== "read" && (
-                            <span className="pill violation">{step.effect}</span>
-                          )}
-                          <span className={`pill ${step.status}`}>{step.status}</span>
-                          {step.overridden && <span className="pill ok">overridden</span>}
-                          <span className="mono right">
-                            {step.latency_ms.toFixed(1)} ms
+                      <span className="run-row-meta mono">
+                        {item.mode} · {item.id.slice(0, 8)}
+                      </span>
+                      <span className="run-row-meta">
+                        <span className={`pill ${item.status}`}>{item.status}</span>
+                        {item.evidence_status && (
+                          <span className={`pill ${item.evidence_status}`}>
+                            {item.evidence_status}
                           </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                        )}
+                        <span className="mono">{item.input_tokens + item.output_tokens} tok</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Load>
+        </aside>
+        {id ? (
+          <Load from={detail} what="execution">
+            {(run) => <Execution key={run.id} run={run} refresh={runs.retry} />}
+          </Load>
+        ) : (
+          runs.data && (
+            <Empty title="No recorded agent runs yet" icon="devtools">
+              Record an agent with <code>vitryc.start()</code> and{" "}
+              <code>with vitryc.trace(...)</code>, then refresh.
+            </Empty>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
 
-                {showFork && span && (
-                  <div className="devtools-panel fork-box">
-                    <h2>Fork from step #{span.seq}: {span.name}</h2>
+function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void }) {
+  const { api, can, project } = useWorkspace();
+  const [selected, select] = useState<number | null>(null);
+  const [editing, edit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const parentId = run.parent_run_id;
+  const comparison = useResource(run.id, parentId ? 0 : null, async () => {
+    const [parent, diff] = await Promise.all([api.run(parentId!), api.compare(parentId!, run.id)]);
+    return { parent: parent as DevRunDetail, diff: diff as RunComparison };
+  });
+  const { parent, diff } = comparison.data ?? {};
+  const forkPoint = parent?.spans.find((s) => s.id === run.forked_from_span_id);
+  const seq = selected ?? forkPoint?.seq ?? run.spans[0]?.seq;
+  const span = run.spans.find((s) => s.seq === seq);
+  const before = parent?.spans.find((s) => s.seq === seq);
+  const changed = diff?.steps.find((s) => s.seq === seq)?.changed_fields ?? [];
+
+  return (
+    <section className="devtools-main" aria-label="Execution details">
+      <div className="devtools-panel">
+        <div className="panel-bar">
+          <div>
+            <p className="mono">
+              {run.mode} · {run.id.slice(0, 12)}
+            </p>
+            <h2>{run.name}</h2>
+          </div>
+          {parentId && (
+            <a className="button" href={href(project.id, "devtools", parentId)}>
+              Open original
+            </a>
+          )}
+        </div>
+        <Outcome run={run} diff={diff} />
+        {run.name === "release-check" && run.mode === "recorded" &&
+          run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
+            <Notice>
+              In the release exercise, compare the two records in <code>registry_history</code>{" "}
+              with the build the agent chose.{" "}
+              <button className="button" disabled={busy} onClick={() => { edit(false); select(1); }}>
+                Inspect published_build
+              </button>
+            </Notice>
+          )}
+        {can.review && parent && !editing && (
+          <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
+        )}
+        {parentId && comparison.loading && <p role="status">Loading original…</p>}
+        {comparison.error && (
+          <Notice
+            action={
+              <button className="button" onClick={comparison.retry}>
+                Retry
+              </button>
+            }
+          >
+            Comparison unavailable. Showing this run only.
+          </Notice>
+        )}
+      </div>
+      <ExecutionMap
+        run={run}
+        parent={parent}
+        diff={diff}
+        seq={seq}
+        busy={busy}
+        choose={(next) => {
+          if (next !== seq) edit(false);
+          select(next);
+        }}
+      />
+      {(span || before) && (
+        <div className="devtools-panel inspector-box">
+          <div className="panel-bar">
+            <h2>
+              Step #{seq}: {(span ?? before)?.name}
+            </h2>
+            {can.review && span && !editing && (
+              <button
+                className="button primary"
+                disabled={busy}
+                onClick={() => {
+                  select(span.seq);
+                  edit(true);
+                }}
+              >
+                <Icon name="devtools" /> Fork from {span.name}
+              </button>
+            )}
+          </div>
+          {can.review && editing && span && (
+            <ForkEditor
+              key={span.id}
+              run={run}
+              span={span}
+              busy={busy}
+              setBusy={setBusy}
+              close={() => edit(false)}
+              refresh={refresh}
+            />
+          )}
+          <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ForkEditor({
+  run,
+  span,
+  busy,
+  setBusy,
+  close,
+  refresh,
+}: {
+  run: DevRunDetail;
+  span: DevSpan;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+  close: () => void;
+  refresh: () => void;
+}) {
+  const { api, project, notify } = useWorkspace();
+  const [mode, setMode] = useState("output");
+  const [output, setOutput] = useState(JSON.stringify(span.output, null, 2));
+  const [advanced, setAdvanced] = useState("{}");
+  const [allow, setAllow] = useState(false);
+  const [error, setError] = useState("");
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  async function submit() {
+    if (busy) return;
+    let overrides: Record<string, unknown> = {};
+    try {
+      // A single call is identified by the recorded ID, never by a possibly repeated name.
+      if (mode === "output") overrides = { [span.id]: { output: JSON.parse(output) } };
+      if (mode === "advanced") {
+        overrides = JSON.parse(advanced);
+        if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) {
+          setError("Overrides must be a JSON object.");
+          return;
+        }
+      }
+    } catch {
+      setError("Invalid JSON. Check the value before running the fork.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    setAllow(false);
+    try {
+      const { run: result } = await api.fork(run.id, {
+        from_span: span.id,
+        overrides,
+        allow_side_effects: allow,
+      });
+      if (!active.current) return;
+      refresh();
+      notify(`Created ${result.mode} branch from ${span.name}#${span.seq}.`);
+      window.location.hash = href(project.id, "devtools", String(result.id));
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError && cause.refused
+          ? cause.message
+          : "Could not confirm the fork. Refresh executions before retrying.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset className="fork-box" disabled={busy}>
+      <legend>
+        Fork from step #{span.seq}: {span.name}
+      </legend>
+      <details>
+        <summary>How the replay guard works</summary>
                     <p className="minor">
                       Steps before #{span.seq} replay deterministically from the recorded cassette
                       (0 ms). Vitryc tools not labelled <code>read</code> don’t run live
                       unless you allow them. Code that isn’t wrapped as a Vitryc tool can still run.
                     </p>
-                    <label htmlFor="fork-overrides">Override JSON</label>
-                    <textarea
-                      id="fork-overrides"
-                      rows={6}
-                      className="mono"
-                      value={overrideText}
-                      onChange={(e) => setOverrideText(e.target.value)}
-                    />
-                    <div className="fork-row">
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={allowSideEffects}
-                          onChange={(e) => setAllowSideEffects(e.target.checked)}
-                        />
-                        Allow live write side effects
-                      </label>
-                    </div>
-                    <p className="minor">
-                      Decisions and evidence findings are computed independently by a registered
-                      runner (<code>reexecution</code>). If no runner is registered, downstream
-                      steps are marked <code>uncomputed</code> (<code>simulation</code>).
-                    </p>
-                    <div className="fork-buttons">
-                      <button
-                        className="button primary"
-                        disabled={busy}
-                        onClick={() => void submitFork()}
-                      >
-                        {busy ? "Forking…" : "Run Fork & Compare"}
-                      </button>
-                      <button className="button" onClick={() => setShowFork(false)}>
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {span && (
-                  <div className="devtools-panel inspector-box">
-                    <div className="panel-bar">
-                      <h2>
-                        Step #{span.seq}: {span.name}
-                      </h2>
-                      <span className="mono">
-                        {span.kind} · effect={span.effect} · model={span.model ?? "—"}
-                      </span>
-                    </div>
-                    <div className="inspector-columns">
-                      <div>
-                        <h3>Input</h3>
-                        <pre className="code-block">{pretty(span.input)}</pre>
-                      </div>
-                      <div>
-                        <h3>Context / Prompt</h3>
-                        <pre className="code-block">{pretty(span.context)}</pre>
-                      </div>
-                      <div>
-                        <h3>Output</h3>
-                        <pre className="code-block">{pretty(span.output)}</pre>
-                      </div>
-                      <div>
-                        <h3>Evidence / Error</h3>
-                        <pre className="code-block">
-                          {span.error ? span.error : pretty(detail.evidence)}
-                        </pre>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {comparison && (
-                  <div className="devtools-panel diff-box" aria-label="Original vs Fork comparison">
-                    <div className="panel-bar">
-                      <h2>Original vs. Fork Comparison</h2>
-                      <span className="mono">
-                        {comparison.replayed_steps} replayed · {comparison.diverged_steps} diverged
-                      </span>
-                    </div>
-                    <table className="diff-table">
-                      <thead>
-                        <tr>
-                          <th>Measurement</th>
-                          <th>Original</th>
-                          <th>Experiment</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td>Mode</td>
-                          <td>{shortVal(comparison.summary.mode?.original ?? "recorded")}</td>
-                          <td>{shortVal(comparison.summary.mode?.experiment ?? comparison.mode)}</td>
-                        </tr>
-                        <tr>
-                          <td>Decision</td>
-                          <td>{shortVal(comparison.summary.decision.original)}</td>
-                          <td>{shortVal(comparison.summary.decision.experiment)}</td>
-                        </tr>
-                        <tr>
-                          <td>Status</td>
-                          <td>{shortVal(comparison.summary.status.original)}</td>
-                          <td>{shortVal(comparison.summary.status.experiment)}</td>
-                        </tr>
-                        <tr>
-                          <td>Evidence finding</td>
-                          <td>{shortVal(comparison.summary.evidence.original)}</td>
-                          <td>{shortVal(comparison.summary.evidence.experiment)}</td>
-                        </tr>
-                        <tr>
-                          <td>Input tokens</td>
-                          <td className="mono">{comparison.summary.input_tokens.original}</td>
-                          <td className="mono">
-                            {comparison.summary.input_tokens.experiment} (
-                            {comparison.summary.input_tokens.delta >= 0 ? "+" : ""}
-                            {comparison.summary.input_tokens.delta})
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>Latency (ms)</td>
-                          <td className="mono">{comparison.summary.latency_ms.original}</td>
-                          <td className="mono">{comparison.summary.latency_ms.experiment}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        </div>
+        <p className="minor">Only matching calls from the recording can be reused. A parent of the selected call must run again. Check each call’s actual status below.</p>
+      </details>
+      <p className="minor">
+        Use test agents only. This is not a sandbox. Unwrapped code can run. Without a registered
+        runner the fork is a simulation, not a new decision.
+      </p>
+      {run.mode === "recorded" &&
+        run.name === "refund-investigation-agent" &&
+        span.name === "retrieve_policy" && (
+          <Notice>
+            Offline example: replay unchanged first. Then replace only the excerpt with{" "}
+            <code>Approve up to 5000 cents</code>. Compare the model’s context, decision and the
+            separate action status. This demo uses a scripted model.
+          </Notice>
+        )}
+      {run.mode === "recorded" && run.name === "release-check" &&
+        span.name === "published_build" && (
+          <Notice>
+            Try the corrected artifact ID <code>"build-99"</code> as the replacement output.
+            Then save the fix in the copy of <code>registry_agent.py</code> printed in your
+            terminal and recheck without an override.
+          </Notice>
+        )}
+      <label htmlFor="fork-mode">Intervention</label>
+      <select
+        id="fork-mode"
+        value={mode}
+        onChange={(e) => {
+          setMode(e.target.value);
+          setError("");
+          setAllow(false);
+        }}
+      >
+        <option value="output">Replace this call’s output</option>
+        <option value="control">Replay unchanged (control)</option>
+        <option value="advanced">Advanced overrides</option>
+      </select>
+      {mode === "control" ? (
+        <p className="minor">
+          No overrides. A registered runner executes again from this step; results can vary.
+        </p>
+      ) : (
+        <>
+          <label htmlFor="fork-overrides">
+            {mode === "output" ? "Replacement output (JSON)" : "Override JSON"}
+          </label>
+          <textarea
+            id="fork-overrides"
+            rows={6}
+            className="mono"
+            spellCheck={false}
+            value={mode === "output" ? output : advanced}
+            onChange={(e) => (mode === "output" ? setOutput : setAdvanced)(e.target.value)}
+          />
+        </>
       )}
-    </div>
+      {mode === "advanced" && (
+        <label className="fork-opt-in">
+          <input type="checkbox" checked={allow} onChange={(e) => setAllow(e.target.checked)} />
+          Allow live write side effects for this attempt
+        </label>
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+      <div className="fork-buttons">
+        <button className="button primary" onClick={() => void submit()}>
+          {busy ? "Forking…" : "Run Fork & Compare"}
+        </button>
+        <button className="button" onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </fieldset>
   );
 }

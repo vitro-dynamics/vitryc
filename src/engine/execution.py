@@ -1239,14 +1239,15 @@ def compare_runs(original: RunRecord, experiment: RunRecord) -> dict[str, Any]:
     """Compare an original run and a forked experiment across steps, mode, cost, and evidence."""
     orig_by_seq = {s.seq: s for s in original.spans}
     exp_by_seq = {s.seq: s for s in experiment.spans}
-    max_seq = max([*orig_by_seq.keys(), *exp_by_seq.keys()], default=-1)
-
+    # A branch can skip nested calls. Preserve real positions, not phantom steps in gaps.
     step_diffs: list[dict[str, Any]] = []
-    for seq in range(max_seq + 1):
+    for seq in sorted(orig_by_seq.keys() | exp_by_seq.keys()):
         left = orig_by_seq.get(seq)
         right = exp_by_seq.get(seq)
         changed_fields: list[str] = []
-        if left and right:
+        if left is None or right is None:
+            changed_fields.append("presence")
+        else:
             for attr in ("name", "status", "model", "input", "output", "context", "error"):
                 if getattr(left, attr) != getattr(right, attr):
                     changed_fields.append(attr)

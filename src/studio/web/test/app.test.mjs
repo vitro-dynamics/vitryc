@@ -556,7 +556,7 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await login();
   go("devtools");
   await see("Inspect, Fork & Verify");
-  await see("Electric Sync: Live");
+  await see("Electric Sync: Enabled");
   await see("refund-agent");
   await see("db_lookup");
 
@@ -569,8 +569,29 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   document.querySelectorAll(".span-node")[1].click();
   await click("Fork from retrieve_policy");
   await see("Fork from step #1: retrieve_policy");
+  type("#fork-overrides", "{");
+  await click("Run Fork & Compare");
+  await see("Invalid JSON");
+  const forks = () => writes().map(c => JSON.parse(c.init.body)).filter(b => b.query?.includes("forkRun"));
+  assert.equal(forks().length, 0);
+  type("#fork-mode", "advanced");
+  await until(() => $(".fork-opt-in input"));
+  $(".fork-opt-in input").click();
+  document.querySelectorAll(".span-node")[0].click();
+  await until(() => !$("#fork-mode"));
+  document.querySelectorAll(".span-node")[1].click();
+  await click("Fork from retrieve_policy");
+  await until(() => $("#fork-overrides"));
+  assert.equal($("#fork-mode").value, "output");
+  type("#fork-overrides", '{"limit":5000}');
   await click("Run Fork & Compare");
   await see("Original vs. Fork Comparison");
   assert.match(page(), /1 replayed · 1 diverged/);
   assert.match(page(), /3810 \(-470\)/);
+  assert.equal(forks().length, 1);
+  const { fromSpan, allowSideEffects, overridesJson } = forks()[0].variables.input;
+  assert.equal(fromSpan, "sp-1");
+  assert.equal(allowSideEffects, false);
+  assert.deepEqual(JSON.parse(overridesJson), { "sp-1": { output: { limit: 5000 } } });
+  assert.equal(window.location.hash, `#/${main}/devtools/run-fork-1`);
 });

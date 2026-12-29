@@ -1,0 +1,81 @@
+"""Run the built React bundle against disposable local Studio, not the web API fixture."""
+
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from src.studio.api.devtools import seed_devtools_runs
+from src.studio.api.local_store import LocalStore
+from src.studio.api.server import Server
+from vitryc.execution import ExecutionStore, tool, trace
+
+
+def main():
+    with TemporaryDirectory() as tmp:
+        store = LocalStore(Path(tmp) / "studio.sqlite3")
+        store.install()
+        project, token = store.create_owned("Synthetic", "DevTools")
+        executions = ExecutionStore(Path(tmp) / "traces.sqlite3")
+        original, _ = seed_devtools_runs(executions)
+        recorded = executions.get_run(original).to_dict()
+
+        @tool(effect="read")
+        def lookup(value):
+            return value
+
+        # No runner: an intervention must target just the second call and must not invent a result.
+        with trace("unregistered", store=executions) as other:
+            lookup("first")
+            lookup("second")
+            other.set_decision(lookup("third"))
+
+        with Server(store, {}, port=0, executions=executions) as server:
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
+            thread.start()
+            try:
+                subprocess.run(
+                    ["node", "src/studio/web/test/devtools-live.mjs"],
+                    input=json.dumps(
+                        {
+                            "url": server.url,
+                            "token": token,
+                            "project": project,
+                            "original": original,
+                            "unregistered": other.run.id,
+                        }
+                    ),
+                    text=True,
+                    check=True,
+                    timeout=45,
+                )
+            finally:
+                server.shutdown()
+                thread.join()
+
+        assert executions.get_run(original).to_dict() == recorded
+        runs = [executions.get_run(row["id"]) for row in executions.list_runs()]
+        assert len(runs) == 7, "Expected three fixtures and exactly four UI submissions"
+        controls = {r.forked_from_span_id: r for r in runs if r.parent_run_id == original and not r.overrides}
+        fresh = controls[recorded["spans"][0]["id"]]
+        assert fresh.mode == "reexecution" and fresh.decision == "rejected"
+        assert all(not s.overridden and not s.replayed_from_span_id for s in fresh.spans)
+        control = controls[recorded["spans"][1]["id"]]
+        assert (control.decision, control.evidence_status) == ("rejected", "violation")
+        branch = next(r for r in runs if r.parent_run_id == original and r.status == "blocked")
+        assert list(branch.overrides) == [recorded["spans"][1]["id"]]
+        assert [s.status for s in branch.spans] == ["replayed", "ok", "ok", "blocked"]
+        assert branch.spans[2].context["excerpt"] == branch.spans[1].output["excerpt"]
+        assert (branch.decision, branch.evidence_status) == ("approved", "clear")
+        simulation = next(r for r in runs if r.parent_run_id == other.run.id)
+        assert simulation.forked_from_span_id == other.run.spans[1].id
+        assert [s.output for s in simulation.spans] == ["first", "replacement", None]
+        assert simulation.decision is None and simulation.evidence_status == "unknown"
+        print(
+            "DevTools: control, guarded edit, fresh recheck, simulation and original verified."
+        )
+
+
+if __name__ == "__main__":
+    main()
