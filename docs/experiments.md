@@ -80,3 +80,38 @@ the trailing newline. The digest is not a signature. Replacing both bytes and pi
 the asserted observations. A reviewer must establish their origin independently.
 Exit 0 means the assessment reproduces, including unknown or contradicted results;
 exit 2 means verification failed.
+
+## 12 · Which upstream edits deserve investigation?
+
+Run `python -m examples.localize`. The operator nominates two variables: an incorrect build
+summary and a release channel. The summary edit changes the observed model request and
+restores support twice; the channel edit changes context but leaves the decision unchanged.
+Both start from the very same contradicted release. Inspect the controls before the edits.
+
+`vitryc.sdk.localization.screen` accepts exact span IDs mapped to proposed JSON outputs.
+Choose at most four top-level leaf reads (tool/retrieval) before a model call. It will not
+invent a replacement or overwrite the final model response. Each candidate costs **up to
+six forks**: fresh read, original-value substitution, new value, then reverse the order.
+This is an explicit opt-in to potentially billable reads, not an automatic background job.
+The same full-trace storage and replay limits as the model comparison apply.
+
+| Result | Interpretation |
+| --- | --- |
+| abstained | No independently contradicted original to investigate. |
+| lead | Repeated support restoration, changed downstream model request, stable controls. |
+| decision_unchanged | This particular replacement did not change the decision. |
+| inconclusive | Inspect the reason, e.g. drift, a blocked action, or missing model evidence. |
+
+Use deterministic runners: changing timestamps or request IDs in downstream outputs can
+make this strict screen inconclusive. Repetition is on one case, not independent replication.
+Hidden state, coincident changes and interactions are not ruled out. Multiple leads can
+coexist; none proves necessity, a neural mechanism or a safe remediation.
+
+### Review with a developer
+
+Start from an unedited run. Before showing these examples, ask the developer to describe
+the observed failure and propose one edit plus an irrelevant comparison. Record elapsed
+time, failed attempts, incorrect diagnoses and whether they notice that early evidence
+is incomplete. Repeat on a matched task with their usual tools, alternating tool order
+across participants. Keep private traces local. Follow the [validation protocol](validation.md)
+and report misses as well as successes. These fixtures are demonstrations, not that study.
