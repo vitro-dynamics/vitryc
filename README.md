@@ -1,10 +1,14 @@
 # Vitryc
 
-**Developer Tools for AI Agents.**
+**Controlled experiments for AI agents.**
 
-**Inspect. Replay. Intervene. Compare. Verify.**
+Did the decision change? Do independent records support it? Did the agent take
+a different path? Vitryc answers these separately. Replay a recorded prefix,
+test a suspected input against unchanged and sham controls, compare models,
+and export a receipt a teammate can check offline.
 
-Vitryc is a standalone, local-first debugging and verification workspace by Vitro Dynamics Limited. Capture full agent executions locally, inspect every step, **fork from any node** with deterministic upstream cassette replay and labelled write tools blocked, compare original vs. experimental runs side by side, and verify claims against bitemporal external evidence.
+Run **`make try`** to investigate a broken release agent in Studio.
+[Experiment guide and GraphQL API](docs/experiments.md) · [Neural Lab](lab/neural/README.md)
 
 ---
 
@@ -39,19 +43,21 @@ Use the URL and private token printed in the terminal. Open **DevTools**.
 A local agent recommended promoting a build that doesn’t match the approved release.
 No API keys, provider calls or live writes. The scenario is synthetic; the Python
 source, re-executions and evidence check are real.
-
-1. Open the **recorded** `release-check`. Compare the two entries returned by
-   `registry_history` with the output of `published_build`. Which entry did it use?
-2. Fork `published_build`. Replace only its output with the JSON string
-   `"build-99"`. In the older **Override JSON** editor, enter
-   `{"published_build":{"output":"build-99"}}` instead.
-   The recommendation should move from **promote** to **hold**
-   and the evidence finding from **violation** to **clear**. This is a hypothesis,
-   not a patch.
-3. In the editable file printed at startup, change `history[0]` to `history[-1]`.
-   Save. Select **Recheck current agent** to rerun from the beginning without overrides. Expect
-   **hold** again, this time with no replayed or overridden calls. Undo the edit
-   and repeat to see the failure return. The original record must not change.
+1. On **release-check**, leave event time at 20. Move **Known by** from 21
+   to 25 to 30. The same decision goes from **unknown** to **supported**
+   to **contradicted**. The correction changed the evidence, not the recording.
+2. At 30, select **Run 6 trials**. Test the corrected build against an unchanged
+   control and a same-value sham in both orders. Inspect the two edit rows:
+   the agent now holds the release and adds a review call.
+3. **Export receipt**. Keep the detached pin separately. **Verify receipt**
+   recomputes the finding without an agent call. The receipt does not attest
+   that the recorded executions really happened.
+4. Try **Model matrix** with both fixture alternatives. Compare their decisions,
+   support and paths against each round's control. A request for review is
+   neither a positive nor negative verdict, so its support is unknown.
+5. Follow an **edit** trace. Change `history[0]` to `history[-1]` in the
+   editable file printed at startup. **Recheck current agent** should now hold
+   without the override. Undo it and recheck to see the failure return.
 
 Each launch creates a fresh directory under `.vitryc/` and keeps your edits.
 The check compares the recommendation with separate CI and registry observations,

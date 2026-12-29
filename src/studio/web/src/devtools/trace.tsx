@@ -14,7 +14,7 @@ export function Outcome({ run, diff }: { run: DevRunDetail; diff: RunComparison 
       simulated ? "Not computed" : value(run.decision),
     ],
     [
-      "Evidence finding",
+      "Recorded finding",
       value(summary?.evidence.original),
       simulated ? "unknown" : value(run.evidence_status),
     ],

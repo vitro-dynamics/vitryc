@@ -63,6 +63,7 @@ RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
     && chown -R vitryc:vitryc /data
 COPY --from=web --chmod=u=rwX,go=rX /web/dist/ /vitryc/src/studio/web/dist/
 COPY --chmod=0644 vitryc.json ./
+COPY --chmod=0644 examples/registry_agent.py examples/registry_agent.py
 USER 10001:10001
 STOPSIGNAL SIGINT
 EXPOSE 8129

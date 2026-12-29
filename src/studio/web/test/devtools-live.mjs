@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { Window } from "happy-dom";
 
-const { url, token, project, original, unregistered } = JSON.parse(readFileSync(0, "utf8"));
+const { url, token, project, original, unregistered, release } = JSON.parse(readFileSync(0, "utf8"));
 const window = new Window({
   url,
   settings: {
@@ -66,6 +66,7 @@ try {
   type("#token", token);
   await click("Open Studio");
   await wait(() => $("a[href$='/devtools']"), "authenticated Studio");
+  await wait(() => text(".experiment-lab").includes("contradicted"), "experiment landing");
   await open(original);
   await click("Fork from retrieve_policy");
   await wait(() => $("#fork-mode"), "editor");
@@ -117,6 +118,54 @@ try {
   assert.equal($(".recheck"), null);
   assert.match(text(".diff-table"), /Not computed/);
   assert.match(step(2).textContent, /uncomputed/);
+
+  await open(release);
+  const table = ".trial-scroll tbody";
+  await wait(() => text(table).includes("contradicted"), "release reference");
+  await click("21 · Pending");
+  await wait(() => text(table).includes("unknown"), "unknown with missing review");
+  await click("25 · Reviewed");
+  await wait(() => text(table).includes("supported"), "reviewed release");
+  await click("30 · Corrected");
+  await wait(() => text(table).includes("contradicted"), "corrected registry");
+  await click("Run 6 trials");
+  await wait(() => text(".series-note").includes("Lead"), "localization lead");
+  assert.equal(document.querySelectorAll(table + " tr").length, 7);
+  assert.match(text(table), /control.*sham.*edit.*edit.*sham.*control/);
+  assert.match(text(table), /holdChangedsupportedChangedChanged/);
+
+  let blob;
+  window.URL.createObjectURL = (data) => { blob = data; return "blob:receipt"; };
+  window.URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function () {};
+  await click("Export receipt");
+  await wait(() => $(".receipt-pin code"), "detached receipt digest");
+  const pin = text(".receipt-pin code");
+  const canonical = await blob.text();
+  assert.equal(JSON.parse(canonical).observations.length, 7);
+  assert.doesNotMatch(canonical, /build-99|registry_history|fixture\/|prompt/);
+  await click("Verify receipt");
+  await wait(() => $('.experiment-form input[type=file]'), "verification inputs");
+  const files = new window.DataTransfer();
+  files.items.add(new window.File([canonical], "receipt.json"));
+  const picker = $('.experiment-form input[type=file]');
+  picker.files = files.files;
+  picker.dispatchEvent(new window.Event("change", { bubbles: true }));
+  type(".experiment-form label:nth-child(2) input", "0".repeat(64));
+  await click("Recompute support");
+  await wait(() => text(".experiment-lab").includes("Not verified"), "bad pin refused");
+  type(".experiment-form label:nth-child(2) input", pin);
+  await click("Recompute support");
+  await wait(() => text(".experiment-lab").includes("7 observations"), "offline recomputation");
+
+  await click("Model matrix");
+  await wait(() => document.querySelectorAll(".model-choice input").length === 2, "allowed models");
+  for (const box of document.querySelectorAll(".model-choice input")) box.click();
+  await click("Run matrix");
+  await wait(() => text(".series-note").includes("6 of 6"), "matrix");
+  assert.match(text(table), /Reported: fixture\/hold/);
+  assert.match(text(table), /reviewChangedunknownUnknown/);
+  console.log("Evidence cuts, controlled localization, receipt roundtrip and model matrix verified.");
 } finally {
   await window.happyDOM.close();
 }

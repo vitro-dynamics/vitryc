@@ -4,6 +4,12 @@ This document distills the pre-product research program (formerly **Argus**, Stu
 
 ---
 
+**Negative result · static review.** On 800 archived τ²-bench airline conversations,
+the static evidence check and a plain Python implementation agreed on all 894
+changes. Of 288 bad conversations involving a write, 84 were cleared. Agreement
+between implementations is not task accuracy, and this was not a test of controlled
+re-execution. Reproduction: unmerged research snapshot `b7ddcce:lab/second_use/`.
+
 ## 1. What Held Up (Validated Foundations)
 
 - **Execution success != claim support (Study 21):** An agent can output a 100% syntactically correct proposal and receive HTTP 200 responses while still violating invariants (e.g., duplicate charges vs. redelivery). Separating *execution telemetry* from *external evidence* is a real epistemic boundary.

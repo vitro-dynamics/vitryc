@@ -56,6 +56,66 @@ class LocalStudioE2ETests(unittest.TestCase):
         cls.thread.join()
         cls.server.server_close()
 
+    def test_bound_experiments_roles_control_and_portable_support(self):
+        from examples import registry_agent
+        from src.studio.api.experiments import Experiments
+
+        executions = ExecutionStore(":memory:")
+        self.addCleanup(executions.close)
+        registry_agent.record(executions)
+        root = executions.get_run(executions.list_runs()[0]["id"])
+        runners = RunnerRegistry()
+        runners.register(root.name, registry_agent.run)
+        lab = Experiments.configured(self.project)
+        self.assertEqual(lab.fields(str(uuid4()), executions, runners), {})
+        with Server(self.store, {}, 0, executions=executions, runners=runners, experiments=lab) as server:
+            worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            worker.start()
+            try:
+                def post(query, token=self.token, **variables):
+                    code, body, _ = _http(
+                        server.url, "POST", f"/api/projects/{self.project}/graphql", token,
+                        {"query": query, "variables": variables},
+                    )
+                    return code, json.loads(body)
+
+                viewer = self.store.issue(self.project, "observer", "viewer")
+                query = """mutation($id:ID!,$span:ID!,$model:String!) {
+                    modelMatrix(runId:$id,spanId:$span,models:[$model],repeats:1,at:20,known:30) {
+                        stopped trials { run control reported excluded }
+                        comparison { runs { decision support changed { decision support path } } }
+                    }
+                }"""
+                args = {"id": root.id, "span": root.spans[2].id}
+                self.assertEqual(post(query, viewer, **args, model="fixture/hold")[0], 403)
+                self.assertEqual(post(query, **args, model="unconfigured")[0], 400)
+                self.assertEqual(len(executions.list_runs()), 1)
+                code, body = post(query, **args, model="fixture/hold")
+                self.assertEqual(code, 200, body)
+                matrix = body["data"]["modelMatrix"]
+                self.assertFalse(matrix["stopped"])
+                self.assertEqual(matrix["comparison"]["runs"][-1]["changed"],
+                                 {"decision": True, "support": True, "path": True})
+                key = matrix["trials"][-1]["run"]
+                code, body = post("""mutation($id:ID!, $key:ID!) {
+                    issueReceipt(runId:$id, branches:[$key], at:20, known:30) { canonical pin }
+                }""", id=root.id, key=key)
+                self.assertEqual(code, 200, body)
+                issued = body["data"]["issueReceipt"]
+                verify = """query($canonical:String!, $pin:String!, $known:Int!) {
+                    verifyReceipt(canonical:$canonical,pin:$pin,at:20,known:$known) {
+                        observations { support }
+                    }
+                }"""
+                self.assertEqual(post(verify, viewer, known=25, **issued)[0], 400)
+                code, body = post(verify, viewer, known=30, **issued)
+                self.assertEqual(code, 200, body)
+                observations = body["data"]["verifyReceipt"]["observations"]
+                self.assertEqual([o["support"] for o in observations], ["contradicted", "supported"])
+            finally:
+                server.shutdown()
+                worker.join()
+
     def test_cases_reviews_and_graphql_embedded_docs_over_http(self) -> None:
         base = self.server.url
         prefix = f"/api/projects/{self.project}"

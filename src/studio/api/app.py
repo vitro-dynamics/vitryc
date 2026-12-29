@@ -25,6 +25,7 @@ except ImportError:
 from .. import BUILD
 from .devtools import local_runners, seed_devtools_runs
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
+from .experiments import Experiments
 from .local_store import LocalStore
 from .samples import seed
 from .server import Server, static_files
@@ -176,6 +177,7 @@ def serve(
             Server(
                 store, assets(), port, client, executions=executions, runners=runners,
                 runner_owner=(profile.project, profile.token) if runners is not None else None,
+                experiments=Experiments.configured(profile.project),
             )
         )
         print(f"Vitryc Studio {BUILD} · {host.url}")
@@ -254,8 +256,18 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
             os.getenv("VITRYC_TRACES_DB", ".vitryc/traces.sqlite3")
         )
         exec_store = ExecutionStore(db_path)
-        seed_devtools_runs(exec_store)
-        serve(store, profile, args.port, executions=exec_store)
+        try:
+            if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty:
+                from examples import registry_agent
+                from vitryc.execution import RUNNERS
+
+                RUNNERS.register("release-check", registry_agent.run)
+                if store.settings.studio.seed_examples and not exec_store.list_runs(limit=1):
+                    seed_devtools_runs(exec_store)
+                    registry_agent.record(exec_store)
+            serve(store, profile, args.port, executions=exec_store)
+        finally:
+            exec_store.close()
     elif args.command == "doctor":
         print(
             f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s), PostgreSQL revision",

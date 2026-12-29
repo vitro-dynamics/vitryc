@@ -22,6 +22,7 @@ from . import devtools, electric_proxy
 from .analytics import report
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
 from .evidence import playback, template
+from .experiments import Experiments
 
 try:
     import psycopg
@@ -173,6 +174,7 @@ class Server(ThreadingHTTPServer):
         executions: ExecutionStore | None = None,
         runners: RunnerRegistry | None = None,
         runner_owner: tuple[str, str] | None = None,
+        experiments: Experiments | None = None,
     ) -> None:
         self.store = store
         self.assets = assets
@@ -180,6 +182,7 @@ class Server(ThreadingHTTPServer):
         self.executions = executions
         self.runners = runners if runners is not None else RUNNERS
         self.runner_owner = runner_owner
+        self.experiments = experiments
         bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
         if bind_host not in ("127.0.0.1", "0.0.0.0"):
             raise ValueError("VITRYC_STUDIO_BIND must be 127.0.0.1 or 0.0.0.0")
@@ -265,8 +268,13 @@ class Handler(BaseHTTPRequestHandler):
             raise Unauthorized
         path, query = self._split_target()
         if path == "/api/me" and self.command == "GET":
+            account = store.me(token)
+            lab = self.server.experiments
+            if lab and any(p["id"] == lab.project and p["role"] != "writer"
+                           for p in account["projects"]):
+                account = {**account, "experiment": {"project": lab.project, "agent": lab.agent}}
             return {
-                **store.me(token),
+                **account,
                 "settings": store.settings.public(),
                 "electric": electric_proxy.status(),
             }
@@ -424,6 +432,8 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "manageMember": _manage_member,
                     "forkRun": _fork_run,
+                    **(self.server.experiments.fields(project, executions, self.server.runners)
+                       if self.server.experiments else {}),
                 },
             )
         roles = {"owner"}
