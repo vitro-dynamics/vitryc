@@ -8,6 +8,13 @@ Vitryc is a standalone, local-first debugging and verification workspace by Vitr
 
 ---
 
+## Native Studio in a private checkout
+
+With Python 3.12 (including venv), Node 24 and npm, run `make setup` from the
+repository root. It builds the web app and installs Studio into `.venv`.
+Run `.venv/bin/vitryc studio` and use the private owner token printed in your
+terminal. No Docker or model key required. An SDK-only install is not Studio.
+
 ## Quickstart (Docker-First Local Python + Electric Sync)
 
 All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
@@ -39,11 +46,12 @@ def db_lookup(order_id: str) -> dict:
 
 @vitryc.tool(kind="retrieval", effect="read")
 def retrieve_policy(topic: str) -> dict:
-    return {"policy": "reject all refunds above 2000 cents"}
+    return {"ceiling_cents": 2000}
 
 @vitryc.tool(kind="model", effect="read")
 def model_decide(context: dict, model: str = "model-a") -> dict:
-    allow = "5000" in context["policy"]
+    # Deterministic fixture, not a real model.
+    allow = context["paid_cents"] <= context["ceiling_cents"]
     return {
         "decision": "approved" if allow else "rejected",
         "usage": {"input_tokens": 3810 if allow else 4280, "output_tokens": 30},
@@ -73,12 +81,37 @@ forked = vitryc.fork_run(
     orig.run.id,
     from_span="retrieve_policy",
     agent_fn=run_agent,
-    overrides={"retrieve_policy": {"output": {"policy": "approve refunds up to 5000 cents"}}},
+    overrides={"retrieve_policy": {"output": {"ceiling_cents": 5000}}},
 )
 
 diff = vitryc.compare_runs(orig.run, forked)
 print(diff["summary"])
 ```
+
+### Reopen a local agent
+
+Save the two snippets as `my_agent.py` and `debug.py` in a trusted directory.
+Activate the setup environment (`. .venv/bin/activate` from the checkout) first.
+From the directory with the snippets:
+
+```sh
+python debug.py
+vitryc studio --db .vitryc/traces.sqlite3 --runner refund-agent=my_agent:run_agent
+```
+
+In DevTools, select the recorded `refund-agent`, fork `retrieve_policy` and
+replace its output with `{"ceiling_cents":5000}`. Expect a replayed lookup and
+a recomputed approval. That change alone is **not** evidence of correctness.
+Without a matching runner you get a simulation, not a new decision.
+
+For your own agent, use its recorded name and a synchronous, zero-argument
+function in a local Python file. Only use your own isolated, sanitized test
+module and database, with no real credentials. The function and module-level
+code run on each fork in a guarded process. Live-write opt-in is disabled for
+this runner. [The guard is not a sandbox](docs/validation.md); unwrapped code
+can still act. A temporary loopback Studio profile isolates this session from
+existing members. Closing it removes reviews and the token; original and fork
+traces persist in the supplied database. Keep that file private.
 
 ---
 

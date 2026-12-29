@@ -19,6 +19,20 @@ help:
 	@echo 'make verify-math    Run lab formal policy math checks in Docker'
 	@echo 'make verify-replay  Check Fork & Replay against its model and a live Studio in Docker'
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
+	@echo 'make setup          Native editable Studio with SQLite (Python 3.12, Node 24 + npm)'
+	@echo 'make web            Install and build the Studio web client only'
+
+# Native developer path. The Docker targets below don't need a host venv.
+PYTHON ?= python3
+.PHONY: setup web
+
+setup: web
+	$(PYTHON) -m venv .venv
+	.venv/bin/python -m pip install -e '.[studio,dev]'
+	@echo 'Run .venv/bin/vitryc studio from this checkout.'
+
+web:
+	cd src/studio/web && npm ci --no-audit --no-fund && npm run build
 
 build:
 	docker compose build studio python

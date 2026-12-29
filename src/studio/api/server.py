@@ -13,7 +13,7 @@ from uuid import UUID
 
 from vitryc.adapters import document
 from vitryc.capture import validate
-from vitryc.execution import ExecutionStore, compare_runs
+from vitryc.execution import RUNNERS, ExecutionStore, RunnerRegistry, compare_runs
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 
@@ -167,11 +167,13 @@ class Server(ThreadingHTTPServer):
         port: int = 0,
         client: Any = None,
         executions: ExecutionStore | None = None,
+        runners: RunnerRegistry | None = None,
     ) -> None:
         self.store = store
         self.assets = assets
         self.client = client
         self.executions = executions
+        self.runners = runners if runners is not None else RUNNERS
         bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
         if bind_host not in ("127.0.0.1", "0.0.0.0"):
             raise ValueError("VITRYC_STUDIO_BIND must be 127.0.0.1 or 0.0.0.0")
@@ -284,7 +286,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise NotFound
             access(store, token, project, {"owner", "reviewer"})
             try:
-                return devtools.fork_stored_run(self.server.executions, run_id, self.body(MAX_BYTES))
+                return devtools.fork_stored_run(
+                    self.server.executions, run_id, self.body(MAX_BYTES), runners=self.server.runners
+                )
             except KeyError as exc:
                 raise NotFound from exc
         post = (
@@ -371,7 +375,9 @@ class Handler(BaseHTTPRequestHandler):
                 if input.get("name") is not None:
                     req_body["name"] = input["name"]
                 try:
-                    res = devtools.fork_stored_run(executions, runId, req_body)
+                    res = devtools.fork_stored_run(
+                        executions, runId, req_body, runners=self.server.runners
+                    )
                 except KeyError as exc:
                     raise NotFound from exc
                 return {"run": _ser_run(res["run"]), "comparison": _ser_cmp(res["comparison"])}

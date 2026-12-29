@@ -11,7 +11,13 @@ recomputed agent behavior:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from importlib import import_module
+import inspect
+from pathlib import Path
+import re
+import sys
 from typing import Any
 from uuid import uuid4
 
@@ -34,6 +40,41 @@ DEMO_RUN_NAME = "refund-investigation-agent"
 _NOT_RECOMPUTED = "Not recomputed (simulation only; register a runner for live re-execution)"
 
 
+@dataclass(frozen=True)
+class LocalRunner:
+    """An operator-selected module, never an import path supplied over HTTP."""
+
+    directory: Path
+    module: str
+    function: str
+
+    def __call__(self) -> Any:
+        # Only import agent code in the guarded child, not in the HTTP process.
+        sys.path.insert(0, str(self.directory))
+        module = import_module(self.module)
+        if Path(module.__file__).resolve() != self.directory / f"{self.module}.py":
+            raise ValueError("Runner module name already in use")
+        agent = getattr(module, self.function)
+        if not inspect.isfunction(agent) or inspect.iscoroutinefunction(agent):
+            raise ValueError("Expected a synchronous Python function")
+        return agent()
+
+
+def local_runners(spec: str) -> RunnerRegistry:
+    name, _, target = spec.partition("=")
+    module, _, function = target.partition(":")
+    if not name.strip() or not module.isidentifier() or not function.isidentifier():
+        raise ValueError("Use --runner NAME=MODULE:FUNCTION")
+    if RUNNERS.get(name) is not None:
+        raise ValueError("This runner name is already registered")
+    directory = Path.cwd()
+    if not (directory / f"{module}.py").is_file():
+        raise ValueError("Run Studio from the directory containing your trusted runner module")
+    runners = RunnerRegistry()
+    runners.register(name, LocalRunner(directory, module, function))
+    return runners
+
+
 @tool(name="db_lookup", kind="tool", effect="read")
 def _demo_db_lookup(order_id: str) -> dict[str, Any]:
     return {
@@ -44,24 +85,42 @@ def _demo_db_lookup(order_id: str) -> dict[str, Any]:
     }
 
 
+_LEGACY_POLICY = "Approve up to 2000 cents when processor state is confirmed."
+
+
 @tool(name="retrieve_policy", kind="retrieval", effect="read")
 def _demo_retrieve_policy(topic: str) -> dict[str, Any]:
     return {
         "source": "refund-policy-v2.md",
-        "excerpt": "Reject automated refunds above 2000 cents unless processor settlement is verified.",
+        "excerpt": _LEGACY_POLICY,
     }
 
 
 @tool(name="model_decide", kind="model", effect="read")
-def _demo_model_decide(context: dict[str, Any], model: str = "claude-sonnet-4-6") -> dict[str, Any]:
-    excerpt = str(context.get("excerpt", ""))
-    allow = "5000" in excerpt or "approved_override" in excerpt
+def _demo_model_decide(context: dict[str, Any], model: str = "fixture/refund-rule") -> dict[str, Any]:
+    # A small fixture grammar, not a provider call or a general policy interpreter.
+    excerpt = str(context.get("excerpt", "")).strip()
+    match = re.fullmatch(
+        r"(?:approve|allow)(?: automated)?(?: refunds)? up to "
+        r"(?:(\d{1,9}) cents|\$(\d{1,7})(?:\.(\d\d))?)"
+        r"(?: when processor state is confirmed)?\.?",
+        excerpt, re.IGNORECASE | re.ASCII,
+    )
+    ceiling = None
+    if match:
+        cents, dollars, fraction = match.groups()
+        ceiling = int(cents) if cents else 100 * int(dollars) + int(fraction or 0)
+    paid = context.get("paid_cents")
+    allow = (
+        ceiling is not None and type(paid) is int and 0 <= paid <= ceiling
+        and context.get("processor_state") == "confirmed"
+    )
     return {
         "decision": "approved" if allow else "rejected",
         "rationale": (
-            "Refund ($42.00) is within updated $50.00 threshold with confirmed settlement."
-            if allow
-            else "Refund ($42.00) exceeds legacy $20.00 ceiling in retrieved policy."
+            f"Scripted fixture: paid={paid!r}, ceiling={ceiling} cents; settlement must be confirmed."
+            if ceiling is not None
+            else "Scripted fixture: unrecognized policy; no automated refund."
         ),
         "usage": {"input_tokens": 3810 if allow else 4280, "output_tokens": 42},
     }
@@ -76,7 +135,7 @@ def _evaluate_demo_evidence(order: dict[str, Any], decision: str) -> tuple[str, 
     """Independently compute evidence status from observed facts + actual decision."""
     paid = order.get("paid_cents")
     state = order.get("processor_state")
-    if not isinstance(paid, int) or state != "confirmed":
+    if type(paid) is not int or paid < 0 or state != "confirmed":
         return "unknown", {"policy_rule": "payment-review-v1", "reason": "Missing confirmed settlement"}
     eligible = paid <= 5000
     if eligible and decision == "approved":
@@ -96,7 +155,7 @@ def demo_refund_runner() -> str:
     """Executable demo agent registered for real Studio re-execution forks."""
     order = _demo_db_lookup("S17")
     doc = _demo_retrieve_policy("refunds")
-    reply = _demo_model_decide(context={**order, **doc}, model="claude-sonnet-4-6")
+    reply = _demo_model_decide(context={**order, **doc}, model="fixture/refund-rule")
     decision = str(reply["decision"])
     session = current_session()
     if session is not None:
@@ -180,6 +239,8 @@ def fork_stored_run(
     # A labelled fork keeps its runner's name in metadata so it can be forked again.
     runner_name = str(source.metadata.get("vitryc_runner") or source.name)
     runner = runners.get(runner_name)
+    if isinstance(runner, LocalRunner) and allow_side_effects:
+        raise ValueError("Local Studio runners require guarded forks")
     if runner is not None:
         started: list[str] = []
         try:

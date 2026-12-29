@@ -13,7 +13,7 @@ from typing import Any, Iterator
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
-from vitryc.execution import ExecutionStore
+from vitryc.execution import ExecutionStore, RunnerRegistry
 from vitryc.settings import Settings, load
 
 try:
@@ -23,7 +23,7 @@ except ImportError:
     _PG_ERRORS = ()
 
 from .. import BUILD
-from .devtools import seed_devtools_runs
+from .devtools import local_runners, seed_devtools_runs
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
 from .local_store import LocalStore
 from .samples import seed
@@ -166,17 +166,20 @@ def serve(
     port: int,
     *,
     executions: ExecutionStore | None = None,
+    runners: RunnerRegistry | None = None,
 ) -> None:
     with ExitStack() as resources:
         client = electric()
         if client:
             resources.enter_context(client)
-        host = resources.enter_context(Server(store, assets(), port, client, executions=executions))
+        host = resources.enter_context(
+            Server(store, assets(), port, client, executions=executions, runners=runners)
+        )
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
         print("Keep this terminal private. Paste this owner token into Studio:")
         print(profile.token)
-        print("Ctrl+C stops the server. Your reviews persist.", flush=True)
+        print("Ctrl+C stops the server.", flush=True)
         try:
             host.serve_forever(poll_interval=0.25)
         except KeyboardInterrupt:
@@ -203,6 +206,8 @@ def parser() -> argparse.ArgumentParser:
         )
         if name == "start":
             cmd.add_argument("--port", type=int)
+            cmd.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
+                             help="Trusted agent in this directory; requires --db and local SQLite")
             cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
     commands.add_parser("doctor", help="Check installed assets, owner and project revision")
     commands.add_parser("demo", help="Add the synthetic examples idempotently")
@@ -285,9 +290,35 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, RuntimeError) as exc:
         p.error(f"Invalid Vitryc configuration: {exc}")
     try:
-        root = (args.home or Path(settings.studio.home)).expanduser().absolute()
         if args.command == "start" and args.port is None:
             args.port = settings.studio.port
+        if args.command == "start" and args.runner is not None:
+            if os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1") != "127.0.0.1":
+                p.error("--runner only supports loopback")
+            if args.home or args.external or any(
+                os.getenv(key) for key in ("VITRYC_STUDIO_DSN", "VITRYC_ELECTRIC_URL")
+            ):
+                p.error("--runner requires an isolated local profile; omit --home and external services")
+            if not args.db or not args.db.is_file():
+                p.error("--runner requires --db pointing to an existing local trace database")
+            try:
+                runners = local_runners(args.runner)
+            except ValueError as exc:
+                p.error(str(exc))
+            # Never share the agent with members of an existing Studio installation.
+            with TemporaryDirectory() as temp:
+                root = Path(temp)
+                assets()
+                with connect(root, external=False, create=True, settings=settings) as store:
+                    profile = initialize(root, store, demo=False)
+                    print("Temporary review profile; only the execution database persists.", file=sys.stderr)
+                    executions = ExecutionStore(args.db)
+                    try:
+                        serve(store, profile, args.port, executions=executions, runners=runners)
+                    finally:
+                        executions.close()
+            return 0
+        root = (args.home or Path(settings.studio.home)).expanduser().absolute()
         if args.command in ("backup", "restore"):
             (snapshot if args.command == "backup" else recover)(
                 root, args.directory.expanduser().absolute()

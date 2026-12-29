@@ -75,12 +75,12 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 ## Validation Session Protocol (5+ Independent Agent Developers)
 
-1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + `pip install -e .` / `make setup`. Record setup minutes and every blocker without intervening.
+1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + a clean checkout. Use `make setup` then `.venv/bin/vitryc studio` (Python 3.12, Node 24, npm; [private runner instructions](../README.md#reopen-a-local-agent)). The SDK alone does not include the Studio UI. Record setup minutes and every blocker without intervening.
 2. **Task:**
    - Open the recorded failure in **Vitryc Studio → DevTools**.
    - Identify which step caused the bad decision (bad retrieval, stale policy, wrong tool output, or model error).
    - **Fork** from that step, inject a controlled override, verify that upstream read tools replay from cassette and write tools stay blocked by default, and compare Original vs. Fork (decision, tokens, latency, evidence finding).
-   - Export or query the finding via REST or GraphQL (`GET /graphql/schema` + `POST /graphql`).
+   - Export or query the finding via REST or GraphQL (`GET /api/projects/{id}/graphql/schema` + `POST /api/projects/{id}/graphql` with the local bearer token; get the project ID from `GET /api/me`).
 3. **Metrics Recorded (Paired vs. Control Workflow):**
    - **Time to first root-cause diagnosis** (seconds)
    - **Time to reproducible minimal fork** (seconds)
@@ -88,6 +88,8 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
    - **Unintended live side effects during debugging** (must be `0`)
    - **Diagnostic accuracy** (verified against ground truth)
    - **Voluntary repeat usage** within 7 days on their own agent project
+
+Use two unfamiliar matched tasks per participant, reversing tool and task order across participants. Use their existing debugger, not an artificially weak baseline. Set the time limit, answer key, missing-evidence case and regression checks before starting. Record failed attempts, setup costs, help and false diagnoses; do not drop incomplete pairs to claim a speed win. The scripted refund example teaches the UI, not policy comprehension or diagnostic performance.
 
 ## Exit Gate Before Hosted Commercial Rollout
 

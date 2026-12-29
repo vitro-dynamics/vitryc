@@ -184,6 +184,20 @@ class LocalStudioE2ETests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["summary"]["evidence"], {"original": "violation", "experiment": "clear"})
 
+    def test_scripted_refund_requires_an_affirmative_policy_and_confirmed_payment(self):
+        from src.studio.api.devtools import _demo_model_decide
+
+        for excerpt, expected in [
+            ("Approve up to 5000 cents", "approved"),
+            ("Approve up to $50.00", "approved"),
+            ("Approve up to $41.99", "rejected"),
+            ("Reject all refunds, including those below 5000 cents", "rejected"),
+        ]:
+            order = {"paid_cents": 4200, "processor_state": "confirmed", "excerpt": excerpt}
+            self.assertEqual(_demo_model_decide(order)["decision"], expected)
+            order["processor_state"] = "pending"
+            self.assertEqual(_demo_model_decide(order)["decision"], "rejected")
+
     def test_graphql_fork_run_reexecution_simulation_and_electric_status_end_to_end(self) -> None:
         base = self.server.url
         gql_url = f"/api/projects/{self.project}/graphql"
