@@ -55,3 +55,28 @@ as diagnostics only. A provider exception propagates; do not score a partial ser
 plus eight alternatives are permitted. Each fork can cause multiple billable calls and
 stores a new full trace, not automatically redacted. Use a disposable store and
 non-sensitive fixtures. No latency, price or quality ranking is inferred.
+
+## 11 · Can another operator recompute the finding?
+
+```sh
+work=$(mktemp -d)
+pin=$(python -m examples.portable_review "$work/demo")
+cd "$work/demo"
+python -m vitryc.sdk.receipt receipt.json --pin "$pin" --project project \
+  --question question.json --evidence project/trace.json
+```
+
+The example creates both sides for practice; use an activated virtual environment.
+In a real handoff keep the original digest independently, obtain the question,
+evidence and trusted local contract separately, and transfer only the receipt.
+The verifier requires the same contract and visible finding at the two cutoffs;
+later corrections do not rewrite history. No trace DB, provider or runnable agent is needed.
+
+`vitryc.sdk.receipt.issue` exports **support only**, not the execution path, model matrix
+eligibility or causal conclusions. It excludes raw prompts, arguments, payloads and event
+facts. Unrecognized decisions become null. Inspect IDs and decision labels before sharing:
+they and the finding digest can still be sensitive. Canonical JSON is byte-exact, including
+the trailing newline. The digest is not a signature. Replacing both bytes and pin can change
+the asserted observations. A reviewer must establish their origin independently.
+Exit 0 means the assessment reproduces, including unknown or contradicted results;
+exit 2 means verification failed.
