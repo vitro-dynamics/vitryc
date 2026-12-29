@@ -7,6 +7,7 @@ examples/evidence/capture.py
 examples/evidence/events.json
 examples/integrations/langchain_graph.py
 examples/model_matrix.py
+examples/portable_review.py
 examples/quickstart.py
 examples/release_agent.py
 examples/review/content_checks.py
@@ -88,6 +89,7 @@ src/engine/sdk/__init__.py
 src/engine/sdk/diagnostics.py
 src/engine/sdk/differential.py
 src/engine/sdk/experiments.py
+src/engine/sdk/receipt.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
 src/engine/settings.py
@@ -129,5 +131,6 @@ tests/engine/sdk/test_model_matrix.py
 tests/engine/sdk/test_phase6_integrity.py
 tests/engine/sdk/test_mcp.py
 tests/engine/sdk/test_playback_sdk.py
+tests/engine/sdk/test_receipt.py
 tests/engine/sdk/test_review_sdk.py
 tests/engine/sdk/test_scorecard.py
