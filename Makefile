@@ -52,6 +52,7 @@ verify-math:
 verify-replay:
 	$(PY_RUN) -m lab.verification.check_replay_math
 	$(PY_RUN) -m lab.verification.check_replay_live
+	$(PY_RUN) -m lab.verification.check_guard_removal
 
 config:
 	$(PY_RUN) -m vitryc.commands.cli config --config "$(CONFIG)"

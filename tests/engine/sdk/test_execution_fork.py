@@ -105,6 +105,7 @@ class ExecutionAndForkTests(TestCase):
             orig.run.id,
             from_span="retrieve_policy",
             agent_fn=run_agent,
+            unsafe_in_process=True,
             overrides={
                 "retrieve_policy": {"output": {"policy": "approve refunds up to 5000 cents"}}
             },
@@ -154,6 +155,7 @@ class ExecutionAndForkTests(TestCase):
             orig.run.id,
             from_span="issue_refund",
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={"issue_refund": {"kwargs": {"amount_cents": 2400}}},
         )
         self.assertEqual(charges_executed, 1)
@@ -166,6 +168,7 @@ class ExecutionAndForkTests(TestCase):
             orig.run.id,
             from_span="issue_refund",
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={"issue_refund": {"output": {"refund_id": "mock_rf", "amount_cents": 2400}}},
         )
         self.assertEqual(charges_executed, 1)
@@ -178,6 +181,7 @@ class ExecutionAndForkTests(TestCase):
             orig.run.id,
             from_span="issue_refund",
             agent_fn=agent,
+            unsafe_in_process=True,
             allow_side_effects=True,
         )
         self.assertEqual(charges_executed, 2)

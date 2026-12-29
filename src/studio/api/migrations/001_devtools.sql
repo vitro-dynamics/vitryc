@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
     parent_id text,
     name text NOT NULL CHECK (length(name) BETWEEN 1 AND 512),
     kind text NOT NULL CHECK (kind IN ('agent', 'model', 'tool', 'retrieval', 'evidence', 'custom')),
-    effect text NOT NULL DEFAULT 'read' CHECK (effect IN ('read', 'write', 'external')),
+    effect text NOT NULL DEFAULT 'read' CHECK (effect IN ('read', 'write', 'external', 'unknown')),
     status text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'error', 'blocked', 'replayed')),
     model text,
     input_json jsonb,

@@ -477,8 +477,8 @@
         <div class="metric-lbl">Policy formulas verified (0 unsound)</div>
       </div>
       <div class="metric-cell">
-        <div class="metric-val">111<em>k</em></div>
-        <div class="metric-lbl">Model-checked forks (0 live writes)</div>
+        <div class="metric-val">119<em>k</em></div>
+        <div class="metric-lbl">Test forks match our model (0 mismatches)</div>
       </div>
       <div class="metric-cell">
         <div class="metric-val">0 <em>deps</em></div>
@@ -571,16 +571,16 @@
     </div>
 
     <div class="card">
-      <div class="card-eyebrow">Model C · Formal Replay &amp; Write-Guard Invariants (Z3 + Exhaustive Call-Forest Audit)</div>
-      <h3>Deterministic Fork Semantics &amp; Monotonic Side-Effect Protection</h3>
+      <div class="card-eyebrow">Model C · Replay &amp; Write-Guard Rules (Z3 on the Rules + Audit of the Code)</div>
+      <h3>Deterministic Fork Semantics &amp; Labelled Write Tools Blocked</h3>
       <div class="formula-box">
         <span class="dim">// Mutually exclusive step partition at fork target k:</span><br/>
         <span class="hl">replay</span>(seq &lt; k &and; &not;encloses_k) &oplus; <span class="hl">override</span>(seq &ge; k &and; mocked) &oplus; <span class="hl">block</span>(write &and; &not;allowed) &oplus; <span class="hl">live</span><br/>
-        <span class="dim">// Guard inheritance across nested traces &amp; nested forks (Z3 verified):</span><br/>
-        allowed_eff = &bigwedge; allowed_enclosing &nbsp;&nbsp;|&nbsp;&nbsp; <span class="hl">check_replay_math</span>: 111,552 forks &middot; 7 defect controls caught &middot; 0 live writes
+        <span class="dim">// Guard inheritance across nested traces &amp; nested forks (rule checked in Z3, code tested separately):</span><br/>
+        allowed_eff = &bigwedge; allowed_enclosing &nbsp;&nbsp;|&nbsp;&nbsp; <span class="hl">check_replay_math</span>: 119,016 forks &middot; 10 defect controls caught &middot; 0 mismatches
       </div>
       <p style="margin-bottom:0;">
-        <strong>Honest engineering boundary:</strong> Vitryc's replay guard protects all <code>@vitryc.tool(effect="write"|"external")</code> steps—including across nested <code>trace()</code> blocks, nested forks, and worker threads. It is a deterministic execution guard, not an OS container sandbox; uninstrumented code and observer-only callbacks remain outside its boundary and are documented explicitly.
+        <strong>Honest engineering boundary:</strong> By default a fork runs in its own Python process, where functions wrapped with <code>@vitryc.tool</code> are blocked unless labelled <code>read</code>, including in nested forks and worker threads. It is not a sandbox: code that isn't wrapped, tools wrongly labelled <code>read</code>, LangChain-observed tools and other programs the agent starts can still write. The opt-in <code>unsafe_in_process</code> mode is not a safety boundary.
       </p>
     </div>
   </section>
@@ -742,9 +742,9 @@
               <td class="mono" style="color:var(--vs-ok);font-weight:600;">3,810 (&minus;470)</td>
             </tr>
             <tr>
-              <td><strong>Live Writes</strong></td>
+              <td><strong>Refund Tool Runs</strong></td>
               <td class="mono">0 (rejected)</td>
-              <td class="mono" style="color:var(--vs-ok);font-weight:600;">0 (guarded)</td>
+              <td class="mono" style="color:var(--vs-ok);font-weight:600;">0 (blocked)</td>
             </tr>
           </tbody>
         </table>
@@ -813,15 +813,15 @@
         <tbody>
           <tr>
             <td><strong>“We already use LangSmith / Langfuse / Arize.”</strong></td>
-            <td>Keep them for cloud aggregate monitoring. Vitryc is your <strong>local-first, framework-agnostic time-travel debugger</strong>: mid-execution cassette replay, formal write-tool guardrails, native SDK preservation, zero prompt egress, and bitemporal claim-vs-evidence verification.</td>
+            <td>Keep them for cloud aggregate monitoring. Vitryc is your <strong>local-first, framework-agnostic time-travel debugger</strong>: mid-execution cassette replay, labelled write tools blocked in forks, native SDK preservation, zero prompt egress, and bitemporal claim-vs-evidence verification.</td>
           </tr>
           <tr>
             <td><strong>“LangGraph Studio has time-travel.”</strong></td>
-            <td>Only if your entire stack is locked to LangGraph's checkpointer. Vitryc works identically across plain Python, OpenAI, Anthropic, and LangGraph—with formal write-side-effect guards and independent evidence contracts.</td>
+            <td>Only if your entire stack is locked to LangGraph's checkpointer. Vitryc works identically across plain Python, OpenAI, Anthropic, and LangGraph—with labelled write tools blocked in forks and independent evidence contracts.</td>
           </tr>
           <tr>
             <td><strong>“Couldn’t we check rules with SQL?”</strong></td>
-            <td>Yes—our own published benchmarks proved SQL ties on static rules. You don’t buy Vitryc to replace SQL; you buy it so an engineer forks step 4 without firing live writes, diffs the recomputed run in 30 seconds, and proves why the outcome changed.</td>
+            <td>Yes—our own published benchmarks proved SQL ties on static rules. You don’t buy Vitryc to replace SQL; you buy it so an engineer forks step 4 with labelled write tools blocked, diffs the recomputed run in 30 seconds, and proves why the outcome changed.</td>
           </tr>
           <tr>
             <td><strong>“Security blocks third-party AI clouds.”</strong></td>

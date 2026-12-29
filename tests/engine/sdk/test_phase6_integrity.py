@@ -100,6 +100,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
             orig_id,
             from_span="charge_card",
             agent_fn=agent_with_own_trace,
+        unsafe_in_process=True,
         )
         self.assertEqual(writes, 1, "Write tool must NOT execute again during forked replay")
         self.assertEqual(forked.status, "blocked")
@@ -159,6 +160,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
             orig.run.id,
             from_span=second_span.id,
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={second_span.id: {"output": {"key": "second", "value": "edited-second"}}},
         )
         self.assertEqual(calls, ["first", "second"], "1st call replayed; 2nd overridden")
@@ -189,7 +191,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
         self.assertEqual(saved.spans[0].output, {"items": ["a"]})
 
         # Unmodified replay produces the EXACT same result (not ["a", "mutated", "mutated"])
-        replayed = fork_run(store, orig.run.id, from_span=0, agent_fn=agent, overrides={})
+        replayed = fork_run(store, orig.run.id, from_span=0, agent_fn=agent, unsafe_in_process=True, overrides={})
         self.assertEqual(replayed.decision, ["a", "mutated-in-agent"])
 
     def test_provider_preserves_native_sdk_objects_and_propagates_context_overrides(self) -> None:
@@ -231,6 +233,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
             orig.run.id,
             from_span=0,
             agent_fn=agent,
+            unsafe_in_process=True,
             overrides={
                 0: {"context": [{"role": "user", "content": "NEW_CONTEXT"}]}
             },
@@ -269,6 +272,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
             a_orig.run.id,
             from_span=0,
             agent_fn=anth_agent,
+            unsafe_in_process=True,
             overrides={0: {"context": [{"role": "user", "content": "patched"}]}},
         )
         self.assertEqual(anth_received[1][0]["content"], "patched")
@@ -311,14 +315,14 @@ class Phase6ExecutionIntegrityTests(TestCase):
             return read()
 
         def nested() -> int:
-            fork_run(store, inner.run.id, from_span=0, agent_fn=write, allow_side_effects=True)
+            fork_run(store, inner.run.id, from_span=0, agent_fn=write, allow_side_effects=True, unsafe_in_process=True)
             return read()
 
         for agent, status in ((threaded, "blocked"), (threaded_traced, "blocked"), (nested, "ok")):
             with trace("outer", store=store) as orig:
                 agent()
             writes.clear()
-            forked = fork_run(store, orig.run.id, from_span="read", agent_fn=agent)
+            forked = fork_run(store, orig.run.id, from_span="read", agent_fn=agent, unsafe_in_process=True)
             self.assertEqual(writes, [], agent.__name__)
             self.assertEqual(forked.status, status)
         write()
@@ -337,11 +341,11 @@ class Phase6ExecutionIntegrityTests(TestCase):
             read()
         with patch.object(store, "save_run", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
-                fork_run(store, orig.run.id, from_span=0, agent_fn=read)
+                fork_run(store, orig.run.id, from_span=0, agent_fn=read, unsafe_in_process=True)
         self.assertIsNone(current_session())
         # Mixed integer and string keys used to be what broke the save.
         mixed = {0: {"output": 2}, "read#1": {"output": 3}}
-        self.assertEqual(fork_run(store, orig.run.id, from_span=0, agent_fn=read, overrides=mixed).decision, 2)
+        self.assertEqual(fork_run(store, orig.run.id, from_span=0, agent_fn=read, unsafe_in_process=True, overrides=mixed).decision, 2)
 
     def test_upstream_errors_replay_as_errors(self) -> None:
         class ProviderDown(Exception):
@@ -369,7 +373,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
 
             with trace("fails", store=store) as orig:
                 agent()
-            forked = fork_run(store, orig.run.id, from_span="after", agent_fn=agent)
+            forked = fork_run(store, orig.run.id, from_span="after", agent_fn=agent, unsafe_in_process=True)
             self.assertEqual(seen, [error, expected])
             self.assertEqual(forked.status, "error")
 
@@ -385,7 +389,7 @@ class Phase6ExecutionIntegrityTests(TestCase):
                 secret()
 
         agent()
-        forked = fork_run(store, store.list_runs()[0]["id"], from_span=0, agent_fn=agent)
+        forked = fork_run(store, store.list_runs()[0]["id"], from_span=0, agent_fn=agent, unsafe_in_process=True)
         self.assertEqual(forked.spans[0].output, "[hidden]")
 
     def test_neural_lab_modules_import_cleanly(self) -> None:

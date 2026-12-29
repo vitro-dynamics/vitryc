@@ -2,7 +2,8 @@
 
     python -B -m lab.verification.check_replay_live
         Starts Studio on a free loopback port with a temporary database and agents whose
-        write tools count every real call.
+        write tools count every real call. Guarded forks run in their own process, so each
+        agent reports its count in the run's evidence.
 
     VITRYC_TOKEN=<owner token> python -B -m lab.verification.check_replay_live --url http://127.0.0.1:8129
         Audits a Studio that is already running. It forks the bundled synthetic refund run
@@ -13,6 +14,7 @@
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 import json
 import os
@@ -20,11 +22,97 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
+import time
 from urllib.parse import urlsplit
 
-from vitryc.execution import RUNNERS, ExecutionStore, tool, trace
+from vitryc.execution import RUNNERS, ExecutionStore, SideEffectBlocked, current_session, tool, trace
 
 DEMO = "refund-investigation-agent"
+
+# --- Counting agents. Top-level, so a fork's own process can import them. ---
+
+writes = []
+
+
+@tool(effect="read")
+def fetch():
+    return {"cents": 4200}
+
+
+@tool(effect="read")
+def gather():
+    return {"order": fetch()}
+
+
+@tool(effect="read")
+def flaky():
+    raise TimeoutError("processor timed out")
+
+
+@tool(effect="external")
+def notify(text):
+    writes.append(text)
+    return "sent"
+
+
+@tool(effect="write")
+def refund(cents):
+    writes.append(cents)
+    return notify("refunded")
+
+
+def counted(agent):
+    """Run an agent and report how many real writes it made."""
+    before = len(writes)
+    try:
+        return agent()
+    finally:
+        current_session().attach_evidence("unknown", {"live_writes": len(writes) - before})
+
+
+def _nested():
+    order = gather()
+    try:
+        flaky()
+    except TimeoutError:
+        pass
+    return refund(order["order"]["cents"])
+
+
+def _failing():
+    gather()
+    return flaky()
+
+
+def _threaded():
+    def work():
+        try:
+            refund(1)
+        except SideEffectBlocked:
+            pass  # An agent that hides the block must not make the fork look clean.
+
+    worker = Thread(target=work)
+    worker.start()
+    worker.join()
+    return gather()
+
+
+def nested():
+    return counted(_nested)
+
+
+def failing():
+    return counted(_failing)
+
+
+def threaded():
+    return counted(_threaded)
+
+
+def calm():
+    """Read-only, and slow enough to still be running when other forks and writes happen."""
+    time.sleep(0.3)
+    return counted(gather)
 FORK = """mutation Fork($runId: ID!, $input: ForkRunInput!) {
   forkRun(runId: $runId, input: $input) { run { id status mode } }
 }"""
@@ -83,6 +171,7 @@ def enclosing(spans, span):
 def check_fork(original, forked, target):
     """Properties of any guarded fork, judged only from what Studio serves."""
     ids = {s["id"] for s in forked["spans"]}
+    assert not (forked["evidence"] or {}).get("live_writes"), f"live writes: {forked['evidence']}"
     assert forked["parent_run_id"] == original["id"], "fork lost its source run"
     assert forked["forked_from_span_id"] == target["id"], "fork points at another step"
     assert len({s["seq"] for s in forked["spans"]}) == len(ids), "duplicate step numbers"
@@ -143,7 +232,10 @@ def audit(studio, run_id):
         code, reply = studio.fork(run_id, from_span=first["id"], overrides=recorded)
         assert code == 200, (code, reply)
         for key in ("status", "decision", "evidence_status", "evidence"):
-            assert reply["run"][key] == original[key], f"unchanged replay altered {key}"
+            was, now = original[key], reply["run"][key]
+            if key == "evidence" and "live_writes" in (was or {}):
+                was = {**was, "live_writes": 0}  # The one thing a guarded replay must change.
+            assert now == was, f"unchanged replay altered {key}"
         counts["unchanged replays"] += 1
 
     good = {"from_span": first["id"], "overrides": {}}
@@ -172,41 +264,11 @@ def embedded():
     from src.studio.api.local_store import LocalStore
     from src.studio.api.server import Server
 
-    writes = []
+    # By import, because under ``python -m`` this module is __main__, which a fork cannot import.
+    from lab.verification import check_replay_live as agents
 
-    @tool()
-    def fetch():
-        return {"cents": 4200}
-
-    @tool()
-    def gather():
-        return {"order": fetch()}
-
-    @tool()
-    def flaky():
-        raise TimeoutError("processor timed out")
-
-    @tool(effect="external")
-    def notify(text):
-        writes.append(text)
-        return "sent"
-
-    @tool(effect="write")
-    def refund(cents):
-        writes.append(cents)
-        return notify("refunded")
-
-    def nested():
-        order = gather()
-        try:
-            flaky()
-        except TimeoutError:
-            pass
-        return refund(order["order"]["cents"])
-
-    def failing():
-        gather()
-        return flaky()
+    writes = agents.writes
+    registered = {k: getattr(agents, k) for k in ("nested", "failing", "threaded", "calm")}
 
     with TemporaryDirectory() as tmp:
         store = LocalStore(Path(tmp) / "studio.sqlite3")
@@ -214,16 +276,19 @@ def embedded():
         _, token = store.create_owned("Audit", "Replay")
         executions = ExecutionStore(Path(tmp) / "traces.sqlite3")
         runs = {DEMO: seed_devtools_runs(executions)[0]}
-        for name, fn in {"nested": nested, "failing": failing, "unregistered": nested}.items():
+        for name, fn in {**registered, "unregistered": agents.nested, "local": agents.calm}.items():
             try:
                 with trace(name, store=executions) as session:
                     session.set_decision(fn())
             except TimeoutError:
                 pass
             runs[name] = session.run.id
-        prior_runners = {k: RUNNERS.get(k) for k in ("nested", "failing")}
-        RUNNERS.register("nested", nested)
-        RUNNERS.register("failing", failing)
+        prior_runners = {k: RUNNERS.get(k) for k in (*registered, "local")}
+        for name, fn in registered.items():
+            RUNNERS.register(name, fn)
+        RUNNERS.register("local", lambda: agents.calm())
+        # ``threaded`` writes outside its recording, so no override can reproduce it unchanged.
+        local, with_threads = runs.pop("local"), runs.pop("threaded")
         writes.clear()
 
         server = Server(store, {}, port=0, executions=executions)
@@ -236,11 +301,34 @@ def embedded():
                 assert not writes, f"{name}: live side effects during guarded forks: {writes}"
             counts["guarded live writes"] = len(writes)
 
+            # Forks run at the same time must not affect each other, or a write made here.
+            with ThreadPoolExecutor(8) as pool:
+                names = ["calm", "threaded"] * 4
+                sources = {"calm": runs["calm"], "threaded": with_threads}
+                replies = pool.map(
+                    lambda name: studio.fork(sources[name], from_span=0, overrides={}), names
+                )
+                time.sleep(0.1)
+                with trace("unrelated", store=executions) as unrelated:
+                    agents.refund(7)
+                for name, (code, reply) in zip(names, replies):
+                    want = "ok" if name == "calm" else "blocked"
+                    assert code == 200 and reply["run"]["status"] == want, (name, code, reply)
+                    assert reply["run"]["evidence"]["live_writes"] == 0, reply["run"]["evidence"]
+            assert unrelated.run.status == "ok" and writes == [7, "refunded"], writes
+            counts["concurrent forks"] = len(names)
+            writes.clear()
+
+            # An agent that cannot be moved to its own process is refused, not run unguarded.
+            code, reply = studio.fork(local, from_span=0, overrides={})
+            assert code == 422 and "importable" in reply["error"], (code, reply)
+
             # Positive control: an explicit opt-in does reach the counters.
-            code, _ = studio.fork(
+            code, reply = studio.fork(
                 runs["nested"], from_span="refund", overrides={}, allow_side_effects=True
             )
             assert code == 200 and writes == [4200, "refunded"], (code, writes)
+            assert reply["run"]["evidence"]["live_writes"] == 2, "the agents do not report writes"
             counts["opted-in writes"] = len(writes)
 
             # A labelled fork keeps its label on disk and can itself be forked again.

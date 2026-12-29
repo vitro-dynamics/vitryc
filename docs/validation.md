@@ -16,15 +16,60 @@
 
 ## What the Replay Guard Covers
 
-During a fork without `allow_side_effects`, a step marked `effect="write"` or `"external"` does not run, including inside nested `trace()` calls, nested forks and worker threads. `lab/verification/check_replay_math.py` and `check_replay_live.py` check this against the shipped engine and a live Studio.
+**The guarantee.** A fork without `allow_side_effects=True` runs in a new Python process. In that process, from startup until it exits, a function wrapped with `@vitryc.tool` does not run unless it is labelled `read`. It is blocked in nested `trace()` calls, nested forks, threads, `async` code and children made with `os.fork`, while the agent is being imported, and during cleanup. `multiprocessing` workers can't be started the normal way. Steps recorded with `TraceSession.step()` follow the same rule.
 
-The guard is not a sandbox. It does **not** stop:
+**What it doesn't cover.** The guard is not a sandbox, and it doesn't mean a fork can never write. In a fork's own process, these still can:
 
-- Side effects in code that isn't wrapped in `@vitryc.tool`, or is marked `read`.
-- Tools seen only through the LangChain recorder, which observes calls and cannot block them.
-- A background worker thread that keeps running after the fork has already ended.
+- Code that isn't wrapped with `@vitryc.tool`, including code that runs on import, or that calls the original function behind a tool.
+- A tool wrongly labelled `read`.
+- Tools seen only through the LangChain recorder, which observes calls and can't block them.
+- Another program or Python interpreter the agent starts. If it uses Vitryc, it inherits the guard through the `VITRYC_GUARDED_FORK` environment variable, but not if the agent clears that variable or passes a clean environment. This includes starting a worker process through `multiprocessing`'s internals.
+- Work handed to something outside the fork, such as a job queue or another service.
+- An agent that deliberately changes Vitryc's own internals.
 
-A write called outside any `trace()`—or inside a separate thread's `trace()`—elsewhere in the same process is also blocked while a guarded fork is running, because its origin cannot be determined. Run forks in a separate process from production traffic. A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the agent opens its own redacting `trace()`.
+Your own process is not guarded by a fork that runs separately. Preparing the fork (pickling the agent, overrides and `redact`) and `on_event` both run there.
+
+If an agent hides a blocked write during the run, the run still ends as `blocked`, or as `error` if it then fails for another reason. Some blocks are not reported on the run, which can then end as `ok`: those hidden while the agent is imported, in an `os.fork` child or another program, or in a thread still running when the fork ends. A nested fork is a separate run and reports its own block.
+
+### What a fork needs
+
+The agent and any `redact` function must be at the top level of an importable module, not a closure, a lambda, or something defined in a notebook or the script you run. Otherwise `fork_run` raises `ForkUnavailable` and Studio answers 422. The fork:
+
+- imports its modules afresh, so it sees none of your process's in-memory state, and code they run on import runs again;
+- sends its events to `on_event` when it ends, not as they happen;
+- reports an exception by its type name and text. Most Python builtins arrive as that type. Anything else arrives as `ReplayedStepError`, because rebuilding the agent's own exception in your process would run its code unguarded.
+
+### `unsafe_in_process=True` is not a safety boundary
+
+This opt-in runs the fork in your process, for closures and notebooks where a separate process isn't possible. Use it only when an accidental write would do no harm. It blocks labelled and unlabelled tools in the whole process while the fork runs, so unrelated writes fail too and mark the fork `blocked`. Beyond the limits above, these can write:
+
+- Anything the fork leaves for later, once it ends: threads still running, an `async` tool called but not yet awaited, and callbacks or cleanup hooks (`atexit`, `__del__`) that run after it.
+- Threads and worker processes that already existed, if the fork hands them work they do later or elsewhere.
+- A worker process whose `start` function was saved before the fork, for example `start = Process(...).start`.
+- A tool called before the fork that hands back its work instead of doing it, if that work runs inside the fork: a generator, an async generator, or a plain function that returns a coroutine.
+- Programs the fork starts. They don't inherit the guard.
+
+`allow_side_effects=True` turns the guard off, and that fork also runs in your process.
+
+### Label every tool
+
+`effect` must be `read`, `write` or `external` (`unknown` means the same as leaving it out). Anything else raises `ValueError` where the tool is defined.
+
+**Changed:** a tool with no `effect` used to count as `read`. It still runs normally, but it is recorded as `unknown` and a guarded fork blocks it. If a fork that used to work now stops at such a tool, add `effect="read"` if it is safe to repeat. The same applies to `TraceSession.step()`.
+
+### Limits on replay
+
+None of these lets a blocked tool run: steps run in worker threads are not recorded, so their reads run again; overlapping `async` steps that contain other steps may run again instead of being replayed; and an `async` step that is cancelled is not recorded.
+
+A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the agent opens its own redacting `trace()`.
+
+### How it is checked
+
+- `check_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination. For speed it uses in-process forks, so it checks the rules both modes share, not the separate process.
+- `tests/engine/sdk/test_fork_guard.py` tries 16 ways to write from a fork's own process, plus all of them while the agent is being unpickled and during cleanup, and checks that each one does write when nothing stops it.
+- `check_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
+- `check_guard_removal.py` removes each of 18 guards from a copy of the source and requires the tests to fail.
+- `prove_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
 
 ---
 

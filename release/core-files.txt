@@ -25,6 +25,7 @@ src/engine/authorization/coverage.py
 src/engine/authorization/once.py
 src/engine/capture.py
 src/engine/execution.py
+src/engine/fork_guard.py
 src/engine/streams.py
 src/engine/commands/__init__.py
 src/engine/commands/cli.py
