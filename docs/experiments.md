@@ -36,3 +36,22 @@ Only use a binary proposition for which negative means the selected contract is 
 Unrecognized decisions, incomplete runs and simulations do not establish support. Recorded
 agent labels are ignored. Binding is a caller assertion, not authentication. No action is
 authorized by this comparison. For live agents, read [the replay limits](validation.md).
+
+## 9 · What changes when the model request changes?
+
+Run `python -m examples.model_matrix`. Two rounds compare the original summary reader,
+a fixture that holds every release and one that abstains. A hold is supported **on this
+case**, not evidence that always holding is a good policy. Abstention is unknown.
+
+`vitryc.sdk.experiments.model_matrix` takes an explicit list of distinct alternate model
+IDs, a trusted importable runner, an original run and the exact top-level model span ID.
+Use a call that passes `model=` explicitly. Each fork starts from the same original.
+The runner must route the keyword to the intended backend. A request label is not proof
+of backend identity. We check the recorded arguments, context and replayed prefix.
+An unchanged control runs first every round; drift stops the series. Treat excluded rows
+as diagnostics only. A provider exception propagates; do not score a partial series.
+
+**Cost and privacy:** opt in only with approved inputs. Up to five rounds of one control
+plus eight alternatives are permitted. Each fork can cause multiple billable calls and
+stores a new full trace, not automatically redacted. Use a disposable store and
+non-sensitive fixtures. No latency, price or quality ranking is inferred.
