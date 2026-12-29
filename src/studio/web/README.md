@@ -21,7 +21,7 @@ This runs the compiled UI in Happy DOM against a real loopback Studio, GraphQL a
 
 To try the same workflow in a fresh seeded Studio, open **DevTools** and select the **recorded** `refund-investigation-agent`, not its example fork.
 
-1. Inspect `model_decide`. Compare its context with the $42 order and the $50 ceiling in run evidence. This model is scripted; it looks for the text `5000`, not the meaning of a policy.
+1. Inspect `model_decide`. Compare its context with the $42 order and the $50 ceiling in run evidence. This is a scripted fixture, not a live model. Use the exact example below; do not score natural-language understanding from this exercise.
 2. Select `retrieve_policy` → **Fork** → **Replay unchanged (control)** → **Run Fork & Compare**. The decision stays rejected and the finding stays violation. A control with a live model can differ.
 3. **Open original**. Fork the same step with **Replace this call’s output**. Keep the source and change only the excerpt to `Approve up to 5000 cents`. Do not enable writes.
 4. Check the replayed lookup, edited retrieval, changed model context and added, blocked refund call. The approval agrees with the rule; it does **not** mean the refund happened. Open the original again to check that its record is unchanged.
