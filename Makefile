@@ -16,7 +16,7 @@ neural-lab:
 help:
 	@echo 'make neural-lab     Export the offline experiment canvas and optional Python runner'
 	@echo 'make build          Build the local Python + Studio Docker images'
-	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
+	@echo 'make up             Start Postgres 17 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
 	@echo 'make self-host      Start a private, empty, single-node SQLite Studio on loopback'
 	@echo 'make self-host-stop Stop that instance and retain its data'
 	@echo 'make pilot-example  Review a fictional failed CI pair in private Studio'

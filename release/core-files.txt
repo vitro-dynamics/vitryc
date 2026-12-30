@@ -100,6 +100,7 @@ src/engine/sdk/receipt.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
 src/engine/settings.py
+src/engine/sinks.py
 src/engine/streams.py
 src/engine/tuning.py
 src/engine/types.py

@@ -1,9 +1,9 @@
 # Vitryc Docker-first local development stack
-# Runs local Python, Postgres 16, Electric Sync (https://electric.ax/), and Studio
+# Runs local Python, Postgres 17, Electric Sync (https://electric.ax/), and Studio
 # natively on Apple Silicon (arm64) and x86_64 — no host Python venv required.
 #
 # Quick start:
-#   make up          # start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)
+#   make up          # start Postgres 17 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)
 #   make test        # run all Python + Web tests inside Docker
 #   make demo        # run Fork & Replay demo inside Docker
 #   make shell       # open a bash shell inside the Python container
@@ -13,7 +13,7 @@ name: vitryc
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${VITRYC_PG_USER:-vitryc}

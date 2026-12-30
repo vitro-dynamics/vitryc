@@ -23,15 +23,19 @@ def _requests(run: RunRecord, after: int) -> list:
 def _envelope(output: dict) -> str | None:
     # SDK adapters mark compatible clients that omit the native object/type tag.
     provider = output.get("_provider")
-    if provider in (None, "openai"):
+    if provider in (None, "openai", "open_weights"):
         obj = output.get("object")
-        tagged = provider == "openai" and "object" not in output
+        tagged = provider in ("openai", "open_weights") and "object" not in output
         if (obj == "chat.completion" or tagged) and isinstance(output.get("choices"), list):
             return "chat.completion"
         if (obj == "response" or tagged) and (
             isinstance(output.get("output"), list) or isinstance(output.get("output_text"), str)
         ):
             return "response"
+    if provider == "google" and (
+        isinstance(output.get("candidates"), list) or isinstance(output.get("text"), str)
+    ):
+        return "google.generate_content"
     if isinstance(output.get("content"), list):
         if provider == "anthropic" and output.get("type", "message") == "message":
             return "message"
@@ -57,6 +61,8 @@ def _comparison_output(span: SpanRecord):
         volatile.add("created")
     elif envelope == "response":
         volatile.update(("created_at", "completed_at"))
+    elif envelope == "google.generate_content":
+        volatile.update(("response_id", "usage_metadata", "create_time"))
     result = {key: value for key, value in output.items() if key not in volatile}
     if envelope == "response" and isinstance(output.get("output"), list):
         # Responses also assigns fresh IDs to generated messages. Leave tool references intact.

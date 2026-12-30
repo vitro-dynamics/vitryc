@@ -267,7 +267,7 @@
       <section>
         <div class="caption">01 / Instrument once</div>
         <h3>Capture full payloads and declare side effects</h3>
-        <p class="small">Wrap tool, retrieval and model calls with <code>@vitryc.tool</code>. Native OpenAI, Anthropic and LangGraph SDK objects return untouched while every step is captured immutably.</p>
+        <p class="small">Wrap tool, retrieval and model calls with <code>@vitryc.tool</code>. Native OpenAI, Anthropic, Google Gemini, open-weight (Ollama/vLLM/HF) and LangGraph SDK objects return untouched while every step is captured immutably.</p>
         <div class="snippet dark"><pre><span class="highlight">@vitryc.tool</span>(kind="retrieval", effect="read")
 def retrieve_policy(topic: str) -> dict:
     return {"ceiling_cents": 2000}
@@ -361,8 +361,8 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
     <div class="flow">
       <section>
         <div class="caption">01 / Private Studio + GraphQL</div>
-        <h3>Self-host on one machine or with Postgres + Electric</h3>
-        <p class="small">Run <code>make self-host</code> and <code>make self-host-token</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for Postgres 16 + <code>electric.ax</code> revision sync. Every workflow is exposed over authenticated GraphQL with embedded SDL docs.</p>
+        <h3>Self-host on one machine or with Postgres 17 + Electric</h3>
+        <p class="small">Run <code>make self-host</code> and <code>make self-host-token</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for Postgres 17 + <code>electric.ax</code> revision sync. Every workflow is exposed over authenticated GraphQL with embedded SDL docs and streams to JSONL/HTTP log sinks out of the box.</p>
       </section>
       <section class="rule">
         <div class="caption">02 / Host-isolated local AI</div>

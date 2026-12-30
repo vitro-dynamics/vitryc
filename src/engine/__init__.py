@@ -22,6 +22,9 @@ from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubR
 from vitryc.integrations.providers import (
     DevToolsLangChainRecorder,
     instrument_anthropic,
+    instrument_gemini,
+    instrument_google,
+    instrument_open_weights,
     instrument_openai,
 )
 from vitryc.journal import operations
@@ -31,6 +34,7 @@ from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
 from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.scorecard import score_answers
+from vitryc.sinks import HttpLogSink, JsonlSink, MultiSink
 from vitryc.streams import DurableStreamClient
 from vitryc.tuning import check_trials, diagnose_trials, training_examples, trial_pin
 
@@ -56,8 +60,14 @@ __all__ = [
     "fork_run",
     "compare_runs",
     "DurableStreamClient",
+    "JsonlSink",
+    "HttpLogSink",
+    "MultiSink",
     "instrument_openai",
     "instrument_anthropic",
+    "instrument_google",
+    "instrument_gemini",
+    "instrument_open_weights",
     "DevToolsLangChainRecorder",
     "VersionConflict",
     "EvidenceAdapter",
