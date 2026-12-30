@@ -77,6 +77,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          VITRYC_STUDIO_URL: ${{ vars.VITRYC_STUDIO_URL }}
         run: |
           set -eu
           gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" > /tmp/pr-comments.json
