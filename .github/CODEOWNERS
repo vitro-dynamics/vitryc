@@ -1,0 +1,3 @@
+# All changes to Vitryc require review and approval from @sal-vitro.
+# Enforced via the `Protect main` GitHub repository ruleset (require_code_owner_review).
+* @sal-vitro
