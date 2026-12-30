@@ -164,6 +164,7 @@ class LocalStudioE2ETests(unittest.TestCase):
                         self.assertEqual(post(query)[0], 404)
                         url = f"/api/projects/{other}/runs/{self.orig_id}"
                         self.assertEqual(_http(server.url, "GET", url, viewer)[0], 404)
+                        self.assertEqual(_http(server.url, "POST", url + "/fork", viewer, {})[0], 403)
                         self.assertEqual(_http(server.url, "POST", url + "/fork", self.token, {})[0], 404)
                 finally:
                     server.shutdown()

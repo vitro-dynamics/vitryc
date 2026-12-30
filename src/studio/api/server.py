@@ -304,9 +304,11 @@ class Handler(BaseHTTPRequestHandler):
                 {"_mime": "text/plain; charset=utf-8"},
             )
         if run_fork:
-            if self.command != "POST" or executions is None or not run_id:
+            if self.command != "POST" or not run_id:
                 raise NotFound
             access(store, token, project, {"owner", "reviewer"})
+            if executions is None:
+                raise NotFound
             try:
                 return devtools.fork_stored_run(
                     executions, run_id, self.body(MAX_BYTES), runners=self.server.runners
