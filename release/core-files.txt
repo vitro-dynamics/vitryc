@@ -95,6 +95,7 @@ src/engine/sdk/diagnostics.py
 src/engine/sdk/differential.py
 src/engine/sdk/experiments.py
 src/engine/sdk/localization.py
+src/engine/sdk/prevention.py
 src/engine/sdk/receipt.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
