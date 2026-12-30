@@ -289,7 +289,10 @@ export function Shell({
             ) : view === "overview" ? (
               <OverviewView />
             ) : view === "devtools" ? (
-              <DevToolsView agent={me.experiment?.project === project.id ? me.experiment.agent : undefined} />
+              <DevToolsView
+                key={project.id}
+                agent={me.experiment?.project === project.id ? me.experiment.agent : undefined}
+              />
             ) : view === "cases" ? (
               <CasesView />
             ) : view === "case" ? (

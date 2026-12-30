@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from threading import Lock
 
-from vitryc.adapters import document
+from vitryc.adapters import _fields, _id, document
 from vitryc.sdk import Vitryc, receipt
 from vitryc.sdk.differential import Question, compare
 from vitryc.sdk.experiments import model_matrix
@@ -19,16 +19,12 @@ from .errors import Conflict, NotFound
 class Experiments:
     def __init__(self, project, *, agent, starter, positive, negative, at, known, models):
         self.project = project
-        self.agent = agent
+        self.agent = _id(agent)
         self.client, contract, self.records = Vitryc.starter(starter)
         self.question = Question(self.records["run"], contract, at, known, positive, negative)
-        if (
-            not isinstance(models, list)
-            or not all(isinstance(m, str) and m for m in models)
-            or len(set(models)) != len(models)
-        ):
+        if not isinstance(models, list) or len(set(models)) != len(models):
             raise ValueError("Expected an operator model allowlist")
-        self.models = tuple(models)
+        self.models = tuple(_id(m) for m in models)
         self.lock = Lock()
 
     @classmethod
@@ -37,8 +33,14 @@ class Experiments:
         if config:
             path = Path(config).resolve()
             data = document(path.read_text(encoding="utf-8"))
-            if data["starter"].endswith(".json"):
-                data["starter"] = path.parent / data["starter"]
+            _fields(data, "agent", "starter", "positive", "negative", "at", "known", "models")
+            starter = _id(data["starter"])
+            if starter.endswith(".json"):
+                candidate = Path(starter)
+                resolved = (path.parent / candidate).resolve()
+                if candidate.is_absolute() or not resolved.is_relative_to(path.parent):
+                    raise ValueError("Starter path must stay inside the experiment directory")
+                data["starter"] = resolved
             return cls(project, **data)
         return cls(
             project,

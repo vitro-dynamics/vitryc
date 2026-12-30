@@ -356,85 +356,109 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
         )}
         {canRun && tab === "locate" && (
           <div className="experiment-form">
-            <label>
-              Upstream call
-              <select
-                value={read}
-                onChange={(e) => {
-                  setRead(e.target.value);
-                  setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
-                }}
-              >
-                {reads.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {describe(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Proposed output · JSON
-              <input
-                id="candidate-output"
-                value={replacement}
-                onChange={(e) => setReplacement(e.target.value)}
-              />
-            </label>
-            <button
-              className="button primary"
-              disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
-              onClick={() => void perform("locate")}
-            >
-              Run 6 trials
-            </button>
-            <p className="minor">
-              {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}Unchanged
-              control, same-value sham, then edit. Round two reverses the order. Only repeatable recovery with
-              a changed model request earns a lead.
-            </p>
+            {reads.length === 0 ? (
+              <p className="minor">
+                No eligible top-level read calls precede a recorded model call in this run.
+              </p>
+            ) : (
+              <>
+                <label>
+                  Upstream call
+                  <select
+                    value={read}
+                    onChange={(e) => {
+                      setRead(e.target.value);
+                      setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
+                    }}
+                  >
+                    {reads.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {describe(s)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Proposed output · JSON
+                  <input
+                    id="candidate-output"
+                    value={replacement}
+                    onChange={(e) => setReplacement(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="button primary"
+                  disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
+                  onClick={() => void perform("locate")}
+                >
+                  Run 6 trials
+                </button>
+                <p className="minor">
+                  {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}Unchanged
+                  control, same-value sham, then edit. Round two reverses the order. Only repeatable recovery with
+                  a changed model request earns a lead.
+                </p>
+              </>
+            )}
           </div>
         )}
         {canRun && tab === "models" && (
           <div className="experiment-form">
-            <label>
-              Model call
-              <select
-                value={model}
-                onChange={(e) => {
-                  setModel(e.target.value);
-                  setSelected([]);
-                }}
-              >
-                {calls.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {describe(s)} · {s.model}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {alternatives.map((m) => (
-              <label className="model-choice" key={m}>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(m)}
-                  onChange={(e) =>
-                    setSelected(e.target.checked ? [...selected, m] : selected.filter((item) => item !== m))
-                  }
-                />
-                {m}
-              </label>
-            ))}
-            <button
-              className="button primary"
-              disabled={!model || !selected.length || selected.length > 8}
-              onClick={() => void perform("matrix")}
-            >
-              Run matrix
-            </button>
-            <p className="minor">
-              Two rounds · {2 * (1 + selected.length)} requests including unchanged controls. Prefix or
-              control drift stops the series. Excluded trials are not evidence of improvement.
-            </p>
+            {calls.length === 0 ? (
+              <p className="minor">
+                No eligible top-level model calls were recorded in this run.
+              </p>
+            ) : (
+              <>
+                <label>
+                  Model call
+                  <select
+                    value={model}
+                    onChange={(e) => {
+                      setModel(e.target.value);
+                      setSelected([]);
+                    }}
+                  >
+                    {calls.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {describe(s)} · {s.model}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {alternatives.length === 0 ? (
+                  <p className="minor">
+                    No alternative models are configured for this call.
+                  </p>
+                ) : (
+                  <>
+                    {alternatives.map((m) => (
+                      <label className="model-choice" key={m}>
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(m)}
+                          onChange={(e) =>
+                            setSelected(e.target.checked ? [...selected, m] : selected.filter((item) => item !== m))
+                          }
+                        />
+                        {m}
+                      </label>
+                    ))}
+                    <button
+                      className="button primary"
+                      disabled={!model || !selected.length || selected.length > 8}
+                      onClick={() => void perform("matrix")}
+                    >
+                      Run matrix
+                    </button>
+                    <p className="minor">
+                      Two rounds · {2 * (1 + selected.length)} requests including unchanged controls. Prefix or
+                      control drift stops the series. Excluded trials are not evidence of improvement.
+                    </p>
+                  </>
+                )}
+              </>
+            )}
           </div>
         )}
         {canRun && tab !== "verify" && (

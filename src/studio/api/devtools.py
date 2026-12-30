@@ -61,7 +61,7 @@ class LocalRunner:
             sys.pycache_prefix = cache
             module = import_module(self.module)
             origin = getattr(module, "__file__", None)
-            if not origin or Path(origin).resolve() != self.directory / f"{self.module}.py":
+            if not origin or Path(origin).resolve() != (self.directory / f"{self.module}.py").resolve():
                 raise ValueError("Runner module name already in use")
             agent = getattr(module, self.function)
             if not inspect.isfunction(agent) or inspect.iscoroutinefunction(agent):

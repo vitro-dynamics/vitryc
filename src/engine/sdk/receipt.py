@@ -7,6 +7,7 @@ from dataclasses import asdict
 from hashlib import sha256
 import json
 from pathlib import Path
+from secrets import compare_digest
 import sys
 
 from vitryc.adapters import _id, document
@@ -74,7 +75,12 @@ def issue(
 
 def verify(data: bytes, *, pin: str, client: Vitryc, question: Question, evidence: dict) -> dict:
     """Recompute support for supplied observations, not their provenance or execution."""
-    if type(data) is not bytes or not 0 < len(data) <= MAX_BYTES or sha256(data).hexdigest() != pin:
+    if (
+        type(data) is not bytes
+        or not 0 < len(data) <= MAX_BYTES
+        or not isinstance(pin, str)
+        or not compare_digest(sha256(data).hexdigest().encode("ascii"), pin.encode("utf-8"))
+    ):
         raise ValueError("Receipt length or detached digest mismatch")
     try:
         parsed = document(data.decode("ascii"))

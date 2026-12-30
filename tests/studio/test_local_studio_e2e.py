@@ -3,9 +3,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from itertools import chain
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 import time
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -115,6 +119,43 @@ class LocalStudioE2ETests(unittest.TestCase):
             finally:
                 server.shutdown()
                 worker.join()
+
+    def test_experiment_file_validation_and_symlinked_local_runner(self) -> None:
+        from src.studio.api.devtools import LocalRunner
+        from src.studio.api.experiments import Experiments
+
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = {
+                "agent": "release-check",
+                "starter": "publish",
+                "positive": "promote",
+                "negative": "hold",
+                "at": 20,
+                "known": 30,
+                "models": ["fixture/hold"],
+            }
+            config_file = root / "experiment.json"
+            for bad in (
+                {**base, "starter": "../outside.json"},
+                {**base, "starter": "/tmp/outside.json"},
+                {**base, "extra": True},
+                {**base, "models": [" fixture/hold"]},
+                ["not-an-object"],
+            ):
+                config_file.write_text(json.dumps(bad), encoding="utf-8")
+                with patch.dict(os.environ, {"VITRYC_EXPERIMENT_FILE": str(config_file)}):
+                    with self.assertRaises(ValueError):
+                        Experiments.configured(self.project)
+
+            real_dir = root / "real_agent"
+            real_dir.mkdir()
+            module_name = f"vitryc_symlink_runner_{uuid4().hex[:8]}"
+            (real_dir / f"{module_name}.py").write_text("def run():\n    return 'ok'\n", encoding="utf-8")
+            link_dir = root / "linked_agent"
+            link_dir.symlink_to(real_dir)
+            runner = LocalRunner(link_dir, module_name, "run")
+            self.assertEqual(runner(), "ok")
 
     def test_cases_reviews_and_graphql_embedded_docs_over_http(self) -> None:
         base = self.server.url
