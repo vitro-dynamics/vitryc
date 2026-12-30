@@ -2,27 +2,32 @@
 
 Zero external framework dependencies: duck-types plain functions, LangChain/LangGraph
 BaseTool objects, OpenAI Agents SDK FunctionTool/Agent objects, CrewAI tools, and
-Pydantic AI toolsets while preserving Vitryc's fail-closed write guard.
+Pydantic AI toolsets while preserving Vitryc's fail-closed write guard and optional
+pre-write deterministic ``Policy`` enforcement.
 
 Examples::
 
     # 1. Single function override
     fetch_order = vitryc.wrap(fetch_order, effect="read")
-    issue_refund = vitryc.wrap(issue_refund, effect="write")
+    issue_refund = vitryc.wrap(issue_refund, effect="write", policy=refund_policy)
 
-    # 2. Wrap an entire tool list or dict in 1 line with glob/name overrides
+    # 2. Wrap an entire tool list or dict in 1 line with glob/name overrides + policy
     tools = vitryc.wrap(
         [get_order, read_policy, issue_refund, send_email],
         read=["get_*", "read_*"],
         write=["issue_*"],
         external=["send_*"],
+        policy=refund_policy,
+        enforce="block",
     )
 
-    # 3. Wrap a framework Agent (OpenAI Agents / CrewAI / LangGraph / custom) + connect log sinks
+    # 3. Wrap a framework Agent (OpenAI Agents / CrewAI / LangGraph / custom) + policy + log sinks
     agent = vitryc.wrap(
         agent,
         read=["lookup_*", "fetch_*"],
         write=["refund_*", "deploy_*"],
+        policy=wire_policy,
+        enforce="block",   # or "alert" for shadow rollout into Datadog/OTel/Langfuse
         store=store,
         sinks=[datadog_sink, otlp_sink],
     )
@@ -33,8 +38,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from copy import copy
 from fnmatch import fnmatchcase
+import functools
 import inspect
-from typing import Any
+import json
+from typing import Any, Literal
 
 from vitryc.execution import (
     EFFECTS,
@@ -45,7 +52,29 @@ from vitryc.execution import (
     tool,
     trace,
 )
+from vitryc.rules.builder import Policy
 from vitryc.sinks import MultiSink
+
+EnforceMode = Literal["block", "alert"]
+
+
+class PolicyViolationError(RuntimeError):
+    """Raised before a live write tool executes when a Policy returns violation or unknown."""
+
+    def __init__(self, tool_name: str, verdict: dict[str, Any]) -> None:
+        self.tool_name = tool_name
+        self.verdict = verdict
+        self.status = str(verdict.get("status") or "violation")
+        failed = verdict.get("failed") or []
+        missing = verdict.get("next") or []
+        detail = (
+            f"failed rules: {', '.join(failed)}"
+            if failed
+            else f"missing facts: {', '.join(missing)}"
+            if missing
+            else self.status
+        )
+        super().__init__(f"Policy {self.status} before '{tool_name}': {detail}")
 
 
 def _patterns(values: str | Iterable[str] | None) -> tuple[str, ...]:
@@ -102,104 +131,45 @@ def _tool_name(obj: Any, fallback: str | None = None) -> str:
     return type(obj).__name__
 
 
-def _wrap_tool_object(
-    obj: Any,
-    *,
-    name: str | None = None,
-    kind: SpanKind = "tool",
-    effect: EffectKind | None = None,
-    effects: Mapping[str, EffectKind] | None = None,
-    read: str | Iterable[str] | None = None,
-    write: str | Iterable[str] | None = None,
-    external: str | Iterable[str] | None = None,
-    default_effect: EffectKind = "unknown",
-) -> Any:
-    """Wrap one callable or framework tool object (LangChain, OpenAI Agents, CrewAI, Pydantic AI)."""
-    resolved_name = _tool_name(obj, name)
-    resolved_effect = resolve_effect(
-        resolved_name,
-        effect=effect,
-        effects=effects,
-        read=read,
-        write=write,
-        external=external,
-        default_effect=default_effect,
-    )
-    resolved_kind: SpanKind = "retrieval" if kind == "tool" and resolved_effect == "read" else kind
+def _extract_default_facts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Merge upstream read-span dict facts with current tool call dict/JSON/kwarg arguments."""
+    merged: dict[str, Any] = {}
+    session = current_session()
+    if session is not None:
+        for span in session.run.spans:
+            if span.effect == "read" and isinstance(span.output, dict):
+                merged.update(span.output)
+    for arg in args:
+        if isinstance(arg, Mapping):
+            merged.update(arg)
+        elif isinstance(arg, str):
+            stripped = arg.strip()
+            if stripped.startswith("{") and stripped.endswith("}"):
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError:
+                    parsed = None
+                if isinstance(parsed, dict):
+                    merged.update(parsed)
+    merged.update(kwargs)
+    return merged
 
-    # 1. Plain Python function / async function / callable without framework tool slots
-    if inspect.isfunction(obj) or inspect.ismethod(obj):
-        return tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(obj)
 
-    # 2. Framework tool object (LangChain/LangGraph BaseTool, OpenAI Agents FunctionTool, CrewAI)
-    cloned = copy(obj)
-    wrapped_any = False
-
-    # OpenAI Agents SDK FunctionTool: `on_invoke_tool(ctx, args_json)`
-    if callable(getattr(cloned, "on_invoke_tool", None)):
-        setattr(
-            cloned,
-            "on_invoke_tool",
-            tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                getattr(cloned, "on_invoke_tool")
-            ),
-        )
-        wrapped_any = True
-
-    # LangChain StructuredTool / Tool: `.func` and/or `.coroutine`
-    if callable(getattr(cloned, "func", None)):
-        setattr(
-            cloned,
-            "func",
-            tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                getattr(cloned, "func")
-            ),
-        )
-        wrapped_any = True
-    if callable(getattr(cloned, "coroutine", None)):
-        setattr(
-            cloned,
-            "coroutine",
-            tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                getattr(cloned, "coroutine")
-            ),
-        )
-        wrapped_any = True
-
-    # CrewAI / custom BaseTool subclass implementing `_run` / `_arun`
-    if not wrapped_any and callable(getattr(cloned, "_run", None)):
-        setattr(
-            cloned,
-            "_run",
-            tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                getattr(cloned, "_run")
-            ),
-        )
-        if callable(getattr(cloned, "_arun", None)):
-            setattr(
-                cloned,
-                "_arun",
-                tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                    getattr(cloned, "_arun")
-                ),
-            )
-        wrapped_any = True
-
-    # Generic `.run` or `.invoke` tool object (only if not already wrapped above)
-    if not wrapped_any:
-        if callable(getattr(cloned, "invoke", None)):
-            setattr(
-                cloned,
-                "invoke",
-                tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(
-                    getattr(cloned, "invoke")
-                ),
-            )
-            wrapped_any = True
-        elif callable(obj):
-            return tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(obj)
-
-    return cloned if wrapped_any else obj
+def _resolve_policy(
+    tool_name: str,
+    policy: Policy | Mapping[str, Policy] | None,
+) -> Policy | None:
+    if policy is None:
+        return None
+    if isinstance(policy, Policy):
+        return policy
+    if isinstance(policy, Mapping):
+        if tool_name in policy:
+            return policy[tool_name]
+        for pattern, pol in policy.items():
+            if fnmatchcase(tool_name, pattern):
+                return pol
+    return None
 
 
 def _compose_sinks(
@@ -214,6 +184,168 @@ def _compose_sinks(
     if not items:
         return None
     return items[0] if len(items) == 1 else MultiSink(*items)
+
+
+def _apply_policy_gate(
+    fn: Callable[..., Any],
+    *,
+    tool_name: str,
+    policy: Policy,
+    enforce: EnforceMode,
+    facts: Callable[..., dict[str, Any]] | None,
+    on_event: Callable[[dict[str, Any]], Any] | None,
+) -> Callable[..., Any]:
+    """Evaluate a deterministic Policy right before a write/external/unknown tool executes."""
+    if enforce not in ("block", "alert"):
+        raise ValueError("enforce must be 'block' or 'alert'")
+
+    def _check(args: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+        extracted = facts(*args, **kwargs) if facts is not None else _extract_default_facts(args, kwargs)
+        if not isinstance(extracted, dict):
+            raise TypeError("facts extractor must return a dict")
+        # Scope facts strictly to fields referenced by the policy (strips unreferenced fields/PII).
+        referenced = {r.left for r in policy.rules} | {r.right for r in policy.rules}
+        scoped = {k: v for k, v in extracted.items() if k in referenced}
+        verdict = policy.evaluate(scoped)
+        status = str(verdict.get("status") or "unknown")
+        session = current_session()
+        evidence = {
+            **verdict,
+            "tool": tool_name,
+            "enforce": enforce,
+            "facts": scoped,
+        }
+        if session is not None:
+            session.attach_evidence(status, evidence)
+        if on_event is not None:
+            on_event(
+                {
+                    "type": f"policy.{status}",
+                    "run_id": session.run.id if session is not None else None,
+                    "name": tool_name,
+                    "status": "blocked" if status != "clear" and enforce == "block" else status,
+                    "evidence_status": status,
+                    "enforce": enforce,
+                    "failed": verdict.get("failed", []),
+                    "missing": verdict.get("next", []),
+                }
+            )
+        if status != "clear" and enforce == "block":
+            raise PolicyViolationError(tool_name, verdict)
+
+    if inspect.iscoroutinefunction(fn):
+
+        @functools.wraps(fn)
+        async def _async_gated(*args: Any, **kwargs: Any) -> Any:
+            _check(args, kwargs)
+            return await fn(*args, **kwargs)
+
+        return _async_gated
+
+    @functools.wraps(fn)
+    def _sync_gated(*args: Any, **kwargs: Any) -> Any:
+        _check(args, kwargs)
+        return fn(*args, **kwargs)
+
+    return _sync_gated
+
+
+def _wrap_callable(
+    fn: Callable[..., Any],
+    *,
+    resolved_name: str,
+    resolved_kind: SpanKind,
+    resolved_effect: EffectKind,
+    active_policy: Policy | None,
+    enforce: EnforceMode,
+    facts: Callable[..., dict[str, Any]] | None,
+    on_event: Callable[[dict[str, Any]], Any] | None,
+) -> Callable[..., Any]:
+    target = fn
+    if active_policy is not None and resolved_effect != "read":
+        target = _apply_policy_gate(
+            target,
+            tool_name=resolved_name,
+            policy=active_policy,
+            enforce=enforce,
+            facts=facts,
+            on_event=on_event,
+        )
+    return tool(name=resolved_name, kind=resolved_kind, effect=resolved_effect)(target)
+
+
+def _wrap_tool_object(
+    obj: Any,
+    *,
+    name: str | None = None,
+    kind: SpanKind = "tool",
+    effect: EffectKind | None = None,
+    effects: Mapping[str, EffectKind] | None = None,
+    read: str | Iterable[str] | None = None,
+    write: str | Iterable[str] | None = None,
+    external: str | Iterable[str] | None = None,
+    default_effect: EffectKind = "unknown",
+    policy: Policy | Mapping[str, Policy] | None = None,
+    enforce: EnforceMode = "block",
+    facts: Callable[..., dict[str, Any]] | None = None,
+    on_event: Callable[[dict[str, Any]], Any] | None = None,
+) -> Any:
+    """Wrap one callable or framework tool object (LangChain, OpenAI Agents, CrewAI, Pydantic AI)."""
+    resolved_name = _tool_name(obj, name)
+    resolved_effect = resolve_effect(
+        resolved_name,
+        effect=effect,
+        effects=effects,
+        read=read,
+        write=write,
+        external=external,
+        default_effect=default_effect,
+    )
+    resolved_kind: SpanKind = "retrieval" if kind == "tool" and resolved_effect == "read" else kind
+    active_policy = _resolve_policy(resolved_name, policy)
+    wrap_kw = dict(
+        resolved_name=resolved_name,
+        resolved_kind=resolved_kind,
+        resolved_effect=resolved_effect,
+        active_policy=active_policy,
+        enforce=enforce,
+        facts=facts,
+        on_event=on_event,
+    )
+
+    # 1. Plain Python function / async function / bound method
+    if inspect.isfunction(obj) or inspect.ismethod(obj):
+        return _wrap_callable(obj, **wrap_kw)
+
+    # 2. Framework tool object (LangChain/LangGraph BaseTool, OpenAI Agents FunctionTool, CrewAI)
+    cloned = copy(obj)
+    wrapped_any = False
+
+    if callable(getattr(cloned, "on_invoke_tool", None)):
+        setattr(cloned, "on_invoke_tool", _wrap_callable(getattr(cloned, "on_invoke_tool"), **wrap_kw))
+        wrapped_any = True
+
+    if callable(getattr(cloned, "func", None)):
+        setattr(cloned, "func", _wrap_callable(getattr(cloned, "func"), **wrap_kw))
+        wrapped_any = True
+    if callable(getattr(cloned, "coroutine", None)):
+        setattr(cloned, "coroutine", _wrap_callable(getattr(cloned, "coroutine"), **wrap_kw))
+        wrapped_any = True
+
+    if not wrapped_any and callable(getattr(cloned, "_run", None)):
+        setattr(cloned, "_run", _wrap_callable(getattr(cloned, "_run"), **wrap_kw))
+        if callable(getattr(cloned, "_arun", None)):
+            setattr(cloned, "_arun", _wrap_callable(getattr(cloned, "_arun"), **wrap_kw))
+        wrapped_any = True
+
+    if not wrapped_any:
+        if callable(getattr(cloned, "invoke", None)):
+            setattr(cloned, "invoke", _wrap_callable(getattr(cloned, "invoke"), **wrap_kw))
+            wrapped_any = True
+        elif callable(obj):
+            return _wrap_callable(obj, **wrap_kw)
+
+    return cloned if wrapped_any else obj
 
 
 def _wrap_entrypoint(
@@ -260,6 +392,9 @@ def wrap(
     write: str | Iterable[str] | None = None,
     external: str | Iterable[str] | None = None,
     default_effect: EffectKind = "unknown",
+    policy: Policy | Mapping[str, Policy] | None = None,
+    enforce: EnforceMode = "block",
+    facts: Callable[..., dict[str, Any]] | None = None,
     store: ExecutionStore | None = None,
     sink: Callable[[dict[str, Any]], Any] | None = None,
     sinks: Iterable[Callable[[dict[str, Any]], Any]] | None = None,
@@ -277,10 +412,18 @@ def wrap(
         Explicit side-effect overrides (exact names or glob patterns like ``"get_*"``).
         Unmatched tools stay fail-closed (``"unknown"``) during guarded replay unless
         ``default_effect="read"`` is explicitly requested.
+    policy / enforce / facts:
+        Optional deterministic ``Policy`` (or ``{tool_pattern: Policy}`` mapping) evaluated
+        automatically before every non-read tool executes. ``enforce="block"`` (default)
+        raises ``PolicyViolationError`` before live side effects run; ``enforce="alert"``
+        records the evidence and emits a sink alert while allowing shadow execution.
     store / sink / sinks:
         Optional local ``ExecutionStore`` and downstream log sinks (Datadog, OTLP,
-        Langfuse, JSONL, HTTP webhook) for wrapped agent entrypoints.
+        Langfuse, JSONL, HTTP webhook) for wrapped agent entrypoints and policy alerts.
     """
+    if enforce not in ("block", "alert"):
+        raise ValueError("enforce must be 'block' or 'alert'")
+    on_event = _compose_sinks(sink, sinks)
     kw = dict(
         kind=kind,
         effect=effect,
@@ -289,26 +432,25 @@ def wrap(
         write=write,
         external=external,
         default_effect=default_effect,
+        policy=policy,
+        enforce=enforce,
+        facts=facts,
+        on_event=on_event,
     )
 
-    # 1. Dict of {tool_name: tool_fn_or_obj}
     if isinstance(target, Mapping):
-        return {
-            k: _wrap_tool_object(v, name=str(k), **kw)
-            for k, v in target.items()
-        }
+        return {k: _wrap_tool_object(v, name=str(k), **kw) for k, v in target.items()}
 
-    # 2. List or tuple of tools
     if isinstance(target, (list, tuple)):
         wrapped_items = [_wrap_tool_object(item, **kw) for item in target]
         return tuple(wrapped_items) if isinstance(target, tuple) else wrapped_items
 
-    # 3. Agent container object exposing `.tools` (OpenAI Agents SDK, CrewAI, Pydantic AI, custom)
     if hasattr(target, "tools") and isinstance(getattr(target, "tools"), (list, tuple, Mapping)):
         agent_copy = copy(target)
         agent_tools = getattr(agent_copy, "tools")
-        setattr(agent_copy, "tools", wrap(agent_tools, **kw))
-        on_event = _compose_sinks(sink, sinks)
+        setattr(agent_copy, "tools", wrap(agent_tools, policy=policy, enforce=enforce, facts=facts, sink=on_event, **{
+            k: v for k, v in kw.items() if k not in ("policy", "enforce", "facts", "on_event")
+        }))
         run_name = name or _tool_name(agent_copy)
         if store is not None or on_event is not None:
             for entry_attr in ("run", "invoke", "kickoff"):
@@ -327,5 +469,4 @@ def wrap(
                     )
         return agent_copy
 
-    # 4. Single callable or framework tool object
     return _wrap_tool_object(target, name=name, **kw)

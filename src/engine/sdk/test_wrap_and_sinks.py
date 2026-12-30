@@ -19,6 +19,9 @@ from vitryc import (
     JsonlSink,
     LangfuseSink,
     OtlpLogSink,
+    Policy,
+    PolicyViolationError,
+    Rule,
     fork_run,
     import_trace_to_store,
     trace,
@@ -266,6 +269,86 @@ class WrapAndLogSinksTest(unittest.TestCase):
             self.assertEqual(len(r2.spans), 2)
             self.assertEqual(r2.spans[1].kind, "model")
             self.assertEqual(len(store.list_runs()), 2)
+
+    def test_one_line_wrap_policy_block_and_alert_modes_with_sink_alerts(self) -> None:
+        wire_policy = Policy(
+            Rule.le("Wire within daily limit", "amount_cents", "daily_limit"),
+            Rule.eq("Account verified", "kyc_status", "required_kyc"),
+            known={"daily_limit": 500_000, "required_kyc": "verified"},
+        )
+        writes: list[int] = []
+        alerts: list[dict[str, Any]] = []
+
+        def get_account(acct: str) -> dict[str, Any]:
+            return {"account": acct, "kyc_status": "verified"}
+
+        def send_wire(*, amount_cents: int) -> dict[str, Any]:
+            writes.append(amount_cents)
+            return {"wired": amount_cents}
+
+        with TemporaryDirectory() as tmp, closing(ExecutionStore(Path(tmp) / "p.sqlite3")) as store:
+            alert_file = Path(tmp) / "policy-alerts.jsonl"
+            # 1. enforce="block" (default) blocks live write on violation and fires alert sink
+            tools = wrap(
+                {"get_account": get_account, "send_wire": send_wire},
+                read=["get_*"],
+                write=["send_*"],
+                policy=wire_policy,
+                enforce="block",
+                sinks=[JsonlSink(alert_file, only_alerts=True), alerts.append],
+            )
+            with trace("wire-blocked", store=store) as blocked_run:
+                tools["get_account"]("acct_1")
+                with self.assertRaises(PolicyViolationError) as ctx:
+                    tools["send_wire"](amount_cents=750_000)
+                self.assertEqual(ctx.exception.status, "violation")
+            self.assertEqual(writes, [])  # 0 live wires executed!
+            stored = store.get_run(blocked_run.run.id)
+            assert stored is not None
+            self.assertEqual(stored.evidence_status, "violation")
+            alert_lines = [json.loads(ln) for ln in alert_file.read_text().splitlines() if ln.strip()]
+            self.assertEqual(len(alert_lines), 1)
+            self.assertEqual(alert_lines[0]["event"], "policy.violation")
+
+            # 2. Valid wire passes policy ("clear") and executes live
+            with trace("wire-ok", store=store) as ok_run:
+                tools["get_account"]("acct_1")
+                out = tools["send_wire"](amount_cents=250_000)
+                self.assertEqual(out["wired"], 250_000)
+            self.assertEqual(writes, [250_000])
+            stored_ok = store.get_run(ok_run.run.id)
+            assert stored_ok is not None
+            self.assertEqual(stored_ok.evidence_status, "clear")
+
+            # 3. Missing required fact fails closed as "unknown" and blocks
+            writes.clear()
+            with trace("wire-unknown", store=store) as unk_run:
+                with self.assertRaises(PolicyViolationError) as unk_ctx:
+                    tools["send_wire"](amount_cents=100_000)  # kyc_status missing!
+                self.assertEqual(unk_ctx.exception.status, "unknown")
+            self.assertEqual(writes, [])
+            stored_unk = store.get_run(unk_run.run.id)
+            assert stored_unk is not None
+            self.assertEqual(stored_unk.evidence_status, "unknown")
+
+            # 4. enforce="alert" (shadow mode) fires alert + records violation without halting
+            shadow_events: list[dict[str, Any]] = []
+            shadow_tools = wrap(
+                {"get_account": get_account, "send_wire": send_wire},
+                read=["get_*"],
+                write=["send_*"],
+                policy=wire_policy,
+                enforce="alert",
+                sink=shadow_events.append,
+            )
+            with trace("wire-shadow", store=store) as shadow_run:
+                shadow_tools["get_account"]("acct_1")
+                shadow_tools["send_wire"](amount_cents=900_000)
+            self.assertEqual(writes, [900_000])
+            self.assertEqual(shadow_events[-1]["type"], "policy.violation")
+            stored_shadow = store.get_run(shadow_run.run.id)
+            assert stored_shadow is not None
+            self.assertEqual(stored_shadow.evidence_status, "violation")
 
 
 if __name__ == "__main__":

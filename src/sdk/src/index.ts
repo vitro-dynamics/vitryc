@@ -577,6 +577,35 @@ export function vitrycMiddleware<P extends ProviderId = ProviderId>(opts?: {
   };
 }
 
+export type EnforceMode = "block" | "alert";
+
+export interface PolicyVerdict {
+  status: "clear" | "violation" | "unknown";
+  failed?: string[];
+  missing?: string[];
+}
+
+export interface PolicyLike {
+  evaluate: (facts: Record<string, unknown>) => PolicyVerdict;
+}
+
+export class PolicyViolationError extends Error {
+  readonly toolName: string;
+  readonly verdict: PolicyVerdict;
+
+  constructor(toolName: string, verdict: PolicyVerdict) {
+    const detail = verdict.failed?.length
+      ? `failed rules: ${verdict.failed.join(", ")}`
+      : verdict.missing?.length
+        ? `missing facts: ${verdict.missing.join(", ")}`
+        : verdict.status;
+    super(`Policy ${verdict.status} before "${toolName}": ${detail}`);
+    this.name = "PolicyViolationError";
+    this.toolName = toolName;
+    this.verdict = verdict;
+  }
+}
+
 export interface WrapOptions {
   effect?: SideEffect;
   effects?: Record<string, SideEffect>;
@@ -585,6 +614,14 @@ export interface WrapOptions {
   external?: string | string[];
   /** Fail-closed default: unmatched tools default to "write" (blocked in fork replay) unless overridden. */
   defaultEffect?: SideEffect;
+  /** Optional deterministic policy evaluated before every non-read tool runs. */
+  policy?: PolicyLike | Record<string, PolicyLike>;
+  /** "block" (default) throws PolicyViolationError before write executes; "alert" emits event only. */
+  enforce?: EnforceMode;
+  /** Optional fact extractor; defaults to merging upstream read outputs + object tool args. */
+  facts?: (...args: unknown[]) => Record<string, unknown>;
+  /** Optional sink callback receiving policy verdicts and alerts. */
+  onEvent?: (event: Record<string, unknown>) => void;
 }
 
 function matchGlob(name: string, patterns?: string | string[]): boolean {
@@ -606,9 +643,67 @@ function resolveTsEffect(name: string, opts: WrapOptions = {}): SideEffect {
   return opts.defaultEffect ?? "write";
 }
 
+function resolveTsPolicy(name: string, policy?: PolicyLike | Record<string, PolicyLike>): PolicyLike | undefined {
+  if (!policy) return undefined;
+  if (typeof (policy as PolicyLike).evaluate === "function") return policy as PolicyLike;
+  const map = policy as Record<string, PolicyLike>;
+  if (map[name]) return map[name];
+  for (const [pat, pol] of Object.entries(map)) {
+    if (matchGlob(name, pat)) return pol;
+  }
+  return undefined;
+}
+
+function extractTsFacts(args: unknown[]): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  const active = traceStorage.getStore();
+  if (active) {
+    for (const step of active.run.steps) {
+      if (step.effect === "read" && step.output && typeof step.output === "object" && !Array.isArray(step.output)) {
+        Object.assign(merged, step.output as Record<string, unknown>);
+      }
+    }
+  }
+  for (const arg of args) {
+    if (arg && typeof arg === "object" && !Array.isArray(arg)) {
+      Object.assign(merged, arg as Record<string, unknown>);
+    }
+  }
+  return merged;
+}
+
+function executeWithPolicy<T>(
+  name: string,
+  effect: SideEffect,
+  args: unknown[],
+  opts: WrapOptions,
+  fn: () => Promise<T> | T,
+): Promise<T> | T {
+  const activePolicy = effect === "read" ? undefined : resolveTsPolicy(name, opts.policy);
+  if (activePolicy) {
+    const enforce = opts.enforce ?? "block";
+    const facts = opts.facts ? opts.facts(...args) : extractTsFacts(args);
+    const verdict = activePolicy.evaluate(facts);
+    opts.onEvent?.({
+      type: `policy.${verdict.status}`,
+      name,
+      status: verdict.status !== "clear" && enforce === "block" ? "blocked" : verdict.status,
+      evidence_status: verdict.status,
+      enforce,
+      failed: verdict.failed ?? [],
+      missing: verdict.missing ?? [],
+    });
+    if (verdict.status !== "clear" && enforce === "block") {
+      throw new PolicyViolationError(name, verdict);
+    }
+  }
+  return fn();
+}
+
 /**
  * 1-line drop-in wrapper for Vercel AI SDK tool maps, tool arrays, or functions.
  * Unmatched tools default fail-closed ("write") unless matched by `read` or `defaultEffect: "read"`.
+ * Pass `policy` + `enforce: "block" | "alert"` to evaluate deterministic rules before live writes run.
  */
 export function wrap<T>(target: T, opts: WrapOptions = {}): T {
   if (typeof target === "function") {
@@ -621,7 +716,7 @@ export function wrap<T>(target: T, opts: WrapOptions = {}): T {
         kind: effect === "read" ? "retrieval" : "tool",
         effect,
         input: args.length === 1 ? args[0] : args,
-        execute: () => fn(...args),
+        execute: () => executeWithPolicy(name, effect, args, opts, () => fn(...args)),
       })) as unknown as T;
   }
 
@@ -631,7 +726,6 @@ export function wrap<T>(target: T, opts: WrapOptions = {}): T {
 
   if (target && typeof target === "object") {
     const rec = target as Record<string, unknown>;
-    // Single Vercel AI SDK / OpenAI Agents tool object with `.execute`
     if (typeof rec.execute === "function") {
       const name = typeof rec.name === "string" ? rec.name : "tool";
       const effect = resolveTsEffect(name, opts);
@@ -644,11 +738,10 @@ export function wrap<T>(target: T, opts: WrapOptions = {}): T {
             kind: effect === "read" ? "retrieval" : "tool",
             effect,
             input: args.length === 1 ? args[0] : args,
-            execute: () => origExec.apply(rec, args),
+            execute: () => executeWithPolicy(name, effect, args, opts, () => origExec.apply(rec, args)),
           }),
       } as unknown as T;
     }
-    // Tool map `{ get_order: { execute }, issue_refund: { execute } }` or `{ fn1, fn2 }`
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(rec)) {
       if (typeof value === "function") {
@@ -660,7 +753,7 @@ export function wrap<T>(target: T, opts: WrapOptions = {}): T {
             kind: effect === "read" ? "retrieval" : "tool",
             effect,
             input: args.length === 1 ? args[0] : args,
-            execute: () => fn(...args),
+            execute: () => executeWithPolicy(key, effect, args, opts, () => fn(...args)),
           });
       } else if (value && typeof value === "object" && typeof (value as Record<string, unknown>).execute === "function") {
         const toolObj = value as Record<string, unknown>;
@@ -674,7 +767,8 @@ export function wrap<T>(target: T, opts: WrapOptions = {}): T {
               kind: effect === "read" ? "retrieval" : "tool",
               effect,
               input: args.length === 1 ? args[0] : args,
-              execute: () => origExec.apply(toolObj, args),
+              execute: () =>
+                executeWithPolicy(key, effect, args, opts, () => origExec.apply(toolObj, args)),
             }),
         };
       } else {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   MODEL_CATALOG,
+  PolicyViolationError,
   Rule,
   SideEffectBlockedError,
   defineContract,
@@ -271,4 +272,80 @@ test("wrap() provides 1-line drop-in tool wrapping with glob/option overrides an
   assert.equal(liveWrites, 0);
   assert.equal(diff.blockedWrites, 1);
   assert.equal(forked.steps[1]?.status, "blocked");
+});
+
+test("wrap() enforces deterministic policy before live writes (block and alert modes)", async () => {
+  let wiresSent = 0;
+  const events: Array<Record<string, unknown>> = [];
+  const wirePolicy = {
+    evaluate: (facts: Record<string, unknown>) => {
+      if (typeof facts.kycStatus !== "string") return { status: "unknown" as const, missing: ["kycStatus"] };
+      if (Number(facts.amountCents) > 500_000) return { status: "violation" as const, failed: ["amount <= 500000"] };
+      return { status: "clear" as const };
+    },
+  };
+
+  const tools = wrap(
+    {
+      get_account: { execute: async () => ({ kycStatus: "verified" }) },
+      send_wire: {
+        execute: async (p: { amountCents: number }) => {
+          wiresSent += 1;
+          return { wired: p.amountCents };
+        },
+      },
+    },
+    {
+      read: ["get_*"],
+      write: ["send_*"],
+      policy: wirePolicy,
+      enforce: "block",
+      onEvent: (ev) => events.push(ev),
+    },
+  );
+
+  // Over limit -> blocked BEFORE live wire runs, and alert event emitted
+  await trace("ts-policy-block", async () => {
+    await tools.get_account.execute();
+    await assert.rejects(
+      () => tools.send_wire.execute({ amountCents: 750_000 }),
+      (err: unknown) => err instanceof PolicyViolationError && err.verdict.status === "violation",
+    );
+  });
+  assert.equal(wiresSent, 0);
+  assert.equal(events.at(-1)?.type, "policy.violation");
+
+  // Within limit -> clear, executes live
+  await trace("ts-policy-clear", async () => {
+    await tools.get_account.execute();
+    const out = await tools.send_wire.execute({ amountCents: 200_000 });
+    assert.equal(out.wired, 200_000);
+  });
+  assert.equal(wiresSent, 1);
+
+  // Alert-only shadow mode -> emits policy.violation without throwing
+  const shadow = wrap(
+    {
+      get_account: { execute: async () => ({ kycStatus: "verified" }) },
+      send_wire: {
+        execute: async (p: { amountCents: number }) => {
+          wiresSent += 1;
+          return { wired: p.amountCents };
+        },
+      },
+    },
+    {
+      read: ["get_*"],
+      write: ["send_*"],
+      policy: wirePolicy,
+      enforce: "alert",
+      onEvent: (ev) => events.push(ev),
+    },
+  );
+  await trace("ts-policy-alert", async () => {
+    await shadow.get_account.execute();
+    await shadow.send_wire.execute({ amountCents: 900_000 });
+  });
+  assert.equal(wiresSent, 2);
+  assert.equal(events.at(-1)?.enforce, "alert");
 });
