@@ -1,0 +1,125 @@
+"""End-to-end, independently sourced single-record decisions and receipt replay."""
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from vitryc.commands.cli import main
+from vitryc.sdk.claims import FORMAT, review_claim, review_signed
+
+
+class ClaimReview(unittest.TestCase):
+    def setUp(self):
+        ref = dict(source="warehouse", subject="order-41", revision="v7")
+        self.request = dict(
+            expected=ref,
+            at=20,
+            known=25,
+            claim=10,
+            op="le",
+            field="stock",
+            positive="ship",
+            negative="hold",
+            proposal="ship",
+        )
+        self.record = dict(ref=ref.copy(), valid_from=1, valid_until=40, seen=5, revocation=None)
+        self.snapshot = dict(format=FORMAT, known=25, record=self.record, fields={"stock": 8})
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_non_answer_is_not_a_false_claim(self):
+        for proposal, reason, verdict in [
+            ("hold", "supported", "hold"),
+            ("ship", "contradicted", "unknown"),
+            ("unknown", "abstained", "unknown"),
+        ]:
+            r = review_claim(dict(self.request, proposal=proposal), self.snapshot)
+            self.assertEqual((r["reference"], r["reason"], r["verdict"]), ("hold", reason, verdict))
+        with self.assertRaises(ValueError):
+            review_claim(dict(self.request, positive="unknown"), self.snapshot)
+        with self.assertRaises(ValueError):
+            review_claim(dict(self.request, proposal="wait"), self.snapshot)
+
+    def test_bad_binding_or_absence_never_refutes(self):
+        for reason, record in [
+            ("unavailable", None),
+            ("stale", dict(self.record, valid_until=20)),
+            ("revoked", dict(self.record, revocation=[12, 25])),
+            ("wrong_revision", dict(self.record, ref=dict(self.record["ref"], revision="v5"))),
+            ("wrong_source", dict(self.record, ref=dict(self.record["ref"], source="store"))),
+            ("wrong_subject", dict(self.record, ref=dict(self.record["ref"], subject="order-42"))),
+            ("missing_field", self.record),
+        ]:
+            fields = {} if reason in ("unavailable", "missing_field") else {"stock": 8}
+            r = review_claim(self.request, dict(self.snapshot, record=record, fields=fields))
+            self.assertEqual(
+                (r["reason"], r["reference"], r["verdict"]), (reason, "unknown", "unknown")
+            )
+        with self.assertRaises(ValueError):
+            review_claim(self.request, dict(self.snapshot, known=24))
+
+    def test_replay_binds_unchanged_conclusion_to_exact_fact_and_question(self):
+        receipt = review_claim(self.request, self.snapshot)
+        self.assertNotIn("stock", json.dumps(receipt))
+        for changed in [
+            review_claim(self.request, dict(self.snapshot, fields={"stock": 7})),
+            review_claim(dict(self.request, at=21), self.snapshot),
+            dict(receipt, reference="ship"),
+        ]:
+            with self.assertRaises(ValueError):
+                review_claim(self.request, self.snapshot, check=json.dumps(changed).encode())
+
+    def test_cli_exit_codes_and_recheck(self):
+        question = self.root / "question"
+        source = self.root / "source"
+        saved = self.root / "receipt"
+        source.write_text(json.dumps(self.snapshot))
+
+        def cli(*more):
+            buff = io.StringIO()
+            with (
+                patch("sys.argv", ["vitryc", "review-claim", str(question), str(source), *more]),
+                contextlib.redirect_stdout(buff),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                return main(), buff.getvalue()
+
+        for label, code in [("hold", 0), ("unknown", 3), ("ship", 1)]:
+            question.write_text(json.dumps(dict(self.request, proposal=label)))
+            status, text = cli("--trusted-local")
+            self.assertEqual(status, code)
+            saved.write_text(text)
+            self.assertEqual(cli("--trusted-local", "--check", str(saved)), (status, text))
+        saved.write_text("{}")
+        self.assertEqual(cli("--trusted-local", "--check", str(saved))[0], 2)
+
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH required")
+    def test_verify_signed_source_bytes_before_comparing(self):
+        key = self.root / "source"
+        data = self.root / "data"
+        allowed = self.root / "allowed"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True)
+        allowed.write_text("warehouse " + key.with_suffix(".pub").read_text())
+        data.write_text(json.dumps(self.snapshot))
+        subprocess.run(
+            ["ssh-keygen", "-q", "-Y", "sign", "-f", key, "-n", FORMAT, data], check=True
+        )
+
+        def check(raw):
+            return review_signed(
+                self.request, raw, signature=data.with_suffix(".sig"), allowed_signers=allowed
+            )
+
+        self.assertEqual(check(data.read_bytes())["reason"], "contradicted")
+        with self.assertRaises(ValueError):
+            check(data.read_bytes().replace(b'"stock": 8', b'"stock": 80'))
+        self.request["expected"]["source"] = "unapproved"
+        with self.assertRaises(ValueError):
+            check(data.read_bytes())

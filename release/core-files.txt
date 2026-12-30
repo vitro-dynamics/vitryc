@@ -5,6 +5,8 @@ examples/evaluation/panel.py
 examples/evidence/actions-run.json
 examples/evidence/capture.py
 examples/evidence/events.json
+examples/evidence/stock-question.json
+examples/evidence/stock-snapshot.json
 examples/integrations/langchain_graph.py
 examples/localize.py
 examples/model_matrix.py
@@ -88,6 +90,7 @@ src/engine/rules/strategy.py
 src/engine/runtime.py
 src/engine/runtime_journal.py
 src/engine/sdk/__init__.py
+src/engine/sdk/claims.py
 src/engine/sdk/diagnostics.py
 src/engine/sdk/differential.py
 src/engine/sdk/experiments.py
@@ -129,6 +132,7 @@ tests/engine/rules/test_gate.py
 tests/engine/rules/test_order_profile.py
 tests/engine/sdk/__init__.py
 tests/engine/sdk/test_capture.py
+tests/engine/sdk/test_claim_review.py
 tests/engine/sdk/test_differential.py
 tests/engine/sdk/test_execution_fork.py
 tests/engine/sdk/test_localization.py

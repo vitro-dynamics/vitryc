@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "source": "warehouse",
+    "subject": "item-41",
+    "revision": "v7"
+  },
+  "at": 20,
+  "known": 25,
+  "claim": 10,
+  "op": "le",
+  "field": "stock",
+  "positive": "enough",
+  "negative": "short",
+  "proposal": "enough"
+}

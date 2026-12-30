@@ -1,11 +1,21 @@
 # Vitryc
 
-**Controlled experiments for AI agents.**
+**Independent computational integrity and experimental verification for AI.**
 
-Did the decision change? Do independent records support it? Did the agent take
-a different path? Vitryc answers these separately. Replay a recorded prefix,
-test a suspected input against unchanged and sham controls, compare models,
-and export a receipt a teammate can check offline.
+Vitryc records what an agent did, checks whether independent evidence supports its
+conclusion, and lets you change one input to investigate what affected the result.
+The original proposal, the evidence finding and the experiment stay separate.
+
+**Try a contradiction** with an installed SDK in this checkout. No model or provider key:
+
+```sh
+vitryc review-claim examples/evidence/stock-question.json examples/evidence/stock-snapshot.json --trusted-local
+```
+
+The agent said `enough` for an order of 10. The independent record shows 8. The
+record is eligible but the answer is contradicted (exit 1). Vitryc keeps the proposal,
+reports the reference `short` and withholds the verdict. It does not place an order.
+[Use signed sources and recheck receipts](docs/claim-review.md) · [Product status](docs/readiness.md)
 
 Run **`make try`** to investigate a broken release agent in Studio.
 [Experiment guide and GraphQL API](docs/experiments.md) · [Neural Lab](lab/neural/README.md)
