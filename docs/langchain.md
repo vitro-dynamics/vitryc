@@ -20,7 +20,7 @@ The example uses a local synthetic tool, a fake model and a compiled `StateGraph
 
 ```sh
 make setup-integrations
-poetry run python -m examples.integrations.langchain_graph --config vitryc.json --failure > capture.json
+.venv/bin/python -m examples.integrations.langchain_graph --config vitryc.json --failure > capture.json
 ```
 
 In Studio choose **Import → Captured run** and select `capture.json`. Without `--failure` the tool succeeds. To save your own capture, write `json.dumps(metadata)` to a file. Sending it to Studio is a separate, explicit call to `vitryc.capture.submit`.

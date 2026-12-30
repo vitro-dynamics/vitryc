@@ -1,10 +1,15 @@
 # Vitryc
 
-**Independent computational integrity and experimental verification for AI.**
+**Check what an AI agent says it did.**
 
-Vitryc records what an agent did, checks whether independent evidence supports its
-conclusion, and lets you change one input to investigate what affected the result.
-The original proposal, the evidence finding and the experiment stay separate.
+An agent says CI passed. Did both workflows succeed, on the right commit?
+Vitryc records the proposed answer, checks it against evidence you select and
+keeps the original intact while you test a possible fix. A successful tool call
+is not proof that the job was done.
+
+[Two-page pilot brief](docs/Vitryc-Sales-Brochure.pdf) ·
+[Technical reference](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
+[Internal validation](docs/ci-validation.md) · [Self-host](docs/self-host.md)
 
 **Try a contradiction** with an installed SDK in this checkout. No model or provider key:
 
@@ -40,6 +45,11 @@ in a private terminal. Open `http://127.0.0.1:8129`. This starts an empty,
 persistent SQLite Studio without a Vitryc account or cloud service. [Review a real
 CI run, restart or use an SSH tunnel](docs/self-host.md). This private alpha is
 not yet licensed for public redistribution.
+
+Run `make pilot-example` with the private instance running. In **DevTools**, refresh
+and open the fictional CI pair. The push succeeded but the pull request failed.
+No GitHub login is needed for this exercise. For our own repository,
+[`make review-pr`](docs/ci-validation.md) checks both runs for the exact local commit.
 
 ## Development quickstart (Docker, Python and Electric Sync)
 

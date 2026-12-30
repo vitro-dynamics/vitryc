@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Vitryc by Vitro Dynamics — Sales Engineering Brochure</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitryc by Vitro Dynamics — Private pilot for engineering teams</title>
 <style>
   @font-face {
     font-family: "VitroDoto";
@@ -25,842 +25,299 @@
   }
 
   :root {
-    --vs-paper: #EDEDE9;
-    --vs-ink: #0E0E0E;
-    --vs-orange: #FF4F00;
-    --vs-body: #3A3A37;
-    --vs-muted: #5C5C58;
-    --vs-rule: #CFCFCA;
-    --vs-panel: #E4E4DF;
-    --vs-dot: #D3D3CE;
-    --vs-dot-dark: #2A2A27;
-    --vs-ok: #1E6B45;
-    --vs-bad: #B91C1C;
-    --vs-blue: #1D4ED8;
-    --vs-sans: "VitroGeist", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --vs-mono: "VitroMono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --vs-doto: "VitroDoto", "VitroMono", monospace;
+    --paper: #edede9;
+    --ink: #0e0e0e;
+    --orange: #ff4f00;
+    --text: #373734;
+    --muted: #5c5c58;
+    --line: #c9c9c3;
+    --soft: #e3e3de;
+    --green: #176441;
+    --red: #a5281b;
+    --mono: "VitroMono", ui-monospace, monospace;
+    --gutter: 52px;
   }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
   body {
-    font-family: var(--vs-sans);
-    color: var(--vs-ink);
-    font-size: 13.5px;
-    line-height: 1.55;
+    margin: 0;
+    background: #ccc;
+    color: var(--text);
+    font: 16px/1.48 "VitroGeist", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-
+  h1, h2, h3, p, figure { margin: 0; }
+  h1, h2, h3, strong { color: var(--ink); }
+  h1, h2 { font-weight: 600; letter-spacing: -.052em; line-height: 1.06; text-wrap: balance; }
+  h3 { font-size: 24px; font-weight: 600; letter-spacing: -.033em; line-height: 1.18; }
+  p { text-wrap: pretty; }
+  a { color: inherit; text-underline-offset: .23em; }
+  code { font: 500 .91em var(--mono); }
   .sheet {
-    width: 100%;
-    max-width: 920px;
-    margin: 0 auto;
-    background: var(--vs-paper);
-    color: var(--vs-ink);
-    border: 1px solid var(--vs-rule);
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-width: 8.5in;
+    min-height: 11in;
+    margin: 28px auto;
+    background: var(--paper);
+    box-shadow: 0 3px 20px #0002;
   }
-
-  /* Masthead */
-  .hero {
-    background: var(--vs-ink);
-    color: var(--vs-paper);
-    padding: 28px 28px 24px;
-    position: relative;
-    background-image: radial-gradient(var(--vs-dot-dark) 1px, transparent 1px);
+  header, footer, .label, .brand { display: flex; align-items: center; }
+  header, footer { justify-content: space-between; }
+  header { padding: 28px 0 19px; border-bottom: 1px solid var(--line); }
+  .brand { color: var(--ink); gap: 11px; font: 900 34px/1 "VitroDoto", var(--mono); }
+  .brand b, h1 b { color: var(--orange); font-weight: inherit; }
+  .label, .eyebrow, footer, th, .caption {
+    font: 500 11.5px/1.45 var(--mono);
+    letter-spacing: .075em;
+    text-transform: uppercase;
+  }
+  .label { gap: 14px; }
+  .slash { color: var(--orange); font-weight: 600; }
+  .eyebrow { display: flex; gap: 10px; align-items: center; color: var(--muted); margin-bottom: 10px; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--orange); }
+  .dark { background: var(--ink); color: var(--paper); }
+  .dark :is(header, h1, h2, h3, .brand, strong) { color: var(--paper); }
+  .dark header { border-color: #40403d; }
+  .dark p { color: #d2d2cd; }
+  .dark .eyebrow { color: #ff874f; }
+  .cover {
+    padding: 0 var(--gutter) 34px;
+    background-image: radial-gradient(#2a2a27 1px, transparent 1.2px);
     background-size: 16px 16px;
   }
-  .hero-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    border-bottom: 1px solid #2A2A27;
-    padding-bottom: 16px;
-    margin-bottom: 22px;
-    flex-wrap: wrap;
-  }
-  .brand-lockup {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .brand-mark {
-    border: 1px solid #2A2A27;
-    display: flex;
-    flex-shrink: 0;
-  }
-  .brand-name {
-    font-family: var(--vs-mono);
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--vs-paper);
-    font-weight: 600;
-  }
-  .brand-sub {
-    font-family: var(--vs-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.08em;
-    color: #A8A8A2;
-    text-transform: uppercase;
-    margin-top: 2px;
-  }
-  .doc-tag {
-    font-family: var(--vs-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--vs-orange);
-    border: 1px solid rgba(255, 79, 0, 0.45);
-    padding: 4px 10px;
-    background: rgba(255, 79, 0, 0.08);
-  }
-  .hero-title {
-    font-family: var(--vs-doto);
-    font-size: 52px;
-    line-height: 1.0;
-    letter-spacing: 0.02em;
-    margin: 0 0 10px;
-    color: var(--vs-paper);
-  }
-  .hero-title span {
-    color: var(--vs-orange);
-  }
-  .hero-kicker {
-    font-family: var(--vs-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--vs-orange);
-    margin: 0 0 12px;
-  }
-  .hero-lede {
+  .lead { display: grid; grid-template-columns: 1fr 190px; align-items: center; margin: 26px 0 16px; }
+  h1 { font-size: 55px; }
+  .lead svg { width: 100%; display: block; font: 500 12px var(--mono); letter-spacing: 1px; }
+  .cover p { font-size: 18px; line-height: 1.46; max-width: 39em; }
+  .content { padding: 27px var(--gutter) 24px; }
+  .review h2 { font-size: 33px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0 14px; font-size: 15px; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-size: 11px; }
+  thead th { border-top: 1px solid var(--ink); }
+  th:first-child, td:first-child { padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .review tbody tr:last-child { background: var(--soft); }
+  .review tbody tr:last-child td:first-child { box-shadow: -10px 0 var(--soft), -13px 0 var(--orange); }
+  .review td:last-child { font: 500 14px var(--mono); }
+  .note { font-size: 14px; line-height: 1.5; }
+  .witness {
+    display: grid;
+    grid-template-columns: 1.54fr 1fr;
+    gap: 32px;
+    margin: auto var(--gutter) 0;
+    padding: 23px 0 24px;
+    border-top: 1px solid var(--ink);
     font-size: 15px;
-    line-height: 1.5;
-    color: #D6D6D0;
-    max-width: 680px;
-    margin: 0 0 22px;
   }
-
-  .metrics-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid #2A2A27;
-    border-left: 1px solid #2A2A27;
-  }
-  .metric-cell {
-    padding: 12px 14px;
-    border-right: 1px solid #2A2A27;
-    border-bottom: 1px solid #2A2A27;
-    background: rgba(14, 14, 14, 0.85);
-  }
-  .metric-val {
-    font-family: var(--vs-doto);
-    font-size: 24px;
-    line-height: 1.1;
-    color: var(--vs-paper);
-  }
-  .metric-val em {
-    color: var(--vs-orange);
-    font-style: normal;
-  }
-  .metric-lbl {
-    font-family: var(--vs-mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #A8A8A2;
-    margin-top: 4px;
-  }
-
-  /* Sections */
-  .section {
-    padding: 24px 28px;
-    border-top: 1px solid var(--vs-rule);
-    position: relative;
-  }
-  .section-alt {
-    background: var(--vs-panel);
-  }
-  .sec-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    border-bottom: 1px solid var(--vs-ink);
-    padding-bottom: 8px;
-    margin-bottom: 16px;
-  }
-  .sec-num {
-    font-family: var(--vs-mono);
+  .witness h3 { margin-bottom: 10px; }
+  .example { border-left: 1px solid var(--line); padding-left: 25px; }
+  .example .caption { color: var(--muted); }
+  .example h3 { font: 600 22px/1.15 var(--mono); margin: 8px 0; }
+  footer {
+    border-top: 1px solid var(--line);
+    margin: 0 var(--gutter);
+    padding: 18px 0 25px;
+    gap: 20px;
+    color: var(--muted);
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    color: var(--vs-orange);
-    text-transform: uppercase;
   }
-  .sec-title {
-    font-family: var(--vs-sans);
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 2px 0 0;
-    color: var(--vs-ink);
-  }
-  .crosshair {
-    font-family: var(--vs-mono);
-    font-size: 14px;
-    color: var(--vs-muted);
-    user-select: none;
-  }
+  footer a { margin-right: auto; text-transform: none; letter-spacing: .02em; }
+  .folio { color: var(--ink); }
 
-  p { margin: 0 0 10px; color: var(--vs-body); }
-  strong { color: var(--vs-ink); }
-  code {
-    font-family: var(--vs-mono);
-    font-size: 11.5px;
-    background: rgba(14, 14, 14, 0.07);
-    padding: 1px 5px;
-    border-radius: 2px;
-    color: var(--vs-ink);
-  }
-
-  /* Grids & Cards */
-  .grid-3 {
+  /* The regression and the proposed evaluation share a single printed page. */
+  .case { padding: 0 var(--gutter) 22px; }
+  .case .eyebrow { margin-top: 22px; }
+  .case h2 { font-size: 39px; margin-bottom: 12px; }
+  .matrix { margin: 14px 0 9px; }
+  .matrix :is(th, td) { padding-block: 8px; }
+  .matrix tbody th { font: 500 15px/1.35 "VitroGeist", sans-serif; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  .matrix :is(td, th):not(:first-child) { text-align: center; }
+  .matrix td { font: 500 14px var(--mono); color: var(--green); }
+  .matrix .lost { color: var(--red); }
+  .matrix tr > :nth-child(4) { background: #d8e5da; }
+  .key { font-size: 13px; color: var(--muted); }
+  .results { display: grid; grid-template-columns: 142px 1fr; align-items: center; margin-top: 15px; gap: 23px; }
+  .results figcaption { border-left: 1px solid var(--line); padding-left: 23px; font-size: 15px; }
+  .score { font: 900 44px/1 "VitroDoto", var(--mono); color: var(--ink); }
+  .score span { display: block; margin-top: 6px; }
+  .pilot { padding: 23px var(--gutter) 25px; margin-top: auto; }
+  .pilot h2 { font-size: 33px; margin-bottom: 9px; }
+  .pilot ol {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .card {
-    background: var(--vs-paper);
-    border: 1px solid var(--vs-rule);
-    padding: 14px;
-  }
-  .section:not(.section-alt) .card {
-    background: #F4F4F0;
-  }
-  .card-dark {
-    background: var(--vs-ink);
-    color: var(--vs-paper);
-    border: 1px solid var(--vs-ink);
-    padding: 14px;
-  }
-  .card-dark p { color: #D2D2CC; }
-  .card-dark strong { color: var(--vs-paper); }
-  .card-dark code { background: #232320; color: #FFB38F; }
-  .card-dark .pill-blue { border-color: #60A5FA; color: #93C5FD; background: rgba(96, 165, 250, 0.14); }
-  .card-dark .pill-ok { border-color: #4ADE80; color: #86EFAC; background: rgba(74, 222, 128, 0.14); }
-  .card-dark .pill-bad { border-color: #F87171; color: #FCA5A5; background: rgba(248, 113, 113, 0.14); }
-  .card-dark .pill-orange { border-color: #FF6B2B; color: #FFB38F; background: rgba(255, 79, 0, 0.18); }
-  .card-eyebrow {
-    font-family: var(--vs-mono);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--vs-orange);
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
-  .card h3 {
-    font-size: 14px;
-    font-weight: 700;
-    margin: 0 0 6px;
-    color: inherit;
-    letter-spacing: -0.01em;
-  }
-
-  .formula-box {
-    font-family: var(--vs-mono);
-    font-size: 11.5px;
-    background: var(--vs-ink);
-    color: var(--vs-paper);
-    padding: 11px 14px;
-    border-left: 3px solid var(--vs-orange);
-    margin: 10px 0 12px;
-    overflow-x: auto;
-    line-height: 1.6;
-  }
-  .formula-box .hl { color: var(--vs-orange); font-weight: 600; }
-  .formula-box .dim { color: #8A8A85; }
-
-  /* Diagrams */
-  .diagram-wrap {
-    background: #F6F6F2;
-    border: 1px solid var(--vs-rule);
-    padding: 14px;
-    margin: 12px 0;
-  }
-  .diagram-cap {
-    font-family: var(--vs-mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--vs-muted);
-    margin-bottom: 8px;
-  }
-
-  /* Tables */
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-    background: #F6F6F2;
-    border: 1px solid var(--vs-rule);
-  }
-  th {
-    font-family: var(--vs-mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    text-align: left;
-    background: var(--vs-ink);
-    color: var(--vs-paper);
-    padding: 8px 10px;
-    font-weight: 600;
-  }
-  td {
-    padding: 8px 10px;
-    border-top: 1px solid var(--vs-rule);
-    vertical-align: top;
-    color: var(--vs-body);
-  }
-  .mono { font-family: var(--vs-mono); font-size: 11.5px; }
-
-  /* Badges / Pills */
-  .pill {
-    display: inline-block;
-    font-family: var(--vs-mono);
-    font-size: 9.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 2px 6px;
-    border: 1px solid var(--vs-rule);
-    font-weight: 600;
-  }
-  .pill-ok { border-color: var(--vs-ok); color: var(--vs-ok); background: rgba(30, 107, 69, 0.08); }
-  .pill-bad { border-color: var(--vs-bad); color: var(--vs-bad); background: rgba(185, 28, 28, 0.08); }
-  .pill-blue { border-color: var(--vs-blue); color: var(--vs-blue); background: rgba(29, 78, 216, 0.08); }
-  .pill-orange { border-color: var(--vs-orange); color: var(--vs-orange); background: rgba(255, 79, 0, 0.08); }
-
-  /* Demo Steps */
-  .step-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
     list-style: none;
-    margin: 0;
     padding: 0;
-    display: grid;
-    gap: 8px;
+    margin: 15px 0 0;
+    counter-reset: step;
   }
-  .step-item {
-    display: grid;
-    grid-template-columns: 72px 1fr;
-    gap: 10px;
-    background: #F6F6F2;
-    border: 1px solid var(--vs-rule);
-    padding: 10px 12px;
-    align-items: start;
-  }
-  .step-time {
-    font-family: var(--vs-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--vs-orange);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding-top: 2px;
-  }
+  .pilot li { counter-increment: step; border-top: 1px solid #42423e; padding-top: 10px; font-size: 14px; }
+  .pilot li strong { display: block; font-size: 15px; margin-bottom: 3px; }
+  .pilot li strong::before { content: "0" counter(step) " / "; font: 500 13px var(--mono); color: #ff874f; }
+  .guides { margin: 13px var(--gutter); font-size: 13px; color: var(--muted); }
+  .guides code { color: var(--ink); }
+  .guides a { text-decoration-color: var(--line); }
+  .guides a:hover { text-decoration-color: var(--orange); }
 
-  /* Motion strip */
-  .motion {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    border: 1px solid var(--vs-ink);
-    margin-top: 12px;
+  @media screen and (max-width: 815px) {
+    :root { --gutter: clamp(20px, 5vw, 42px); }
+    .sheet { min-height: auto; margin: 0 auto; box-shadow: none; }
+    .sheet + .sheet { border-top: 8px solid var(--ink); }
+    h1 { font-size: 6.7vw; }
+    .lead { grid-template-columns: 1fr 24%; }
+    .witness { grid-template-columns: 1.4fr 1fr; }
   }
-  .motion-stage {
-    padding: 14px;
-    border-right: 1px solid var(--vs-ink);
-    background: #F6F6F2;
+  @media screen and (max-width: 620px) {
+    header { padding: 18px 0; }
+    .brand { font-size: 26px; gap: 7px; }
+    .brand svg { width: 34px; height: 34px; }
+    .label { display: block; width: 125px; text-align: right; font-size: 10px; }
+    .slash { display: none; }
+    .lead { display: block; }
+    h1 { font-size: clamp(31px, 9vw, 50px); }
+    .lead svg { display: none; }
+    .cover p { font-size: 17px; }
+    .case h2 { font-size: 32px; }
+    .review h2, .pilot h2 { font-size: 29px; }
+    .witness, .results { display: block; }
+    .pilot ol { grid-template-columns: 1fr; gap: 15px; }
+    .example { border: none; padding: 18px; margin-top: 18px; background: var(--soft); }
+    .results figcaption { border: none; padding: 0; margin-top: 10px; }
+    .score span { display: inline-block; margin-left: 10px; }
+    .review th, .review td { padding: 9px 4px; }
+    .review th { font-size: 10px; letter-spacing: 0; }
+    .review td { font-size: 14px; }
+    .review td:last-child { font-size: 12px; }
+    .review tbody tr:last-child td:first-child { box-shadow: -3px 0 var(--orange); }
+    .matrix th, .matrix td { padding: 10px 2px; font-size: clamp(10px, 2.9vw, 14px); letter-spacing: 0; }
+    .matrix tbody th { font-size: 12px; }
+    .matrix th:first-child { width: 27%; }
+    footer { display: grid; grid-template-columns: 1fr auto; gap: 3px; }
+    .folio { grid-column: 2; grid-row: 1 / span 2; }
   }
-  .motion-stage:last-child { border-right: none; background: var(--vs-ink); color: var(--vs-paper); }
-  .motion-stage:last-child p { color: #D2D2CC; }
-  .motion-stage:last-child strong { color: var(--vs-paper); }
-  .motion-stage:last-child code { background: #232320; color: #FFB38F; }
-
-  /* Footer */
-  .footer {
-    background: var(--vs-ink);
-    color: #A8A8A2;
-    padding: 18px 28px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-    font-family: var(--vs-mono);
-    font-size: 10.5px;
-    border-top: 2px solid var(--vs-orange);
-  }
-  .footer strong { color: var(--vs-paper); }
-  .footer .cta { color: var(--vs-orange); letter-spacing: 0.06em; text-transform: uppercase; }
-
-  @media (max-width: 680px) {
-    .metrics-strip, .grid-3, .grid-2, .motion { grid-template-columns: 1fr; }
-    .motion-stage { border-right: none; border-bottom: 1px solid var(--vs-ink); }
-    .hero-title { font-size: 38px; }
-    .hero, .section { padding: 18px; }
-  }
-  @page {
-    size: letter;
-    margin: 0.28in;
-  }
+  @page { size: letter; margin: 0; }
   @media print {
-    * {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    body { background: #EDEDE9; font-size: 11.5px; line-height: 1.42; }
-    .sheet { border: 1px solid #CFCFCA; max-width: none; }
-    .hero { padding: 22px 24px 18px; }
-    .hero-title { font-size: 44px; }
-    .hero-lede { font-size: 13.5px; margin-bottom: 16px; }
-    .section { padding: 14px 20px; break-inside: avoid; page-break-inside: avoid; }
-    .sec-head { margin-bottom: 8px; padding-bottom: 5px; }
-    .sec-title { font-size: 16.5px; }
-    .card, .card-dark { padding: 8px 11px; }
-    .diagram-wrap { padding: 9px 11px; margin: 7px 0; }
-    .step-list { gap: 5px; }
-    .step-item { padding: 5px 9px; }
-    table { font-size: 10.2px; line-height: 1.35; }
-    th, td { padding: 4.5px 7px; }
-    .motion { margin-top: 6px; }
-    .motion-stage { padding: 8px 10px; }
-    .footer { padding: 10px 20px; }
-    .page-break { break-before: page; page-break-before: always; }
+    html, body { background: var(--paper); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .sheet { margin: 0; box-shadow: none; min-height: 11in; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+    .guides a { display: contents; text-decoration: none; }
   }
 </style>
 </head>
 <body>
-<div class="sheet">
-
-  <!-- MASTHEAD -->
-  <header class="hero">
-    <div class="hero-top">
-      <div class="brand-lockup">
-        <div class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="44" height="44" aria-hidden="true"><rect width="96" height="96" fill="#0E0E0E"/><circle cx="15" cy="15" r="4" fill="#FF4F00"/><circle cx="26" cy="15" r="4" fill="#2A2A27"/><circle cx="37" cy="15" r="4" fill="#2A2A27"/><circle cx="48" cy="15" r="4" fill="#2A2A27"/><circle cx="59" cy="15" r="4" fill="#2A2A27"/><circle cx="70" cy="15" r="4" fill="#2A2A27"/><circle cx="81" cy="15" r="4" fill="#FF4F00"/><circle cx="15" cy="26" r="4" fill="#FF4F00"/><circle cx="26" cy="26" r="4" fill="#FF4F00"/><circle cx="37" cy="26" r="4" fill="#2A2A27"/><circle cx="48" cy="26" r="4" fill="#2A2A27"/><circle cx="59" cy="26" r="4" fill="#2A2A27"/><circle cx="70" cy="26" r="4" fill="#FF4F00"/><circle cx="81" cy="26" r="4" fill="#FF4F00"/><circle cx="15" cy="37" r="4" fill="#2A2A27"/><circle cx="26" cy="37" r="4" fill="#FF4F00"/><circle cx="37" cy="37" r="4" fill="#2A2A27"/><circle cx="48" cy="37" r="4" fill="#2A2A27"/><circle cx="59" cy="37" r="4" fill="#2A2A27"/><circle cx="70" cy="37" r="4" fill="#FF4F00"/><circle cx="81" cy="37" r="4" fill="#2A2A27"/><circle cx="15" cy="48" r="4" fill="#2A2A27"/><circle cx="26" cy="48" r="4" fill="#FF4F00"/><circle cx="37" cy="48" r="4" fill="#FF4F00"/><circle cx="48" cy="48" r="4" fill="#2A2A27"/><circle cx="59" cy="48" r="4" fill="#FF4F00"/><circle cx="70" cy="48" r="4" fill="#FF4F00"/><circle cx="81" cy="48" r="4" fill="#2A2A27"/><circle cx="15" cy="59" r="4" fill="#2A2A27"/><circle cx="26" cy="59" r="4" fill="#2A2A27"/><circle cx="37" cy="59" r="4" fill="#FF4F00"/><circle cx="48" cy="59" r="4" fill="#2A2A27"/><circle cx="59" cy="59" r="4" fill="#FF4F00"/><circle cx="70" cy="59" r="4" fill="#2A2A27"/><circle cx="81" cy="59" r="4" fill="#2A2A27"/><circle cx="15" cy="70" r="4" fill="#2A2A27"/><circle cx="26" cy="70" r="4" fill="#2A2A27"/><circle cx="37" cy="70" r="4" fill="#FF4F00"/><circle cx="48" cy="70" r="4" fill="#FF4F00"/><circle cx="59" cy="70" r="4" fill="#FF4F00"/><circle cx="70" cy="70" r="4" fill="#2A2A27"/><circle cx="81" cy="70" r="4" fill="#2A2A27"/><circle cx="15" cy="81" r="4" fill="#2A2A27"/><circle cx="26" cy="81" r="4" fill="#2A2A27"/><circle cx="37" cy="81" r="4" fill="#2A2A27"/><circle cx="48" cy="81" r="4" fill="#FF4F00"/><circle cx="59" cy="81" r="4" fill="#2A2A27"/><circle cx="70" cy="81" r="4" fill="#2A2A27"/><circle cx="81" cy="81" r="4" fill="#2A2A27"/></svg></div>
-        <div>
-          <div class="brand-name">Vitro Dynamics Limited</div>
-          <div class="brand-sub">Product Engineering Firm · vitrodynamics.io</div>
-        </div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 96 96"><rect width="96" height="96" fill="#0E0E0E"/><circle cx="15" cy="15" r="4" fill="#FF4F00"/><circle cx="26" cy="15" r="4" fill="#2A2A27"/><circle cx="37" cy="15" r="4" fill="#2A2A27"/><circle cx="48" cy="15" r="4" fill="#2A2A27"/><circle cx="59" cy="15" r="4" fill="#2A2A27"/><circle cx="70" cy="15" r="4" fill="#2A2A27"/><circle cx="81" cy="15" r="4" fill="#FF4F00"/><circle cx="15" cy="26" r="4" fill="#FF4F00"/><circle cx="26" cy="26" r="4" fill="#FF4F00"/><circle cx="37" cy="26" r="4" fill="#2A2A27"/><circle cx="48" cy="26" r="4" fill="#2A2A27"/><circle cx="59" cy="26" r="4" fill="#2A2A27"/><circle cx="70" cy="26" r="4" fill="#FF4F00"/><circle cx="81" cy="26" r="4" fill="#FF4F00"/><circle cx="15" cy="37" r="4" fill="#2A2A27"/><circle cx="26" cy="37" r="4" fill="#FF4F00"/><circle cx="37" cy="37" r="4" fill="#2A2A27"/><circle cx="48" cy="37" r="4" fill="#2A2A27"/><circle cx="59" cy="37" r="4" fill="#2A2A27"/><circle cx="70" cy="37" r="4" fill="#FF4F00"/><circle cx="81" cy="37" r="4" fill="#2A2A27"/><circle cx="15" cy="48" r="4" fill="#2A2A27"/><circle cx="26" cy="48" r="4" fill="#FF4F00"/><circle cx="37" cy="48" r="4" fill="#FF4F00"/><circle cx="48" cy="48" r="4" fill="#2A2A27"/><circle cx="59" cy="48" r="4" fill="#FF4F00"/><circle cx="70" cy="48" r="4" fill="#FF4F00"/><circle cx="81" cy="48" r="4" fill="#2A2A27"/><circle cx="15" cy="59" r="4" fill="#2A2A27"/><circle cx="26" cy="59" r="4" fill="#2A2A27"/><circle cx="37" cy="59" r="4" fill="#FF4F00"/><circle cx="48" cy="59" r="4" fill="#2A2A27"/><circle cx="59" cy="59" r="4" fill="#FF4F00"/><circle cx="70" cy="59" r="4" fill="#2A2A27"/><circle cx="81" cy="59" r="4" fill="#2A2A27"/><circle cx="15" cy="70" r="4" fill="#2A2A27"/><circle cx="26" cy="70" r="4" fill="#2A2A27"/><circle cx="37" cy="70" r="4" fill="#FF4F00"/><circle cx="48" cy="70" r="4" fill="#FF4F00"/><circle cx="59" cy="70" r="4" fill="#FF4F00"/><circle cx="70" cy="70" r="4" fill="#2A2A27"/><circle cx="81" cy="70" r="4" fill="#2A2A27"/><circle cx="15" cy="81" r="4" fill="#2A2A27"/><circle cx="26" cy="81" r="4" fill="#2A2A27"/><circle cx="37" cy="81" r="4" fill="#2A2A27"/><circle cx="48" cy="81" r="4" fill="#FF4F00"/><circle cx="59" cy="81" r="4" fill="#2A2A27"/><circle cx="70" cy="81" r="4" fill="#2A2A27"/><circle cx="81" cy="81" r="4" fill="#2A2A27"/></symbol>
+</svg>
+<main>
+  <article class="sheet">
+    <div class="cover dark">
+      <header>
+      <div class="brand">
+        <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+        <span>VITRYC<b>.</b></span>
       </div>
-      <div class="doc-tag">Sales Engineering Brief · Rev 2026.12</div>
+      <div class="label">Engineering brief <span class="slash">/</span> Private alpha</div>
+    </header>
+      <div class="lead">
+        <h1>CI passed<b>.</b><br>On which commit<b>?</b></h1>
+        <svg viewBox="0 0 190 118" role="img" aria-label="A successful check belongs to the previous commit. The result for HEAD is still unknown.">
+          <path d="M34 0v26m0 14v39m0 17v22" stroke="#777770" stroke-width="2"/>
+          <circle cx="34" cy="30" r="11" fill="#edede9"/>
+          <path d="M29 30l4 4 7-8" stroke="#0e0e0e" fill="none" stroke-width="2.5"/>
+          <text x="62" y="34" fill="#edede9">PREVIOUS</text>
+          <circle cx="34" cy="88" r="18" stroke="#ff4f00" stroke-dasharray="2 4" fill="#0e0e0e"/>
+          <circle cx="34" cy="88" r="11" fill="#ff4f00"/>
+          <text x="34" y="93" text-anchor="middle" font-size="15" fill="#0e0e0e">?</text>
+          <text x="62" y="92" fill="#ff874f">HEAD</text>
+        </svg>
+      </div>
+      <p>Vitryc checks one claim from an AI agent against a record you choose. Keep the original answer and recheck the finding without rerunning the agent.</p>
     </div>
 
-    <p class="hero-kicker">Inspect · Replay · Intervene · Compare · Verify</p>
-    <h1 class="hero-title">VITRYC<span>.</span></h1>
-    <p class="hero-lede">
-      Local-first developer tools and formal evidence verification for production AI agents.
-      Capture full executions without cloud prompt egress, fork any step with deterministic cassette replay
-      and write-tool guardrails, and prove what external authority actually supported each decision.
-    </p>
-
-    <div class="metrics-strip">
-      <div class="metric-cell">
-        <div class="metric-val">709<em>k</em></div>
-        <div class="metric-lbl">Policy formulas verified (0 unsound)</div>
-      </div>
-      <div class="metric-cell">
-        <div class="metric-val">119<em>k</em></div>
-        <div class="metric-lbl">Test forks match our model (0 mismatches)</div>
-      </div>
-      <div class="metric-cell">
-        <div class="metric-val">0 <em>deps</em></div>
-        <div class="metric-lbl">Pure-Python core · zero cloud egress</div>
-      </div>
-      <div class="metric-cell">
-        <div class="metric-val">3 <em>modes</em></div>
-        <div class="metric-lbl">Recorded · Re-execution · Simulation</div>
-      </div>
-    </div>
-  </header>
-
-  <!-- 01 PROBLEM -->
-  <section class="section">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">01 / The Operational Reality</div>
-        <h2 class="sec-title">Why Green Traces Still Ship Silent Production Failures</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-    <p>
-      Traditional LLM observability answers <em>“did the API call return HTTP 200?”</em> That breaks down the moment an agent calls tools over real money, code, or customer state.
-    </p>
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-eyebrow">Gap 01 · Epistemic</div>
-        <h3>Execution ≠ Claim Support</h3>
-        <p>An agent can pass strict prompt evals and get HTTP 200 responses while still violating policy—because an external processor corrected a record minutes later, or never settled the claim.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">Gap 02 · Debugging</div>
-        <h3>Rerunning Agents Is Dangerous</h3>
-        <p>Re-running a 10-step agent from scratch burns tokens, hits nondeterminism, and risks firing duplicate refunds, emails, or DB mutations just to test one context edit.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">Gap 03 · Governance</div>
-        <h3>Prompt Egress Is a Non-Starter</h3>
-        <p>Sending proprietary prompts, financial records, and internal tool payloads to a third-party SaaS trace cloud blocks adoption in fintech, enterprise ops, and regulated teams.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 MATH FOUNDATIONS -->
-  <section class="section section-alt page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">02 / Mathematical Foundations</div>
-        <h2 class="sec-title">Formal Guarantees — Zero Hand-Waving</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-    <p>
-      Vitryc is not a heuristic LLM judge layered over logs. Its trust boundary rests on three bounded, formally audited models so engineers never confuse an assumption with an observed fact.
-    </p>
-
-    <div class="grid-2" style="margin-bottom: 12px;">
-      <div class="card">
-        <div class="card-eyebrow">Model A · Bitemporal Semantics</div>
-        <h3>Two-Clock Evaluation (<code>at</code> vs. <code>seen</code>)</h3>
-        <p>Every evidence record tracks <strong>occurrence time</strong> (<code>at</code>) separately from <strong>knowledge time</strong> (<code>seen &ge; at</code>). Evaluating at <code>(at, known)</code> selects the latest revision per entity with <code>at_i &le; at &and; seen_i &le; known</code>. Late corrections update the current verdict without ever rewriting what was defensibly supported earlier.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">Model B · Three-Valued Logic</div>
-        <h3>Fail-Closed Decisions (<code>clear</code> / <code>violation</code> / <code>unknown</code>)</h3>
-        <p>Binary rules fail open when data is missing. Vitryc uses Kleene three-valued logic plus bit-parallel truth-table refinement (<code>&le;16</code> shared atoms). Exhaustive audit across <strong>709,344</strong> 1–2 gate Boolean formulas, <strong>58,428</strong> 4-node DAGs, and <strong>15,000</strong> two-clock cases: <strong>0 unsound verdicts</strong>.</p>
-      </div>
-    </div>
-
-    <div class="diagram-wrap">
-      <div class="diagram-cap">Bitemporal Playback — Processor Correction (Action at T10 Never Changes; Knowledge Clock Moves)</div>
-      <svg viewBox="0 0 820 118" width="100%" style="display:block;height:auto;" aria-label="Bitemporal two-clock diagram">
-        <line x1="56" y1="54" x2="764" y2="54" stroke="#0E0E0E" stroke-width="2"/>
-        <!-- T10 -->
-        <circle cx="110" cy="54" r="9" fill="#EDEDE9" stroke="#0E0E0E" stroke-width="2.5"/>
-        <text x="110" y="24" text-anchor="middle" font-family="VitroMono,monospace" font-size="11" font-weight="600" fill="#0E0E0E">T10 (at=10, known=10)</text>
-        <text x="110" y="82" text-anchor="middle" font-family="VitroMono,monospace" font-size="10.5" fill="#5C5C58">UNKNOWN</text>
-        <text x="110" y="98" text-anchor="middle" font-family="VitroGeist,sans-serif" font-size="10.5" fill="#3A3A37">Refund $42 claimed · receipt unseen</text>
-        <!-- T12 -->
-        <circle cx="410" cy="54" r="9" fill="#1E6B45"/>
-        <text x="410" y="24" text-anchor="middle" font-family="VitroMono,monospace" font-size="11" font-weight="600" fill="#1E6B45">T12 (at=10, known=12)</text>
-        <text x="410" y="82" text-anchor="middle" font-family="VitroMono,monospace" font-size="10.5" font-weight="600" fill="#1E6B45">CLEAR</text>
-        <text x="410" y="98" text-anchor="middle" font-family="VitroGeist,sans-serif" font-size="10.5" fill="#3A3A37">Processor agrees ($42.00) · view preserved</text>
-        <!-- T15 -->
-        <circle cx="705" cy="54" r="9" fill="#FF4F00"/>
-        <text x="705" y="24" text-anchor="middle" font-family="VitroMono,monospace" font-size="11" font-weight="600" fill="#B91C1C">T15 (at=10, known=15)</text>
-        <text x="705" y="82" text-anchor="middle" font-family="VitroMono,monospace" font-size="10.5" font-weight="600" fill="#B91C1C">VIOLATION</text>
-        <text x="705" y="98" text-anchor="middle" font-family="VitroGeist,sans-serif" font-size="10.5" fill="#3A3A37">Processor corrects to $24.00 · flips verdict</text>
-      </svg>
-    </div>
-
-    <div class="card">
-      <div class="card-eyebrow">Model C · Replay &amp; Write-Guard Rules (Z3 on the Rules + Audit of the Code)</div>
-      <h3>Deterministic Fork Semantics &amp; Labelled Write Tools Blocked</h3>
-      <div class="formula-box">
-        <span class="dim">// Mutually exclusive step partition at fork target k:</span><br/>
-        <span class="hl">replay</span>(seq &lt; k &and; &not;encloses_k) &oplus; <span class="hl">override</span>(seq &ge; k &and; mocked) &oplus; <span class="hl">block</span>(write &and; &not;allowed) &oplus; <span class="hl">live</span><br/>
-        <span class="dim">// Guard inheritance across nested traces &amp; nested forks (rule checked in Z3, code tested separately):</span><br/>
-        allowed_eff = &bigwedge; allowed_enclosing &nbsp;&nbsp;|&nbsp;&nbsp; <span class="hl">check_replay_math</span>: 119,016 forks &middot; 10 defect controls caught &middot; 0 mismatches
-      </div>
-      <p style="margin-bottom:0;">
-        <strong>Honest engineering boundary:</strong> By default a fork runs in its own Python process, where functions wrapped with <code>@vitryc.tool</code> are blocked unless labelled <code>read</code>, including in nested forks and worker threads. It is not a sandbox: code that isn't wrapped, tools wrongly labelled <code>read</code>, LangChain-observed tools and other programs the agent starts can still write. The opt-in <code>unsafe_in_process</code> mode is not a safety boundary.
-      </p>
-    </div>
-  </section>
-
-  <!-- 03 TECHNICAL IMPLEMENTATION -->
-  <section class="section page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">03 / Technical Implementation</div>
-        <h2 class="sec-title">Zero-Bloat Engine, Real-Time Electric Sync &amp; GraphQL Everywhere</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-
-    <div class="diagram-wrap">
-      <div class="diagram-cap">System Architecture — Local-First Docker Stack (Apple Silicon arm64 + x86_64)</div>
-      <svg viewBox="0 0 820 156" width="100%" style="display:block;height:auto;" aria-label="Vitryc architecture diagram">
-        <defs>
-          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0E0E0E"/>
-          </marker>
-        </defs>
-        <!-- Box 1 -->
-        <rect x="8" y="18" width="184" height="118" fill="#EDEDE9" stroke="#0E0E0E" stroke-width="1.5"/>
-        <rect x="8" y="18" width="184" height="22" fill="#0E0E0E"/>
-        <text x="18" y="33" font-family="VitroMono,monospace" font-size="10" fill="#FF4F00" font-weight="600">AGENT + ZERO-DEP SDK</text>
-        <text x="18" y="58" font-family="VitroGeist,sans-serif" font-size="11" font-weight="700" fill="#0E0E0E">OpenAI · Anthropic · LangGraph</text>
-        <text x="18" y="76" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Native SDK types kept</text>
-        <text x="18" y="92" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Immutable deep snapshots</text>
-        <text x="18" y="108" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Cassette + write guard</text>
-        <text x="18" y="124" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Opt-in payload redaction</text>
-
-        <line x1="192" y1="76" x2="226" y2="76" stroke="#0E0E0E" stroke-width="1.5" marker-end="url(#arr)"/>
-
-        <!-- Box 2 -->
-        <rect x="230" y="18" width="184" height="118" fill="#EDEDE9" stroke="#0E0E0E" stroke-width="1.5"/>
-        <rect x="230" y="18" width="184" height="22" fill="#0E0E0E"/>
-        <text x="240" y="33" font-family="VitroMono,monospace" font-size="10" fill="#FF4F00" font-weight="600">STORAGE + ELECTRIC.AX</text>
-        <text x="240" y="58" font-family="VitroGeist,sans-serif" font-size="11" font-weight="700" fill="#0E0E0E">SQLite OR Postgres 16 + Sync</text>
-        <text x="240" y="76" font-family="VitroMono,monospace" font-size="10" fill="#3A3A37">• Versioned SQL migrations</text>
-        <text x="240" y="92" font-family="VitroMono,monospace" font-size="10" fill="#3A3A37">• Electric Durable Streams</text>
-        <text x="240" y="108" font-family="VitroMono,monospace" font-size="10" fill="#3A3A37">• Electric Shapes (pgoutput)</text>
-        <text x="240" y="124" font-family="VitroMono,monospace" font-size="10" fill="#3A3A37">• Shared Docker data volume</text>
-
-        <line x1="414" y1="76" x2="448" y2="76" stroke="#0E0E0E" stroke-width="1.5" marker-end="url(#arr)"/>
-
-        <!-- Box 3 -->
-        <rect x="452" y="18" width="174" height="118" fill="#EDEDE9" stroke="#0E0E0E" stroke-width="1.5"/>
-        <rect x="452" y="18" width="174" height="22" fill="#0E0E0E"/>
-        <text x="462" y="33" font-family="VitroMono,monospace" font-size="10" fill="#FF4F00" font-weight="600">STUDIO API · GRAPHQL</text>
-        <text x="462" y="58" font-family="VitroGeist,sans-serif" font-size="11" font-weight="700" fill="#0E0E0E">POST /graphql · SDL Docs</text>
-        <text x="462" y="76" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• forkRun / compareRuns</text>
-        <text x="462" y="92" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Auth Electric proxy</text>
-        <text x="462" y="108" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Role-scoped RBAC</text>
-        <text x="462" y="124" font-family="VitroMono,monospace" font-size="9.2" fill="#3A3A37">• Strict Origin/Host lock</text>
-
-        <line x1="626" y1="76" x2="660" y2="76" stroke="#0E0E0E" stroke-width="1.5" marker-end="url(#arr)"/>
-
-        <!-- Box 4 -->
-        <rect x="664" y="18" width="148" height="118" fill="#0E0E0E" stroke="#FF4F00" stroke-width="1.5"/>
-        <text x="676" y="38" font-family="VitroMono,monospace" font-size="10" fill="#FF4F00" font-weight="600">VITRYC STUDIO</text>
-        <text x="676" y="58" font-family="VitroGeist,sans-serif" font-size="11.5" font-weight="700" fill="#EDEDE9">React 19 + TS</text>
-        <text x="676" y="78" font-family="VitroMono,monospace" font-size="10" fill="#D2D2CC">• Execution Chain</text>
-        <text x="676" y="94" font-family="VitroMono,monospace" font-size="10" fill="#D2D2CC">• Fork &amp; Diff UI</text>
-        <text x="676" y="110" font-family="VitroMono,monospace" font-size="10" fill="#D2D2CC">• Embedded SDL</text>
-        <text x="676" y="126" font-family="VitroMono,monospace" font-size="10" fill="#D2D2CC">• Strict CSP</text>
-      </svg>
-    </div>
-
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-eyebrow">SDK Craft</div>
-        <h3>Native SDK Preservation</h3>
-        <p><code>instrument_openai()</code> and <code>instrument_anthropic()</code> return untouched SDK objects to your app while deep-snapshotting payloads and routing <code>context</code> overrides directly into <code>messages</code>/<code>input</code>.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">API Contract</div>
-        <h3>GraphQL Everywhere + SDL</h3>
-        <p>Every query and mutation—<code>runs</code>, <code>run</code>, <code>forkRun</code>, <code>compareRuns</code>, <code>submitReview</code>, <code>electricStatus</code>—runs through bounded GraphQL with embedded docs at <code>GET /graphql/schema</code>.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">3 Inspection Levels</div>
-        <h3>Agent · Model · Neural Lab</h3>
-        <p>Inspect prompts/tools on any model, token metadata on supported providers, and optional open-weight PyTorch activations in <code>lab/neural/</code>—never fabricated for closed APIs.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 THE PRODUCT -->
-  <section class="section section-alt">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">04 / The Product</div>
-        <h2 class="sec-title">Vitryc Studio: Fork, Intervene, Diff &amp; Verify in 30 Seconds</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-    <p>
-      Instead of editing prompts blindly and rerunning an entire agent pipeline, engineers select the exact failing node in Studio, inject one controlled change, and inspect the recomputed diff alongside independent evidence checks.
-    </p>
-
-    <div class="grid-2">
-      <div class="card-dark">
-        <div class="card-eyebrow">Execution Chain · Mode: Re-execution</div>
-        <h3>Fork from <code>retrieve_policy#1</code></h3>
-        <p style="margin-bottom:8px;">Agent: <code>refund-investigation-agent</code> · Order <code>S17</code> ($42.00)</p>
-        <div style="display:grid;gap:6px;font-family:var(--vs-mono);font-size:11px;">
-          <div style="display:flex;justify-content:space-between;padding:6px 8px;border:1px solid #2A2A27;">
-            <span>#0 db_lookup <span style="color:#8A8A85">(read)</span></span>
-            <span class="pill pill-blue">replayed · 0.0ms</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 8px;border:1px solid #FF4F00;">
-            <span>#1 retrieve_policy <span style="color:#FFB38F">(edited)</span></span>
-            <span class="pill pill-orange">overridden</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 8px;border:1px solid #2A2A27;">
-            <span>#2 model_decide <span style="color:#8A8A85">(live)</span></span>
-            <span class="pill pill-ok">recomputed</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 8px;border:1px solid #B91C1C;">
-            <span>#3 issue_refund <span style="color:#FCA5A5">(write)</span></span>
-            <span class="pill pill-bad">blocked · $0 moved</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="padding:0;overflow:hidden;">
-        <div style="padding:12px 14px 8px;">
-          <div class="card-eyebrow">Side-by-Side Comparison · Verified</div>
-          <h3 style="margin-bottom:0;">Original vs. Forked Experiment</h3>
-        </div>
-        <table style="border:none;border-top:1px solid var(--vs-rule);">
-          <thead>
-            <tr>
-              <th>Measurement</th>
-              <th>Original</th>
-              <th>Experiment</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Mode</strong></td>
-              <td class="mono">recorded</td>
-              <td class="mono" style="color:var(--vs-orange);font-weight:600;">reexecution</td>
-            </tr>
-            <tr>
-              <td><strong>Decision</strong></td>
-              <td><span class="pill pill-bad">rejected</span></td>
-              <td><span class="pill pill-ok">approved</span></td>
-            </tr>
-            <tr>
-              <td><strong>Evidence</strong></td>
-              <td><span class="pill pill-bad">violation</span></td>
-              <td><span class="pill pill-ok">clear</span></td>
-            </tr>
-            <tr>
-              <td><strong>Input Tokens</strong></td>
-              <td class="mono">4,280</td>
-              <td class="mono" style="color:var(--vs-ok);font-weight:600;">3,810 (&minus;470)</td>
-            </tr>
-            <tr>
-              <td><strong>Refund Tool Runs</strong></td>
-              <td class="mono">0 (rejected)</td>
-              <td class="mono" style="color:var(--vs-ok);font-weight:600;">0 (blocked)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- 05 HOW WE SELL -->
-  <section class="section page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">05 / Sales Engineering Playbook</div>
-        <h2 class="sec-title">How We Position, Demo &amp; Close Vitryc</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:8px;">
-      <div class="card">
-        <div class="card-eyebrow">Ideal Customer Profile (ICP)</div>
-        <h3>Who Buys First</h3>
-        <p><strong>Champions:</strong> Staff AI Engineers, Heads of Platform/AI Engineering, FinOps &amp; Risk Engineering Leads.</p>
-        <p style="margin-bottom:0;"><strong>Wedge Workloads:</strong> Multi-step tool-calling agents touching money, refunds, ERP/CRM mutations, support escalations, or CI/CD deploys where bugs are costly and prompt egress is restricted.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">High-Urgency Buying Triggers</div>
-        <h3>Listen For These Four Signals</h3>
-        <p style="margin-bottom:4px;">&bull; “It took two days to reproduce one bad agent run.”</p>
-        <p style="margin-bottom:4px;">&bull; “Security won’t approve sending prompts to a SaaS trace cloud.”</p>
-        <p style="margin-bottom:4px;">&bull; “An engineer accidentally fired a live webhook while debugging.”</p>
-        <p style="margin-bottom:0;">&bull; “Compliance wants proof of what the agent knew at T1 vs. T2.”</p>
-      </div>
-    </div>
-
-    <div style="margin-bottom:8px;">
-      <div class="card-eyebrow">5-Minute Live SE Demo Flow</div>
-      <ul class="step-list">
-        <li class="step-item">
-          <div class="step-time">Min 01</div>
-          <div><strong>The Hook:</strong> Open the recorded refund failure. Point out every API call returned HTTP 200—traditional tracing looks green, yet the policy finding is <code>violation</code>.</div>
-        </li>
-        <li class="step-item">
-          <div class="step-time">Min 02–03</div>
-          <div><strong>The “Aha” (Fork + Write Guard):</strong> Select <code>retrieve_policy#1</code> &rarr; <em>Fork from here</em>, edit the retrieved policy excerpt, keep <em>Allow live write side effects</em> unchecked. Watch <code>db_lookup</code> replay in 0 ms, <code>model_decide</code> recompute live, and <code>issue_refund</code> stop cold (<code>blocked</code>).</div>
-        </li>
-        <li class="step-item">
-          <div class="step-time">Min 04</div>
-          <div><strong>Evidence &amp; Bitemporal Proof:</strong> Mock the refund write safely, show the <em>Original vs. Fork</em> diff (<code>violation &rarr; clear</code>, <code>&minus;470</code> tokens), then show the two-clock view proving late corrections never rewrite historical truth.</div>
-        </li>
-        <li class="step-item">
-          <div class="step-time">Min 05</div>
-          <div><strong>Zero Lock-In Close:</strong> Toggle <em>GraphQL Schema Docs</em>, show <code>make up</code> running Postgres 16 + <code>electric.ax</code> 100% locally in Docker, and propose a 2-week shadow pilot on one of <em>their</em> real failing agent runs.</div>
-        </li>
-      </ul>
-    </div>
-
-    <div style="margin-bottom:8px;">
-      <div class="card-eyebrow">Competitive Objection Battlecard</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:26%;">Buyer Objection</th>
-            <th>Direct, Credible SE Response</th>
-          </tr>
-        </thead>
+    <section class="content review">
+      <div class="eyebrow">Pull request review</div>
+      <h2>Check one GitHub Actions attempt</h2>
+      <p>Choose the repository, workflow, exact commit SHA, run ID and attempt number. Manually import the metadata into Studio to check the claim <strong>“This attempt passed on this commit.”</strong></p>
+      <table aria-label="Three possible outcomes for the claim that CI passed">
+        <thead><tr><th>Attempt observed</th><th>Finding</th><th>Verdict</th></tr></thead>
         <tbody>
-          <tr>
-            <td><strong>“We already use LangSmith / Langfuse / Arize.”</strong></td>
-            <td>Keep them for cloud aggregate monitoring. Vitryc is your <strong>local-first, framework-agnostic time-travel debugger</strong>: mid-execution cassette replay, labelled write tools blocked in forks, native SDK preservation, zero prompt egress, and bitemporal claim-vs-evidence verification.</td>
-          </tr>
-          <tr>
-            <td><strong>“LangGraph Studio has time-travel.”</strong></td>
-            <td>Only if your entire stack is locked to LangGraph's checkpointer. Vitryc works identically across plain Python, OpenAI, Anthropic, and LangGraph—with labelled write tools blocked in forks and independent evidence contracts.</td>
-          </tr>
-          <tr>
-            <td><strong>“Couldn’t we check rules with SQL?”</strong></td>
-            <td>Yes—our own published benchmarks proved SQL ties on static rules. You don’t buy Vitryc to replace SQL; you buy it so an engineer forks step 4 with labelled write tools blocked, diffs the recomputed run in 30 seconds, and proves why the outcome changed.</td>
-          </tr>
-          <tr>
-            <td><strong>“Security blocks third-party AI clouds.”</strong></td>
-            <td>Zero telemetry, zero cloud account, zero third-party core Python deps, built-in payload redaction, strict loopback CSP, and 100% self-hosted Docker + Postgres/Electric execution.</td>
-          </tr>
+          <tr><td>Success on the exact SHA</td><td><strong class="positive">Supported</strong></td><td>passed</td></tr>
+          <tr><td>Failure on the exact SHA</td><td><strong class="negative">Contradicted</strong></td><td>unknown</td></tr>
+          <tr><td>Success on an earlier SHA</td><td><strong>Unavailable</strong></td><td>unknown</td></tr>
         </tbody>
       </table>
-    </div>
+      <p class="note"><strong>Wrong revision? Vitryc withholds the verdict.</strong> A failed attempt contradicts the claim. A different SHA leaves it unanswered. Studio recomputes a review receipt from the operator’s observation, not a GitHub-signed statement. Neither a receipt nor a passing run authorizes a merge.</p>
+    </section>
 
-    <div>
-      <div class="card-eyebrow">Land-and-Expand Commercial Motion</div>
-      <div class="motion">
-        <div class="motion-stage">
-          <div class="card-eyebrow">01 · Land (Free / Local)</div>
-          <h3 style="margin:0 0 6px;">Developer Self-Serve</h3>
-          <p style="margin:0;"><code>make up</code> + Python SDK. Zero cloud signup. Developers adopt Vitryc locally on one painful, hard-to-reproduce agent bug.</p>
-        </div>
-        <div class="motion-stage">
-          <div class="card-eyebrow">02 · Prove (2-Week Pilot)</div>
-          <h3 style="margin:0 0 6px;">Measured Shadow Validation</h3>
-          <p style="margin:0;">5 engineers on real failing runs. Strict exit gate: <strong>&ge;25% faster median time-to-fix</strong> and <strong>0 unintended live side effects</strong>.</p>
-        </div>
-        <div class="motion-stage">
-          <div class="card-eyebrow">03 · Expand (Paid Team/Ent)</div>
-          <h3 style="margin:0 0 6px;">Shared Sync, CI &amp; Audit</h3>
-          <p style="margin:0;">Shared Postgres + <code>electric.ax</code> team workspaces, CI fork-regression gates, SSO/RBAC/retention, and custom system-of-record evidence connectors.</p>
-        </div>
+    <section class="witness">
+      <div>
+        <h3>When one record isn’t enough</h3>
+        <p>For claims that need corroboration, choose two sources with distinct signing keys. Both must cover the same subject, revision and time cutoffs. The selected values must match exactly. Missing or conflicting values mean no verdict. Invalid signatures stop the check.</p>
       </div>
-    </div>
-  </section>
+      <div class="example">
+        <div class="caption">Example / Order of 10</div>
+        <h3>8 vs. 9 in stock</h3>
+        <p>Both sources report a shortage, but the counts conflict. Even sources that agree can share a bad feed or the same operator.</p>
+      </div>
+    </section>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">01 / 02</span>
+    </footer>
+  </article>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div>
-      <strong>VITRO DYNAMICS LIMITED</strong> · Custom software and connected systems engineered for real-world use.
-    </div>
-    <div class="cta">vitrodynamics.io · 30 min direct with an engineering partner</div>
-  </footer>
+  <article class="sheet">
+    <section class="case">
+      <header>
+      <div class="brand">
+        <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+        <span>VITRYC<b>.</b></span>
+      </div>
+      <div class="label">Engineering brief <span class="slash">/</span> Private alpha</div>
+    </header>
+      <div class="eyebrow">Regression study / Vitryc Studio</div>
+      <h2>The backup finished.<br>A permission was missing.</h2>
+      <p>Studio used to back up just the main SQLite file. The copy opened, but a query after restore showed a recently granted viewer role was gone. The grant was still in the write-ahead log (WAL). We compared the old method with SQLite’s backup API.</p>
+      <table class="matrix" aria-label="Viewer role observed after each of twelve fresh backup and restore tests">
+        <thead><tr><th>After restore</th><th>Old</th><th>Sham</th><th>New API</th><th>Revert</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">WAL trial 1</th><td class="lost">absent</td><td class="lost">absent</td><td>viewer</td><td class="lost">absent</td></tr>
+          <tr><th scope="row">WAL trial 2</th><td class="lost">absent</td><td class="lost">absent</td><td>viewer</td><td class="lost">absent</td></tr>
+          <tr><th scope="row">After checkpoint</th><td>viewer</td><td>viewer</td><td>viewer</td><td>viewer</td></tr>
+        </tbody>
+      </table>
+      <p class="key">Trial 2 reversed the order. The sham changed only the label. All four checkpoint controls kept the role.</p>
+      <figure class="results">
+        <div class="score">12/12<span class="caption">SQL agreement</span></div>
+        <figcaption><strong>The new method prevented this loss in both WAL trials.</strong> SQL and Vitryc agreed on all 12 observations: six supported the claim “restored” and six contradicted it. Vitryc also links each run to its receipt and the planned comparison. These results apply only to this regression.</figcaption>
+      </figure>
+    </section>
 
-</div>
+    <section class="pilot dark">
+      <div class="eyebrow">Private pilot / Read-only review</div>
+      <h2>Bring one pull request.</h2>
+      <p>Ask <a href="https://vitrodynamics.io">Vitro Dynamics</a> for evaluation access. Choose one workflow and a reviewer. Keep your existing checks and leave the merge decision with your team.</p>
+      <ol>
+        <li><p><strong>Self-host Studio</strong> Authorized evaluators can run Studio on one machine with Docker Compose. Use synthetic or approved, minimized data.</p></li>
+        <li><p><strong>Try a mismatch</strong> Check a successful attempt against its SHA, then a different SHA. Have a peer recheck the receipt.</p></li>
+        <li><p><strong>Compare reviews</strong> Track accuracy, false passes and investigation time alongside your usual GitHub or SQL review.</p></li>
+      </ol>
+    </section>
+    <div class="guides">
+      <p><strong>Private alpha only.</strong> No open-source license, hosted service or production clearance.</p>
+      <p>In the authorized checkout: <a href="self-host.md"><code>docs/self-host.md</code></a> · <a href="dogfood.md"><code>docs/dogfood.md</code></a> · <a href="claim-review.md"><code>docs/claim-review.md</code></a></p>
+    </div>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">02 / 02</span>
+    </footer>
+  </article>
+</main>
 </body>
 </html>

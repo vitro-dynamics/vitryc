@@ -13,7 +13,7 @@ vitryc mcp --config /absolute/path/to/vitryc.json
 python -m vitryc.integrations.mcp --config /absolute/path/to/vitryc.json
 ```
 
-From a source checkout on Python 3.12, `make setup-integrations` also installs the SDK. Use `poetry env info --executable` to get that environment's Python path.
+From a source checkout on Python 3.12, `make setup-integrations` also installs the SDK. Use `.venv/bin/python -c 'import sys; print(sys.executable)'` to get that environment's Python path.
 
 Run only one entry point. A manual start waits for MCP messages, not interactive text. Normally, put this in a client that supports `mcpServers`, replacing both paths with absolute paths on the client's machine:
 
