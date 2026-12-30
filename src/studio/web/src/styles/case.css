@@ -61,7 +61,7 @@
   font-size: 10px;
 }
 .axis .action {
-  color: var(--accent);
+  color: var(--primary);
 }
 .what {
   display: grid;
@@ -253,7 +253,7 @@
 .record .revised,
 .record .new,
 .record .withdrawn {
-  color: var(--accent);
+  color: var(--primary);
   font-weight: 600;
 }
 .diff .changed {
@@ -261,7 +261,7 @@
   box-shadow: inset 3px 0 var(--hot);
 }
 .diff .changed td:last-child {
-  color: var(--accent);
+  color: var(--primary);
   font-weight: 600;
 }
 .fold > summary {
@@ -454,7 +454,7 @@ dd {
 .values em {
   margin-left: 8px;
   font-style: normal;
-  color: var(--accent);
+  color: var(--primary);
 }
 .refs {
   display: flex;

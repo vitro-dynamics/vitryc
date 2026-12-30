@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Copy, Notice } from "../shared/ui";
+import { CodeBlock } from "../components/ui/code-block";
+import { Notice } from "../shared/ui";
 
 type DatabaseStatus = {
   backend: string;
@@ -278,24 +279,18 @@ export function DatabaseView() {
                 </div>
                 <p className="minor">{preset.summary}</p>
               </div>
-              <div className="snippet">
-                <div className="between">
-                  <span className="mono">Docker / Environment</span>
-                  <Copy value={preset.envSnippet} label="Environment config" />
-                </div>
-                <pre tabIndex={0}>
-                  <code>{preset.envSnippet}</code>
-                </pre>
-              </div>
-              <div className="snippet">
-                <div className="between">
-                  <span className="mono">Python SDK</span>
-                  <Copy value={preset.pythonSnippet} label="Python snippet" />
-                </div>
-                <pre tabIndex={0}>
-                  <code>{preset.pythonSnippet}</code>
-                </pre>
-              </div>
+              <CodeBlock
+                code={preset.envSnippet}
+                lang="bash"
+                filename="Docker / Environment"
+                label="Environment config"
+              />
+              <CodeBlock
+                code={preset.pythonSnippet}
+                lang="python"
+                filename="Python SDK"
+                label="Python snippet"
+              />
             </div>
           </section>
         </div>

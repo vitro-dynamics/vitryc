@@ -1,6 +1,8 @@
 import { Component, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Api, ApiError, fetchAuthSession, fetchLocalSession, tour } from "./client/api";
 import { useTheme, type Theme } from "./workspace/hooks";
 import { createStudioRouter } from "./workspace/router";
@@ -46,9 +48,54 @@ function Login({
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sso, setSso] = useState<{ google: boolean; github: boolean }>({
+    google: false,
+    github: false,
+  });
   const deepLink = window.location.hash.startsWith("#/")
     ? window.location.hash
     : "";
+
+  useEffect(() => {
+    if (tour) return;
+    let alive = true;
+    fetch("/api/auth/providers", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { google?: boolean; github?: boolean } | null) => {
+        if (alive && data) {
+          setSso({ google: Boolean(data.google), github: Boolean(data.github) });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const startSocialSso = async (provider: "google" | "github") => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/sign-in/social", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          provider,
+          callbackURL: window.location.href,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !json.url) {
+        throw new Error(json.message || `Could not start ${provider} sign-in.`);
+      }
+      window.location.href = json.url;
+    } catch (cause) {
+      setBusy(false);
+      setError(cause instanceof Error ? cause.message : "Could not start SSO sign-in.");
+    }
+  };
 
   const submitCloudAuth = async (event: FormEvent) => {
     event.preventDefault();
@@ -177,6 +224,33 @@ function Login({
               ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
               : "Sign in with your Vitryc Cloud account."}
           </p>
+          {(sso.google || sso.github) && (
+            <div className="sso-block">
+              {sso.google && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("google")}
+                >
+                  Continue with Google
+                </button>
+              )}
+              {sso.github && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("github")}
+                >
+                  Continue with GitHub
+                </button>
+              )}
+              <p className="sso-divider">
+                <span>or continue with email</span>
+              </p>
+            </div>
+          )}
           <div className="segments" role="group" aria-label="Account mode">
             <button
               type="button"
@@ -336,17 +410,40 @@ function App() {
   });
   const [notice, setNotice] = useState("");
   const [signedOut, setSignedOut] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(!session && !tour);
   const [theme, toggle] = useTheme();
   const themeButton = <ThemeButton theme={theme} toggle={toggle} />;
 
   // Auto-restore either loopback local-first session OR persisted Cloud Better Auth session cookie.
   useEffect(() => {
-    if (session || tour || signedOut) return;
+    if (session || tour || signedOut) {
+      setCheckingSession(false);
+      return;
+    }
+    setCheckingSession(true);
     const controller = new AbortController();
     void (async () => {
-      const local = await fetchLocalSession(controller.signal);
-      if (local && !controller.signal.aborted) {
-        const api = new Api(local.token);
+      try {
+        const local = await fetchLocalSession(controller.signal);
+        if (local && !controller.signal.aborted) {
+          const api = new Api(local.token);
+          try {
+            const me = await api.me();
+            if (controller.signal.aborted) {
+              api.close();
+              return;
+            }
+            setNotice("");
+            setSession({ api, me, serial: ++serial });
+            return;
+          } catch {
+            api.close();
+          }
+        }
+        if (controller.signal.aborted) return;
+        const hasCookie = await fetchAuthSession(controller.signal);
+        if (!hasCookie || controller.signal.aborted) return;
+        const api = new Api("");
         try {
           const me = await api.me();
           if (controller.signal.aborted) {
@@ -355,25 +452,13 @@ function App() {
           }
           setNotice("");
           setSession({ api, me, serial: ++serial });
-          return;
         } catch {
           api.close();
         }
-      }
-      if (controller.signal.aborted) return;
-      const hasCookie = await fetchAuthSession(controller.signal);
-      if (!hasCookie || controller.signal.aborted) return;
-      const api = new Api("");
-      try {
-        const me = await api.me();
-        if (controller.signal.aborted) {
-          api.close();
-          return;
+      } finally {
+        if (!controller.signal.aborted) {
+          setCheckingSession(false);
         }
-        setNotice("");
-        setSession({ api, me, serial: ++serial });
-      } catch {
-        api.close();
       }
     })();
     return () => controller.abort();
@@ -390,9 +475,38 @@ function App() {
     }
     window.history.replaceState(null, "", window.location.pathname);
     setSignedOut(true);
+    setCheckingSession(false);
     setNotice(message);
     setSession(null);
   };
+  if (!session && checkingSession) {
+    return (
+      <main
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground"
+        aria-busy="true"
+        aria-label="Opening Vitryc Studio"
+      >
+        <div className="flex items-center gap-3">
+          <Logo size={36} />
+          <div className="flex flex-col">
+            <strong className="font-serif text-xl font-black tracking-wide">
+              VITRYC
+            </strong>
+            <span className="font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
+              Studio
+            </span>
+          </div>
+        </div>
+        <div className="w-56 space-y-2">
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="mx-auto h-2 w-2/3" />
+        </div>
+        <p className="font-mono text-xs text-muted-foreground">
+          Restoring workspace…
+        </p>
+      </main>
+    );
+  }
   if (!session)
     return (
       <Login
@@ -400,19 +514,22 @@ function App() {
         themeButton={themeButton}
         onReady={(api, me) => {
           setSignedOut(false);
+          setCheckingSession(false);
           setNotice("");
           setSession({ api, me, serial: ++serial });
         }}
       />
     );
   return (
-    <Session
-      key={session.serial}
-      api={session.api}
-      initial={session.me}
-      themeButton={themeButton}
-      onLeave={leave}
-    />
+    <TooltipProvider delayDuration={150}>
+      <Session
+        key={session.serial}
+        api={session.api}
+        initial={session.me}
+        themeButton={themeButton}
+        onLeave={leave}
+      />
+    </TooltipProvider>
   );
 }
 

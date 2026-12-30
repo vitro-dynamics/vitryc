@@ -156,6 +156,7 @@ export function readLocalFirstConfig(configPath?: string): {
 
 export interface StudioAuth {
   readonly localFirst: boolean;
+  readonly socialProviders: { google: boolean; github: boolean };
   readonly handler: ReturnType<typeof toNodeHandler>;
   readonly ready: Promise<void>;
   getLocalBootstrap(): Promise<{
@@ -223,6 +224,29 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
     ),
   ];
 
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+  const githubClientId = process.env.GITHUB_CLIENT_ID?.trim() || "";
+  const githubClientSecret = process.env.GITHUB_CLIENT_SECRET?.trim() || "";
+
+  const socialProvidersConfig: Record<string, { clientId: string; clientSecret: string }> = {};
+  if (googleClientId && googleClientSecret) {
+    socialProvidersConfig.google = {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+    };
+  }
+  if (githubClientId && githubClientSecret) {
+    socialProvidersConfig.github = {
+      clientId: githubClientId,
+      clientSecret: githubClientSecret,
+    };
+  }
+  const socialProviders = {
+    google: Boolean(socialProvidersConfig.google),
+    github: Boolean(socialProvidersConfig.github),
+  };
+
   const auth = betterAuth({
     database,
     baseURL,
@@ -231,6 +255,9 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       enabled: true,
       autoSignIn: true,
     },
+    ...(Object.keys(socialProvidersConfig).length > 0
+      ? { socialProviders: socialProvidersConfig }
+      : {}),
     trustedOrigins,
     plugins: [
       organization({
@@ -490,6 +517,7 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
 
   return {
     localFirst,
+    socialProviders,
     handler: toNodeHandler(auth),
     ready,
     async getLocalBootstrap() {

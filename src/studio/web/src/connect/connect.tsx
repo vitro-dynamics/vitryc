@@ -15,6 +15,7 @@ import { useState } from "react";
 import notices from "../../THIRD_PARTY.txt";
 import { UiBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { CodeBlock } from "../components/ui/code-block";
 import { Input } from "../components/ui/input";
 import {
   Tabs,
@@ -22,7 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import { Copy, Pin } from "../shared/ui";
+import { Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -129,8 +130,12 @@ jobs:
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setTab} className="connect-tabs">
-        <TabsList variant="line" aria-label="Connect sections">
+      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-5">
+        <TabsList
+          variant="line"
+          aria-label="Connect sections"
+          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
+        >
           <TabsTrigger value="quickstart">
             <Terminal size={14} aria-hidden="true" />
             Quickstart &amp; CI
@@ -200,15 +205,12 @@ jobs:
                     tab, save it as repository secret{" "}
                     <code>VITRYC_API_KEY</code>, and commit:
                   </p>
-                  <div className="snippet">
-                    <div className="between">
-                      <span className="mono">.github/workflows/vitryc.yml</span>
-                      <Copy value={ghaSnippet} label="GitHub workflow" />
-                    </div>
-                    <pre tabIndex={0}>
-                      <code>{ghaSnippet}</code>
-                    </pre>
-                  </div>
+                  <CodeBlock
+                    code={ghaSnippet}
+                    lang="yaml"
+                    filename=".github/workflows/vitryc.yml"
+                    label="GitHub workflow"
+                  />
                 </li>
               </ol>
             </section>
@@ -256,15 +258,12 @@ jobs:
                     Nothing is sent until you call <code>submit</code>. The
                     address and project below are already filled in.
                   </p>
-                  <div className="snippet">
-                    <div className="between">
-                      <span className="mono">Python</span>
-                      <Copy value={snippet} label="Python example" />
-                    </div>
-                    <pre tabIndex={0}>
-                      <code>{snippet}</code>
-                    </pre>
-                  </div>
+                  <CodeBlock
+                    code={snippet}
+                    lang="python"
+                    filename="observe_run.py"
+                    label="Python example"
+                  />
                 </li>
                 <li>
                   <h3>Check that it arrived</h3>
@@ -295,15 +294,12 @@ jobs:
                   <code>diff_runs</code>, and <code>suggest_fixes</code> over
                   PostgreSQL 17.
                 </p>
-                <div className="snippet">
-                  <div className="between">
-                    <span className="mono">.mcp.json</span>
-                    <Copy value={mcpSnippet} label="MCP config" />
-                  </div>
-                  <pre tabIndex={0}>
-                    <code>{mcpSnippet}</code>
-                  </pre>
-                </div>
+                <CodeBlock
+                  code={mcpSnippet}
+                  lang="json"
+                  filename=".mcp.json"
+                  label="MCP config"
+                />
               </details>
               {(
                 [
@@ -337,15 +333,12 @@ jobs:
                 <details key={name} className="fold">
                   <summary>{name}</summary>
                   <p>{help}</p>
-                  <div className="snippet">
-                    <div className="between">
-                      <span className="mono">{name}</span>
-                      <Copy value={command} label={name} />
-                    </div>
-                    <pre tabIndex={0}>
-                      <code>{command}</code>
-                    </pre>
-                  </div>
+                  <CodeBlock
+                    code={command}
+                    lang={name === "GraphQL over HTTP" ? "text" : "bash"}
+                    filename={name}
+                    label={name}
+                  />
                 </details>
               ))}
             </section>
@@ -390,7 +383,7 @@ jobs:
                   </div>
                   <div className="model-connected-actions">
                     <Button
-                      variant="primary"
+                      variant="default"
                       onClick={() => navigate.go(project.id, "neural")}
                     >
                       <BrainCircuit size={14} aria-hidden="true" /> Open Neural
@@ -424,7 +417,7 @@ jobs:
                           </p>
                         </div>
                         <Button
-                          variant={isSelected ? "outline" : "primary"}
+                          variant={isSelected ? "outline" : "default"}
                           size="sm"
                           onClick={() => {
                             setCustomModelId(preset.modelId);
@@ -478,7 +471,7 @@ jobs:
                   </label>
                 </div>
                 <div>
-                  <Button type="submit" variant="primary" size="sm">
+                  <Button type="submit" variant="default" size="sm">
                     <BrainCircuit size={14} aria-hidden="true" /> Connect &amp;
                     Enable Neural Lab
                   </Button>

@@ -30,7 +30,7 @@ export function NeuralLabView() {
           icon="neural"
           action={
             <Button
-              variant="primary"
+              variant="default"
               onClick={() =>
                 navigate.go(project.id, "connect", "", { tab: "models" })
               }

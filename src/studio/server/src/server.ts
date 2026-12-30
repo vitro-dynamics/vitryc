@@ -79,6 +79,14 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 function resolveStaticFile(staticRoot: string, pathname: string): string | null {
+  if (pathname === "/tools/Neural.html") {
+    const neural = resolve(staticRoot, "Neural.html");
+    return existsSync(neural) && statSync(neural).isFile() ? neural : null;
+  }
+  if (/^\/(geist|geist-mono|doto)\.woff2$/.test(pathname)) {
+    const font = resolve(staticRoot, "..", "fonts", pathname.slice(1));
+    if (existsSync(font) && statSync(font).isFile()) return font;
+  }
   const clean = pathname === "/" ? "/index.html" : pathname;
   const target = resolve(staticRoot, clean.replace(/^\/+/, ""));
   if (target !== staticRoot && !target.startsWith(`${staticRoot}${sep}`)) {
@@ -298,6 +306,13 @@ export function createStudioServer(opts: StudioServerOptions): {
           identity,
           req,
         });
+        return;
+      }
+
+      // Better Auth SSO provider availability (Google / GitHub OAuth)
+      if (url.pathname === "/api/auth/providers" && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(auth.socialProviders));
         return;
       }
 

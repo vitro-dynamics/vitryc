@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
 import { Button } from "../components/ui/button";
-import { Empty, Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
+import { CodeBlock } from "../components/ui/code-block";
+import { Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -28,8 +29,6 @@ import type {
 export function DevToolsView({ agent }: { agent: string | undefined }) {
   const { api, project, notify } = useWorkspace();
   const route = useRoute();
-  const [showSchema, setShowSchema] = useState(false);
-  const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
   const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
   const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
@@ -73,20 +72,84 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
             }
           />
-          <Button onClick={() => setShowSchema(!showSchema)}>
+          <a
+            className="button"
+            href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Icon name="connect" />
-            {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
-          </Button>
+            GraphiQL Explorer
+            <Icon name="out" />
+          </a>
         </div>
       </header>
-      {showSchema && (
-        <section className="devtools-panel" aria-label="Embedded GraphQL schema docs">
-          <h2>Embedded GraphQL Schema Documentation</h2>
-          <Load from={schema} what="schema">
-            {(text) => <pre className="code-block">{text}</pre>}
-          </Load>
+      {!id && runs.data && runs.data.length === 0 ? (
+        <section className="devtools-empty-card" aria-label="Get started with DevTools">
+          <div className="devtools-empty-left">
+            <span className="label">0 Live Writes Guaranteed</span>
+            <h2>No recorded agent runs yet</h2>
+            <p className="minor">
+              Load a sample broken release trace to try Auto-Localize and
+              write-locked replay immediately, or record your own agent in one line.
+            </p>
+            <div className="actions">
+              <button
+                type="button"
+                className="button primary"
+                disabled={seeding}
+                onClick={() =>
+                  void (async () => {
+                    setSeeding(true);
+                    try {
+                      const seeded = await api.seedSampleRun();
+                      const seededId = typeof seeded.id === "string" ? seeded.id : "";
+                      notify("Sample broken release trace loaded (0 live writes).");
+                      runs.retry();
+                      if (seededId) {
+                        setInitial(seededId);
+                        navigate.go(project.id, "devtools", seededId);
+                      }
+                    } catch (err) {
+                      notify(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not load sample trace.",
+                      );
+                    } finally {
+                      setSeeding(false);
+                    }
+                  })()
+                }
+              >
+                {seeding ? "Loading sample…" : "Load sample broken agent trace"}
+              </button>
+              <Button
+                disabled={runs.loading}
+                onClick={() => { runs.retry(); update((n) => n + 1); }}
+              >
+                Refresh
+              </Button>
+            </div>
+          </div>
+          <div className="devtools-empty-right">
+            <CodeBlock
+              lang="python"
+              filename="agent.py"
+              label="Wrap agent snippet"
+              code={`import vitryc
+
+# 1 line: records every span and locks real writes on replay
+agent = vitryc.wrap(
+    my_agent,
+    write=["send_wire", "deploy_release"],
+    policy=my_policy,
+    enforce="block",
+)`}
+            />
+          </div>
         </section>
-      )}
+      ) : (
       <div className="devtools-grid">
         <aside className="devtools-panel runs-list" aria-label="Recorded executions">
           <div className="panel-bar">
@@ -132,50 +195,9 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
           <Load from={detail} what="execution">
             {(run) => <Execution key={run.id} run={run} refresh={runs.retry} />}
           </Load>
-        ) : (
-          runs.data && (
-            <Empty
-              title="No recorded agent runs yet"
-              icon="devtools"
-              action={
-                <button
-                  type="button"
-                  className="button primary"
-                  disabled={seeding}
-                  onClick={() =>
-                    void (async () => {
-                      setSeeding(true);
-                      try {
-                        const seeded = await api.seedSampleRun();
-                        const seededId = typeof seeded.id === "string" ? seeded.id : "";
-                        notify("Sample broken release trace loaded (0 live writes).");
-                        runs.retry();
-                        if (seededId) {
-                          setInitial(seededId);
-                          navigate.go(project.id, "devtools", seededId);
-                        }
-                      } catch (err) {
-                        notify(
-                          err instanceof Error
-                            ? err.message
-                            : "Could not load sample trace.",
-                        );
-                      } finally {
-                        setSeeding(false);
-                      }
-                    })()
-                  }
-                >
-                  {seeding ? "Loading sample…" : "Load sample broken agent trace"}
-                </button>
-              }
-            >
-              Load a sample trace to try Auto-Localize and 0-write replay right
-              away, or record your own agent with <code>vitryc.wrap(...)</code>.
-            </Empty>
-          )
-        )}
+        ) : null}
       </div>
+      )}
     </div>
   );
 }

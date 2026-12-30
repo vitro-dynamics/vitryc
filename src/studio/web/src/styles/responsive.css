@@ -12,7 +12,8 @@
   }
 }
 @media (max-width: 900px) {
-  .shell {
+  .shell,
+  .shell.sb-collapsed {
     grid-template-columns: minmax(0, 1fr);
   }
   .rail {
