@@ -407,6 +407,70 @@ class LangfuseSink(_AsyncHttpSinkBase):
         self._enqueue(self.format_langfuse(event))
 
 
+class SentryLogSink(HttpLogSink):
+    """Stream Vitryc policy violations & blocked-write alerts into Sentry (extending Sentry, not replacing it).
+
+    Accepts a standard Sentry DSN (``https://<public_key>@<host>/<project_id>``) and posts
+    lightweight Sentry store events over Vitryc's bounded non-blocking background queue.
+    """
+
+    def __init__(
+        self,
+        dsn: str,
+        *,
+        environment: str = "production",
+        timeout: float = 3.0,
+        fail_open: bool = True,
+        only_alerts: bool = True,
+        async_send: bool | None = None,
+    ) -> None:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(dsn.strip())
+        public_key = parsed.username or ""
+        project_id = parsed.path.strip("/").split("/")[-1]
+        if not parsed.scheme or not parsed.hostname or not public_key or not project_id:
+            raise ValueError("Invalid Sentry DSN; expected https://<key>@<host>/<project_id>")
+        port = f":{parsed.port}" if parsed.port else ""
+        endpoint = f"{parsed.scheme}://{parsed.hostname}{port}/api/{project_id}/store/"
+        auth_header = (
+            f"Sentry sentry_version=7, sentry_client=vitryc/0.29, sentry_key={public_key}"
+        )
+        self._environment = environment
+        super().__init__(
+            endpoint,
+            headers={"X-Sentry-Auth": auth_header},
+            timeout=timeout,
+            fail_open=fail_open,
+            only_alerts=only_alerts,
+            async_send=async_send,
+        )
+
+    def format_sentry(self, event: dict[str, Any]) -> dict[str, Any]:
+        ev_type = str(event.get("type") or "vitryc.event")
+        tool = str(event.get("tool") or event.get("name") or "")
+        return {
+            "event_id": uuid4().hex,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "platform": "python",
+            "level": "error" if is_alert_event(event) else "info",
+            "environment": self._environment,
+            "logger": "vitryc",
+            "message": f"Vitryc {ev_type}: {tool}".strip(": "),
+            "tags": {
+                "vitryc.event": ev_type,
+                "vitryc.tool": tool or "unknown",
+                "vitryc.enforce": str(event.get("enforce") or ""),
+            },
+            "extra": event,
+        }
+
+    def __call__(self, event: dict[str, Any]) -> None:
+        if self._only_alerts and not is_alert_event(event):
+            return
+        self._enqueue(self.format_sentry(event))
+
+
 def import_trace_to_store(
     store: Any,
     payload: dict[str, Any],

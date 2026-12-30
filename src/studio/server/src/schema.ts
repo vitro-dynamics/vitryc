@@ -425,6 +425,13 @@ const AutoLocalizeResultType = builder.objectRef<EngineAutoLocalizeResult>("Auto
   }),
 });
 
+function resolveOrgScope(ctx: StudioContext): string {
+  if (ctx.auth.localFirst || ctx.identity.mode === "legacy-token") {
+    return "default";
+  }
+  return ctx.identity.organizationId ?? ctx.project;
+}
+
 builder.queryType({
   description: "Project-scoped read operations backed by the local Vitryc engine.",
   fields: (t) => ({
@@ -479,6 +486,7 @@ builder.queryType({
         ctx.worker.call<EngineFixSuggestion[]>({
           op: "suggest_fixes",
           db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
           runId: String(args.runId),
           limit: args.limit ?? 5,
         }),
@@ -524,7 +532,7 @@ builder.queryType({
           targetRedacted: string;
           schemaVersion: number;
           runCount: number;
-        }>({ op: "db_status", db: ctx.db });
+        }>({ op: "db_status", db: ctx.db, organizationId: resolveOrgScope(ctx) });
         const isPg = status.backend === "postgres";
         return {
           backend: status.backend,
@@ -543,16 +551,25 @@ builder.queryType({
     }),
     runs: t.field({
       type: [ExecutionRunType],
-      description: "Recorded DevTools agent executions and forked replays for this project.",
+      description: "Recorded DevTools agent executions and forked replays for this organization.",
       resolve: (_root, _args, ctx) =>
-        ctx.worker.call<EngineRun[]>({ op: "list_runs", db: ctx.db }),
+        ctx.worker.call<EngineRun[]>({
+          op: "list_runs",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+        }),
     }),
     run: t.field({
       type: ExecutionRunType,
       description: "Detailed execution run including full recorded span payloads.",
       args: { id: t.arg.id({ required: true }) },
       resolve: (_root, args, ctx) =>
-        ctx.worker.call<EngineRun>({ op: "get_run", db: ctx.db, id: String(args.id) }),
+        ctx.worker.call<EngineRun>({
+          op: "get_run",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          id: String(args.id),
+        }),
     }),
     compareRuns: t.field({
       type: RunComparisonType,
@@ -565,6 +582,7 @@ builder.queryType({
         ctx.worker.call<EngineComparison>({
           op: "compare_runs",
           db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
           original: String(args.original),
           experiment: String(args.experiment),
         }),
@@ -630,7 +648,7 @@ builder.mutationType({
           throw new Error("planId must be 'team' or 'enterprise'");
         }
         return ctx.billing.createCheckoutSession({
-          organizationId: ctx.identity.organizationId ?? ctx.project,
+          organizationId: resolveOrgScope(ctx),
           organizationSlug: ctx.identity.organizationSlug,
           email: ctx.identity.email,
           planId: args.planId as PlanId,
@@ -647,7 +665,7 @@ builder.mutationType({
       },
       resolve: async (_root, args, ctx) => {
         const res = await ctx.billing.createBillingPortalSession({
-          organizationId: ctx.identity.organizationId ?? ctx.project,
+          organizationId: resolveOrgScope(ctx),
           returnUrl: args.returnUrl,
         });
         return res.url;
@@ -684,6 +702,40 @@ builder.mutationType({
           latencyMs: number;
         }>({ op: "test_db", dsn: args.dsn }),
     }),
+    seedSampleRun: t.field({
+      type: ExecutionRunType,
+      description: "Seed a realistic sample broken release-agent run into this organization so new workspaces can try Auto-Localize and 0-write forks immediately.",
+      resolve: async (_root, _args, ctx) => {
+        const result = await ctx.worker.call<EngineRun>({
+          op: "seed_sample_run",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+        });
+        ctx.events.publish(ctx.project, "run.seeded");
+        return result;
+      },
+    }),
+    pruneExpiredRuns: t.field({
+      type: "Int",
+      description: "Prune runs older than the active organization's plan retention window (14d Free / 90d Team / 365d Enterprise).",
+      args: {
+        retentionDays: t.arg.int({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const orgId = resolveOrgScope(ctx);
+        const billing = await ctx.billing.getOrgBilling(ctx.identity.organizationId ?? ctx.project);
+        const plan = ctx.billing.listPlans().find((p) => p.id === billing.planId);
+        const days = args.retentionDays ?? plan?.retentionDays ?? 14;
+        const res = await ctx.worker.call<{ deleted: number }>({
+          op: "prune_runs",
+          db: ctx.db,
+          organizationId: orgId,
+          retentionDays: days,
+        });
+        if (res.deleted > 0) ctx.events.publish(ctx.project, "runs.pruned");
+        return res.deleted;
+      },
+    }),
     autoLocalize: t.field({
       type: AutoLocalizeResultType,
       description: "Automatically rank suspect steps and run guarded forks (0 live writes) to confirm which step fixes the violation.",
@@ -695,6 +747,7 @@ builder.mutationType({
         const result = await ctx.worker.call<EngineAutoLocalizeResult>({
           op: "auto_localize",
           db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
           runId: String(args.runId),
           maxCandidates: args.maxCandidates ?? 3,
         });
@@ -713,6 +766,7 @@ builder.mutationType({
         const result = await ctx.worker.call<{ run: EngineRun; comparison: EngineComparison }>({
           op: "fork_run",
           db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
           runId: String(args.runId),
           fromSpan: args.input.fromSpan,
           overridesJson: args.input.overridesJson,
