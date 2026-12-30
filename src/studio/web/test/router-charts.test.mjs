@@ -104,7 +104,7 @@ test("Cases filters and Case two-clock cutoffs persist in URL search params and 
   await click("Open Studio");
 
   await see("1 of 1 case");
-  assert.equal($('main input[type="search"]').value, "Refund");
+  assert.equal($('#main input[type="search"]').value, "Refund");
   assert.match(window.location.hash, /kind=playback/);
   assert.match(window.location.hash, /status=violation/);
 

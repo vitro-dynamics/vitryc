@@ -64,66 +64,110 @@ export function Icon({ name }: { name: IconName }) {
   return <Glyph className="icon" aria-hidden="true" focusable="false" />;
 }
 
-export const Logo = () => (
-  <svg
-    className="logo"
-    viewBox="0 0 96 96"
-    width="28"
-    height="28"
-    aria-hidden="true"
-  >
-    <rect width="96" height="96" fill="#0E0E0E" />
-    <circle cx="15" cy="15" r="4" fill="#FF4F00" />
-    <circle cx="26" cy="15" r="4" fill="#2A2A27" />
-    <circle cx="37" cy="15" r="4" fill="#2A2A27" />
-    <circle cx="48" cy="15" r="4" fill="#2A2A27" />
-    <circle cx="59" cy="15" r="4" fill="#2A2A27" />
-    <circle cx="70" cy="15" r="4" fill="#2A2A27" />
-    <circle cx="81" cy="15" r="4" fill="#FF4F00" />
-    <circle cx="15" cy="26" r="4" fill="#FF4F00" />
-    <circle cx="26" cy="26" r="4" fill="#FF4F00" />
-    <circle cx="37" cy="26" r="4" fill="#2A2A27" />
-    <circle cx="48" cy="26" r="4" fill="#2A2A27" />
-    <circle cx="59" cy="26" r="4" fill="#2A2A27" />
-    <circle cx="70" cy="26" r="4" fill="#FF4F00" />
-    <circle cx="81" cy="26" r="4" fill="#FF4F00" />
-    <circle cx="15" cy="37" r="4" fill="#2A2A27" />
-    <circle cx="26" cy="37" r="4" fill="#FF4F00" />
-    <circle cx="37" cy="37" r="4" fill="#2A2A27" />
-    <circle cx="48" cy="37" r="4" fill="#2A2A27" />
-    <circle cx="59" cy="37" r="4" fill="#2A2A27" />
-    <circle cx="70" cy="37" r="4" fill="#FF4F00" />
-    <circle cx="81" cy="37" r="4" fill="#2A2A27" />
-    <circle cx="15" cy="48" r="4" fill="#2A2A27" />
-    <circle cx="26" cy="48" r="4" fill="#FF4F00" />
-    <circle cx="37" cy="48" r="4" fill="#FF4F00" />
-    <circle cx="48" cy="48" r="4" fill="#2A2A27" />
-    <circle cx="59" cy="48" r="4" fill="#FF4F00" />
-    <circle cx="70" cy="48" r="4" fill="#FF4F00" />
-    <circle cx="81" cy="48" r="4" fill="#2A2A27" />
-    <circle cx="15" cy="59" r="4" fill="#2A2A27" />
-    <circle cx="26" cy="59" r="4" fill="#2A2A27" />
-    <circle cx="37" cy="59" r="4" fill="#FF4F00" />
-    <circle cx="48" cy="59" r="4" fill="#2A2A27" />
-    <circle cx="59" cy="59" r="4" fill="#FF4F00" />
-    <circle cx="70" cy="59" r="4" fill="#2A2A27" />
-    <circle cx="81" cy="59" r="4" fill="#2A2A27" />
-    <circle cx="15" cy="70" r="4" fill="#2A2A27" />
-    <circle cx="26" cy="70" r="4" fill="#2A2A27" />
-    <circle cx="37" cy="70" r="4" fill="#FF4F00" />
-    <circle cx="48" cy="70" r="4" fill="#FF4F00" />
-    <circle cx="59" cy="70" r="4" fill="#FF4F00" />
-    <circle cx="70" cy="70" r="4" fill="#2A2A27" />
-    <circle cx="81" cy="70" r="4" fill="#2A2A27" />
-    <circle cx="15" cy="81" r="4" fill="#2A2A27" />
-    <circle cx="26" cy="81" r="4" fill="#2A2A27" />
-    <circle cx="37" cy="81" r="4" fill="#2A2A27" />
-    <circle cx="48" cy="81" r="4" fill="#FF4F00" />
-    <circle cx="59" cy="81" r="4" fill="#2A2A27" />
-    <circle cx="70" cy="81" r="4" fill="#2A2A27" />
-    <circle cx="81" cy="81" r="4" fill="#2A2A27" />
-  </svg>
-);
+const MARK_ON_V = (r: number, c: number) =>
+  Math.abs(c - r * 0.5) < 0.76 || Math.abs(c - (6 - r * 0.5)) < 0.76;
+const MARK_INSIDE_V = (r: number, c: number) => c > r * 0.5 && c < 6 - r * 0.5;
+const MARK_SCAN_PATH: ReadonlyArray<readonly [number, number]> = [
+  ...Array.from({ length: 7 }, (_, r) => [r, Math.round(r * 0.5 - 0.01)] as const),
+  ...Array.from({ length: 6 }, (_, k) => {
+    const r = 5 - k;
+    return [r, Math.round(6 - r * 0.5 + 0.01)] as const;
+  }),
+];
+
+function computeMarkDots(tick: number): string[] {
+  const ORANGE = "#FF4F00";
+  const HI = "#EDEDE9";
+  const OFF = "#2A2A27";
+  // Cycle: boot (0..18) -> idle (19..75) -> scan (76..101) -> fill (102..123) -> repeat idle/scan/fill
+  const cycle = tick < 19 ? tick : 19 + ((tick - 19) % 105);
+  const mode =
+    cycle < 19 ? "boot" : cycle < 76 ? "idle" : cycle < 102 ? "scan" : "fill";
+  const t =
+    mode === "boot"
+      ? cycle
+      : mode === "scan"
+        ? cycle - 76
+        : mode === "fill"
+          ? cycle - 102
+          : 0;
+  let seed = t * 7919 + 17;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const level =
+    t < 2 ? 7 : t < 9 ? 7 - (t - 2) : t < 13 ? 0 : t < 20 ? t - 13 : 7;
+  const cur = MARK_SCAN_PATH[t % MARK_SCAN_PATH.length] ?? [0, 0];
+  const out: string[] = [];
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 7; c++) {
+      const v = MARK_ON_V(r, c);
+      let col = v ? ORANGE : OFF;
+      if (mode === "boot") {
+        if (t < 8) col = rnd() < 0.35 ? HI : OFF;
+        else if (t < 11) col = v ? (rnd() < 0.7 ? HI : OFF) : rnd() < 0.08 ? HI : OFF;
+        else if (t < 13) col = v ? HI : OFF;
+        else if (t < 19) col = v ? (t % 2 === 1 ? ORANGE : HI) : OFF;
+      } else if (mode === "scan") {
+        col = r === cur[0] && c === cur[1] ? HI : col;
+      } else if (mode === "fill") {
+        col = v ? ORANGE : MARK_INSIDE_V(r, c) && r >= level ? HI : OFF;
+      }
+      out.push(col);
+    }
+  }
+  return out;
+}
+
+const IDLE_MARK_DOTS = computeMarkDots(30);
+
+/** Canonical Vitro Dynamics animated 7x7 dot-matrix V mark (identical to vitrodynamics.io). */
+export function Logo({ size = 28 }: { size?: number }) {
+  const [dots, setDots] = useState<string[]>(IDLE_MARK_DOTS);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    let tick = 0;
+    setDots(computeMarkDots(tick));
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      tick += 1;
+      setDots(computeMarkDots(tick));
+    }, 140);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <svg
+      className="logo"
+      viewBox="0 0 96 96"
+      width={size}
+      height={size}
+      aria-hidden="true"
+    >
+      <rect width="96" height="96" fill="#0E0E0E" />
+      {dots.map((fill, idx) => {
+        const r = Math.floor(idx / 7);
+        const c = idx % 7;
+        return (
+          <circle
+            key={idx}
+            cx={15 + c * 11}
+            cy={15 + r * 11}
+            r="4"
+            fill={fill}
+          />
+        );
+      })}
+    </svg>
+  );
+}
 
 export const Badge = ({ status }: { status: Status }) => (
   <UiBadge variant={status}>

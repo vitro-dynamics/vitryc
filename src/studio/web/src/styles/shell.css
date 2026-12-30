@@ -1,4 +1,4 @@
-/* Brand and shell — mapped cleanly onto Vitro Dynamics tweakcn/shadcn tokens */
+/* Studio shell helpers — sidebar layout & tabs are owned by official shadcn components */
 .brand {
   display: flex;
   align-items: center;
@@ -13,7 +13,7 @@
 }
 .brand strong {
   font: 900 17px/1 var(--font-serif);
-  color: var(--sidebar-foreground);
+  color: var(--foreground);
   letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -21,7 +21,7 @@
 }
 .brand span {
   font: 600 10px/1 var(--font-mono);
-  color: var(--sidebar-primary);
+  color: var(--primary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   overflow: hidden;
@@ -29,152 +29,8 @@
   white-space: nowrap;
 }
 .logo {
-  width: 28px;
-  height: 28px;
   flex: none;
   display: block;
-}
-.shell {
-  --sidebar-width: 16rem;
-  --sidebar-width-icon: 3.25rem;
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
-  transition: grid-template-columns 160ms ease;
-}
-.shell.sb-collapsed {
-  grid-template-columns: var(--sidebar-width-icon) minmax(0, 1fr);
-}
-.rail {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
-  background: var(--sidebar);
-  color: var(--sidebar-foreground);
-  border-right: 1px solid var(--sidebar-border);
-}
-.sb-header {
-  flex: none;
-}
-.sb-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-.sb-footer {
-  flex: none;
-  margin-top: auto;
-  position: sticky;
-  bottom: 0;
-  background: var(--sidebar);
-}
-.sb-group {
-  padding: 8px 8px 4px;
-}
-.sb-group-label {
-  margin: 0;
-  padding: 4px 8px 4px;
-  font: 600 10px/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.sb-menu {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.sb-menu-item {
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.sb-menu-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 36px;
-  padding: 7px 9px;
-  text-decoration: none;
-  color: var(--sidebar-foreground);
-  font-weight: 500;
-  font-size: 13.5px;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.sb-menu-button:hover {
-  color: var(--sidebar-accent-foreground);
-  background: var(--sidebar-accent);
-}
-.sb-menu-button[data-active="true"],
-.sb-menu-button[aria-current="page"] {
-  color: var(--sidebar-foreground);
-  background: var(--card);
-  box-shadow: inset 3px 0 var(--sidebar-primary);
-  font-weight: 600;
-}
-.sb-icon {
-  flex: none;
-  color: var(--muted-foreground);
-}
-.sb-menu-button[data-active="true"] .sb-icon,
-.sb-menu-button[aria-current="page"] .sb-icon {
-  color: var(--sidebar-primary);
-}
-.sb-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sb-rail {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: col-resize;
-}
-.sb-rail:hover {
-  background: color-mix(in srgb, var(--sidebar-primary) 28%, transparent);
-}
-/* shadcn sidebar-07 icon-collapsed state */
-.shell.sb-collapsed .sb-hide-collapsed,
-.shell.sb-collapsed .sb-group-label,
-.shell.sb-collapsed .sb-label,
-.shell.sb-collapsed .count,
-.shell.sb-collapsed .brand-copy,
-.shell.sb-collapsed .who {
-  display: none;
-}
-.shell.sb-collapsed .sb-header > .brand {
-  justify-content: center;
-  padding: 0 8px;
-}
-.shell.sb-collapsed .sb-group {
-  padding: 6px 6px;
-}
-.shell.sb-collapsed .sb-menu-button {
-  justify-content: center;
-  padding: 8px 0;
-}
-.shell.sb-collapsed .account {
-  justify-content: center;
-  padding: 10px 6px;
 }
 /* Clean shadcn CodeBlock (VS Code GitHub Dark Default editor look everywhere) */
 .cb-root {
@@ -280,15 +136,13 @@
   color: #8b949e;
   font-style: italic;
 }
-/* Ensure cards, panels, and long strings wrap/scroll cleanly without clipping */
 .panel,
 .panel > header,
 .panel > header > div,
 .steps li,
 .model-preset-card,
 .model-connected-card,
-.connect-single,
-.stage > main {
+.connect-single {
   min-width: 0;
 }
 .panel p,
@@ -296,95 +150,11 @@
 .panel dd {
   overflow-wrap: anywhere;
 }
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-.sb-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--line);
-  background: var(--sheet);
-  color: var(--ink);
-  cursor: pointer;
-}
-.sb-trigger:hover {
-  border-color: var(--hot);
-  color: var(--hot);
-}
-.topbar-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--line);
-}
-.topbar-crumb {
-  font: 600 13px/1 var(--code);
-  color: var(--ink);
-  white-space: nowrap;
-}
-/* Pre-built Radix + shadcn line tabs (Sede/Vitro single-focus pattern) */
-.ui-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.ui-tabs-list-line {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  padding: 0;
-}
-.ui-tabs-trigger {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--dim);
-  font-size: 13.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 120ms ease;
-}
-.ui-tabs-trigger:hover {
-  color: var(--ink);
-}
-.ui-tabs-trigger[data-state="active"] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.ui-tabs-trigger[data-state="active"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--hot);
-}
-.ui-tabs-trigger[data-state="active"] svg {
-  color: var(--hot);
-}
-.ui-tabs-content {
-  outline: none;
-}
 .tab-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--hot);
+  background: var(--primary);
 }
 .connect-single {
   max-width: 860px;
@@ -400,7 +170,7 @@
   background: none;
   border: 0;
   padding: 0;
-  color: var(--hot);
+  color: var(--primary);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -408,9 +178,9 @@
 }
 .mono-label {
   margin: 0 0 8px;
-  font: 600 10px/1.4 var(--code);
+  font: 600 10px/1.4 var(--font-mono);
   letter-spacing: 0.08em;
-  color: var(--dim);
+  color: var(--muted-foreground);
   text-transform: uppercase;
 }
 .model-connected-card {
@@ -421,9 +191,9 @@
   gap: 12px;
   padding: 14px 16px;
   margin-bottom: 18px;
-  background: var(--sheet);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--hot);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
 }
 .model-connected-card h3 {
   margin: 0 0 4px;
@@ -448,8 +218,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  background: var(--background);
+  border: 1px solid var(--border);
 }
 .model-preset-card h3 {
   margin: 0 0 4px;
@@ -459,7 +229,7 @@
   display: grid;
   gap: 12px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 .model-custom-fields {
   display: grid;
@@ -472,7 +242,6 @@
   font-size: 12.5px;
   font-weight: 500;
 }
-/* Integrated Neural Lab inside Studio */
 .neural-studio-shell {
   display: flex;
   flex-direction: column;
@@ -485,8 +254,8 @@
   gap: 8px;
 }
 .neural-embed-wrap {
-  border: 1px solid var(--line);
-  background: var(--sheet);
+  border: 1px solid var(--border);
+  background: var(--card);
   min-height: 76vh;
   overflow: hidden;
 }
@@ -495,10 +264,6 @@
   height: 78vh;
   border: 0;
   display: block;
-}
-.sb-header > .brand {
-  min-height: 56px;
-  padding: 0 16px;
 }
 .switcher {
   padding: 12px 16px 14px;

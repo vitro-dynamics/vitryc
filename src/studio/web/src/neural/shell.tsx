@@ -91,7 +91,7 @@ function QuickTest() {
             <p id="q-help" />
           </CardHeader>
           <CardContent>
-            <Button id="q-swap" variant="primary">
+            <Button id="q-swap" variant="default">
               <ArrowLeftRight />
               <span id="q-action" />
             </Button>
@@ -285,7 +285,7 @@ export function Shell({ records }: Records) {
                 <h1 id="mode" />
                 <p id="intro" />
               </div>
-              <Button id="runGraph" variant="primary" disabled>
+              <Button id="runGraph" variant="default" disabled>
                 <Play />
                 Run graph
               </Button>

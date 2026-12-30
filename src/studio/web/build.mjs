@@ -1,4 +1,5 @@
 // Studio and the self-contained, offline Neural Lab companion.
+import { execFileSync } from "node:child_process";
 import { buildNeural } from "./neural.mjs";
 import { copyFile, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { build } from "esbuild";
@@ -41,14 +42,10 @@ await build({
   },
   logLevel: "warning",
 });
-await build({
-  absWorkingDir: import.meta.dirname,
-  entryPoints: { app: "src/app.css" },
-  outdir: "dist",
-  bundle: true,
-  minify: true,
-  external: ["/*.woff2"],
-  logLevel: "warning",
+const twBin = new URL("./node_modules/.bin/tailwindcss", root).pathname;
+execFileSync(twBin, ["-i", "src/app.css", "-o", "dist/app.css", "--minify"], {
+  cwd: import.meta.dirname,
+  stdio: "inherit",
 });
 await copyFile(at("src/index.html"), at("dist/index.html"));
 for (const icon of ["favicon.ico", "icon.svg", "apple-icon.png"]) {

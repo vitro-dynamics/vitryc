@@ -277,6 +277,15 @@ export function BillingPanel() {
                 <span className="mono">
                   {status.status === "trialing" ? "trialing" : "current"}
                 </span>
+              ) : p.id === "enterprise" ? (
+                <button
+                  type="button"
+                  className="button small"
+                  disabled
+                  title="Enterprise VPC & SOC 2 Type II are currently in progress"
+                >
+                  Coming soon
+                </button>
               ) : p.id !== "free" ? (
                 <button
                   type="button"

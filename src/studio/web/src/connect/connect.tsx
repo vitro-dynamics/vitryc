@@ -130,8 +130,12 @@ jobs:
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setTab} className="connect-tabs">
-        <TabsList variant="line" aria-label="Connect sections">
+      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-5">
+        <TabsList
+          variant="line"
+          aria-label="Connect sections"
+          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
+        >
           <TabsTrigger value="quickstart">
             <Terminal size={14} aria-hidden="true" />
             Quickstart &amp; CI
@@ -379,7 +383,7 @@ jobs:
                   </div>
                   <div className="model-connected-actions">
                     <Button
-                      variant="primary"
+                      variant="default"
                       onClick={() => navigate.go(project.id, "neural")}
                     >
                       <BrainCircuit size={14} aria-hidden="true" /> Open Neural
@@ -413,7 +417,7 @@ jobs:
                           </p>
                         </div>
                         <Button
-                          variant={isSelected ? "outline" : "primary"}
+                          variant={isSelected ? "outline" : "default"}
                           size="sm"
                           onClick={() => {
                             setCustomModelId(preset.modelId);
@@ -467,7 +471,7 @@ jobs:
                   </label>
                 </div>
                 <div>
-                  <Button type="submit" variant="primary" size="sm">
+                  <Button type="submit" variant="default" size="sm">
                     <BrainCircuit size={14} aria-hidden="true" /> Connect &amp;
                     Enable Neural Lab
                   </Button>

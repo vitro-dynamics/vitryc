@@ -548,7 +548,7 @@ test("connect gives a ready Python example and links the offline tools", async (
   assert.match(page(), /check-json/);
   assert.match(page(), /vitryc mcp/);
   assert.deepEqual(
-    [...document.querySelectorAll("aside .tools a")].map((a) =>
+    [...document.querySelectorAll('[data-slot="sidebar"] .tools a')].map((a) =>
       a.getAttribute("href"),
     ),
     process.env.STUDIO_TOOLS
@@ -565,20 +565,20 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await see("refund-agent");
   await see("db_lookup");
   // Neural Lab stays hidden from the sidebar until an open-weight model is connected
-  assert.equal($('aside a[href*="/neural"]'), null);
+  assert.equal($('[data-slot="sidebar"] a[href*="/neural"]'), null);
 
-  // Toggle shadcn sidebar-07 collapse-to-icon state
+  // Toggle official shadcn sidebar-07 collapse-to-icon state
   assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "expanded");
-  await click("Toggle sidebar");
+  await click("Toggle Sidebar");
   assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "collapsed");
-  await click("Toggle sidebar");
+  await click("Toggle Sidebar");
   assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "expanded");
 
   // Connect an open-weight model in Connect -> Open-Weight Models to unlock Neural Lab inside Studio
   window.location.hash = `#/${main}/connect?tab=models`;
   await see("Open-Weight Model Connection");
   await click("Connect & Enable Neural Lab");
-  const lab = await until(() => $('aside a[href*="/neural"]'));
+  const lab = await until(() => $('[data-slot="sidebar"] a[href*="/neural"]'));
   assert.match(lab.textContent, /Neural Lab/);
   assert.equal(lab.getAttribute("href"), `#/${main}/neural`);
   go("neural");

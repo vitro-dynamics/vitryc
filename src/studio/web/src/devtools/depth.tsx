@@ -151,7 +151,7 @@ export function DiagnosticSummary({
                 Inspect #{candidate.seq} {candidate.name}
               </Button>
               {canEdit && (
-                <Button variant="primary" size="sm" onClick={() => onStartFork(candidate.seq)}>
+                <Button variant="default" size="sm" onClick={() => onStartFork(candidate.seq)}>
                   <Icon name="devtools" /> Patch &amp; safe replay
                 </Button>
               )}

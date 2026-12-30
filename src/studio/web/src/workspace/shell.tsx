@@ -9,24 +9,27 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { tour, type Api } from "../client/api";
-import { access, type Me, type Project } from "../client/types";
+import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
   useSidebar,
-} from "../components/ui/sidebar";
+} from "@/components/ui/sidebar";
+import { tour, type Api } from "../client/api";
+import { access, type Me, type Project } from "../client/types";
 import { SidebarUpgradeCard } from "../connect/billing_panel";
 import { ConnectView } from "../connect/connect";
 import { DatabaseView } from "../connect/database";
@@ -39,9 +42,8 @@ import { CaseView } from "../review/case";
 import { CasesView, Search } from "../review/cases";
 import type { Drafts } from "../review/drafts";
 import { ActivityView, OverviewView } from "../review/overview";
-import { RailBrand } from "../shared/chrome";
 import { needsAttention, type Filter } from "../shared/format";
-import { Empty } from "../shared/ui";
+import { Empty, Logo } from "../shared/ui";
 import { WorkspaceProvider, type Workspace } from "./context";
 import {
   filterToSearch,
@@ -180,11 +182,11 @@ function ShellFrame({
             aria-current={active ? "page" : undefined}
             onClick={() => setOpenMobile(false)}
           >
-            <IconComp size={16} className="sb-icon" aria-hidden="true" />
-            <span className="sb-label">{label}</span>
-            {count !== undefined && <span className="count">{count}</span>}
+            <IconComp className={active ? "text-primary" : undefined} />
+            <span>{label}</span>
           </a>
         </SidebarMenuButton>
+        {count !== undefined && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
       </SidebarMenuItem>
     );
   };
@@ -204,10 +206,29 @@ function ShellFrame({
         Skip to content
       </a>
 
-      <Sidebar id="rail" collapsible="icon">
+      <Sidebar collapsible="icon">
         <SidebarHeader>
-          <RailBrand surface="Studio" close={() => setOpenMobile(false)} />
-          <div className="switcher sb-hide-collapsed">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild tooltip="Vitryc Studio">
+                <a href={href(project.id, "overview")}>
+                  <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden bg-foreground">
+                    <Logo size={32} />
+                  </div>
+                  <div className="grid flex-1 text-left leading-tight">
+                    <span className="truncate font-serif text-base font-black tracking-wide">
+                      VITRYC
+                    </span>
+                    <span className="truncate font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
+                      Studio
+                    </span>
+                  </div>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+
+          <div className="switcher group-data-[collapsible=icon]:hidden">
             <label htmlFor="project">Workspace</label>
             <select
               id="project"
@@ -238,7 +259,7 @@ function ShellFrame({
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-            <nav aria-label="Workspace">
+            <SidebarGroupContent>
               <SidebarMenu>
                 {navItem("overview", LayoutDashboard, "Overview")}
                 {navItem("devtools", Terminal, "DevTools")}
@@ -252,60 +273,68 @@ function ShellFrame({
                 )}
                 {navItem("activity", Activity, "Activity")}
               </SidebarMenu>
-            </nav>
+            </SidebarGroupContent>
           </SidebarGroup>
 
           <SidebarGroup>
             <SidebarGroupLabel>Operations</SidebarGroupLabel>
-            <nav aria-label="Operations">
+            <SidebarGroupContent>
               <SidebarMenu>
                 {navItem("import", Upload, "Import")}
                 {!tour && navItem("database", Database, "Database")}
                 {!tour && navItem("connect", Plug, "Connect")}
               </SidebarMenu>
-            </nav>
+            </SidebarGroupContent>
           </SidebarGroup>
 
           {can.read && (
-            <section
-              className="queue sb-hide-collapsed"
-              aria-labelledby="queue-title"
-            >
-              <h2 id="queue-title">
-                Needs attention <span>{overview.data && attention.length}</span>
-              </h2>
-              {attention.slice(0, 6).map((item) => (
-                <a
-                  key={item.id}
-                  href={href(project.id, "case", item.id)}
-                  aria-current={
-                    view === "case" && route.id === item.id ? "page" : undefined
-                  }
-                  onClick={() => setOpenMobile(false)}
-                >
-                  <i className={`dot ${item.status}`} aria-hidden="true" />
-                  <span>{item.title}</span>
-                </a>
-              ))}
-              {overview.data && !attention.length && (
-                <p className="minor">
-                  {items.length ? "All caught up." : "No cases yet."}
-                </p>
-              )}
-            </section>
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>
+                Needs attention
+                {overview.data ? ` (${attention.length})` : ""}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <div className="queue">
+                  {attention.slice(0, 6).map((item) => (
+                    <a
+                      key={item.id}
+                      href={href(project.id, "case", item.id)}
+                      aria-current={
+                        view === "case" && route.id === item.id
+                          ? "page"
+                          : undefined
+                      }
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <i className={`dot ${item.status}`} aria-hidden="true" />
+                      <span>{item.title}</span>
+                    </a>
+                  ))}
+                  {overview.data && !attention.length && (
+                    <p className="minor">
+                      {items.length ? "All caught up." : "No cases yet."}
+                    </p>
+                  )}
+                </div>
+              </SidebarGroupContent>
+            </SidebarGroup>
           )}
 
           {showTools && (
-            <section className="aside-tools sb-hide-collapsed">
-              <h2>Offline tools</h2>
-              <OfflineTools />
-            </section>
+            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel>Offline tools</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <div className="aside-tools">
+                  <OfflineTools />
+                </div>
+              </SidebarGroupContent>
+            </SidebarGroup>
           )}
         </SidebarContent>
 
         <SidebarFooter>
           {!tour && can.read && (
-            <div className="sb-hide-collapsed">
+            <div className="group-data-[collapsible=icon]:hidden">
               <SidebarUpgradeCard
                 projectId={project.id}
                 connectHref={href(project.id, "connect", "", {
@@ -315,44 +344,53 @@ function ShellFrame({
               />
             </div>
           )}
-          {account}
+          <div className="group-data-[collapsible=icon]:hidden">{account}</div>
         </SidebarFooter>
 
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset>
-        <header className="topbar">
-          <div className="topbar-left">
-            <SidebarTrigger />
-            <span className="topbar-sep" aria-hidden="true" />
-            <span className="topbar-crumb">{title}</span>
-          </div>
-          {can.read ? <Search items={items} /> : <span />}
-          {can.read && (
-            <span
-              className={link ? "sync off" : "sync"}
-              role="status"
-              title={
-                link
-                  ? link.message
-                  : tour
-                    ? "Read-only synthetic data"
-                    : "Checks for changes every 5 seconds while this tab is visible"
-              }
-            >
-              {link
-                ? "Reconnecting"
-                : revision === null
-                  ? "Connecting"
-                  : tour
-                    ? "Offline tour"
-                    : "Live"}
+      <SidebarInset className="min-w-0">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur md:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-1 h-4" />
+            <span className="truncate font-mono text-xs font-semibold tracking-wider text-foreground uppercase">
+              {title}
             </span>
-          )}
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-3">
+            {can.read ? <Search items={items} /> : null}
+            {can.read && (
+              <span
+                className={link ? "sync off" : "sync"}
+                role="status"
+                title={
+                  link
+                    ? link.message
+                    : tour
+                      ? "Read-only synthetic data"
+                      : "Checks for changes every 5 seconds while this tab is visible"
+                }
+              >
+                {link
+                  ? "Reconnecting"
+                  : revision === null
+                    ? "Connecting"
+                    : tour
+                      ? "Offline tour"
+                      : "Live"}
+              </span>
+            )}
+          </div>
         </header>
 
-        <main id="main" ref={main} tabIndex={-1}>
+        <div
+          id="main"
+          ref={main as React.RefObject<HTMLDivElement>}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1320px] min-w-0 flex-1 px-4 py-6 md:px-7 md:py-7"
+        >
           {revision === null && link && can.read && view !== "connect" ? (
             <Empty
               title="Can’t reach this project"
@@ -391,7 +429,7 @@ function ShellFrame({
           ) : (
             <ConnectView />
           )}
-        </main>
+        </div>
       </SidebarInset>
     </WorkspaceProvider>
   );
