@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Resource } from "../workspace/hooks";
 import { ago, dispositionLabel, statusLabel } from "./format";
 import type { Disposition, Status } from "../client/types";
+import { UiBadge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
 
 import {
   Activity,
@@ -78,10 +80,10 @@ export const Logo = () => (
 );
 
 export const Badge = ({ status }: { status: Status }) => (
-  <span className={`badge ${status}`}>
+  <UiBadge variant={status}>
     <Icon name={status} />
     {statusLabel[status]}
-  </span>
+  </UiBadge>
 );
 export const Decision = ({ value }: { value: Disposition }) => (
   <span className={`decision ${value}`}>{dispositionLabel[value]}</span>
@@ -140,9 +142,9 @@ export function Load<T>({
   children: (data: T) => ReactNode;
 }) {
   const retry = (
-    <button className="button" onClick={from.retry}>
+    <Button onClick={from.retry}>
       Try again
-    </button>
+    </Button>
   );
   if (from.data === null)
     return from.error ? (

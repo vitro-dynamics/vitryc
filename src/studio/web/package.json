@@ -13,9 +13,13 @@
     "test:neural": "node test/canvas-smoke.mjs dist/Neural.html && node test/bench-smoke.mjs dist/Neural.html && node test/panel-smoke.mjs dist/Neural.html"
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.5.6",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@types/react": "19.3.4",

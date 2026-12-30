@@ -5,7 +5,9 @@ from unittest import TestCase
 
 from vitryc.execution import ExecutionStore, compare_runs, fork_run, tool, trace
 from vitryc.integrations.providers import (
+    MODEL_CATALOG,
     DevToolsLangChainRecorder,
+    instrument,
     instrument_anthropic,
     instrument_openai,
 )
@@ -154,3 +156,57 @@ class ProviderInstrumentationTests(TestCase):
         self.assertEqual(saved.spans[0].output["documents"][0]["page_content"], "Refunds <= $50 allowed")
         self.assertEqual(saved.input_tokens, 900)
         self.assertEqual(saved.output_tokens, 15)
+
+    def test_unified_instrument_across_claude_openai_gemini_huggingface_qwen(self) -> None:
+        store = ExecutionStore(":memory:")
+
+        class _FakeGemini:
+            def __init__(self) -> None:
+                self.models = SimpleNamespace(generate_content=self._gen)
+
+            def _gen(self, *, contents, model: str = "gemini-2.5-pro", **kwargs):
+                return {"text": f"gem:{contents}", "usage_metadata": {"prompt_token_count": 40, "candidates_token_count": 6}}
+
+        class _FakeHF:
+            def chat_completion(self, *, messages, model: str | None = None, **kwargs):
+                return {"choices": [{"message": {"content": "hf-ok"}}], "usage": {"prompt_tokens": 55, "completion_tokens": 9}}
+
+        class _FakeQwen:
+            def __init__(self) -> None:
+                self.base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+                self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+            def _create(self, *, messages, model: str | None = None, **kwargs):
+                return {"choices": [{"message": {"content": "qwen-ok"}}], "usage": {"prompt_tokens": 70, "completion_tokens": 11}}
+
+        claude = instrument(_FakeAnthropic(), provider="claude", model="claude-sonnet-4-6")
+        openai = instrument(_FakeOpenAI(), provider="openai", model="gpt-5.4")
+        gemini = instrument(_FakeGemini(), provider="gemini", model="gemini-2.5-pro")
+        hf = instrument(_FakeHF(), provider="huggingface", model="meta-llama/Llama-3.3-70B-Instruct")
+        qwen = instrument(_FakeQwen(), provider="qwen", model="qwen3-32b")
+        auto_qwen = instrument(_FakeQwen())
+
+        with trace("multi-provider", store=store) as s:
+            claude.messages.create(model="claude-sonnet-4-6", system="allow_5000", messages=[{"role": "user", "content": "hi"}])
+            openai.chat.completions.create(model="gpt-5.4", messages=[{"role": "user", "content": "5000"}])
+            gemini.models.generate_content(contents="check")
+            hf.chat_completion(messages=[{"role": "user", "content": "hi"}])
+            qwen.chat.completions.create(messages=[{"role": "user", "content": "hi"}])
+            auto_qwen.chat.completions.create(model="qwen3-32b", messages=[{"role": "user", "content": "auto"}])
+
+        saved = store.get_run(s.run.id)
+        assert saved is not None
+        self.assertEqual(
+            [(sp.name, sp.model) for sp in saved.spans],
+            [
+                ("claude.messages", "claude-sonnet-4-6"),
+                ("openai.chat.completions", "gpt-5.4"),
+                ("gemini.models.generate_content", "gemini-2.5-pro"),
+                ("huggingface.chat_completion", "meta-llama/Llama-3.3-70B-Instruct"),
+                ("qwen.chat.completions", "qwen3-32b"),
+                ("qwen.chat.completions", "qwen3-32b"),
+            ],
+        )
+        self.assertIn("qwen3-32b", MODEL_CATALOG["qwen"])
+        with self.assertRaises(ValueError):
+            instrument(_FakeOpenAI(), provider="unknown-vendor")  # type: ignore[arg-type]

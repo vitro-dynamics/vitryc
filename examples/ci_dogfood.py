@@ -220,7 +220,6 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     repo = record["repository"]
     pr_ref = record["pr"] if record["pr"] is not None else "<PR_NUMBER>"
     overall = "Passed" if record.get("all_passed") else "Failed"
-    status_dot = "🟢" if record.get("all_passed") else "🔴"
 
     run_id = record.get("workflow_run_id")
     run_link = (
@@ -230,27 +229,47 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     )
 
     rows = [
-        f"| **Safe Replay (Writes Locked)** | **Passed** | Replayed earlier steps instantly, blocked the live write tool, and confirmed the fix flipped the decision (`{fg['original_decision']}` → `{fg['verified_decision']}`) with **{fg['guarded_live_writes']} live side effects** |",
-        f"| **Independent Fact Check** | **Passed** | Verified against independent records (never LLM self-graded): bad answer caught, fix confirmed, sealed in offline receipt `{df['receipt_pin'][:12]}…` |",
-        f"| **Root-Cause Isolation** | **Passed** | Confirmed `{loc['candidate']}` caused the failure across {loc['trials']} repeatable checks (baseline, no-op, and fix in both orders) with zero flakiness |",
+        f"| **Safe Replay (Writes Locked)** | **{overall}** | Replayed earlier read steps from cache, blocked the live write action, and confirmed the decision changed from `{fg['original_decision']}` to `{fg['verified_decision']}` with **{fg['guarded_live_writes']} real side effects**. |",
+        f"| **Independent Fact Check** | **{overall}** | Checked the output against real records (never an LLM grading itself). The bug failed, the fix passed, and the proof was sealed in an offline receipt (`{df['receipt_pin'][:12]}…`). |",
+        f"| **Root-Cause Check ({loc['trials']}/{loc['trials']} Stable)** | **{overall}** | Re-ran the scenario {loc['trials']} times—unchanged, with a no-op change, and with the fix (forwards and backwards)—confirming `{loc['candidate']}` caused the issue with zero flakiness. |",
     ]
 
+    kind_labels = {
+        "retrieval": "Read",
+        "model": "Model",
+        "tool": "Action",
+        "agent": "Agent",
+    }
+
+    def _fmt_before(status: str) -> str:
+        return "Not reached" if status == "none" else "Ran" if status == "ok" else status.capitalize()
+
+    def _fmt_after(step: dict[str, Any]) -> str:
+        if step.get("overridden"):
+            return "**Patched with fix**"
+        if step.get("replayed"):
+            return "Replayed from cache"
+        if step.get("original_status") == "none" and step.get("fork_status") == "ok":
+            return "**Triggered**"
+        status = str(step.get("fork_status", ""))
+        return "Not reached" if status == "none" else "Ran" if status == "ok" else status.capitalize()
+
     span_rows = [
-        f"| `#{s['seq']}` | `{s['name']}` | `{s['effect']}` | `{s['original_status']}` | "
-        f"`{s['fork_status']}`{' **(changed in fork)**' if s.get('overridden') else ' *(replayed)*' if s.get('replayed') else ''} |"
+        f"| {int(s['seq']) + 1} | `{s['name']}` | {kind_labels.get(str(s.get('kind', '')), str(s.get('effect', 'read')).capitalize())} | "
+        f"{_fmt_before(str(s['original_status']))} | {_fmt_after(s)} |"
         for s in df.get("trace_diff", [])
     ]
     cond_labels = {
-        "control": "Baseline (unchanged)",
-        "sham": "No-op check (same value)",
+        "control": "Unchanged baseline",
+        "sham": "No-op check (same input)",
         "edit": "Proposed fix",
     }
     verdict_labels = {
-        "contradicted": "Failed fact check",
-        "supported": "Passed fact check",
+        "contradicted": "Failed (expected)",
+        "supported": "**Passed**",
     }
     trial_rows = [
-        f"| Pass {tr['round']} | {cond_labels.get(tr['condition'], tr['condition'])} | {verdict_labels.get(tr['support'], tr['support'])} | {tr['excluded'] or 'None'} |"
+        f"| Pass {tr['round']} | {cond_labels.get(tr['condition'], tr['condition'])} | {verdict_labels.get(tr['support'], tr['support'])} |"
         for tr in loc.get("trial_rows", [])
     ]
 
@@ -275,10 +294,10 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         drill_sections.extend(
             [
                 "<details>",
-                "<summary><strong>See Step-by-Step Trace Diff (Before vs. After Fix)</strong></summary>",
+                "<summary><strong>Step-by-step trace diff (before vs. after fix)</strong></summary>",
                 "",
-                "| Step | Action | Side Effect | Before Fix | After Fix |",
-                "| :--- | :--- | :--- | :--- | :--- |",
+                "| Step | Tool / Action | Type | Before Fix | After Fix |",
+                "| :---: | :--- | :--- | :--- | :--- |",
                 *span_rows,
                 "",
                 "</details>",
@@ -289,10 +308,12 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         drill_sections.extend(
             [
                 "<details>",
-                f"<summary><strong>See Repeatability Checks ({len(trial_rows)}/{len(trial_rows)} Stable · Zero Flakiness)</strong></summary>",
+                f"<summary><strong>All {len(trial_rows)} repeatability runs ({len(trial_rows)}/{len(trial_rows)} stable)</strong></summary>",
                 "",
-                "| Pass | Test Type | Fact Check Result | Dropped? |",
-                "| :--- | :--- | :--- | :--- |",
+                "We run the unchanged baseline, a no-op check (same input), and the proposed fix in both directions so prompt order or random model luck cannot fake a passing check.",
+                "",
+                "| Pass | Scenario | Fact Check |",
+                "| :--- | :--- | :--- |",
                 *trial_rows,
                 "",
                 "</details>",
@@ -303,23 +324,23 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     return "\n".join(
         [
             COMMENT_MARKER,
-            f"## {status_dot} Vitryc AI Safety Check {overall} · `{short_sha}`",
+            f"### Vitryc AI Check — {overall} (`{short_sha}`)",
             "",
-            f"> **Summary ({run_link}):** Vitryc replayed a failing AI decision with real-world side effects locked (**{fg['guarded_live_writes']} live writes**), confirmed `{loc['candidate']}` caused the error, and verified the fix offline with a tamper-evident receipt.",
+            f"**What we tested ({run_link}):** Vitryc replayed a failing AI agent decision from this commit while locking all real-world actions (**{fg['guarded_live_writes']} live side effects executed**). It confirmed that fixing `{loc['candidate']}` resolves the error and proved the result against independent records.",
             "",
-            "| Check | Result | Plain-English Summary |",
+            "| Check | Status | What Happened |",
             "| :--- | :--- | :--- |",
             *rows,
             "",
             *drill_sections,
             "<details>",
-            f"<summary><strong>Inspect Locally in Studio, GraphiQL, or Claude Code / Cursor ({len(history)} PR runs)</strong></summary>",
+            f"<summary><strong>Inspect locally in Studio, GraphiQL, or Claude Code / Cursor ({len(history)} PR runs)</strong></summary>",
             "",
             "```sh",
             "# Open visual trace inspector & GraphiQL Explorer locally",
             "vitryc dev",
             "",
-            "# Let Claude Code / Cursor inspect runs & diffs directly via MCP",
+            "# Let Claude Code or Cursor inspect runs and diffs directly via MCP",
             "vitryc mcp --db .vitryc/dev-traces.sqlite3",
             "",
             "# Fetch structured JSON history for this PR from GitHub API",

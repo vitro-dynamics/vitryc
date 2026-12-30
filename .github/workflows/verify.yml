@@ -47,6 +47,13 @@ jobs:
             set -- "$@" --pr "${PR_NUMBER}"
           fi
           python -B -m examples.ci_dogfood run "$@"
+      - name: Typecheck, audit, and test @vitryc/sdk (TypeScript SDK + Vercel AI middleware)
+        working-directory: src/sdk
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+          npm run check
+          npm test
       - name: Typecheck, audit, and test Pothos + GraphQL Yoga TypeScript API
         working-directory: src/studio/server
         run: |

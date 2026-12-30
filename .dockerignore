@@ -29,3 +29,4 @@
 src/studio/web/node_modules
 src/studio/web/dist
 src/studio/server/node_modules
+src/sdk/node_modules

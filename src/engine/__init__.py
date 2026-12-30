@@ -20,7 +20,9 @@ from vitryc.execution import (
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubRun
 from vitryc.integrations.providers import (
+    MODEL_CATALOG,
     DevToolsLangChainRecorder,
+    instrument,
     instrument_anthropic,
     instrument_gemini,
     instrument_google,
@@ -65,6 +67,8 @@ __all__ = [
     "JsonlSink",
     "HttpLogSink",
     "MultiSink",
+    "MODEL_CATALOG",
+    "instrument",
     "instrument_openai",
     "instrument_anthropic",
     "instrument_google",

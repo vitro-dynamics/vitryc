@@ -1,0 +1,18 @@
+{
+  "name": "@vitryc/sdk",
+  "version": "0.29.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency TypeScript SDK for Vitryc: provider-typed instrument(), Vercel AI SDK middleware, and write-locked fork/replay.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/sdk.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3"
+  }
+}
