@@ -138,4 +138,19 @@ if __name__ == "__main__":
     # A fork can't import from the script being run, so use this file as a module.
     from examples.devtools_fork_demo import run_demo
 
-    print(json.dumps(run_demo(), indent=2))
+    result = run_demo()
+    print(json.dumps(result, indent=2))
+    # The product CI job runs this fixture. A printed diff is not a passing check.
+    expected = {
+        "original_decision": "rejected",
+        "blocked_fork_status": "blocked",
+        "refund_step_in_blocked_fork": "blocked",
+        "verified_fork_decision": "approved",
+        "replayed_steps": 1,
+    }
+    if (
+        any(result[key] != value for key, value in expected.items())
+        or result["comparison"]["mode"]["experiment"] != "reexecution"
+        or result["comparison"]["status"]["experiment"] != "ok"
+    ):
+        raise SystemExit("Fork regression: check recorded prefix, guarded write and mock branch")

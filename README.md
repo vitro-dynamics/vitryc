@@ -1,11 +1,15 @@
 # Vitryc
 
-**Check what an AI agent says it did.**
+**Fork an AI agent’s execution. Change one input. See what changes downstream.**
 
-An agent says CI passed. Did both workflows succeed, on the right commit?
-Vitryc records the proposed answer, checks it against evidence you select and
-keeps the original intact while you test a possible fix. A successful tool call
-is not proof that the job was done.
+Record model and tool calls with the Python SDK. In Studio, pick a step, replay
+the recorded prefix and run a new branch with a registered agent. Compare the
+decisions and check both against evidence you control. Without a runner, Studio
+shows a simulation and leaves uncomputed steps unknown. The original stays intact.
+
+Start with `make try` for an editable agent, or [choose a deployment](docs/platform.md)
+for private Studio, the SDK, a local chat model or open-weight Neural Lab.
+CI is one example of a claim you can check, not a prerequisite.
 
 [Two-page pilot brief](docs/Vitryc-Sales-Brochure.pdf) ·
 [Technical reference](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
