@@ -111,18 +111,24 @@
   h3 { font-size:23px; margin-bottom:8px; }
   .flow { display:flex; flex:1; flex-direction:column; justify-content:space-evenly; gap:15px; padding:18px var(--gutter); }
   .rule { border-top:1px solid var(--line); padding-top:13px; }
-  .cols, .tri { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .cols, .tri, .quad { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
   .tri { grid-template-columns:repeat(3,1fr); gap:22px; }
+  .quad { gap:14px 20px; margin-top:6px; }
+  .quad > div { background:var(--soft); border-top:2px solid var(--ink); padding:11px 14px; }
+  .quad > div:first-child { border-top-color:var(--orange); }
+  .quad h3 { font-size:18px; margin-bottom:4px; }
+  .quad p { font-size:13.5px; line-height:1.42; margin:0; }
+  .quad .caption { margin-bottom:4px; font-size:10.5px; }
   .cols > div + div { border-left:1px solid var(--line); padding-left:26px; }
   .small, .cols p, .tri p { font-size:15px; line-height:1.48; }
   .note { font-size:14px; line-height:1.48; }
   .caption { color:var(--muted); margin-bottom:7px; }
   .dark .caption, .highlight { color:#ff874f; }
-  .branch { background:var(--soft); padding:19px 22px; }
-  .branch svg { display:block; width:100%; max-height:176px; font:600 17px "VitroGeist",sans-serif; fill:var(--ink); }
+  .branch { background:var(--soft); padding:15px 20px; }
+  .branch svg { display:block; width:100%; max-height:148px; font:600 17px "VitroGeist",sans-serif; fill:var(--ink); }
   .branch .micro { font:500 12px var(--mono); letter-spacing:.04em; fill:#53534d; }
   .branch .node { font:600 17px var(--mono); }
-  .branch figcaption { padding-top:13px; margin-top:7px; border-top:1px solid var(--line); }
+  .branch figcaption { padding-top:10px; margin-top:6px; border-top:1px solid var(--line); }
   .strip { padding:17px var(--gutter); }
   pre { margin:0; font:500 14px/1.58 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
   .snippet { padding:17px 21px; margin-top:14px; }
@@ -158,7 +164,7 @@
     .slash { display:none; }
     .brand { font-size:25px; gap:6px; }
     .brand svg { width:32px; height:32px; }
-    .hero, .cols, .tri, .row { grid-template-columns:1fr; }
+    .hero, .cols, .tri, .quad, .row { grid-template-columns:1fr; }
     .hero svg, .row:first-child { display:none; }
     .intro { font-size:17px; }
     h1 { font-size:9vw; }
@@ -196,7 +202,7 @@
         </div>
         <div class="label">Overview <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Controlled Counterfactual Lab &amp; Epistemic Verifier</div>
+      <div class="eyebrow">Local-First AI Counterfactual Lab &amp; Epistemic Verifier</div>
       <div class="hero">
         <h1>Fork an AI run<b>.</b><br>Verify the decision<b>.</b></h1>
         <svg viewBox="0 0 142 122" aria-hidden="true">
@@ -207,13 +213,33 @@
           <circle cx="125" cy="98" r="16" fill="none" stroke="#ff4f00" stroke-dasharray="2 3"/>
         </svg>
       </div>
-      <p class="intro">Observability dashboards show logs and green HTTP 200s. Vitryc lets engineers fork an execution mid-flight with wrapped writes blocked, run controlled experiments, and verify decisions against independent bitemporal evidence—100% locally.</p>
+      <p class="intro">Observability dashboards show logs and green HTTP 200s. Vitryc lets engineers fork any AI execution mid-flight with live writes locked, isolate why it failed under scientific controls, and prove the fix against independent bitemporal evidence—100% locally.</p>
     </div>
     <div class="flow">
       <section>
-        <div class="eyebrow">Studio DevTools / Guided release example</div>
-        <h3>Why did the agent recommend the wrong build?</h3>
-        <p>The approved build is <code>build-42</code>. A registry correction says the published build is <code>build-99</code>. The agent read the first entry in the history and missed the correction.</p>
+        <div class="eyebrow">The Stack / Four integrated pillars</div>
+        <div class="quad">
+          <div>
+            <div class="caption">01 / Frontier Labs</div>
+            <h3>OpenAI · Anthropic · Gemini</h3>
+            <p>Drop-in native SDK instrumentation that keeps response objects untouched, captures full payloads, and guarantees zero prompt egress.</p>
+          </div>
+          <div>
+            <div class="caption">02 / Open Weights &amp; Neural Lab</div>
+            <h3>Ollama · vLLM · SGLang · HF</h3>
+            <p>First-class local and self-hosted weight tracing plus Level-3 activation and residual interventions inside the offline Neural Lab.</p>
+          </div>
+          <div>
+            <div class="caption">03 / Logging &amp; Real-Time Events</div>
+            <h3>Sinks · Event-Driven SSE · Electric</h3>
+            <p>Zero-dependency JSONL/stdout and HTTP log sinks (Datadog, Loki, Vector, CloudWatch) plus real-time SSE push and Electric SQL—zero polling.</p>
+          </div>
+          <div>
+            <div class="caption">04 / Surfaces, Data &amp; CI/CD</div>
+            <h3>Studio · GraphQL · PG 17 · CLI · MCP</h3>
+            <p>Local DevTools and unified GraphQL API (embedded SDL docs) on SQLite or Postgres 17, CLI, read-only MCP stdio server, and GitHub Actions PR receipts.</p>
+          </div>
+        </div>
       </section>
       <figure class="branch">
         <div class="drawing">
@@ -233,15 +259,11 @@
             <text x="383" y="149" class="micro">+ review call</text>
           </svg>
         </div>
-        <figcaption class="small"><strong>Original vs. Fork.</strong> Replay the recorded history up to <code>published_build</code>. Replace its output only in the fork. The registered runner calls <code>recommend</code> again. The diff shows a new decision, a new call to <code>review_queue</code> and a change in support.</figcaption>
+        <figcaption class="small"><strong>How it works in one fork.</strong> Replay the recorded prefix in 0 ms with live writes blocked, override one upstream read (<code>build-42 → build-99</code>), re-execute downstream through your runner, and verify the new decision against the exact same independent evidence.</figcaption>
       </figure>
-      <div class="cols">
-        <div><h3>Recheck the finding</h3><p>Use <strong>Export receipt</strong> and keep its pin separately. A reviewer can use <strong>Verify receipt</strong> with independent records to recompute support without calling the agent.</p></div>
-        <div><h3>Rerun the fix</h3><p>Change <code>history[0]</code> to <code>history[-1]</code> in the example. Choose <strong>Recheck current agent</strong> for a fresh run without an override. Expect a hold. Undo the fix to reproduce the error.</p></div>
-      </div>
     </div>
     <div class="strip dark">
-      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; From an authorized checkout with Docker Compose, open the private URL with the printed token. Select <strong>DevTools → release-check</strong>. Set <strong>Known by</strong> to 30 and choose <strong>Run 6 trials</strong>. Real Python runs, synthetic data, no provider key or deployment.</p>
+      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; Launch local Studio with Docker Compose, open the private URL, select <strong>DevTools → release-check</strong>, set <strong>Known by = 30</strong>, and click <strong>Run 6 trials</strong>. Real Python runs, zero provider keys required.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -257,35 +279,34 @@
           <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
           <span>VITRYC<b>.</b></span>
         </div>
-        <div class="label">Fork &amp; replay <span class="slash">/</span> Private pilot</div>
+        <div class="label">How it works <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Why Vitryc / Python SDK &amp; Studio DevTools</div>
-      <h2>Not another trace dashboard.</h2>
-      <p class="intro">Cloud tracing tools show logs and LLM-as-a-judge scores. Vitryc gives engineers a deterministic counterfactual lab: process-isolated replay, built-in scientific controls, and independent verification with zero prompt egress.</p>
+      <div class="eyebrow">How It Works / Deterministic Counterfactual Lab</div>
+      <h2>Record once. Fork safely. Isolate cause.</h2>
+      <p class="intro">Cloud tracing tools show logs and LLM-as-a-judge scores. Vitryc gives engineers a deterministic counterfactual lab: process-isolated replay, built-in scientific controls, and event-driven observability with zero prompt egress.</p>
     </div>
     <div class="flow">
       <section>
-        <div class="caption">01 / Instrument once</div>
-        <h3>Capture full payloads and declare side effects</h3>
-        <p class="small">Wrap tool, retrieval and model calls with <code>@vitryc.tool</code>. Native OpenAI, Anthropic, Google Gemini, open-weight (Ollama/vLLM/HF) and LangGraph SDK objects return untouched while every step is captured immutably.</p>
-        <div class="snippet dark"><pre><span class="highlight">@vitryc.tool</span>(kind="retrieval", effect="read")
-def retrieve_policy(topic: str) -> dict:
-    return {"ceiling_cents": 2000}
+        <div class="caption">01 / Instrument frontier &amp; open weights + stream logs</div>
+        <h3>Capture full payloads, declare side effects, emit structured sinks</h3>
+        <p class="small">Wrap tools with <code>@vitryc.tool</code> and instrument OpenAI, Anthropic, Gemini, Ollama/vLLM/HF or LangGraph. Native return objects stay intact while traces save locally and stream to JSONL/stdout or HTTP collectors.</p>
+        <div class="snippet dark"><pre><span class="highlight">vitryc.instrument_openai</span>(client)  # or _anthropic / _gemini / _open_weights
+sinks = <span class="highlight">vitryc.MultiSink</span>([vitryc.JsonlSink("runs.jsonl"), vitryc.HttpLogSink(URL)])
 
-with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as orig:
+with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, sinks=sinks) as orig:
     orig.set_decision(run_agent())</pre></div>
       </section>
       <section class="rule">
         <div class="caption">02 / Process-isolated fork &amp; replay</div>
-        <h3>Replay the prefix in 0 ms—keep writes blocked</h3>
-        <p class="small">Fork any step in Studio or via GraphQL (<code>POST /api/projects/{id}/graphql</code>). Earlier reads replay from the immutable cassette; downstream runs execute in a bounded child process that blocks every tool not explicitly labelled <code>read</code>.</p>
+        <h3>Replay the prefix in 0 ms—keep live writes locked</h3>
+        <p class="small">Fork any step from Studio, CLI, MCP, or GraphQL (<code>POST /api/projects/{id}/graphql</code>). Earlier reads replay from the immutable cassette; downstream runs execute in a bounded child process that fail-closes every tool not labelled <code>read</code>—monotonically across nested forks.</p>
         <div class="snippet dark"><pre>vitryc studio --db .vitryc/traces.sqlite3 \
   <span class="highlight">--runner refund-agent=my_agent:run_agent</span></pre></div>
-        <p class="ref">Unified GraphQL API + Embedded SDL Docs · SDK: fork_run() / compare_runs()</p>
+        <p class="ref">GraphQL + Embedded SDL Docs · Event-Driven SSE (Zero Polling) · fork_run() / compare_runs()</p>
       </section>
       <div class="cols rule">
         <div><div class="caption">03 / Sham-controlled localization</div><h3>Run six trials</h3><p>Screen candidate upstream reads using forward and reverse <strong>fresh read</strong>, <strong>same-value sham</strong> and <strong>proposed edit</strong> forks. Separate genuine causal leads from noise or nondeterminism.</p></div>
-        <div><div class="caption">04 / Drift-gated model matrix</div><h3>Compare models fairly</h3><p>Swap models on one exact frozen prefix with an unchanged control every round. If the control drifts, the entire series aborts automatically instead of reporting noisy rankings.</p></div>
+        <div><div class="caption">04 / Drift-gated model matrix</div><h3>Compare models fairly</h3><p>Swap frontier or open-weight models on one exact frozen prefix with an unchanged control every round. If the control drifts, the series aborts automatically instead of reporting noisy rankings.</p></div>
       </div>
       <p class="note accent"><strong>Honest execution modes.</strong> Every run is explicitly typed as <code>recorded</code>, <code>reexecution</code> (live recomputation through a registered runner), or <code>simulation</code> (downstream marked <code>uncomputed</code>)—never fabricating verdicts.</p>
     </div>
@@ -305,24 +326,25 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
         </div>
         <div class="label">Evidence <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Verification / Independent observations</div>
-      <h2>What actually happened?</h2>
-      <p class="intro">The operator chooses the question, source, subject, revision and time window. Vitryc preserves the agent’s answer and checks it against a separate observation.</p>
+      <div class="eyebrow">Verification / Independent Bitemporal Evidence</div>
+      <h2>Prove what actually happened.</h2>
+      <p class="intro">An agent can exit HTTP 200 and still violate policy when upstream records change or arrive late. Vitryc evaluates claims over three-valued bitemporal logic (<code>clear</code>, <code>violation</code>, <code>unknown</code>) and fails closed.</p>
     </div>
     <div class="flow">
       <section>
-        <h3>Three ways a successful call can mislead an agent</h3>
-        <p class="small">These local exercises run real tests, file copies and ledger updates on disposable data.</p>
+        <h3>Out-of-the-box playbooks for high-risk domains</h3>
+        <p class="small">Shipped in <code>examples/domains/</code>—each demonstrates guarded forking with zero live writes and verifiable recovery.</p>
         <div class="cases small">
-          <div class="row caption"><span>Workflow</span><span>Agent’s signal</span><span>Operator’s evidence</span></div>
-          <div class="row"><h3>Code<code>“passed”</code></h3><p>A smoke test passes with 20 rows.</p><p>The full test exits 1. Pagination drops the last row when there are 21.</p></div>
-          <div class="row"><h3>Operations<code>“restored”</code></h3><p>The backup copy has the expected size.</p><p>Reopening the file reveals <code>build-41</code> instead of <code>build-42</code>.</p></div>
-          <div class="row"><h3>Finance<code>“paid”</code></h3><p>Gross credits cover a $10 payment.</p><p>The ledger includes a $2.50 reversal. The net credit is only $7.50.</p></div>
+          <div class="row caption"><span>Domain</span><span>Agent’s stale signal</span><span>Independent evidence &amp; guarded fix</span></div>
+          <div class="row"><h3>Healthcare<code>clinical_triage</code></h3><p>Approves discharge on baseline lab potassium <code>4.1 mmol/L</code>.</p><p>Late lab revision <code>5.8 mmol/L</code> flips verdict to <code>hold_physician_review</code>.</p></div>
+          <div class="row"><h3>Finance<code>treasury_wire</code></h3><p>Clears <code>$48,000</code> wire from provisional gross credit balance.</p><p>Settlement reversal drops net funds to <code>$19,500</code>; fork halts wire before dispatch.</p></div>
+          <div class="row"><h3>Cloud Ops<code>cloud_deploy</code></h3><p>Canary smoke check returns HTTP <code>200 OK</code> and promotes.</p><p>Error-budget telemetry (<code>47%</code> p99 spike) triggers deterministic <code>rollback_canary</code>.</p></div>
+          <div class="row"><h3>Compliance<code>contract_review</code></h3><p>Approves vendor clause against cached prior-quarter template.</p><p>Updated regulatory addendum flags breach prior to signature execution.</p></div>
         </div>
       </section>
       <section>
-        <h3>When did the registry correction become visible?</h3>
-        <p class="small">At event time 20, move <strong>Known by</strong> in Studio. Only the evidence for “promote” changes.</p>
+        <h3>Two-clock bitemporal audit (<code>at</code> vs. <code>known</code>)</h3>
+        <p class="small">At event time 20, scrub <strong>Known by</strong> in Studio. Late corrections update current support without rewriting history.</p>
         <div class="trip">
           <div><span class="caption">21 / No review yet</span><strong>Unknown</strong></div>
           <div><span class="caption">25 / Builds match</span><strong class="ok">Supported</strong></div>
@@ -330,13 +352,13 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
         </div>
       </section>
       <div class="cols rule">
-        <div><h3>Two-key signed corroboration</h3><p>Require matching eligible facts from two distinct OpenSSH Ed25519 signers. Even when both sources agree a threshold failed, differing values (8 vs. 9) fail closed to <code>unknown</code>.</p></div>
-        <div><h3>Zero-egress proof receipts</h3><p>Export a canonical SHA-256 support receipt (<code>vitryc-support-v1</code>). Another engineer or CI gate recomputes support offline with a trusted local contract—without ever receiving prompts or traces.</p></div>
+        <div><h3>Two-key Ed25519 corroboration</h3><p>Require matching eligible facts from two distinct OpenSSH Ed25519 signers. Even when both sources flag a threshold failure, disagreeing values fail closed to <code>unknown</code>.</p></div>
+        <div><h3>Zero-egress proof receipts</h3><p>Export a canonical SHA-256 support receipt (<code>vitryc-support-v1</code>). Peers or CI gates recompute support offline with a trusted contract—never receiving prompts or traces.</p></div>
       </div>
     </div>
     <div class="strip dark">
       <div class="eyebrow">Dogfooded in CI/CD / GitHub Actions</div>
-      <p class="small">Vitryc runs on every pull request in our own GitHub Actions pipeline—executing guarded forks, differential receipt checks and 6-trial localization, then recording structured, API-recallable JSON receipts directly on the PR alongside manual <code>make review-pr</code> checks.</p>
+      <p class="small">Vitryc verifies every pull request in our own GitHub Actions workflow—running guarded forks, differential receipts and 6-trial localization, then posting structured, API-recallable JSON receipts directly onto the PR.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -352,21 +374,21 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
           <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
           <span>VITRYC<b>.</b></span>
         </div>
-        <div class="label">Evaluation <span class="slash">/</span> Private pilot</div>
+        <div class="label">Architecture <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Private deployment / Full-stack depth</div>
+      <div class="eyebrow">Private Deployment / Full-Stack Depth</div>
       <h2>Agent → Model → Neural. All local.</h2>
-      <p class="intro">Zero cloud account, zero prompt egress, zero core Python dependencies. Deploy privately on one machine or inside your own VPC and inspect down to the layer you need.</p>
+      <p class="intro">Zero cloud account, zero prompt egress, zero core Python dependencies. Deploy privately on one workstation or inside your VPC with PostgreSQL 17 and Electric SQL.</p>
     </div>
     <div class="flow">
       <section>
-        <div class="caption">01 / Private Studio + GraphQL</div>
-        <h3>Self-host on one machine or with Postgres 17 + Electric</h3>
-        <p class="small">Run <code>make self-host</code> and <code>make self-host-token</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for Postgres 17 + <code>electric.ax</code> revision sync. Every workflow is exposed over authenticated GraphQL with embedded SDL docs and streams to JSONL/HTTP log sinks out of the box.</p>
+        <div class="caption">01 / Private Studio, GraphQL &amp; Event-Driven Sync</div>
+        <h3>Single-node SQLite or PostgreSQL 17 + Electric SQL</h3>
+        <p class="small">Run <code>make self-host</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for PostgreSQL 17 (<code>wal_level=logical</code>) + <code>electric.ax</code> sync. Studio receives instant state updates over event-driven Server-Sent Events (zero polling), while GraphQL (with embedded SDL docs), CLI, and a read-only MCP stdio server expose every workflow.</p>
       </section>
       <section class="rule">
-        <div class="caption">02 / Host-isolated local AI</div>
-        <h3>Evaluate local safetensors chat models safely</h3>
+        <div class="caption">02 / Host-isolated local AI &amp; Open Weights</div>
+        <h3>Evaluate local safetensors, Ollama &amp; vLLM models safely</h3>
         <p class="small">Keep weights on your host while Studio runs isolated workflows in Docker (<code>make pilot-ai CHECKPOINT=...</code>) or standalone via Python:</p>
         <div class="snippet dark"><pre>work=$(mktemp -d)
 HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
@@ -378,14 +400,14 @@ HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
         <div class="caption">03 / Neural Lab · Level-3 open-weight interventions</div>
         <h3>Drill into transformer activations when open weights allow</h3>
         <p class="small">Apply the same controlled intervention discipline down to activation and residual swaps using the offline browser canvas (<strong>Studio → Neural Lab</strong>) and separate pinned open-weight checkpoint runner—never fabricating internals for closed APIs.</p>
-        <p class="ref">lab/neural/README.md · Offline kit: make neural-lab</p>
+        <p class="ref">src/lab/neural/README.md · Offline kit: make neural-lab</p>
       </section>
     </div>
     <section class="pilot dark">
       <div class="eyebrow">Vitro Dynamics Limited</div>
       <h3>Start with one broken agent decision.</h3>
       <p class="small">Contact <a href="https://vitrodynamics.io">Vitro Dynamics</a> to run Vitryc on your own workflow. Fork one recorded failure, verify the fix under controls, and hand a peer a zero-egress receipt to recheck offline.</p>
-      <p class="note">Local-first · Framework-friendly · Built by Vitro Dynamics Limited.</p>
+      <p class="note">Local-first · Event-driven · Framework-friendly · Built by Vitro Dynamics Limited.</p>
     </section>
     <footer>
       <span>Vitro Dynamics Limited</span>
