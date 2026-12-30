@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from lab.neural.registry import panel
+from lab.neural.registry import panel, plan
 from lab.neural.registry_audit import _contrast
 
 
@@ -68,6 +68,20 @@ class RegistryPilot(TestCase):
                 broken = deepcopy(obs)
                 broken[index][key] = value
                 _contrast(rows, broken, 1)
+
+    def test_custom_plan_preserves_codes_and_requires_distinct_holdout(self):
+        with TemporaryDirectory() as folder:
+            csv = Path(folder) / "pairs.csv"
+            rows = ["registry,subject,code"] + [
+                f"{group},subject-{i},00{i}" for group in ("first", "second") for i in range(4)
+            ]
+            csv.write_text("\n".join(rows))
+            frozen = plan(Path(folder), custom=True)
+            self.assertEqual(frozen["batches"]["holdout"][1]["claim"], "001")
+            self.assertEqual(len(frozen["batches"]["discovery"]), 44)
+            csv.write_text("\n".join(rows).replace("second", "first"))
+            with self.assertRaisesRegex(ValueError, "holdout"):
+                plan(Path(folder), custom=True)
 
     def test_source_pin_precedes_parsing(self):
         with TemporaryDirectory() as folder:

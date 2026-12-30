@@ -37,19 +37,25 @@ def panel(data):
             )
         )
     http, states = tables
+    return _batches(
+        [
+            (
+                "discovery",
+                "HTTP",
+                [
+                    (r["Description"], r["Value"])
+                    for r in http
+                    if r["Value"] in ("200", "201", "202", "203")
+                ],
+            ),
+            ("holdout", "State FIPS", [(r["STATE_NAME"], r["STATE"]) for r in states[:4]]),
+        ]
+    )
+
+
+def _batches(domains):
     cases = {}
-    for split, registry, items in [
-        (
-            "discovery",
-            "HTTP",
-            [
-                (r["Description"], r["Value"])
-                for r in http
-                if r["Value"] in ("200", "201", "202", "203")
-            ],
-        ),
-        ("holdout", "State FIPS", [(r["STATE_NAME"], r["STATE"]) for r in states[:4]]),
-    ]:
+    for split, registry, items in domains:
         batch = []
         for i, (name, code) in enumerate(items):
             foil = items[i ^ 1][1]
@@ -75,11 +81,36 @@ def panel(data):
     return cases
 
 
-def plan(data):
+def _custom(data):
+    raw = (data / "pairs.csv").read_bytes()
+    rows = list(csv.reader(raw.decode("utf8").splitlines()))
+    if not rows or rows[0] != ["registry", "subject", "code"] or len(rows) != 9:
+        raise ValueError("Expected registry,subject,code and two groups of four records")
+    domains = []
+    for split, group in (("discovery", rows[1:5]), ("holdout", rows[5:])):
+        if any(
+            len(r) != 3 or any(not v.isprintable() or not v or v.strip() != v for v in r)
+            for r in group
+        ):
+            raise ValueError("Expected three nonempty single-line fields")
+        registries, subjects, codes = zip(*group)
+        if len(set(registries)) != 1 or len(set(subjects)) != 4 or len(set(codes)) != 4:
+            raise ValueError("Each registry needs four different subjects and codes")
+        for a, b in zip(codes[::2], codes[1::2]):
+            if len(a) != len(b) or sum(x != y for x, y in zip(a, b)) != 1 or "withheld" in (a, b):
+                raise ValueError("Adjacent codes must differ by one character")
+        domains.append((split, registries[0], list(zip(subjects, codes))))
+    if domains[0][1] == domains[1][1]:
+        raise ValueError("Supply a separate holdout registry")
+    return _batches(domains), {"pairs.csv": sha256(raw).hexdigest()}
+
+
+def plan(data, *, custom=False):
+    batches, sources = _custom(data) if custom else (panel(data), SOURCES)
     return dict(
-        version="vitryc-registry-1",
-        sources=SOURCES,
-        batches=panel(data),
+        version="vitryc-registry-custom-1" if custom else "vitryc-registry-1",
+        sources=sources,
+        batches=batches,
         checkpoints={p: digest(catalog()[p]) for p in PINS},
         repetitions=2,
         protocol="CPU BF16, 6 threads, 512 tokens max, FP32 ABC head. Swap residual after block floor(num_layers/2)-1, both directions. Site = sole differing token; complement = all others.",
@@ -90,6 +121,9 @@ def plan(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="Pinned http.csv and state.txt directory")
+    parser.add_argument(
+        "--custom", action="store_true", help="Use two registries from DATA/pairs.csv"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan")
     run = sub.add_parser("run")
@@ -103,7 +137,7 @@ def main():
     audit.add_argument("second", type=Path)
     audit.add_argument("--checkpoint", type=Path, help="Recompute ABC scores from the pinned head")
     study = parser.parse_args()
-    frozen = plan(study.data)
+    frozen = plan(study.data, custom=study.custom)
     if study.cmd == "plan":
         result = frozen
     elif study.cmd == "run":

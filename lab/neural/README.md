@@ -100,6 +100,21 @@ A site swap in one direction and a complement swap in the reverse direction cons
 
 The optional check recomputes the three dot products from the recorded final vector and the checkpoint's output rows using double-precision summation. If the original winning margin exceeds twice the largest absolute difference for a row, the measured discrepancy cannot reverse that winner. This tests readout arithmetic, not the origin of the saved activation. Keep a separately pinned copy of the kit and rerun on independently obtained weights to check origin.
 
+### Run the same intervention on your own two registries
+
+Use `python -m lab.neural.registry data --custom plan` and keep `--custom` before
+`run` and `audit` too. Put one UTF-8 file in `data/pairs.csv` with the exact header
+`registry,subject,code`. Supply four distinct records in one registry for discovery,
+then four in a different registry for holdout. Codes are text. Adjacent pairs (1–2,
+3–4) must differ in exactly one character, and the model must tokenize the change
+as exactly one aligned token. Checkpoint runs reject misalignment. Keep the
+source and plan hash independently; the tool cannot certify your labels.
+
+The same fixed midpoint, donor controls and replication rules apply. A negative or
+incomplete baseline is a result, not a reason to choose a new pair. A passing result
+only localizes a **decision contrast at a tested token and layer**, not the origin of
+a reasoning error or a transferable repair.
+
 ## Missing evidence without prompt tuning
 
 Source checkout or dedicated missing-evidence kit only. `missing` is a separate pilot, **not** an automatic fallback in the model, SDK or Canvas. Use the kit's pinned [Census county data](https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt) as `data/counties.txt` and [country-code table](https://github.com/datasets/country-codes) as `data/countries.csv`. Never update a pin to make a changed source pass. From a little-endian CPU with the same dependencies as the registry pilot:
@@ -139,6 +154,15 @@ Each model receives 128 rows: eight subjects, two claims and eight conditions. T
 **The bound:** Let `x` be the model's entire input and `f(x)` a deterministic availability decision from any part of its computation. When two cases have identical `x` and opposite availability labels, the same `f(x)` is wrong on at least one case. Over equally weighted pairs the accuracy ceiling is 1/2. Randomizing independently of the hidden status cannot improve expected accuracy. This is a bound on paired **availability**, not on general task accuracy. A live lookup changes the input and is outside the bound.
 
 The audit checks token IDs, masks, observed activations and A/B/C logits for exact twin equality. It separately grades the frozen classifier, the raw comparison, the host's preservation/abstention behavior and final verdict correctness. The host gets fields deliberately absent from model inputs, so this is not a fair accuracy contest between classifiers. Use `--checkpoint` to independently check head arithmetic; offline audits alone do not verify the projection or authenticate the captures.
+
+### Recheck the boundary observations with the product
+
+From the current source checkout with the current SDK installed, run
+`python -m lab.neural.boundary_review /path/to/Vitryc-Boundary > review.json`.
+This reopens the original logs and snapshots, preserves every model proposal and
+compares the SDK verdict against the original case design. Only the host metadata
+is simulated. There is no model execution or signature requirement in this replay.
+It is a regression check on a known panel, not a new performance benchmark.
 
 ## Archived research
 
