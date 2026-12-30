@@ -140,23 +140,24 @@ export function SidebarUpgradeCard({
 
   return (
     <aside
-      aria-label="Upgrade workspace plan"
+      aria-label="Free beta status"
       className="w-full min-w-0 space-y-2.5 overflow-hidden border border-sidebar-border border-l-3 border-l-primary bg-card p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-          Free Plan
+          Team Cloud
         </span>
         <span className="bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
-          14d free
+          Free Beta
         </span>
       </div>
       <div className="space-y-1">
         <p className="text-xs font-semibold text-foreground">
-          Upgrade to Team Cloud
+          Currently in Free Beta
         </p>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Hosted Postgres, <code>vitryc[bot]</code> PR checks &amp; 50k runs/mo.
+          Hosted Postgres 17, <code>vitryc[bot]</code> PR checks &amp; 50k
+          runs/mo are free during open beta.
         </p>
       </div>
       <div className="flex flex-col gap-1.5 pt-0.5">
@@ -168,15 +169,8 @@ export function SidebarUpgradeCard({
           disabled={busy}
           onClick={() => void startTrial()}
         >
-          {busy ? "Opening…" : "Start 14-day trial"}
+          {busy ? "Opening…" : "View beta plans"}
         </Button>
-        <a
-          href={connectHref}
-          onClick={() => onNavigate?.()}
-          className="text-center font-mono text-[11px] font-medium text-primary hover:underline"
-        >
-          Compare plans →
-        </a>
       </div>
     </aside>
   );
@@ -261,17 +255,12 @@ export function BillingPanel() {
         <div>
           <h2>Plan &amp; GitHub App</h2>
           <p className="minor">
-            Current workspace plan: <b>{status.planId}</b> ({status.status}).
-            {status.planId === "free" && " Paid plans include a 14-day free trial."}
-            {!status.stripeConfigured
-              ? " Set STRIPE_SECRET_KEY & STRIPE_PRICE_TEAM to activate live Stripe Checkout."
-              : " Powered by Stripe."}
+            Vitryc Cloud Studio is <b>currently in Free Beta</b>. Team Cloud
+            features are unlocked at no cost during open beta; Enterprise VPC is
+            coming soon.
           </p>
         </div>
-        <UiBadge variant="default">
-          {status.planId}
-          {status.status === "trialing" ? " · 14d trial" : ""}
-        </UiBadge>
+        <UiBadge variant="clear">Free Beta</UiBadge>
       </header>
 
       <div className="space-y-4 p-5">
@@ -303,9 +292,13 @@ export function BillingPanel() {
                   <span className="font-serif text-base font-black text-primary">
                     ${p.priceMonthlyUsd}/mo
                   </span>
-                  {p.trialDays > 0 ? (
-                    <span className="ml-1.5 font-mono text-[11px] font-medium text-muted-foreground">
-                      ({p.trialDays} days free)
+                  {p.id === "team" ? (
+                    <span className="ml-1.5 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
+                      Currently in Free Beta
+                    </span>
+                  ) : p.id === "enterprise" ? (
+                    <span className="ml-1.5 font-mono text-[10px] font-semibold text-muted-foreground uppercase">
+                      Coming soon
                     </span>
                   ) : null}
                 </p>
@@ -316,9 +309,7 @@ export function BillingPanel() {
               </div>
               <div className="shrink-0">
                 {p.id === status.planId ? (
-                  <UiBadge variant="clear">
-                    {status.status === "trialing" ? "Trialing" : "Current"}
-                  </UiBadge>
+                  <UiBadge variant="clear">Current</UiBadge>
                 ) : p.id === "enterprise" ? (
                   <Button
                     type="button"
@@ -329,18 +320,20 @@ export function BillingPanel() {
                   >
                     Coming soon
                   </Button>
-                ) : p.id !== "free" ? (
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void upgrade(p.id)}
-                  >
-                    {p.trialDays > 0
-                      ? `Start ${p.trialDays}-day free trial`
-                      : "Upgrade"}
-                  </Button>
+                ) : p.id === "team" ? (
+                  status.stripeConfigured ? (
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void upgrade(p.id)}
+                    >
+                      Join Free Beta
+                    </Button>
+                  ) : (
+                    <UiBadge variant="clear">Included in Free Beta</UiBadge>
+                  )
                 ) : null}
               </div>
             </div>
