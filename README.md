@@ -64,7 +64,7 @@ Use fresh output folders. The first command records original, unchanged, edited 
 | Finance | Is the proposal within the inclusive $50 limit? | CSV correction from $50.00 to $50.01 |
 | SRE | Would a global observation change the rollout? | Regional and global error rates, with late, absent and wrong-window controls |
 
-[Domain exercises](docs/extending.md) · [Controlled experiments](docs/experiments.md) · [Pilot protocol](docs/validation.md) · [Sales copy](docs/Vitryc-Sales-Copy.md)
+[Domain exercises](docs/extending.md) · [Controlled experiments](docs/experiments.md) · [Pilot protocol](docs/validation.md) · [Sales copy](docs/Vitryc-Sales-Copy.md) · [Market positioning (internal)](docs/Vitryc-Market-Positioning.pdf)
 
 ## Neural Lab
 

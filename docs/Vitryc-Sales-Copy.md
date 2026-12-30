@@ -1,10 +1,12 @@
 # Vitryc / Private pilot
 
+**Internal preparation:** [Market positioning](Vitryc-Market-Positioning.pdf) · [Technical reference](Vitryc-Internal-Math-to-Logic-Guide.pdf). Use the buyer brief and films for the working session.
+
 ## Landing page
 
 **For engineering teams building agents that take action**
 
-# Would the agent still do it if that one read had been right?
+# Fork the run. Change one read. Test the fix.
 
 Vitryc is a local-first debugger for AI agents. Fork a recorded run, replace a suspect tool result and see what the agent tries next. In a default Python fork, Vitryc blocks wrapped write tools before they run.
 
@@ -18,7 +20,7 @@ Suppose the limit should have been $50. Would you change the prompt, or would fi
 
 - **Keep the order.** Replay the recorded lookup for order S17 instead of querying the database again.
 - **Change the policy.** Return the $50 policy and run the agent forward. It calls `issue_refund`. Vitryc blocks the wrapped write.
-- **Test what happens next.** Fork again with an explicit mock for the refund response. The agent finishes with “approved.” No refund is issued in the demo.
+- **Remove the override.** Recheck the current agent. The original limit comes back. Fix the lookup, then test again. The separate Python SDK example also shows how an explicit mock lets the agent finish without issuing a refund.
 
 That’s the result for this scripted offline example. Your policy owner still decides which limit was correct.
 
@@ -26,7 +28,7 @@ That’s the result for this scripted offline example. Your policy owner still d
 
 Today’s order status might differ from yesterday’s. Recreating the old state by hand means deciding which values to stub before you know which ones matter. With Vitryc, start from matching reads in the recording. Review what replayed, what changed and which action the agent attempted.
 
-The same question comes up in deployments. Would an agent still promote a canary if it saw the global error rate? In the rollout example, a regional probe reports 0.02%. The global reading is 0.47%, above the 0.10% limit. With that change, the agent chooses rollback.
+The same question comes up in deployments. Would an agent still promote a canary if it saw the global error rate? In the rollout example, a regional probe reports 0.02%. The global reading is 0.47%, above the 0.10% limit. With that change, the agent recommends rollback. No traffic moves. Before the global observation arrives, the review stays open.
 
 ### Try one disputed decision
 
