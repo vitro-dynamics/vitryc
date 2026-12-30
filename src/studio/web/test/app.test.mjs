@@ -194,7 +194,8 @@ test("owners can issue a writer token once and remove the selected membership", 
     return [200, { token: "sample-only-once" }];
   };
   await login();
-  go("connect");
+  go("connect", "", main);
+  window.location.hash = `#/${main}/connect?tab=access`;
   await click("Manage");
   await until(() => $(".access-list input"));
   type(".access-list input", "sample-app");
@@ -531,10 +532,13 @@ test("connect gives a ready Python example and links the offline tools", async (
   await login();
   go("connect");
   await see("Send runs from Python");
-  assert.match($(".steps").textContent, /Don’t put your owner token in an app/);
-  const code = $(".snippet code").textContent;
+  assert.match(page(), /Don’t put your owner token in an app/);
+  const code = [...document.querySelectorAll(".snippet code")]
+    .map((el) => el.textContent)
+    .find((txt) => txt.includes("base_url="));
   assert.ok(
-    code.includes('base_url="http://127.0.0.1:8129"') && code.includes(main),
+    code && code.includes('base_url="http://127.0.0.1:8129"') && code.includes(main),
+    "Python connect snippet includes base_url and project id",
   );
   assert.ok(!code.includes(TOKEN));
   assert.match(page(), /LangChain & LangGraph/);
@@ -560,10 +564,28 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await see("Electric configured");
   await see("refund-agent");
   await see("db_lookup");
-  const lab = $('nav a[href="/tools/Neural.html"]');
+  // Neural Lab stays hidden from the sidebar until an open-weight model is connected
+  assert.equal($('aside a[href*="/neural"]'), null);
+
+  // Toggle shadcn sidebar-07 collapse-to-icon state
+  assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "expanded");
+  await click("Toggle sidebar");
+  assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "collapsed");
+  await click("Toggle sidebar");
+  assert.equal($('[data-slot="sidebar"]').getAttribute("data-state"), "expanded");
+
+  // Connect an open-weight model in Connect -> Open-Weight Models to unlock Neural Lab inside Studio
+  window.location.hash = `#/${main}/connect?tab=models`;
+  await see("Open-Weight Model Connection");
+  await click("Connect & Enable Neural Lab");
+  const lab = await until(() => $('aside a[href*="/neural"]'));
   assert.match(lab.textContent, /Neural Lab/);
-  assert.equal(lab.target, "_blank");
-  assert.equal(lab.rel, "noopener noreferrer");
+  assert.equal(lab.getAttribute("href"), `#/${main}/neural`);
+  go("neural");
+  await see("Open-Weight Connected");
+  assert.ok($("iframe.neural-embed-frame"));
+  go("devtools");
+  await see("Controlled experiments");
 
   // Open embedded GraphQL Schema Docs
   await click("GraphQL Schema Docs");

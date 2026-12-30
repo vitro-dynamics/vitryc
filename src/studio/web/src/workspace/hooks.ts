@@ -7,6 +7,7 @@ export {
   filterToSearch,
   searchToFilter,
   type ChartMetric,
+  type ConnectTab,
   type ForkMode,
   type Route,
   type StudioSearch,
