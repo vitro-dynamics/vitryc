@@ -12,6 +12,9 @@ jobs:
   product:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,12 +33,20 @@ jobs:
         run: |
           python -B -m unittest discover -s tests/engine
           python -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
-      - name: Run formal policy verification and demos
+      - name: Run formal policy verification, demos, and Vitryc CI record
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           python -B -m lab.verification.check_policy_numeric
           python -B -m examples.devtools_fork_demo
           python -B -m examples.workflows
           vitryc neural status
+          set -- --repo "${GITHUB_REPOSITORY}" --commit "${TARGET_SHA}" --run-id "${GITHUB_RUN_ID}" --out /tmp/vitryc-ci-record.json
+          if [ -n "${PR_NUMBER}" ]; then
+            set -- "$@" --pr "${PR_NUMBER}"
+          fi
+          python -B -m examples.ci_dogfood run "$@"
       - name: Build and test Studio React/TypeScript frontend
         working-directory: src/studio/web
         run: |
@@ -44,6 +55,37 @@ jobs:
           npm test
       - name: Run end-to-end Studio DevTools journey
         run: python -B -m tests.studio.devtools_journey
+      - name: Record Vitryc verification data on PR comment (API-recallable)
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" > /tmp/pr-comments.json
+          comment_id=$(python -B -c '
+          import json
+          pages = json.load(open("/tmp/pr-comments.json", encoding="utf-8"))
+          comments = [c for page in pages for c in (page if isinstance(page, list) else [])]
+          marker = "<!-- vitryc-ci-record:v1 -->"
+          hit = next((c for c in comments if isinstance(c.get("body"), str) and marker in c["body"]), None)
+          if hit:
+              open("/tmp/existing-comment.md", "w", encoding="utf-8").write(hit["body"])
+              print(hit["id"])
+          ')
+          python -B -m examples.ci_dogfood render \
+            --record /tmp/vitryc-ci-record.json \
+            --existing-body /tmp/existing-comment.md \
+            --out /tmp/vitryc-pr-comment.md
+          if [ -n "${comment_id}" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+              -F body=@/tmp/vitryc-pr-comment.md >/dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              -F body=@/tmp/vitryc-pr-comment.md >/dev/null
+          fi
 
   images:
     runs-on: ubuntu-24.04

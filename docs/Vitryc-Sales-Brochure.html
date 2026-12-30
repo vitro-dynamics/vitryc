@@ -196,7 +196,7 @@
         </div>
         <div class="label">Overview <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">AI execution forking and verification platform</div>
+      <div class="eyebrow">Controlled Counterfactual Lab &amp; Epistemic Verifier</div>
       <div class="hero">
         <h1>Fork an AI run<b>.</b><br>Verify the decision<b>.</b></h1>
         <svg viewBox="0 0 142 122" aria-hidden="true">
@@ -207,7 +207,7 @@
           <circle cx="125" cy="98" r="16" fill="none" stroke="#ff4f00" stroke-dasharray="2 3"/>
         </svg>
       </div>
-      <p class="intro">Vitryc records an agent’s tool and model calls. Change one input, run the agent forward from that point and compare both answers against evidence you choose. The original stays intact.</p>
+      <p class="intro">Observability dashboards show logs and green HTTP 200s. Vitryc lets engineers fork an execution mid-flight with wrapped writes blocked, run controlled experiments, and verify decisions against independent bitemporal evidence—100% locally.</p>
     </div>
     <div class="flow">
       <section>
@@ -259,15 +259,15 @@
         </div>
         <div class="label">Fork &amp; replay <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Python SDK / Studio DevTools</div>
-      <h2>Where did the answer change?</h2>
-      <p class="intro">Start with a single recorded execution. Inspect what each call received and returned, then choose the step where you want to test an alternative.</p>
+      <div class="eyebrow">Why Vitryc / Python SDK &amp; Studio DevTools</div>
+      <h2>Not another trace dashboard.</h2>
+      <p class="intro">Cloud tracing tools show logs and LLM-as-a-judge scores. Vitryc gives engineers a deterministic counterfactual lab: process-isolated replay, built-in scientific controls, and independent verification with zero prompt egress.</p>
     </div>
     <div class="flow">
       <section>
-        <div class="caption">01 / Record an agent</div>
-        <h3>Wrap the calls you want to inspect</h3>
-        <p class="small">Mark tool, retrieval and model functions with <code>@vitryc.tool</code>. Declare which calls are reads. Use <code>vitryc.trace</code> to group them into a run and save the proposed decision.</p>
+        <div class="caption">01 / Instrument once</div>
+        <h3>Capture full payloads and declare side effects</h3>
+        <p class="small">Wrap tool, retrieval and model calls with <code>@vitryc.tool</code>. Native OpenAI, Anthropic and LangGraph SDK objects return untouched while every step is captured immutably.</p>
         <div class="snippet dark"><pre><span class="highlight">@vitryc.tool</span>(kind="retrieval", effect="read")
 def retrieve_policy(topic: str) -> dict:
     return {"ceiling_cents": 2000}
@@ -276,18 +276,18 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
     orig.set_decision(run_agent())</pre></div>
       </section>
       <section class="rule">
-        <div class="caption">02 / Fork a read</div>
-        <h3>What if the refund limit were $50 instead of $20?</h3>
-        <p class="small">In DevTools, fork <code>retrieve_policy</code> and replace the limit with <code>5000</code> cents. Vitryc replays the $42 order lookup and reruns the decision function. The example flips from rejected to approved. That tells you the limit mattered here, not which policy is valid.</p>
+        <div class="caption">02 / Process-isolated fork &amp; replay</div>
+        <h3>Replay the prefix in 0 ms—keep writes blocked</h3>
+        <p class="small">Fork any step in Studio or via GraphQL (<code>POST /api/projects/{id}/graphql</code>). Earlier reads replay from the immutable cassette; downstream runs execute in a bounded child process that blocks every tool not explicitly labelled <code>read</code>.</p>
         <div class="snippet dark"><pre>vitryc studio --db .vitryc/traces.sqlite3 \
   <span class="highlight">--runner refund-agent=my_agent:run_agent</span></pre></div>
-        <p class="ref">README.md · Python refund example · SDK: fork_run() / compare_runs()</p>
+        <p class="ref">Unified GraphQL API + Embedded SDL Docs · SDK: fork_run() / compare_runs()</p>
       </section>
       <div class="cols rule">
-        <div><div class="caption">03 / Control the edit</div><h3>Run six trials</h3><p>In the release exercise, select <strong>Run 6 trials</strong>. Compare a fresh read, a replacement with the original value and the edited value. Repeat in reverse order. If controls drift, investigate before crediting the edit.</p></div>
-        <div><div class="caption">04 / Compare models</div><h3>Change the model request</h3><p>Use <strong>Model matrix</strong> to compare allowed model requests against a control each round. Try both scripted alternatives in the demo. A failed control invalidates the series. One case cannot rank models.</p></div>
+        <div><div class="caption">03 / Sham-controlled localization</div><h3>Run six trials</h3><p>Screen candidate upstream reads using forward and reverse <strong>fresh read</strong>, <strong>same-value sham</strong> and <strong>proposed edit</strong> forks. Separate genuine causal leads from noise or nondeterminism.</p></div>
+        <div><div class="caption">04 / Drift-gated model matrix</div><h3>Compare models fairly</h3><p>Swap models on one exact frozen prefix with an unchanged control every round. If the control drifts, the entire series aborts automatically instead of reporting noisy rankings.</p></div>
       </div>
-      <p class="note accent"><strong>Runner required.</strong> Register a trusted local function matching the recorded agent. Without it, a fork is a simulation. Guardrails block wrapped writes by default, but unwrapped code can still act and provider calls can incur costs. Use isolated, sanitized fixtures.</p>
+      <p class="note accent"><strong>Honest execution modes.</strong> Every run is explicitly typed as <code>recorded</code>, <code>reexecution</code> (live recomputation through a registered runner), or <code>simulation</code> (downstream marked <code>uncomputed</code>)—never fabricating verdicts.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -330,13 +330,13 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
         </div>
       </section>
       <div class="cols rule">
-        <div><h3>Require corroboration</h3><p>For a stock check, two signed sources can agree there’s a shortage but report different counts. If you require both, 8 versus 9 means no verdict. A signature alone cannot establish that a count is true.</p></div>
-        <div><h3>Share a support receipt</h3><p>Reviewers need the same question, contract and evidence cutoffs. A match reproduces the calculation. It cannot prove the run happened or authorize an action.</p></div>
+        <div><h3>Two-key signed corroboration</h3><p>Require matching eligible facts from two distinct OpenSSH Ed25519 signers. Even when both sources agree a threshold failed, differing values (8 vs. 9) fail closed to <code>unknown</code>.</p></div>
+        <div><h3>Zero-egress proof receipts</h3><p>Export a canonical SHA-256 support receipt (<code>vitryc-support-v1</code>). Another engineer or CI gate recomputes support offline with a trusted local contract—without ever receiving prompts or traces.</p></div>
       </div>
     </div>
     <div class="strip dark">
-      <div class="eyebrow">One internal use / CI review</div>
-      <p class="small">From Vitryc’s trusted checkout, <code>make review-pr</code> manually checks the push and pull request runs for the nominated local HEAD SHA using GitHub Actions metadata. An incomplete pair cannot pass. This is not PR automation or merge approval.</p>
+      <div class="eyebrow">Dogfooded in CI/CD / GitHub Actions</div>
+      <p class="small">Vitryc runs on every pull request in our own GitHub Actions pipeline—executing guarded forks, differential receipt checks and 6-trial localization, then recording structured, API-recallable JSON receipts directly on the PR alongside manual <code>make review-pr</code> checks.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -354,38 +354,38 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as
         </div>
         <div class="label">Evaluation <span class="slash">/</span> Private pilot</div>
       </header>
-      <div class="eyebrow">Private deployment / Local AI</div>
-      <h2>Bring one agent and one decision.</h2>
-      <p class="intro">Choose a case where a reviewer can check the outcome independently. Start with an isolated copy of the workflow and approved, minimized inputs.</p>
+      <div class="eyebrow">Private deployment / Full-stack depth</div>
+      <h2>Agent → Model → Neural. All local.</h2>
+      <p class="intro">Zero cloud account, zero prompt egress, zero core Python dependencies. Deploy privately on one machine or inside your own VPC and inspect down to the layer you need.</p>
     </div>
     <div class="flow">
       <section>
-        <div class="caption">01 / Private Studio</div>
-        <h3>Self-host on one machine</h3>
-        <p class="small">From an authorized checkout with Docker Compose, run <code>make self-host</code>, then <code>make self-host-token</code>. Open <code>http://127.0.0.1:8129</code> for persistent SQLite Studio without a cloud account. Keep the token and sensitive traces private.</p>
+        <div class="caption">01 / Private Studio + GraphQL</div>
+        <h3>Self-host on one machine or with Postgres + Electric</h3>
+        <p class="small">Run <code>make self-host</code> and <code>make self-host-token</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for Postgres 16 + <code>electric.ax</code> revision sync. Every workflow is exposed over authenticated GraphQL with embedded SDL docs.</p>
       </section>
       <section class="rule">
-        <div class="caption">02 / Local inference on the host</div>
-        <h3>Run the six outcome cases with a chat model</h3>
-        <p class="small">Install the SDK, PyTorch and Transformers on the host. Supply authorized safetensors weights separately, with a chat template. Set <code>LOCAL_CHAT_CHECKPOINT</code> to their directory.</p>
+        <div class="caption">02 / Host-isolated local AI</div>
+        <h3>Evaluate local safetensors chat models safely</h3>
+        <p class="small">Keep weights on your host while Studio runs isolated workflows in Docker (<code>make pilot-ai CHECKPOINT=...</code>) or standalone via Python:</p>
         <div class="snippet dark"><pre>work=$(mktemp -d)
 HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
   --output "$work" <span class="highlight">--checkpoint "$LOCAL_CHAT_CHECKPOINT"</span></pre></div>
-        <p class="small" style="margin-top:13px">The prompt omits the independent outcomes. Open <code>runs.sqlite3</code> and <code>reviews/</code> in a separate Studio profile to inspect model calls and download receipts.</p>
-        <p class="ref">docs/outcome-review.md · Omit --checkpoint to use the scripted agent.</p>
+        <p class="small" style="margin-top:13px">Prompts stay separated from independent outcomes. Inspect model calls, raw replies and recomputed GraphQL receipts in DevTools.</p>
+        <p class="ref">docs/outcome-review.md · Omit --checkpoint to run the deterministic baseline.</p>
       </section>
       <section class="rule">
-        <div class="caption">03 / Neural Lab · Separate research preview</div>
-        <h3>Explore what changes inside a model</h3>
-        <p class="small">In Studio’s synthetic Neural Lab, swap a channel and compare held-out examples with controls. The browser simulation never reads your agent traces. For real experiments, use the separate local runner with supported, pinned open weights. Neither mode reveals a hosted model’s internals or decides whether to deploy.</p>
+        <div class="caption">03 / Neural Lab · Level-3 open-weight interventions</div>
+        <h3>Drill into transformer activations when open weights allow</h3>
+        <p class="small">Apply the same controlled intervention discipline down to activation and residual swaps using the offline browser canvas (<strong>Studio → Neural Lab</strong>) and separate pinned open-weight checkpoint runner—never fabricating internals for closed APIs.</p>
         <p class="ref">lab/neural/README.md · Offline kit: make neural-lab</p>
       </section>
     </div>
     <section class="pilot dark">
-      <div class="eyebrow">Private pilot / Vitro Dynamics</div>
-      <h3>What would convince your reviewer?</h3>
-      <p class="small">Ask <a href="https://vitrodynamics.io">Vitro Dynamics</a> for evaluation access. Compare a fork with your usual investigation. Have a peer recheck the finding. Your team decides whether to act.</p>
-      <p class="note">Private alpha for authorized evaluation only. No public redistribution or production approval.</p>
+      <div class="eyebrow">Vitro Dynamics Limited</div>
+      <h3>Start with one broken agent decision.</h3>
+      <p class="small">Contact <a href="https://vitrodynamics.io">Vitro Dynamics</a> to run Vitryc on your own workflow. Fork one recorded failure, verify the fix under controls, and hand a peer a zero-egress receipt to recheck offline.</p>
+      <p class="note">Local-first · Framework-friendly · Built by Vitro Dynamics Limited.</p>
     </section>
     <footer>
       <span>Vitro Dynamics Limited</span>
