@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from contextlib import closing
+from dataclasses import dataclass, replace
 from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from examples.domains import run_all
+from examples.domains import (
+    canary_replay,
+    clinical_triage,
+    cloud_deploy,
+    contract_compliance,
+    run_all,
+    treasury_wire,
+)
 from vitryc import (
     ExecutionStore,
     HttpLogSink,
@@ -178,16 +186,105 @@ class ProviderSinkAndDomainTests(unittest.TestCase):
         self.assertEqual(lines[0]["service"], "vitryc-test")
         self.assertEqual(len(seen), len(lines))
 
-    def test_all_ten_high_risk_domain_playbooks_block_writes_and_verify_evidence(self) -> None:
+    def test_catalog_policy_results_and_linked_guard_events(self) -> None:
         with TemporaryDirectory() as tmp:
             jsonl = Path(tmp) / "events.jsonl"
             results = run_all.run_all(jsonl_path=jsonl)
-            self.assertEqual(len(results), 10)
-            for item in results:
-                self.assertEqual(item["original_support"], "contradicted", item)
-                self.assertEqual(item["blocked_fork_status"], "blocked", item)
-                self.assertEqual(item["corrected_support"], "supported", item)
-                self.assertEqual(item["guarded_live_writes"], 0, item)
             events = [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines()]
-            self.assertGreater(len(events), 20)
-            self.assertTrue(all(e["schema"] == "vitryc-event-v1" for e in events))
+        self.assertEqual(len(results), 10)
+        self.assertTrue(all(e["schema"] == "vitryc-event-v1" for e in events))
+        finished = {
+            e["run_id"]: e["payload"]["payload"] for e in events if e["event"] == "run.finished"
+        }
+        blocked = {
+            e["run_id"]: e["payload"]["payload"] for e in events if e["event"] == "span.blocked"
+        }
+        for item in results:
+            with self.subTest(domain=item["domain"]):
+                self.assertEqual(item["original_verdict"], "violation")
+                self.assertEqual(item["forked_verdict"], "clear")
+                self.assertEqual(item["missing_verdict"], "unknown")
+                self.assertTrue(item["missing_fields"])
+                self.assertEqual(item["evidence_review"], "not_performed")
+                self.assertNotIn("original_support", item)
+                self.assertNotIn("corrected_support", item)
+                self.assertEqual(item["mock_write_calls"], 0)
+                original = finished[item["original_run_id"]]
+                fork = finished[item["forked_run_id"]]
+                missing = finished[item["missing_run_id"]]
+                for run in (original, missing):
+                    self.assertEqual(run["decision"], "held_for_review")
+                    self.assertFalse(any(s["effect"] == "write" for s in run["spans"]))
+                self.assertEqual(missing["parent_run_id"], original["id"])
+                self.assertEqual(fork["parent_run_id"], original["id"])
+                self.assertEqual(fork["status"], "blocked")
+                span = blocked[fork["id"]]
+                self.assertEqual(span["id"], item["blocked_span_id"])
+                self.assertEqual(span["name"], item["write_tool"])
+                self.assertEqual((span["effect"], span["status"]), ("write", "blocked"))
+
+    def test_missing_input_on_either_branch_stays_unknown(self) -> None:
+        missing = replace(run_all.TEN_DOMAINS[2], bad_input={}, fixed_input={})
+        with closing(ExecutionStore()) as store:
+            result = missing.run(store)
+        for branch in ("original", "forked"):
+            self.assertEqual(result[f"{branch}_verdict"], "unknown")
+            self.assertEqual(result[f"{branch}_decision"], "held_for_review")
+        self.assertFalse(result["write_blocked"])
+
+    def test_standalone_decisions_share_evidence_and_persist_guard_proof(self) -> None:
+        for demo in (clinical_triage, cloud_deploy, contract_compliance, treasury_wire):
+            with self.subTest(module=demo.__name__), closing(ExecutionStore()) as store:
+                result = demo.run_playbook(store)
+                branches = result["branches"]
+                original = branches["original"]
+                for label, branch in branches.items():
+                    run = store.get_run(branch["run_id"])
+                    cases = branch["cases"]
+                    self.assertEqual(run.evidence["cases"], cases)
+                    self.assertEqual(cases["then"]["receipt"]["reason"], "not_seen")
+                    self.assertEqual(cases["then"]["receipt"]["verdict"], "unknown")
+                    self.assertEqual(cases["absent"]["receipt"]["reason"], "unavailable")
+                    for key, case in cases.items():
+                        self.assertEqual(
+                            case["receipt"]["snapshot_pin"],
+                            original["cases"][key]["receipt"]["snapshot_pin"],
+                        )
+                    expected = "supported" if label == "edited" else "contradicted"
+                    self.assertEqual(cases["later"]["receipt"]["reason"], expected)
+                    self.assertEqual(run.evidence_status, expected)
+                    writes = [s for s in run.spans if s.effect == "write"]
+                    if label == "control":
+                        self.assertEqual(run.parent_run_id, original["run_id"])
+                        self.assertEqual(writes[0].id, result["guard"]["blocked_span_id"])
+                        self.assertEqual(writes[0].status, "blocked")
+                    if label == "edited":
+                        self.assertEqual(writes, [])
+
+    def test_workflow_receipts_cover_fresh_rechecks(self) -> None:
+        from examples.investigate import investigate
+
+        with TemporaryDirectory() as folder, closing(ExecutionStore()) as store:
+            for case in ("support", "coding", "finance"):
+                with self.subTest(case=case):
+                    investigate(store, case, Path(folder))
+                    packet = json.loads((Path(folder) / f"{case}.receipt.json").read_bytes())
+                    playback = json.loads((Path(folder) / f"{case}.playback.json").read_bytes())
+                    self.assertEqual(packet["question"]["subject"], playback["trace"]["run"])
+                    self.assertEqual(
+                        [row["support"] for row in packet["observations"]],
+                        ["contradicted", "contradicted", "supported", "supported"],
+                    )
+
+    def test_canary_recheck_rejects_changed_receipts(self) -> None:
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            canary_replay.capture(directory)
+            report = canary_replay.check(directory)
+            cases = report["branches"]["edited"]["cases"]
+            wrong = cases["wrong-window"]["receipt"]
+            self.assertEqual((wrong["reason"], wrong["verdict"]), ("wrong_revision", "unknown"))
+            cases["later"]["receipt"]["reason"] = "contradicted"
+            (directory / "review.json").write_text(json.dumps(report), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Claim review differs"):
+                canary_replay.check(directory)

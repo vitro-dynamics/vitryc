@@ -10,7 +10,9 @@ COPY src/studio/web/src/ src/
 COPY src/studio/web/neural.mjs ./
 COPY src/studio/web/fonts/ fonts/
 COPY src/neural/web/ /neural/web/
-COPY src/neural/payments.json /neural/payments.json
+COPY src/neural/payments.json src/neural/reference-95.json /neural/
+COPY src/neural/records/reference/summary.json /neural/records/reference/summary.json
+COPY src/neural/records/transfer/summary.json /neural/records/transfer/summary.json
 RUN npm run build
 
 FROM web AS test-web

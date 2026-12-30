@@ -30,11 +30,24 @@ async function exported() {
 }
 try {
   document.write(readFileSync(process.argv[2], "utf8"));
-  const [quick, full, blank] = el("presets").children;
+  const [quick, full, reference, blank] = el("presets").children;
   assert.equal((await exported()).discovery.length, 2);
+  const saved = document.querySelectorAll(".recorded-panels .measure");
+  assert.equal(saved.length, 2);
+  assert.match(saved[0].textContent, /Reference 95Replicated/);
+  assert.match(saved[1].textContent, /Transfer 97Inconclusive/);
+  assert.match(saved[1].textContent, /1637-amount, 2958-amount/);
+  document.getElementById("inspect-reference").click();
+  assert.equal((await exported()).replication[0].id, "4627-target");
+  document.getElementById("inspect-transfer").click();
+  assert.equal((await exported()).replication[0].id, "1637-target");
+  reference.click();
+  assert.equal((await exported()).replication[0].id, "4627-target");
+  assert.equal(el("model").value, "fourteen");
   full.click();
   const study = await exported();
   assert.equal(study.discovery.length + study.replication.length, 30);
+  assert.equal(study.replication[0].id, "1637-target");
   assert.equal(el("issues").children.length, 0, el("issues").textContent);
 
   press("predict0", "B"); // Both sides cannot be right on a target.

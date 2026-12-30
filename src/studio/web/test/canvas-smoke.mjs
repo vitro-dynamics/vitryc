@@ -49,6 +49,8 @@ try {
   if (!url) {
     assert.equal(id("quick").hidden, false);
     assert.equal(id("workbench").hidden, true);
+    assert.equal(id("q-swap").dataset.slot, "button");
+    assert.equal(id("quickTab").getAttribute("aria-pressed"), "true");
     assert.equal(id("q-right").textContent, "Review");
     id("q-swap").click();
     assert.equal(id("q-left").textContent, "Review");
@@ -138,6 +140,20 @@ try {
       "baseline_errors",
     );
     assert.match(id("branchResults").textContent, /replicated exchange/);
+    assert.equal(id("resultsPage").hidden, false);
+    assert.equal(id("runCount").textContent, "1");
+    assert.equal(
+      document.querySelector(".branch .source").textContent,
+      "Simulation",
+    );
+    // Recorded reference results stay separate from the current simulated job.
+    assert.equal(id("branchResults").querySelectorAll(".validated").length, 0);
+    assert.equal(id("branchResults").querySelectorAll(".measure").length, 4);
+    assert.equal(document.querySelectorAll(".recorded-panels .validated").length, 1);
+    assert.match(
+      document.querySelectorAll(".verdict")[1].textContent,
+      /Baseline only/,
+    );
     const comparison = document.querySelector(".comparison");
     assert.match(comparison.textContent, /Shared model/);
     assert.equal(comparison.querySelectorAll("tr").length, 5);
@@ -148,6 +164,7 @@ try {
     assert.deepEqual(study.discovery, result.result.branches[0].rows.discovery);
     if (!url && process.argv[4])
       writeFileSync(process.argv[4] + ".study", JSON.stringify(study));
+    id("canvasTab").click();
     id("undoGraph").click();
     id("undoGraph").click();
     node("model-1").click();
@@ -158,6 +175,17 @@ try {
       id("fields").querySelector("button").click();
       const real = await run(2);
       assert.equal(real.result.branches[0].site, "blocks-3-3");
+      assert.equal(
+        document.querySelector(".branch .source").textContent,
+        "Open weights",
+      );
+      assert.equal(
+        document.querySelector(".verdict").textContent,
+        real.result.branches[0].evaluations["evaluation-5"] ===
+          "replicated_exchange"
+          ? "Validated · replicated exchange"
+          : "Inconclusive",
+      );
       console.log(
         JSON.stringify({
           id: real.id,

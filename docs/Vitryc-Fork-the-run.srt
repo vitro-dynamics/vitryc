@@ -1,0 +1,98 @@
+1
+00:00:00,270 --> 00:00:03,100
+Your agent just turned down a forty-two dollar refund.
+
+2
+00:00:03,570 --> 00:00:05,440
+Would you run it again to find out why?
+
+3
+00:00:06,300 --> 00:00:08,800
+In this example, the order was confirmed.
+
+4
+00:00:09,000 --> 00:00:11,470
+But look at the policy
+the agent actually read.
+
+5
+00:00:11,740 --> 00:00:12,780
+Twenty dollars.
+
+6
+00:00:13,300 --> 00:00:15,630
+In Vitryc, open the recorded run.
+
+7
+00:00:15,810 --> 00:00:18,300
+Select the policy lookup, fork it,
+
+8
+00:00:18,420 --> 00:00:20,620
+and replace that limit with fifty dollars.
+
+9
+00:00:21,200 --> 00:00:23,100
+The fork reuses the recorded order.
+
+10
+00:00:23,360 --> 00:00:25,460
+The agent reads your new policy,
+
+11
+00:00:25,540 --> 00:00:28,380
+changes its answer, and tries
+to issue the refund.
+
+12
+00:00:29,000 --> 00:00:30,980
+That's where Vitryc stops the write.
+
+13
+00:00:31,380 --> 00:00:34,350
+You can see the attempt
+without sending money.
+
+14
+00:00:35,000 --> 00:00:38,190
+Now mock the refund response
+and compare the two runs.
+
+15
+00:00:38,380 --> 00:00:41,720
+Same order. Different decision.
+Original intact.
+
+16
+00:00:42,230 --> 00:00:43,980
+Did the change make the answer right?
+
+17
+00:00:44,490 --> 00:00:46,260
+Check a separate record.
+
+18
+00:00:46,430 --> 00:00:49,500
+If the evidence is missing,
+leave the verdict open.
+
+19
+00:00:50,080 --> 00:00:51,770
+Then fix the lookup itself.
+
+20
+00:00:51,930 --> 00:00:54,240
+Run the agent again without the override,
+
+21
+00:00:54,260 --> 00:00:56,650
+and keep the case as a regression test.
+
+22
+00:00:57,370 --> 00:01:00,540
+Vitryc. Start with one decision
+you can't explain.
+
+23
+00:01:00,600 --> 00:01:03,000
+Fork the run, and test your fix.

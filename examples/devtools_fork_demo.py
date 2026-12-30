@@ -58,7 +58,7 @@ def retrieve_policy(topic: str) -> dict:
 
 @vitryc.tool(kind="tool", effect="write")
 def issue_refund(order_id: str, amount_cents: int) -> dict:
-    return {"refund_id": "rf_live_1", "order_id": order_id, "amount_cents": amount_cents}
+    raise AssertionError("The demo must block or explicitly mock every refund")
 
 
 # Defined at the top level of a module, so that a fork can import it in its own process.
@@ -73,19 +73,20 @@ def agent() -> str:
         ],
     )
     decision = resp["choices"][0]["message"]["content"]
-    session = vitryc.current_session()
-    if session is not None:
-        session.attach_evidence(
-            "clear" if decision == "approved" else "violation",
-            {"policy": "payment-review-v1", "decision": decision},
-        )
+    # This scripted recommendation is not a processor record or policy verification.
     if decision == "approved":
         issue_refund("S17", order["paid_cents"])
     return decision
 
 
 def run_demo(db_path: str | Path | None = None) -> dict:
-    store = vitryc.start(db_path)
+    from contextlib import closing
+
+    with closing(vitryc.ExecutionStore(db_path or ":memory:")) as store:
+        return _exercise(store)
+
+
+def _exercise(store) -> dict:
 
     with vitryc.trace("refund-agent-demo", store=store) as orig:
         orig.set_decision(agent())
@@ -106,8 +107,8 @@ def run_demo(db_path: str | Path | None = None) -> dict:
         },
     )
 
-    # Fork again with a safe mock override for issue_refund to verify the complete flow
-    fork_verified = vitryc.fork_run(
+    # A mocked response lets the agent finish; it does not establish payment.
+    fork_mocked = vitryc.fork_run(
         store,
         orig.run.id,
         from_span="retrieve_policy",
@@ -122,12 +123,12 @@ def run_demo(db_path: str | Path | None = None) -> dict:
         },
     )
 
-    diff = vitryc.compare_runs(orig.run, fork_verified)
+    diff = vitryc.compare_runs(orig.run, fork_mocked)
     return {
         "refund_step_in_blocked_fork": fork_blocked.spans[-1].status,
         "original_decision": orig.run.decision,
         "blocked_fork_status": fork_blocked.status,
-        "verified_fork_decision": fork_verified.decision,
+        "mocked_fork_decision": fork_mocked.decision,
         "comparison": diff["summary"],
         "replayed_steps": diff["replayed_steps"],
         "diverged_steps": diff["diverged_steps"],
@@ -145,7 +146,7 @@ if __name__ == "__main__":
         "original_decision": "rejected",
         "blocked_fork_status": "blocked",
         "refund_step_in_blocked_fork": "blocked",
-        "verified_fork_decision": "approved",
+        "mocked_fork_decision": "approved",
         "replayed_steps": 1,
     }
     if (

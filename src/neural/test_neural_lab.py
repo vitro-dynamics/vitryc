@@ -10,7 +10,7 @@ from unittest.mock import patch
 from src.neural import canvas as neural_canvas
 from src.neural.calibration import calibrate
 from src.neural.protocol import DEFAULT, digest, predict, read, validate
-from src.neural.replay import _batch, _validate_run
+from src.neural.replay import _batch, _validate_run, replay
 from src.neural.snapshots import verify
 from src.neural.localization import localize
 from src.neural.snapshots import catalog
@@ -39,6 +39,26 @@ class NeuralLab(unittest.TestCase):
         study["replication"][0]["decisions"]["identity"].reverse()
         with self.assertRaisesRegex(ValueError, "Identity"):
             localize(study)
+
+    def test_recorded_open_weight_reference_and_failed_transfer(self):
+        # Same model and block window. All target exchanges alone cannot pass the gate.
+        for name, filename, expected, failed in (
+            ("reference", "reference-95.json", "replicated_exchange", []),
+            ("transfer", "payments.json", "baseline_controls_failed", ["1637-amount", "2958-amount"]),
+        ):
+            with self.subTest(name=name):
+                folder = DEFAULT.parent / "records" / name
+                panel = validate(read(DEFAULT.with_name(filename)))
+                self.assertEqual(read(folder / "run.json")["pin"]["key"], "fourteen")
+                study, report = replay(folder, panel)
+                self.assertEqual(digest(study), digest(read(folder / "study.json")))
+                self.assertEqual(digest(report), digest(read(folder / "summary.json")))
+                self.assertEqual(report["outcome"], expected)
+                site = report["localization"]["sites"]["blocks-16-23"]
+                self.assertEqual(site["discovery"]["exchanged_directions"], 8)
+                self.assertEqual(site["replication"]["exchanged_directions"], 16)
+                self.assertEqual(site["replication"]["failed_controls"], failed)
+                self.assertEqual(sum(x["finished"] for x in report["accounting"].values()), 300)
 
     def test_reject_ambiguous_results(self):
         spec = {"id": "demo", "repetition": 1}

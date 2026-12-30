@@ -14,7 +14,7 @@
 }
 #designer .d-presets {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 #designer .d-presets button {
@@ -23,6 +23,9 @@
   padding: 12px 14px;
   text-align: left;
   text-transform: none;
+}
+#designer .d-presets button:hover {
+  border-color: var(--hot);
 }
 #designer .d-presets strong {
   display: block;
@@ -60,8 +63,8 @@
   width: 100%;
   min-height: 38px;
   padding: 8px 10px;
-  border: 1px solid #85857f;
-  border-radius: 0;
+  border: 1px solid #d2d4cc;
+  border-radius: 8px;
   background: #fff;
   color: var(--ink);
   font:
@@ -83,6 +86,8 @@
   margin-block: 16px;
 }
 #designer .d-work {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
   border: 1px solid var(--line);
@@ -111,8 +116,13 @@
   padding-inline: 6px;
   text-transform: none;
 }
-#designer .d-seg button + button {
+#designer .d-seg button:not(:first-child) {
+  border-radius: 0 8px 8px 0;
   border-left: 0;
+}
+#designer .d-seg button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 #designer .d-seg button[aria-pressed="true"] {
   background: var(--ink);

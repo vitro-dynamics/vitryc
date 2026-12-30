@@ -11,13 +11,17 @@
   background: var(--sheet);
   padding: 12px 16px;
   border: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 #canvasPage .canvas-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 31%);
   align-items: start;
   background: var(--sheet);
-  border-right: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden;
 }
 .g-stage {
   min-width: 0;
@@ -70,7 +74,8 @@
   padding: 8px;
   color: var(--ink);
   background: transparent;
-  border: 1px solid #85857f;
+  border: 1px solid #d2d4cc;
+  border-radius: 8px;
 }
 #fields button:not(.link) {
   margin: 5px 0;
@@ -104,47 +109,172 @@
   display: block;
   text-transform: none;
 }
-#runGraph {
-  background: var(--hot);
-  color: var(--ink);
-  font-weight: 650;
-  border-color: transparent;
+.pan-tip {
+  display: none;
 }
-#runGraph:disabled {
-  background: var(--paper);
-  opacity: 1;
-  color: var(--dim);
+#canvasSource {
+  display: inline-flex;
+  margin-right: 8px;
 }
-.runner p {
-  margin: 3px 0;
+.runner {
   font-size: 13px;
+  color: var(--dim);
+  padding-bottom: 12px;
   overflow-wrap: anywhere;
 }
-#startRunner,
-#canvasResults {
+#runnerState {
+  margin-right: 8px;
+  color: var(--ink);
+}
+#startRunner {
   background: var(--sheet);
   padding: 18px;
   margin-top: 12px;
   border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 #startRunner p {
   margin-top: 10px;
   font-size: 14px;
 }
+.results-actions {
+  margin-bottom: 16px;
+}
 #runHistory {
-  margin-top: 12px;
+  max-height: 92px;
+  overflow-y: auto;
+  padding: 3px;
+}
+#noResults {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+#goCanvas {
+  background: var(--ink);
+  color: white;
+}
+.recorded-panels {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.recorded-panels h2 {
+  margin: 14px 0 6px;
+}
+.recorded-panels .measure {
+  min-width: 0;
+}
+.recorded-panels .measure > .top:first-child {
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  gap: 6px;
+}
+.recorded-panels .measure h3 {
+  color: var(--ink);
+  margin: 0;
+}
+.recorded-panels .minor {
+  margin-block: 12px;
+}
+.recorded-panels details {
+  font-size: 13px;
+  margin-top: 14px;
 }
 .branch {
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
+  margin-bottom: 16px;
   overflow-wrap: anywhere;
+}
+.verdict {
+  margin-top: 12px;
+  font-size: clamp(22px, 2vw, 28px);
+}
+.branch .contrast {
+  font-weight: 550;
+  color: var(--ink);
+  margin: 8px 0;
+}
+.inconclusive .verdict {
+  color: var(--on);
+}
+.validated .source {
+  background: #e0f2ea;
+  color: #146449;
+}
+.validated .verdict {
+  color: #146449;
+}
+.evaluations p {
+  margin: 6px 0;
+}
+.evaluations small,
+.branch .provenance {
+  font:
+    12px/1.4 Mono,
+    monospace;
+  color: var(--dim);
+}
+.branch .provenance {
+  margin: 12px 0 0;
+}
+.measures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 20px 0 12px;
+}
+.measure {
+  background: var(--paper);
+  border-radius: 11px;
+  padding: 18px 22px;
+}
+.measure h3 {
+  margin-bottom: 10px;
+}
+.measure .top {
+  font-size: 14px;
+  margin-top: 6px;
+  color: var(--dim);
+}
+.measure b {
+  font:
+    550 14px Mono,
+    monospace;
+  color: var(--ink);
+}
+.measure .wrong {
+  color: var(--on);
+}
+.measure progress {
+  display: block;
+  margin: 8px 0 14px;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--ink);
+}
+.measure progress::-webkit-progress-bar {
+  background: #dddfd8;
+  border-radius: 6px;
+}
+.measure progress::-webkit-progress-value {
+  background: var(--ink);
+  border-radius: 6px;
+}
+@media (max-width: 660px) {
+  .measures {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .measure {
+    padding: 14px;
+  }
 }
 .branch details {
   margin-top: 10px;
   padding: 10px 0;
   overflow: auto;
 }
-.branch table, .comparison table {
+.branch table,
+.comparison table {
   min-width: 570px;
 }
 .comparison {
@@ -156,9 +286,6 @@
 }
 .comparison th {
   font-size: 12px;
-}
-.branch > button {
-  margin-bottom: 8px;
 }
 @media (max-width: 1080px) {
   #canvasPage .canvas-layout {
@@ -172,6 +299,25 @@
   }
 }
 @media (max-width: 560px) {
+  .pan-tip {
+    display: block;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    color: #caced0;
+    border-bottom: 1px solid #363833;
+  }
+  #jobState {
+    display: block;
+    margin-top: 4px;
+  }
+  .labbar label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .labbar .row {
+    width: 100%;
+  }
   #canvasPage .labbar {
     padding: 10px;
   }
@@ -179,12 +325,25 @@
     gap: 5px;
   }
   #canvasPage .labbar button {
-    font-size: 10px;
+    font-size: 12px;
     padding-inline: 6px;
   }
   #newKind {
     font-size: 12px;
-    max-width: 95px;
+    width: 84px;
+  }
+  #canvasPage .labbar button > .lucide {
+    width: 14px;
+    margin-right: 3px;
+  }
+  @media (max-width: 405px) {
+    #canvasPage .labbar button > .lucide {
+      display: none;
+    }
+    #canvasPage .labbar button {
+      font-size: 11px;
+      padding-inline: 5px;
+    }
   }
   .g-foot {
     flex-wrap: wrap;

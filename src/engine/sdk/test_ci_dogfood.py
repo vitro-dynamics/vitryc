@@ -26,7 +26,7 @@ class CiDogfoodTests(unittest.TestCase):
         body_one = ci_dogfood.render_comment(first)
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
         self.assertIn("VITRYC · Verification Record", body_one)
-        self.assertIn("Record once. Lock live writes. Prove fixes against real facts.", body_one)
+        self.assertIn("Replay recorded reads. Guard wrapped writes. Check decisions against fixture records.", body_one)
         self.assertIn("Policies Tested", body_one)
         self.assertIn("`publish-v1`", body_one)
         self.assertIn("`security-root-cause-v1`", body_one)

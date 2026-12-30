@@ -1,157 +1,83 @@
 # Vitryc
 
-**Record an AI agent once. Fork any step with live writes locked. Verify the fix against real evidence.**
+**Fork the run. Test the fix.**
 
-Vitryc is a local-first debugger and verification engine for AI agents, built by **Vitro Dynamics Limited**. Instead of burning tokens re-running agents from scratch—or risking duplicate refunds, emails, and deploys—Vitryc replays recorded reads in 0 ms, blocks write tools fail-closed, isolates root cause with **Causal Bisect**, and checks decisions against independent system-of-record facts. Zero prompt egress.
+Vitryc is a local-first debugger for AI agents from Vitro Dynamics Limited. Record a run, replace one suspect tool result and see what the agent tries next. Then remove the override, rerun the implementation and check the decision against a separate record.
 
-[Product Walkthrough (MP4)](docs/Vitryc-Product-Overview.mp4) ·
-[Sales Brochure (PDF)](docs/Vitryc-Sales-Brochure.pdf) ·
-[Extending Rules & Interventions](docs/extending.md) ·
-[Product Semantics & Math Map](docs/semantics.md) ·
-[Math-to-Logic Guide (PDF)](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
-[Quickstart](docs/quickstart.md) ·
-[GraphQL API](docs/graphql.md) ·
-[Integrations & MCP](docs/integrations.md)
+[64-second film](docs/Vitryc-Fork-the-run.mp4) · [Studio walkthrough](docs/Vitryc-Studio-Walkthrough.mp4) · [Buyer brief](docs/Vitryc-Sales-Brochure.pdf) · [Field guide](docs/Vitryc-Field-Guide.pdf) ([offline HTML](docs/Vitryc-Field-Guide.html))
 
----
+## First investigation
 
-## Why Vitryc?
+From an authorized checkout with Python 3.10+ and Node 24, run:
 
-| Capability | Log Dashboards | LLM-as-Judge Evals | **Vitryc** |
-| :--- | :--- | :--- | :--- |
-| **Replay & fork any step without re-running writes** | No (logs only) | Re-runs live | **Yes** — 0 ms prefix replay + fail-closed write lock |
-| **Provider-typed `instrument()` (Frontier + Open Weights)** | Manual spans | Prompt templates | **Yes** — Claude, OpenAI, Gemini, HuggingFace, Qwen |
-| **Checks against real system-of-record facts** | No | Self-graded by LLM | **Yes** — bitemporal `(at, known)` + 3-valued logic |
-| **Root-cause isolation without flakiness** | Manual grepping | Score drift | **Yes** — sham-controlled Causal Bisect |
-| **Zero prompt egress / runs locally** | Cloud SaaS | Cloud SaaS | **Yes** — SQLite standalone or Postgres 17 + Electric SQL |
-
----
-
-## 30-Second Quickstart
-
-### TypeScript + Vercel AI SDK (`@vitryc/sdk`)
-
-Picking `provider` narrows `model` autocomplete strictly to that provider's models (`claude`, `openai`, `gemini`, `huggingface`, `qwen`):
-
-```ts
-import { wrapLanguageModel } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
-import { defineTool, fork, instrument, trace, vitrycMiddleware } from "@vitryc/sdk";
-
-// 1. Unified provider -> model typed instrumentation (or drop-in Vercel AI SDK middleware)
-const claude = instrument({ provider: "claude", model: "claude-sonnet-4-6", client: anthropicClient });
-const model = wrapLanguageModel({
-  model: anthropic("claude-sonnet-4-6"),
-  middleware: vitrycMiddleware({ provider: "claude", model: "claude-sonnet-4-6" }),
-});
-
-// 2. Label side effects once — forks lock writes automatically
-const readPolicy = defineTool({ name: "read_policy", effect: "read", execute: fetchPolicy });
-const issueRefund = defineTool({ name: "issue_refund", effect: "write", execute: sendStripeRefund });
-
-// 3. Record once, fork safely with writes locked (allowSideEffects: false)
-const { run } = await trace("refund-agent", () => runAgent());
-const { diff } = await fork(run, () => runAgent(), {
-  fromStep: "read_policy",
-  overrides: { read_policy: { output: { ceiling: 50 } } },
-});
-// diff.blockedWrites === 1, real Stripe refunds sent === 0
+```sh
+make setup
+.venv/bin/vitryc dev --port 0
 ```
 
-### Python (Zero Runtime Dependencies · `import vitryc`)
+Open the printed local URL. Keep the owner token private. In **DevTools → release-check**, the agent recommends `promote` because it read the first entry in the registry history. The later entry disagrees.
 
-```python
+1. Select `published_build`, fork from that step, and replace its output with `"build-99"` including the quotes. Run the comparison. Expect `hold` instead of `promote`.
+2. In the **editable copy** printed by the command, change `history[0]` to `history[-1]`. Save it.
+3. Choose **Recheck current agent**. The new run should still say `hold`, this time without an override. The original remains available for comparison.
+
+No model key or production account is required. The inputs are scripted. For a new exercise, pass `--db` with a new path. With Docker Compose, use `make try` instead. For an empty private Studio, use `make self-host`. See [setup and self-hosting](docs/quickstart.md).
+
+## Try the SDK without Studio
+
+Run `make setup-core` if you skipped `make setup`. This Python example uses the importable offline refund agent, a disposable store and the default guard. No refund is sent.
+
+```sh
+.venv/bin/python - <<'PY'
+from contextlib import closing
 import vitryc
+from examples.devtools_fork_demo import agent
 
-# 1. One unified entry point with typed provider -> model narrowing
-vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")
-# Also: provider="openai" | "gemini" | "huggingface" | "qwen" — or auto-detect: vitryc.instrument(client)
-
-sinks = vitryc.MultiSink([vitryc.JsonlSink("runs.jsonl"), vitryc.HttpLogSink(COLLECTOR_URL)])
-
-# 2. Label read vs. write tool boundaries
-@vitryc.tool(kind="retrieval", effect="read")
-def fetch_policy(topic: str) -> dict:
-    return {"ceiling_cents": 2000}
-
-@vitryc.tool(kind="tool", effect="write")
-def issue_refund(amount_cents: int) -> dict:
-    return {"refunded": amount_cents}
-
-# 3. Record locally, fork with writes fail-closed, isolate cause
-store = vitryc.ExecutionStore(".vitryc/traces.sqlite3")
-with vitryc.trace("refund-agent", store=store, on_event=sinks) as run:
-    run.set_decision(run_agent())
-
-fork = vitryc.fork_run(store, run.run.id, from_span="fetch_policy", overrides={"fetch_policy": {"output": {"ceiling_cents": 5000}}})
+with closing(vitryc.ExecutionStore()) as store:
+    with vitryc.trace("refund", store=store) as original:
+        original.set_decision(agent())
+    fork = vitryc.fork_run(
+        store, original.run.id, agent_fn=agent, from_span="retrieve_policy",
+        overrides={"retrieve_policy": {"output": {"excerpt": "Approve up to 5000 cents."}}},
+    )
+    print(original.run.decision, fork.spans[-1].name, fork.status)
+    assert fork.status == "blocked" and fork.spans[-1].name == "issue_refund"
+PY
 ```
 
-### Instant Local Studio & GraphiQL Explorer
+The agent tried to issue a refund. This does not establish that it should have done so. `python -m examples.devtools_fork_demo` also runs a branch with an explicit mock response. For TypeScript, see the [SDK and Vercel AI middleware](src/sdk/) and [integration guide](docs/integrations.md).
+
+## Choose a workflow
 
 ```sh
-vitryc dev            # Guided trace + Studio UI on http://127.0.0.1:8129
-make up               # PostgreSQL 17 + Electric SQL + Studio at http://127.0.0.1:8129
-make try              # Guided release-check demo in Docker (zero host venv)
+.venv/bin/python -m examples.investigate .vitryc/investigations
+.venv/bin/python -m examples.domains.canary_replay --out .vitryc/canary
+.venv/bin/python -m examples.domains.canary_replay --check .vitryc/canary
 ```
 
-Or check an independent evidence contradiction offline with no API keys:
+Use fresh output folders. The first command records original, unchanged, edited and freshly corrected recommendations, checks a wrapped write separately and saves replayable evidence and receipts. All examples are synthetic.
 
-```sh
-vitryc review-claim examples/evidence/stock-question.json examples/evidence/stock-snapshot.json --trusted-local
-```
+| Team | Question | Evidence |
+| --- | --- | --- |
+| Engineering | Did the approved build actually ship? | CI attempt and package downloaded from the fixture registry |
+| Support | Did the processor confirm the full $42? | SQLite approval and revised $24 receipt |
+| Finance | Is the proposal within the inclusive $50 limit? | CSV correction from $50.00 to $50.01 |
+| SRE | Would a global observation change the rollout? | Regional and global error rates, with late, absent and wrong-window controls |
 
----
+[Domain exercises](docs/extending.md) · [Controlled experiments](docs/experiments.md) · [Pilot protocol](docs/validation.md) · [Sales copy](docs/Vitryc-Sales-Copy.md)
 
-## What Vitryc Bundles
+## Neural Lab
 
-| Layer | Capabilities |
-| :--- | :--- |
-| **01 / Frontier & Open-Weight SDKs** | Unified `instrument({ provider, model })` across **Claude**, **OpenAI**, **Gemini**, **HuggingFace**, **Qwen**, **Vercel AI SDK** (`vitrycMiddleware`), and **LangGraph**. Native SDK objects stay untouched. |
-| **02 / Weights & Neural Lab** | Lower-level **weights, token-logit, and activation/residual interventions** inside `src/neural/` for open-weight checkpoints (Ollama, vLLM, SGLang, HuggingFace). |
-| **03 / Event-Driven API & Logging** | **Pothos + GraphQL Yoga** TS server with **GraphQL Subscriptions over SSE** (zero polling), modern GraphiQL Explorer, embedded SDL docs, **Electric SQL** Postgres 17 sync, and out-of-the-box `JsonlSink` / `HttpLogSink`. |
-| **04 / Surfaces, UI & CI/CD** | Local-first **Vitryc Studio** (React 19 + Vitro **shadcn** primitives + Lucide icons), **CLI**, **read-only MCP stdio server** for Claude Code / Cursor, and **GitHub Actions** plain-English PR checks with API-recallable JSON receipts. |
+Open **Neural Lab** from Studio or build the offline kit with `make neural-lab`. **Quick test** is a browser simulation. **Canvas** can run paired interventions on local open weights with a separately registered checkpoint. **Results** separates discovery, replication, controls and changes outside the selected blocks. Closed model APIs do not expose these activations.
 
----
+On pinned Qwen3-14B, blocks 16–23 reproduced the historical exchange on all 24 target directions. The default transfer study also moved all 24, **but failed two controls**. The latter is not a pass. Compare both under **Results** or audit the saved scores locally.
 
-## Monorepo Architecture
+[Run or audit an intervention](src/neural/README.md) · [Technical guide](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) · [Semantics](docs/semantics.md)
 
-Every package lives under `src/` with tests and formal verifiers colocated directly beside the modules they verify:
+## Boundaries
 
-```text
-vitryc/
-├── src/
-│   ├── engine/               # Zero-dep Python SDK (`import vitryc`) + stdio worker + colocated tests & verifiers
-│   │   ├── integrations/     # Unified instrument() (Claude, OpenAI, Gemini, HF, Qwen), MCP, LangGraph, OTel, GHA
-│   │   ├── sdk/              # Fork/Replay, Causal Bisect, Model Matrix, Differential, Receipts, Z3 & replay verifiers
-│   │   ├── rules/            # 3-valued fail-closed policy kernel, bitemporal clocks & formal math verifiers
-│   │   ├── observation/      # Independent evidence & Ed25519 corroboration
-│   │   ├── journal/          # Crash-safe write-ahead journal & governance
-│   │   ├── commands/         # CLI (`vitryc`)
-│   │   └── worker.py         # Bounded JSON-RPC stdio worker for the TypeScript GraphQL server
-│   ├── sdk/                  # Zero-dep TypeScript SDK (`@vitryc/sdk`): typed instrument(), Vercel AI middleware, fork/replay
-│   ├── studio/               # Local-first DevTools + GraphQL Subscriptions (SSE) + Electric SQL + PG 17
-│   │   ├── server/           # Pothos + GraphQL Yoga TS API + GraphiQL Explorer + tests
-│   │   ├── api/              # Python Studio GraphQL API, Event Bus, Electric Proxy, SQLite/PG 17 stores
-│   │   └── web/              # React 19 / TypeScript DevTools UI (Vitro shadcn primitives + Lucide) + tests
-│   └── neural/               # Open-Weight Neural Lab: weights, token logits, activation/residual swaps + offline canvas
-├── examples/
-│   ├── domains/              # High-risk playbooks: clinical_triage, treasury_wire, cloud_deploy, contract_compliance
-│   └── ci_dogfood.py         # GitHub Actions PR verification recorder & plain-English comment renderer
-├── docs/                     # Brochure, Math-to-Logic Guide, Walkthrough Video & reference guides
-└── release/                  # Reproducible zero-dep wheel & private evaluation kit builder
-```
+- Matching reads can reuse recorded results. The default guarded Python fork blocks wrapped tools not marked `read`. This is not a sandbox: unwrapped operations, mislabelled tools and external services can have real effects. Use trusted agents and isolated test accounts.
+- Local storage does not prevent hosted calls or configured log sinks from sending data. Treat recordings and exports as sensitive.
+- A controlled comparison identifies a lead, not a unique cause. A receipt checks a calculation against supplied evidence, not the truth of the source. Missing evidence can leave the decision unknown.
 
----
-
-## Verification & Common Commands
-
-```sh
-make test             # Run colocated engine, neural, Studio API, and web tests in Docker
-make demo             # Run Fork & Replay + offline domain workflows in Docker
-make verify-math      # Run formal policy verification oracles
-make verify-replay    # Audit Fork & Replay invariants + live Studio guardrails
-make neural-lab       # Build standalone offline Neural Lab kit (dist/neural-lab/)
-make review-pr        # Verify push & PR checks for HEAD in private Studio
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [docs/validation.md](docs/validation.md) for development, security, and validation boundaries.
+[GraphQL](docs/graphql.md) · [Python core](src/engine/) · [Studio](src/studio/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

@@ -1,3 +1,8 @@
+<div class="runner">
+  <span class="badge" id="canvasSource"></span>
+  <strong id="runnerState">Offline editor</strong>
+  <span id="jobState" role="status"></span>
+</div>
 <div class="labbar">
   <div class="row">
     <label for="newKind">Add</label
@@ -12,12 +17,13 @@
       type="file"
       accept=".json,application/json"
       hidden
-    /><button id="saveGraph">Save graph ↓</button
-    ><button id="runGraph" disabled>Run graph ↑</button>
+    /><button id="saveGraph">Save graph ↓</button>
+    <button id="compareBranch">+ Compare another window</button>
   </div>
 </div>
 <div class="canvas-layout">
   <div class="g-stage">
+    <div class="pan-tip">Swipe sideways to see all inputs &nbsp; ↔</div>
     <div id="graph"></div>
     <div class="g-foot">
       <span id="wireMessage" role="status"></span><span id="graphCount"></span>
@@ -31,13 +37,6 @@
     <div id="fields"></div>
     <div id="inputs"></div>
   </section>
-</div>
-<div class="labbar runner">
-  <div>
-    <strong id="runnerState">Offline editor</strong>
-    <p id="jobState" role="status"></p>
-  </div>
-  <button id="compareBranch">+ Compare another window</button>
 </div>
 <details id="startRunner">
   <summary>Optional: run a real model or save runs to disk</summary>
@@ -60,15 +59,3 @@ python3 start.py --checkpoint mini=/absolute/path/to/SmolLM2-135M-Instruct</pre>
     prompts in plain text.
   </p>
 </details>
-<section id="canvasResults" hidden>
-  <div class="top">
-    <h2>Experiment results</h2>
-    <div class="row">
-      <button id="restoreGraph">Restore graph</button
-      ><button id="exportRun">Export result ↓</button>
-    </div>
-  </div>
-  <p>Export a branch’s study for offline scoring. A study contains decisions, not proof of a checkpoint run. Export result includes your graph and prompts; keep it private.</p>
-  <div id="runHistory"></div>
-  <div id="branchResults"></div>
-</section>

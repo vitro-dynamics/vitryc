@@ -50,17 +50,21 @@ function initQuick() {
     }
     set(
       "q-step",
-      blind ? "Blind test" : attempts.size ? "Guided test" : "First test",
+      blind ? "Blind test" : swapped ? "Test complete" : "Guided swap",
     );
     set(
       "q-title",
-      blind && !attempts.size ? "Find the signal" : `Channel ${active}`,
+      blind && !attempts.size
+        ? "Find the signal"
+        : `${swapped ? "Tested" : "Try"} channel ${active}`,
     );
     set(
       "q-help",
       blind && !attempts.size
         ? "The signal moved. Pick any numbered channel and swap its values."
-        : "Swap this channel’s values between the two refunds. The notes stay put.",
+        : swapped
+          ? "Compare both decisions with the original pair."
+          : "Swap this channel’s values between refunds. The notes stay the same.",
     );
     set("q-action", swapped ? "Show original" : `Swap channel ${active}`);
     const result = el("q-result");
@@ -85,17 +89,20 @@ function initQuick() {
         result,
         "p",
         found
-          ? "The flag moved from B to A. It moved on a second pair, too. Swapping the other seven channels had no effect."
+          ? "The flag moved from B to A at $42 and $68. Swapping the other seven channels had no effect."
           : "The flag stayed with “gift”. Pick another numbered channel and swap again.",
       );
       result.classList.toggle("q-found", found);
-    } else
-      set(
-        "q-result",
+    } else {
+      add(result, "strong", "What to watch");
+      add(
+        result,
+        "p",
         blind
-          ? "One of eight channels carries the signal."
-          : "If the flag moves from B to A, this channel matters.",
+          ? "Only one channel moves the flag. Try a number in the diagram."
+          : "If the flag moves from B to A, this channel carries the signal.",
       );
+    }
     el("q-trials").hidden = !attempts.size;
     const log = el("q-log");
     log.replaceChildren();

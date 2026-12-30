@@ -69,7 +69,7 @@ export function DiagnosticSummary({
       ? `Write lock stopped step #${blocked[0].seq} (${blocked[0].name}) before any real side effect could execute.`
       : candidate
         ? `Start by inspecting step #${candidate.seq} (${candidate.name}) — upstream reads and model inputs are the most common source of wrong decisions.`
-        : "Record at least one instrumented step to isolate root cause.";
+        : "Record at least one instrumented step to investigate a decision.";
 
   const fixText = isFork
     ? "If the new decision passes your fact check, run Root-Cause Check (6/6) to prove stability, apply the fix to your agent code, and re-verify."
@@ -156,7 +156,7 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
           <div>
             <strong>Tools &amp; Write Lock</strong>
             <p className="minor">
-              Replay reads in 0 ms and lock {writeCount} write boundary{writeCount === 1 ? "" : " boundaries"} fail-closed.
+              Reuse matching reads and guard {writeCount} write boundary{writeCount === 1 ? "" : " boundaries"} by default.
             </p>
           </div>
           <span className="pill ok mono">Active</span>

@@ -204,6 +204,18 @@ function initCanvas() {
       "graphCount",
       `${graph.nodes.length} nodes · ${graph.edges.length} links`,
     );
+    const models = graph.nodes.filter((node) => node.kind === "model");
+    const synthetic = models.filter((node) => node.config.pin === "synthetic");
+    set(
+      "canvasSource",
+      !models.length
+        ? "No model"
+        : synthetic.length === models.length
+          ? "Simulation"
+          : synthetic.length
+            ? "Mixed models"
+            : "Open weights",
+    );
     button("runGraph").disabled = busy || !!issue;
     if (inspect) inspector();
   }
@@ -288,7 +300,7 @@ function initCanvas() {
       ]);
       if (c.pin === "synthetic") {
         note(
-          "A binary toy model, not a language model. An exact substring turns on the weighted channels. Their sum predicts B at 0.44 or above (0.47 on replication), otherwise A.",
+          "Simulation only. An exact cue match turns on the weighted channels. A sum of 0.44 or more predicts B (0.47 on replication).",
         );
         field(
           "cue",
@@ -309,9 +321,7 @@ function initCanvas() {
             draw();
           };
         });
-        note(
-          "Toggle channels 0–7. For precise weights, edit Playground and import its current values.",
-        );
+        note("Toggle channels or import precise weights from Playground.");
         action("Use Playground weights", () => {
           remember();
           c.weights = playgroundConfig().weights;
@@ -701,38 +711,78 @@ function initCanvas() {
   }
   function report(saved: (typeof history)[number]) {
     el("canvasResults").hidden = false;
+    el("noResults").hidden = true;
+    el("runCount").hidden = false;
+    set("runCount", String(history.length));
     const list = el("runHistory");
     list.replaceChildren();
     for (const h of history)
-      choice(list, h.id.slice(0, 8), h === saved, () => report(h));
+      choice(list, h.id.slice(0, 8), h === saved, () => {
+        report(h);
+        list.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      });
     button("restoreGraph").onclick = () => {
       remember();
       graph = clone(saved.graph);
       selected = graph.nodes[0]!.id;
+      button("canvasTab").click();
+      button("canvasTab").focus();
       draw();
     };
     button("exportRun").onclick = () =>
       saveJson(saved, `experiment-${saved.id}.json`);
     const box = el("branchResults");
     box.replaceChildren();
-    add(
-      box,
-      "p",
-      `${saved.id} · ${saved.result.branches.length} ${saved.result.branches.length === 1 ? "intervention" : "interventions"}. Restore to inspect this run’s settings.`,
-    );
     const branches = saved.result.branches;
     if (branches.length > 1) compareWindows(box, saved.graph, branches);
     for (const branch of branches) {
-      const block = add(box, "div", "", "branch");
-      add(block, "h3", `${branch.id} · ${branch.model} · ${branch.site}`);
-      add(
-        block,
-        "p",
-        branch.model === "synthetic-cue"
-          ? "Simulated cue network · No language model ran."
-          : `Local checkpoint · Revision ${branch.revision} · Capture replay checked`,
-      );
-      const study = add(block, "button", "Export study");
+      const template = el("branchTemplate") as HTMLTemplateElement;
+      const block = template.content.firstElementChild!.cloneNode(
+        true,
+      ) as HTMLElement;
+      box.append(block);
+      const part = (cls: string) =>
+        block.querySelector<HTMLElement>("." + cls)!;
+      const simulated = branch.model === "synthetic-cue";
+      const outcomes = Object.values(branch.evaluations);
+      const baselineOnly =
+        outcomes.length > 0 &&
+        outcomes.every(
+          (s) => s === "baseline_correct" || s === "baseline_errors",
+        );
+      const replicated =
+        outcomes.includes("replicated_exchange") &&
+        splits.every((split) => {
+          const f = branch.finding[split];
+          return (
+            f.planned_directions > 0 &&
+            f.exchanged_directions === f.planned_directions &&
+            !f.failed_controls.length &&
+            !f.complement_changes.length
+          );
+        });
+      part("source").textContent = simulated ? "Simulation" : "Open weights";
+      part("contrast").textContent = branch.contrast;
+      part("site").textContent = branch.id + " · " + branch.site;
+      part("verdict").textContent = baselineOnly
+        ? "Baseline only"
+        : !replicated
+          ? "Inconclusive"
+          : simulated
+            ? "Exchange replicated in simulation"
+            : "Validated · replicated exchange";
+      if (replicated && !simulated) block.classList.add("validated");
+      if (!replicated && !baselineOnly) block.classList.add("inconclusive");
+      part("provenance").textContent =
+        saved.id +
+        " · " +
+        (simulated
+          ? "Synthetic cue network · No language model ran."
+          : branch.model +
+            " · Revision " +
+            branch.revision +
+            " · Capture replay checked");
+      const study = part("export-study");
       study.onclick = () =>
         saveJson(
           {
@@ -747,31 +797,59 @@ function initCanvas() {
         );
       const explanation: Record<string, string> = {
         replicated_exchange:
-          "The swap moved both answers on both sets. Controls held, and swapping the other channels had no effect.",
+          "Both answers switched on every target pair. Controls held and swapping outside the selected range changed nothing.",
         baseline_pattern_incomplete:
-          "The starting answers did not match the prediction. Check the cue or edit the target pairs before interpreting this swap.",
+          "The starting answers did not match the prediction. Keep this result separate from any new experiment.",
         baseline_controls_failed:
           "A control was already wrong before the swap. Fix the starting behavior first.",
         multiple_paths_possible:
           "Other channels can move the answers too. This test cannot isolate a single path.",
         unresolved:
-          "The selected swap did not pass every check. Compare a different range.",
+          "The selected swap did not pass every check. Inspect both directions and the controls.",
         baseline_correct: "All starting answers matched their references.",
         baseline_errors:
           "Some starting answers were wrong. Expand the rows to see which ones.",
       };
       for (const [sink, status] of Object.entries(branch.evaluations)) {
-        add(block, "p", `${sink} · ${status.replaceAll("_", " ")}`, "label");
-        add(block, "p", explanation[status] ?? "Inspect the decisions below.");
+        const notes = part("evaluations");
+        add(notes, "p", explanation[status] ?? "Inspect the decisions below.");
+        add(notes, "small", sink + " · " + status.replaceAll("_", " "));
       }
       for (const split of splits) {
-        const d = add(block, "details", "");
         const f = branch.finding[split],
           b = branch.baseline[split];
+        const panel = add(part("measures"), "div", "", "measure");
+        add(panel, "h3", label(split));
+        const metric = (name: string, value: string, issue = false) => {
+          const row = add(panel, "div", "", "top");
+          add(row, "span", name);
+          add(row, "b", value, issue ? "wrong" : "");
+        };
+        metric(
+          "Target exchanges",
+          f.exchanged_directions + " / " + f.planned_directions,
+          f.exchanged_directions !== f.planned_directions,
+        );
+        const bar = add(panel, "progress", "") as HTMLProgressElement;
+        bar.setAttribute("aria-label", label(split) + " target exchanges");
+        bar.max = f.planned_directions;
+        bar.value = f.exchanged_directions;
+        metric(
+          "Failed controls",
+          String(f.failed_controls.length),
+          !!f.failed_controls.length,
+        );
+        metric(
+          "Outside changes",
+          String(f.complement_changes.length),
+          !!f.complement_changes.length,
+        );
+        metric("Native correct", b.native_correct + " / " + b.native_total);
+        const d = add(part("decisions"), "details", "");
         add(
           d,
           "summary",
-          `${label(split)} · ${b.native_correct}/${b.native_total} native correct · ${f.exchanged_directions}/${f.planned_directions} target flips · ${f.failed_controls.length} failed controls · ${f.complement_changes.length} outside changes`,
+          label(split) + " decisions · " + branch.rows[split].length + " pairs",
         );
         const table = add(d, "table", "");
         const tr = add(table, "tr", "");
@@ -806,9 +884,11 @@ function initCanvas() {
     history.unshift(saved);
     history.length = Math.min(20, history.length);
     report(saved);
-    set("jobState", "Completed · " + id + " · Results below");
-    if (!el("workbench").hidden && !el("canvasPage").hidden)
-      el("canvasResults").scrollIntoView({ block: "nearest" });
+    set("jobState", "Completed · " + id + " · See Results");
+    if (!el("workbench").hidden && !el("canvasPage").hidden) {
+      button("resultsTab").click();
+      button("resultsTab").focus();
+    }
   }
   button("runGraph").onclick = async () => {
     if (busy || warning()) return;
@@ -865,7 +945,7 @@ function initCanvas() {
         if (!Array.isArray(info.pins)) throw Error();
         pins = info.pins;
         online = true;
-        set("localStatus", "● Local runner");
+        set("localStatus", "Local runner");
         set("runnerState", "Local runner connected");
         set(
           "jobState",
@@ -874,6 +954,7 @@ function initCanvas() {
         draw();
       })
       .catch(() => {
+        set("localStatus", "Disconnected");
         set("runnerState", "Runner unavailable");
         set(
           "jobState",

@@ -402,8 +402,8 @@ function ForkEditor({
       <details>
         <summary>How the replay guard works</summary>
                     <p className="minor">
-                      Steps before #{span.seq} replay deterministically from the recorded cassette
-                      (0 ms). Vitryc tools not labelled <code>read</code> don’t run live
+                      Matching calls before #{span.seq} can reuse recorded results.
+                      Vitryc tools not labelled <code>read</code> don’t run live
                       unless you allow them. Code that isn’t wrapped as a Vitryc tool can still run.
                     </p>
         <p className="minor">Only matching calls from the recording can be reused. A parent of the selected call must run again. Check each call’s actual status below.</p>

@@ -71,6 +71,7 @@
   z-index: 3;
 }
 #graph .g-body {
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -128,7 +129,7 @@
 }
 #graph .g-name {
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 #graph .g-cut .lucide {
   width: 14px;
@@ -149,6 +150,7 @@
 
 /* Large hit area, small visible connector. */
 #graph .g-port {
+  background: transparent;
   position: absolute;
   left: 50%;
   width: 40px;

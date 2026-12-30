@@ -1,4 +1,4 @@
-"""Run all 10 high-impact domain playbooks with optional structured JSONL log sink output.
+"""Run ten policy and guard fixtures with optional JSONL output (no external evidence review).
 
 Usage:
     python -B -m examples.domains.run_all

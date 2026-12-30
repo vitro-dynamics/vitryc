@@ -1,18 +1,20 @@
 # Vitryc Quickstart & Self-Hosting
 
-Run Vitryc locally with zero cloud account, zero prompt egress, and zero core Python dependencies.
+The local demos need no cloud account. The Python core has no runtime dependencies. Hosted model calls, external tools and configured collectors can send data off-device.
 
 ---
 
-## 1. One-Command Instant Studio (`vitryc dev`)
+## 1. One-Command Instant Studio (`.venv/bin/vitryc dev`)
 
 From the checkout with Studio dependencies installed (`make setup`):
 
 ```sh
-vitryc dev
+.venv/bin/vitryc dev
 ```
 
-This seeds a local SQLite trace store with the guided `release-check` agent, registers its runner, prints your Studio URL (`http://127.0.0.1:8129`), GraphQL endpoint, and copy-paste MCP command (`vitryc mcp --db ...`), and launches DevTools immediately.
+Open the local URL printed by the command. Use `--port 0` to pick a free port. With an empty SQLite store, Studio seeds the guided `release-check` agent and registers an editable copy. [Fork and recheck the stale registry read](../README.md#first-investigation). Restarting with a populated database reopens its traces and creates a new editable copy. Keep edits you want to reuse. The MCP command requires the optional integration dependencies.
+
+For the refund investigation in the films, use `.venv/bin/vitryc studio --db .vitryc/walkthrough.sqlite3` with a new database. The films and field guide show the prior interface; Neural Lab now has a separate **Results** tab. See [the current guide](../src/neural/README.md).
 
 ## 2. Docker Compose Stacks (No Host Python/Node Required)
 
@@ -21,7 +23,7 @@ This seeds a local SQLite trace store with the guided `release-check` agent, reg
 | `make try` | Editable `release-check` agent + Studio (`:8130`) | First 60-second hands-on walkthrough |
 | `make up` | **PostgreSQL 17** (`wal_level=logical`) + **Electric SQL** + **Studio** (`:8129`) | Full reactive sync & team VPC deployment |
 | `make self-host` | Hardened, non-root single-node SQLite Studio (`:8129`) | Private single-machine evaluation |
-| `make logs` | Tail Studio logs and view the local owner token | Grabbing your bearer token |
+| `make logs` | Tail the development stack logs | Troubleshooting startup |
 | `make self-host-token` | Print the owner token in a private terminal | Single-node `make self-host` auth |
 | `make down` | Stop all containers | Clean teardown |
 

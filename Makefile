@@ -49,12 +49,10 @@ try:
 	cp examples/registry_agent.py "$$folder"; chmod 755 "$$folder"; chmod 644 "$$folder/registry_agent.py"; \
 	echo "Editable agent: $$folder/registry_agent.py"; \
 	exec docker compose run --rm --build --publish 127.0.0.1:8130:8130 \
-	  --volume "$$PWD/$$folder:/agent:ro" --workdir /agent --entrypoint /bin/sh \
-	  -e PYTHONPATH=/vitryc -e VITRYC_RUNNER_CONTAINER=1 \
-	  -e VITRYC_TRACES_DB="/data/.vitryc/$${folder##*/}.sqlite3" studio -ec \
-	  'env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL python -B registry_agent.py; \
-	   exec python -B -m src.studio --config /vitryc/vitryc.json start --port 8130 \
-	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
+	  --volume "$$PWD/$$folder:/agent:ro" -e VITRYC_RUNNER_CONTAINER=1 \
+	  studio --config /vitryc/vitryc.json --home /data/.local/share/vitryc-try \
+	  start --external --port 8130 \
+	  --db "/data/.vitryc/$${folder##*/}.sqlite3" --release-demo /agent
 
 PRIVATE := docker compose -f compose.private.yaml
 REPO ?= vitro-dynamics/vitryc
@@ -188,6 +186,5 @@ try-native: setup
 	@set -e; mkdir -p .vitryc; folder=$$(mktemp -d .vitryc/release.XXXXXXXX); \
 	cp examples/registry_agent.py "$$folder"; \
 	echo "Editable agent: $$folder/registry_agent.py"; \
-	echo "In DevTools, inspect published_build and compare both registry entries."; \
-	cd "$$folder"; ../../.venv/bin/python registry_agent.py; \
-	exec ../../.venv/bin/vitryc studio --port 0 --db runs.sqlite3 --runner release-check=registry_agent:run
+	exec .venv/bin/python -B -m src.studio start --port 0 \
+	  --db "$$folder/runs.sqlite3" --release-demo "$$folder"
