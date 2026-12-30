@@ -51,6 +51,53 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(out.getvalue(), "")
         self.assertIn("pip install", err.getvalue())
 
+    def test_execution_store_mcp_inspection_and_diff_tools(self):
+        from vitryc import ExecutionStore, fork_run, tool, trace
+
+        @tool(kind="retrieval", effect="read")
+        def read_flag() -> str:
+            return "stale"
+
+        @tool(kind="tool", effect="write")
+        def emit_action(val: str) -> str:
+            return f"wrote:{val}"
+
+        def agent() -> str:
+            v = read_flag()
+            return "hold" if v == "fresh" else emit_action(v)
+
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "traces.sqlite3"
+            store = ExecutionStore(db)
+            with trace("mcp-agent", store=store) as orig:
+                orig.set_decision(agent())
+            fork = fork_run(
+                store,
+                orig.run.id,
+                from_span="read_flag",
+                overrides={"read_flag": {"output": "fresh"}},
+                agent_fn=agent,
+                unsafe_in_process=True,
+            )
+
+            listed = mcp._list_runs(db, limit=10)
+            self.assertEqual(listed["count"], 2)
+            self.assertEqual({r["id"] for r in listed["runs"]}, {orig.run.id, fork.id})
+
+            inspected = mcp._inspect_run(db, fork.id)
+            self.assertEqual(inspected["decision"], "hold")
+            self.assertEqual(inspected["parent_run_id"], orig.run.id)
+            self.assertTrue(inspected["spans"][0]["overridden"])
+
+            diff = mcp._diff_runs(db, orig.run.id, fork.id)
+            self.assertEqual(diff["summary"]["decision"]["original"], "wrote:stale")
+            self.assertEqual(diff["summary"]["decision"]["experiment"], "hold")
+
+            with self.assertRaises(ValueError):
+                mcp._list_runs(db, limit=0)
+            with self.assertRaises(KeyError):
+                mcp._inspect_run(db, "missing-run-id")
+
 
 @unittest.skipUnless(find_spec("mcp"), "Optional MCP SDK not installed")
 class StdioTests(unittest.IsolatedAsyncioTestCase):

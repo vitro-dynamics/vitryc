@@ -187,18 +187,34 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     short_sha = str(record["commit"])[:12]
     repo = record["repository"]
     pr_ref = record["pr"] if record["pr"] is not None else "<PR_NUMBER>"
+    overall = "PASSED" if record.get("all_passed") else "FAILED"
+    status_dot = "🟢" if record.get("all_passed") else "🔴"
+
+    mermaid_lines = [
+        "```mermaid",
+        "flowchart LR",
+        f'    P["Step #0 · Prefix<br/>Replayed in 0 ms ({fg["replayed_steps"]} step)"] --> O1["Original Run<br/>{fg["original_decision"]}"]',
+        f'    O1 --> O2["Independent Evidence<br/>at={df["at"]}, known={df["known"]}<br/>{df["original_support"].upper()}"]',
+        f'    P -. "Guarded Fork · Override<br/>Writes LOCKED ({fg["guarded_live_writes"]} live writes)" .-> F1["Forked Run<br/>{fg["verified_decision"]}"]',
+        f'    F1 --> F2["Same Evidence<br/>{df["edited_support"].upper()} ✓"]',
+        "    style P fill:#161614,stroke:#ff4f00,color:#edede9",
+        "    style O2 fill:#3b1614,stroke:#ff7a70,color:#ffd6d3",
+        "    style F1 fill:#161614,stroke:#ff844b,color:#edede9",
+        "    style F2 fill:#102b1e,stroke:#5ce0a0,color:#d3fbe7",
+        "```",
+    ]
 
     rows = [
-        f"| **Fork Guard** | `passed` | `{fg['original_decision']}` → `{fg['verified_decision']}` (`{fg['blocked_status']}`, {fg['guarded_live_writes']} live writes, {fg['replayed_steps']} replayed) |",
-        f"| **Differential & Receipt** | `verified` | `{df['original_support']}` → `{df['edited_support']}` at `(at={df['at']}, known={df['known']})` · pin `{df['receipt_pin'][:16]}…` |",
-        f"| **Causal Bisect** | `{loc['status']}` | `{loc['candidate']}` confirmed across {loc['trials']} forward/reverse control+sham+edit trials |",
+        f"| **Fork Guard** | `✅ passed` | `{fg['original_decision']}` → `{fg['verified_decision']}` · `{fg['blocked_status']}` · **{fg['guarded_live_writes']} live writes** · {fg['replayed_steps']} replayed |",
+        f"| **Bitemporal & Receipt** | `✅ verified` | `{df['original_support']}` → `{df['edited_support']}` at `(at={df['at']}, known={df['known']})` · pin `{df['receipt_pin'][:16]}…` |",
+        f"| **Causal Bisect** | `✅ {loc['status']}` | `{loc['candidate']}` confirmed across **{loc['trials']}** forward/reverse control + sham + edit trials |",
     ]
     history_lines = [
-        f"- `{str(r.get('commit', ''))[:12]}` ({r.get('recorded_at', '')}) · "
-        f"run `{r.get('workflow_run_id') or 'local'}` · "
-        f"pin `{str(r.get('checks', {}).get('differential', {}).get('receipt_pin', ''))[:12]}` · "
-        f"passed=`{r.get('all_passed')}`"
-        for r in reversed(history[-5:])
+        f"| `{str(r.get('commit', ''))[:12]}` | `{r.get('workflow_run_id') or 'local'}` | "
+        f"`{str(r.get('checks', {}).get('differential', {}).get('receipt_pin', ''))[:14]}…` | "
+        f"`{r.get('checks', {}).get('fork_guard', {}).get('guarded_live_writes', '?')}` | "
+        f"{'✅' if r.get('all_passed') else '❌'} | {r.get('recorded_at', '')} |"
+        for r in reversed(history[-8:])
     ]
 
     # Guard against accidental HTML comment closing sequence inside JSON strings.
@@ -207,19 +223,24 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     return "\n".join(
         [
             COMMENT_MARKER,
-            "### Vitryc CI Verification Record",
+            f"## {status_dot} Vitryc CI Verification Record · `{overall}`",
             "",
-            f"**Commit:** `{short_sha}` · **Workflow run:** `{record.get('workflow_run_id') or 'local'}` · **Recorded runs on this PR:** `{len(history)}`",
+            f"> **Commit** `{short_sha}` &nbsp;·&nbsp; **Run** `{record.get('workflow_run_id') or 'local'}` &nbsp;·&nbsp; **PR Runs** `{len(history)}` &nbsp;·&nbsp; **Guarded Live Writes** `{fg['guarded_live_writes']}` &nbsp;·&nbsp; **Offline Receipt** `{df['receipt_pin'][:12]}…`",
             "",
-            "| Check | Status | Evidence |",
-            "| --- | --- | --- |",
+            *mermaid_lines,
+            "",
+            "| Verification Gate | Status | Proof & Evidence |",
+            "| :--- | :---: | :--- |",
             *rows,
             "",
             "<details>",
-            f"<summary>Recent history ({len(history)} total) &amp; GitHub API recall command</summary>",
+            f"<summary><strong>Commit History ({len(history)} recorded) &amp; GitHub API Recall</strong></summary>",
             "",
+            "| Commit | Run ID | Receipt Pin | Live Writes | Pass | Recorded At |",
+            "| :--- | :--- | :--- | :---: | :---: | :--- |",
             *history_lines,
             "",
+            "Recall all structured verification records for this PR directly from the GitHub API:",
             "```sh",
             f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
             "```",

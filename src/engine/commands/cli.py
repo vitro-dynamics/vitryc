@@ -119,6 +119,18 @@ def _parser(workbench=None):
     studio.add_argument(
         "--db", type=Path, default=None, help="Local SQLite execution database path"
     )
+    dev = sub.add_parser(
+        "dev",
+        aliases=["try"],
+        help="One-command instant local Studio with seeded agent, GraphQL Subscriptions & MCP hint",
+    )
+    dev.add_argument("--port", type=int, default=8129, help="Local Studio port (default: 8129)")
+    dev.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="SQLite trace DB path (default: .vitryc/dev-traces.sqlite3)",
+    )
     neural = sub.add_parser(
         "neural", help="Local research canvas; only open-weight inference needs PyTorch"
     )
@@ -181,6 +193,7 @@ def main(*, workbench=None):
     if args.action is None:
         print(
             "Vitryc by Vitro Dynamics Limited • Computational integrity and experiments for AI\n"
+            "  dev             One-command instant local Studio + seeded agent + MCP setup\n"
             "  studio          Launch local Vitryc Studio (Inspect, Replay, Fork, Verify)\n"
             "  neural          Optional open-weight neural inspection & intervention lab\n"
             "  init PROJECT    Initialize a local project and contracts\n"
@@ -200,7 +213,7 @@ def main(*, workbench=None):
         return 0
     if args.action == "neural":
         return _neural(args)
-    if args.action == "studio":
+    if args.action in ("studio", "dev", "try"):
         # Studio is a sibling in an editable checkout, not part of the SDK wheel.
         root = Path(__file__).resolve().parents[3]
         if not (root / "src/studio/api/app.py").is_file() or (
@@ -213,6 +226,39 @@ def main(*, workbench=None):
             parser.error("Studio dependencies missing. Run make setup in the checkout.")
         sys.path.insert(0, str(root))
         from src.studio.api import app as studio_app
+
+        if args.action in ("dev", "try"):
+            db_path = (args.db or (root / ".vitryc/dev-traces.sqlite3")).expanduser().resolve()
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            from vitryc.execution import ExecutionStore, trace
+
+            store = ExecutionStore(db_path)
+            if not store.list_runs():
+                from examples import registry_agent
+
+                with trace("release-check", store=store) as session:
+                    session.set_decision(registry_agent.run())
+            print(
+                "\n"
+                "  VITRYC.  Local DevTools · GraphQL Subscriptions (SSE) · Zero Egress\n"
+                "  ────────────────────────────────────────────────────────────────────\n"
+                f"  Studio UI   http://127.0.0.1:{args.port}\n"
+                f"  Traces DB   {db_path}\n"
+                f"  MCP Server  vitryc mcp --db {db_path}\n"
+                "  First step  DevTools → release-check → Known by = 30 → Causal bisect\n",
+                flush=True,
+            )
+            return studio_app.main(
+                [
+                    "start",
+                    "--port",
+                    str(args.port),
+                    "--db",
+                    str(db_path),
+                    "--runner",
+                    "release-check=examples.registry_agent:run",
+                ]
+            )
 
         argv = [] if args.config is None else ["--config", str(args.config)]
         argv.append("start")
