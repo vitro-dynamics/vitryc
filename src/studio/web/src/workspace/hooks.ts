@@ -1,44 +1,17 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "../client/api";
-
-export type View =
-  "overview" | "devtools" | "cases" | "case" | "activity" | "import" | "connect";
-const views: readonly string[] = [
-  "overview",
-  "devtools",
-  "cases",
-  "case",
-  "activity",
-  "import",
-  "connect",
-];
-export type Route = { project: string; view: View; id: string };
-
-const watchHash = (listener: () => void) => {
-  window.addEventListener("hashchange", listener);
-  return () => window.removeEventListener("hashchange", listener);
-};
-export const href = (project: string, view: View, id = "") =>
-  `#/${encodeURIComponent(project)}/${view}${id && `/${encodeURIComponent(id)}`}`;
-
-export function useRoute(): Route {
-  const hash = useSyncExternalStore(watchHash, () => window.location.hash);
-  return useMemo(() => {
-    try {
-      const [project = "", view = "", id = ""] = hash
-        .replace(/^#\/?/, "")
-        .split("/")
-        .map(decodeURIComponent);
-      return {
-        project,
-        view: views.includes(view) ? (view as View) : "overview",
-        id,
-      };
-    } catch {
-      return { project: "", view: "overview", id: "" };
-    }
-  }, [hash]);
-}
+export {
+  href,
+  useRoute,
+  useStudioNavigate,
+  filterToSearch,
+  searchToFilter,
+  type ChartMetric,
+  type ForkMode,
+  type Route,
+  type StudioSearch,
+  type View,
+} from "./router";
 
 export type Resource<T> = {
   data: T | null;

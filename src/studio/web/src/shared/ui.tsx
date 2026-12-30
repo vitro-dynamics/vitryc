@@ -18,6 +18,7 @@ import {
   FlaskConical,
   GitBranch,
   LayoutDashboard,
+  Link2,
   List,
   LogOut,
   Menu,
@@ -46,6 +47,7 @@ const icons = {
   menu: Menu,
   close: X,
   copy: CopyIcon,
+  link: Link2,
   back: ChevronLeft,
   next: ChevronRight,
   clear: Check,
@@ -203,3 +205,39 @@ export const Pin = ({ value, label }: { value: string; label: string }) => (
     <Copy value={value} label={label} />
   </span>
 );
+
+/** Copies the live shareable URL-as-state link (never includes auth tokens). */
+export function ShareLinkButton({
+  label = "Share link",
+  onCopied,
+}: {
+  label?: string;
+  onCopied?: (url: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      onCopied?.(url);
+    } catch {
+      onCopied?.(url);
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 2200);
+  };
+  return (
+    <Button
+      size="sm"
+      onClick={() => void share()}
+      aria-label={copied ? "Link copied" : label}
+      title="Copy a direct link to this exact view, filter, or step"
+    >
+      <Icon name={copied ? "clear" : "link"} />
+      {copied ? "Link copied" : label}
+    </Button>
+  );
+}

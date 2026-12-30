@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { everything, kindLabel, matches, plural, type Filter } from "../shared/format";
-import { href } from "../workspace/hooks";
+import { filterToSearch, href, useStudioNavigate } from "../workspace/hooks";
 import type { Item } from "../client/types";
-import { Badge, Decision, Empty, Icon, Load, Time } from "../shared/ui";
+import { Badge, Decision, Empty, Icon, Load, ShareLinkButton, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 
 export const CaseRows = ({ items }: { items: Item[] }) => {
@@ -41,7 +41,7 @@ export const CaseRows = ({ items }: { items: Item[] }) => {
 };
 
 export function CasesView() {
-  const { overview, filter, setFilter } = useWorkspace();
+  const { overview, filter, setFilter, notify } = useWorkspace();
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   const kinds = [
     ["all", "All"],
@@ -54,6 +54,13 @@ export function CasesView() {
         <div>
           <p className="label">Decisions and runs</p>
           <h1>Cases</h1>
+        </div>
+        <div className="actions">
+          <ShareLinkButton
+            onCopied={() =>
+              notify("Shareable queue link copied (filters encoded in URL).")
+            }
+          />
         </div>
       </div>
       <Load from={overview} what="cases">
@@ -165,7 +172,8 @@ export function CasesView() {
 
 /** Jump to a case from anywhere. Enter without a choice opens the filtered list. */
 export function Search({ items }: { items: Item[] }) {
-  const { project, setFilter } = useWorkspace();
+  const { project } = useWorkspace();
+  const navigate = useStudioNavigate();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -194,10 +202,14 @@ export function Search({ items }: { items: Item[] }) {
   const hits = found.slice(0, 7);
   const show = open && query.trim() !== "";
   const go = (item?: Item) => {
-    if (item) window.location.hash = href(project.id, "case", item.id);
+    if (item) navigate.go(project.id, "case", item.id);
     else {
-      setFilter({ ...everything, query: query.trim() });
-      window.location.hash = href(project.id, "cases");
+      navigate.go(
+        project.id,
+        "cases",
+        "",
+        filterToSearch({ ...everything, query: query.trim() }),
+      );
     }
     setOpen(false);
     setQuery("");

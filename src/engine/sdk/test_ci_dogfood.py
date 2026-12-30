@@ -25,11 +25,16 @@ class CiDogfoodTests(unittest.TestCase):
 
         body_one = ci_dogfood.render_comment(first)
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
+        self.assertIn("VITRYC · Verification Record", body_one)
+        self.assertIn("Record once. Lock live writes. Prove fixes against real facts.", body_one)
         self.assertIn("Policies Tested", body_one)
         self.assertIn("`publish-v1`", body_one)
+        self.assertIn("`security-root-cause-v1`", body_one)
         self.assertIn("Write Lock", body_one)
+        self.assertIn("Anti-Masking Security Coverage", body_one)
         self.assertIn("Next Steps:", body_one)
         self.assertIn("Patched with fix", body_one)
+        self.assertNotIn("3ee094", body_one.lower())
 
         # Multi-policy PR comment surfaces failing policies first with clear Action Required steps
         multi = {

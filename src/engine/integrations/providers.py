@@ -104,16 +104,13 @@ def _to_plain(obj: Any) -> Any:
         return {str(k): _to_plain(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [_to_plain(v) for v in obj]
-    if hasattr(obj, "model_dump") and callable(obj.model_dump):
-        try:
-            return _to_plain(obj.model_dump())
-        except Exception:
-            pass
-    if hasattr(obj, "to_dict") and callable(obj.to_dict):
-        try:
-            return _to_plain(obj.to_dict())
-        except Exception:
-            pass
+    for method_name in ("model_dump", "to_dict"):
+        serializer = getattr(obj, method_name, None)
+        if callable(serializer):
+            try:
+                return _to_plain(serializer())
+            except (AttributeError, TypeError, ValueError):
+                continue
     if hasattr(obj, "__dict__"):
         return {
             k: _to_plain(v)
