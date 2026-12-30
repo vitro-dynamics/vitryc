@@ -587,10 +587,11 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   go("devtools");
   await see("Controlled experiments");
 
-  // Open embedded GraphQL Schema Docs
-  await click("GraphQL Schema Docs");
-  await see("Embedded GraphQL Schema Documentation");
-  await see("Recorded DevTools agent executions");
+  // GraphiQL Explorer routes directly to the project's GraphQL Yoga GraphiQL endpoint
+  const graphiql = $(`a[href="/api/projects/${encodeURIComponent(main)}/graphql"]`);
+  assert.ok(graphiql, "GraphiQL Explorer link is present");
+  assert.match(graphiql.textContent, /GraphiQL Explorer/);
+  assert.equal(graphiql.target, "_blank");
 
   // Select retrieve_policy step and fork from it
   document.querySelectorAll(".span-node")[1].click();

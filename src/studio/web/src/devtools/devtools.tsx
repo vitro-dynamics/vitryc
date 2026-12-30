@@ -29,8 +29,6 @@ import type {
 export function DevToolsView({ agent }: { agent: string | undefined }) {
   const { api, project, notify } = useWorkspace();
   const route = useRoute();
-  const [showSchema, setShowSchema] = useState(false);
-  const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
   const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
   const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
@@ -74,27 +72,18 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
             }
           />
-          <Button onClick={() => setShowSchema(!showSchema)}>
+          <a
+            className="button"
+            href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Icon name="connect" />
-            {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
-          </Button>
+            GraphiQL Explorer
+            <Icon name="out" />
+          </a>
         </div>
       </header>
-      {showSchema && (
-        <section className="devtools-panel" aria-label="Embedded GraphQL schema docs">
-          <h2>Embedded GraphQL Schema Documentation</h2>
-          <Load from={schema} what="schema">
-            {(text) => (
-              <CodeBlock
-                code={text}
-                lang="graphql"
-                filename="schema.graphql"
-                label="GraphQL schema"
-              />
-            )}
-          </Load>
-        </section>
-      )}
       {!id && runs.data && runs.data.length === 0 ? (
         <section className="devtools-empty-card" aria-label="Get started with DevTools">
           <div className="devtools-empty-left">
