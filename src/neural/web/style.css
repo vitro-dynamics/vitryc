@@ -67,7 +67,7 @@ label,
 summary {
   font: 500 13px/1.4 var(--sans);
 }
-:where(main button:not(.button)),
+main :where(button:not(.button)),
 main select {
   min-height: 36px;
   padding: 7px 12px;
@@ -84,7 +84,7 @@ main button.link {
   background: transparent;
   color: var(--dim);
 }
-:where(main button:hover:not(:disabled)) {
+main :where(button:not(.button):hover:not(:disabled)) {
   border-color: var(--ink);
   background: var(--raise);
 }

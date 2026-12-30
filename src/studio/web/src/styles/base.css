@@ -324,7 +324,7 @@ time {
   width: 12px;
   height: 12px;
 }
-input:not([type="radio"], [type="file"]),
+input:not([type="radio"], [type="file"], [type="range"]),
 select,
 textarea {
   width: 100%;
