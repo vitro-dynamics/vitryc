@@ -15,14 +15,15 @@ Provides:
 
 from __future__ import annotations
 
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import wraps
 import inspect
+from pathlib import Path
 import time
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Literal
 from uuid import uuid4
 
 from vitryc import fork_guard
@@ -38,10 +39,6 @@ from vitryc.execution_models import (
     SpanKind,
     SpanRecord,
     SpanStatus,
-    _canonical,
-    _fingerprint,
-    _from_json,
-    _json_or_none,
     _replayed_error,
     _safe_mapping,
     _safe_snapshot,

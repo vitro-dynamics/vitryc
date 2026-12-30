@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, overload
 
-from vitryc.execution import SpanRecord, TraceSession, current_session
+from vitryc.execution import current_session
 
 ClaudeModel = Literal[
     "claude-opus-4-6",
