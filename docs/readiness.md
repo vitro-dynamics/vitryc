@@ -2,6 +2,61 @@
 
 **Private alpha.** Use for local, synthetic evaluation. No public release, automatic enforcement or enterprise rollout. The test plan and examples are included so an independent reviewer can reproduce the claims rather than rely on a screenshot.
 
+## Product status · private evaluation
+
+Green here means a named, reproducible behavior works within its stated scope.
+It does not mean a production release, an autonomous gate or general AI correctness.
+
+| Capability | Status and evidence | What still needs a separate check |
+| --- | --- | --- |
+| Observe and reproduce | **Green, local.** Capture spans, compare a stored prefix and recheck receipts with independent inputs. | A replay is not authentication of the original execution. |
+| Compare a proposed answer with a record | **Green, typed claims.** [Run the stock example](claim-review.md). Guard source, subject, revision, effective time and knowledge time before evaluating one supported operator. | Arbitrary prose and compound conclusions do not fit one field comparison. |
+| Signed snapshot and review receipt | **Green, offline.** Verify a detached source signature, then recompute from trusted inputs; reject a changed receipt. | A principal can still sign bad data. Live freshness, issuer provisioning and challenge consumption require a separate deployment policy. |
+| Corroboration | **Green for the two-source check.** [Require distinct signed sources](claim-review.md#require-two-signed-sources), bind the same record and clocks, and withhold on disagreement or missing evidence. | Signers can share a bad upstream feed or the same operator. |
+| Prevention on a reproduced failure | **Green for the [Studio WAL test](dogfood.md).** Two counterbalanced reproductions, sham, reversion and clean controls. SQL agreed on 12/12 outcomes. | Not unique causation, an accuracy advantage over SQL, or prevention under untested conditions. |
+| Controlled agent experiments | **Green, local fixtures.** [Compare models or screen upstream edits](experiments.md). Recorded runner failures stay visible. | Test against approved real providers and production-shaped traces before using provider-specific findings. |
+| Neural localization | **Limited.** Repeated single-token residual exchanges, sham, complement and donor controls on pinned open checkpoints. [Bring another registry](../lab/neural/README.md#run-the-same-intervention-on-your-own-two-registries). | A signal on one panel does not establish a general cause; some checkpoints cannot answer the native comparisons. |
+| Production rollout | **Not cleared.** Local builds and fixture checks are necessary, not sufficient. | See the deployment and independent-user gates below. |
+
+The [boundary replay](../lab/neural/README.md#recheck-the-boundary-observations-with-the-product)
+covers 768 previously measured proposals. The host withheld 576 for ineligible
+evidence. Among 192 eligible, the claim check supported 102, contradicted 41 and
+kept 49 abstentions distinct. That is regression coverage of one known equality
+task with simulated status changes, not accuracy on 768 independent incidents.
+
+On a second fixed panel (IANA IP protocols 0–3 and PubChem elements 5–8), all
+440 intervention measurements repeated exactly in a fresh process. Independent
+reprojection agreed on all 440 restricted A/B/C winners. Qwen3-14B met the
+selective exchange criterion on 8/8 pairs but abstained correctly on 0/8 missing
+records. Qwen3-4B met it on 4/8. SmolLM2-360M, TinyLlama-1.1B and Qwen3-0.6B
+had no pairs with both baseline decisions correct. This supports the measurement
+workflow, not general fault localization or model repair.
+
+### Internal GitHub replay
+
+A [frozen GitHub snapshot](ci-validation.md) through `3599d80` covered 76 workflow
+runs across 46 local revisions. For the fixed assertion that both push and PR
+succeeded, 29 were supported, one contradicted and 16 lacked a complete pair.
+All 30 wrong-revision controls were withheld. The SQL baseline agreed. The
+separate job endpoint confirmed workflow conclusions, not agent attribution,
+deployment or source independence.
+
+### Reproduce the local integration checks
+
+- [Run the three outcome examples](outcome-review.md). The six scripted runs
+  intentionally include one supported and one contradicted answer per workflow.
+  In a separate greedy Qwen2.5-0.5B-Instruct run (revision `7ae557604adf`),
+  both code answers were `failed` (one supported, one contradicted), two
+  restore answers were outside the requested vocabulary (`No`), and both ledger
+  answers were `unknown`. Four proposals therefore became abstentions. The
+  agent receives deliberately incomplete signals, not an answer key.
+- [Rehearse SQLite restore](recovery-drill.md). Verify the committed WAL,
+  viewer permissions, and the separately restored trace. Neither this drill
+  nor the SDK transport checks cover production deployment or disaster recovery.
+- Run `make setup` then `make verify-studio` to exercise the built client against
+  the local API. Independent developer adoption and approved live-provider trials
+  remain open gates.
+
 ## Audit findings and disposition
 
 | Area | Finding | Change or remaining gate |
@@ -26,8 +81,8 @@ Before expanding access:
 
 ## Distribution options, not a licensing decision
 
-- **Evaluate first:** local SDK, rule checks, import, replay and Studio review in one private download. Determine which review task someone repeats without assistance.
-- **Possible community edition:** SDK, local review, portable verifier and standard adapters, subject to rights-holder approval, third-party notice review, support capacity and an explicit license.
+- **Evaluate first:** use [the single-node private pilot](self-host.md) on an authorized checkout. Check one nominated CI attempt against the exact commit and review the result in Studio. Keep the existing merge policy.
+- **Proposed self-hostable edition:** SDK, CLI, Studio, local storage, replay, evidence verification, receipts and standard adapters. Keep local verification functional without a hosted account. Consider Apache-2.0 for this code after rights-holder approval, dependency and notice review, contribution terms and a support policy. No license is granted by this proposal.
 - **Potential paid work:** managed operations, organization-wide identity, retention controls, deployment support and custom integrations. Validate demand and operating costs first. These are proposals, not included enterprise features.
 
 Do not publish this source, reserve public package names, or promise compliance, time savings, tenant isolation or payment authorization on the basis of this build.

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, asdict, field
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 from typing import Any, Iterator
 from tempfile import TemporaryDirectory
@@ -132,10 +133,19 @@ def snapshot(root: Path, destination: Path) -> None:
     profile = Profile.load(root)
     if profile.external or destination.resolve().is_relative_to(root.resolve()):
         raise ValueError("Choose a separate destination for a managed installation")
-    from shutil import copy2
-
+    # Copy the committed database view, including any pages still in the WAL.
+    # A filesystem copy of the main file alone can silently drop recent writes.
+    source = root / "studio.sqlite3"
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Expected a local Studio database")
     with staged(destination, root) as dest:
-        copy2(root / "studio.sqlite3", dest / "studio.sqlite3")
+        with (
+            closing(sqlite3.connect(source.absolute().as_uri() + "?mode=ro", uri=True)) as db,
+            closing(sqlite3.connect(dest / "studio.sqlite3")) as target,
+        ):
+            db.backup(target)
+            if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise ValueError("Studio backup integrity check failed")
         profile.save(dest)
 
 
@@ -170,7 +180,7 @@ def serve(
     runners: RunnerRegistry | None = None,
 ) -> None:
     with ExitStack() as resources:
-        client = electric()
+        client = electric() if profile.external else None
         if client:
             resources.enter_context(client)
         host = resources.enter_context(
@@ -182,8 +192,11 @@ def serve(
         )
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
-        print("Keep this terminal private. Paste this owner token into Studio:")
-        print(profile.token)
+        if os.getenv("VITRYC_HIDE_OWNER_TOKEN") == "1":
+            print("Owner token omitted. Retrieve it privately from the installation profile.")
+        else:
+            print("Keep this terminal private. Paste this owner token into Studio:")
+            print(profile.token)
         print("Ctrl+C stops the server.", flush=True)
         try:
             host.serve_forever(poll_interval=0.25)
@@ -211,6 +224,8 @@ def parser() -> argparse.ArgumentParser:
         )
         if name == "start":
             cmd.add_argument("--port", type=int)
+            cmd.add_argument("--no-demo", action="store_true",
+                             help="Never seed sample cases or runs on this start, including restarts")
             cmd.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
                              help="Trusted agent in this directory; requires --db and an isolated owner profile")
             cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
@@ -257,7 +272,7 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
         )
         exec_store = ExecutionStore(db_path)
         try:
-            if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty:
+            if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty and not args.no_demo:
                 from examples import registry_agent
                 from vitryc.execution import RUNNERS
 
@@ -270,7 +285,8 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
             exec_store.close()
     elif args.command == "doctor":
         print(
-            f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s), PostgreSQL revision",
+            f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s),"
+            f" {'PostgreSQL' if profile.external else 'SQLite'} revision",
             store.revision(token, project)["revision"],
         )
     else:
@@ -371,7 +387,8 @@ def main(argv: list[str] | None = None) -> int:
                 profile = initialize(
                     temp,
                     initial,
-                    demo=settings.studio.seed_examples and not args.empty,
+                    demo=settings.studio.seed_examples and not args.empty
+                    and not getattr(args, "no_demo", False),
                     external=external,
                 )
         with connect(root, external=external, settings=settings) as store:
@@ -389,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         TypeError,
         RuntimeError,
         OverflowError,
+        sqlite3.Error,
         Unauthorized,
         Forbidden,
         NotFound,

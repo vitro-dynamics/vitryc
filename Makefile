@@ -16,7 +16,13 @@ neural-lab:
 help:
 	@echo 'make neural-lab     Export the offline experiment canvas and optional Python runner'
 	@echo 'make build          Build the local Python + Studio Docker images'
-	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
+	@echo 'make up             Start Postgres 17 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
+	@echo 'make self-host      Start a private, empty, single-node SQLite Studio on loopback'
+	@echo 'make self-host-stop Stop that instance and retain its data'
+	@echo 'make pilot-example  Review a fictional failed CI pair in private Studio'
+	@echo 'make pilot-ai       Run six local chat decisions against private Studio (CHECKPOINT=...)'
+	@echo 'make review-pr      Check push and PR results for HEAD in private Studio'
+	@echo 'make verify-head    Read one Vitryc CI attempt for HEAD (RUN_ID=... ATTEMPT=...)'
 	@echo 'make down           Stop all containers'
 	@echo 'make logs           Tail Studio, Postgres, and Electric logs (shows owner token)'
 	@echo 'make studio-sqlite  Run Studio standalone in Docker using SQLite (no Postgres/Electric)'
@@ -29,7 +35,10 @@ help:
 	@echo 'make try            Investigate an editable agent in Docker with Postgres + Electric'
 	@echo 'make try-native     Optional host Python + SQLite version'
 	@echo 'make setup          Optional native Studio with SQLite (Python 3.12, Node 24 + npm)'
+	@echo 'make setup-core     Native SDK and CLI only'
+	@echo 'make setup-integrations  Add optional MCP and LangChain connectors'
 	@echo 'make web            Install and build the Studio web client only'
+	@echo 'make verify-studio  Exercise the built client, local API and recovery after make setup'
 
 
 # Docker owns Python, npm, the review profile and trace storage. Only the
@@ -46,6 +55,48 @@ try:
 	  'env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL python -B registry_agent.py; \
 	   exec python -B -m src.studio --config /vitryc/vitryc.json start --port 8130 \
 	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
+
+PRIVATE := docker compose -f compose.private.yaml
+REPO ?= vitro-dynamics/vitryc
+WORKFLOW_ID ?= 471240882
+.PHONY: self-host self-host-token self-host-stop verify-head review-pr
+
+self-host:
+	$(PRIVATE) up -d --build --wait
+	@echo 'Open http://127.0.0.1:8129 and use make self-host-token in a private terminal.'
+
+self-host-token:
+	@test -t 1 || { echo "Use an interactive private terminal." >&2; exit 2; }
+	@$(PRIVATE) exec -T studio python -c 'from pathlib import Path; from src.studio.api.app import Profile; print(Profile.load(Path("/data/workspace")).token)'
+
+self-host-stop:
+	$(PRIVATE) down
+
+# Only the host uses GitHub credentials. Forward selected workflow metadata, never logs.
+# Report on a fixed commit, never on a moving branch or an untrusted PR checkout.
+review-pr:
+	@set -eu; \
+	case "$(WORKFLOW_ID)" in ''|*[!0-9]*|0*) echo 'Expected positive WORKFLOW_ID' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*) ;; *) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*/*|/*|*/|*..*|*[!A-Za-z0-9._/-]*) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api --hostname github.com "repos/$(REPO)/actions/workflows/$(WORKFLOW_ID)/runs?head_sha=$$head&per_page=100" \
+	  --jq '{total_count,workflow_runs:[.workflow_runs[]|{repository:{full_name:.repository.full_name},id,workflow_id,run_attempt,head_sha,created_at,status,conclusion,event}]}'); \
+	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
+	  --repository "$(REPO)" --workflow "$(WORKFLOW_ID)" --head "$$head" --pair --proposal "$${PROPOSAL-passed}"
+
+verify-head:
+	@set -eu; for n in "$(WORKFLOW_ID)" "$${RUN_ID:?Set RUN_ID}" "$${ATTEMPT:?Set ATTEMPT}"; do \
+	  case "$$n" in ''|*[!0-9]*|0*) echo 'Expected positive workflow, run and attempt numbers' >&2; exit 2;; esac; \
+	done; \
+	case "$(REPO)" in */*) ;; *) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*/*|/*|*/|*..*|*[!A-Za-z0-9._/-]*) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api "repos/$(REPO)/actions/runs/$$RUN_ID/attempts/$$ATTEMPT" \
+	  --jq '{repository: {full_name: .repository.full_name}, id, workflow_id, run_attempt, head_sha, created_at, status, conclusion}'); \
+	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
+	  --repository "$(REPO)" --workflow "$(WORKFLOW_ID)" --head "$$head" \
+	  --run-id "$$RUN_ID" --attempt "$$ATTEMPT"
 
 build:
 	docker compose build studio python
@@ -88,7 +139,7 @@ test-core:
 	$(PY_RUN) -m unittest discover -s tests/engine
 
 test-studio:
-	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
 
 test-web:
 	docker compose run --rm --build test-web
@@ -97,7 +148,29 @@ test: test-core test-studio test-web
 
 # Native developer path. The Docker targets above don't need a host venv.
 PYTHON ?= python3
-.PHONY: setup web try-native
+.PHONY: setup setup-core setup-integrations web try-native verify-studio pilot-example pilot-ai
+
+pilot-ai:
+	@HF_HUB_OFFLINE=1 .venv/bin/python -B -m examples.integrations.self_host_ai --checkpoint "$${CHECKPOINT:?Set CHECKPOINT to a local chat model directory}"
+
+setup-core:
+	$(PYTHON) -m venv .venv
+	.venv/bin/python -m pip install -e .
+
+setup-integrations: setup
+	.venv/bin/python -m pip install -e '.[integrations]'
+
+# A contradiction is the expected outcome for this intentionally failing fixture.
+pilot-example:
+	@rc=0; report=$$($(PRIVATE) exec -T studio python -B -m src.studio.ci_review --pair \
+	  --repository fictional/shop --workflow 15 --head aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+	  < examples/evidence/actions-pair.json) || rc=$$?; \
+	  printf '%s\n' "$$report"; \
+	  test "$$rc" -eq 1 && printf '%s\n' "$$report" | grep -q '"reason": "contradicted"'
+
+verify-studio:
+	.venv/bin/python -B -m tests.studio.devtools_journey
+	.venv/bin/python -B -m unittest tests.studio.test_recovery_drill tests.engine.integrations.test_outcome_review tests.studio.test_wal_prevention
 
 setup: web
 	$(PYTHON) -m venv .venv

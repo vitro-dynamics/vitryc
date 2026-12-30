@@ -1,7 +1,7 @@
 # Studio GraphQL
 
 Use `POST /api/projects/{project-uuid}/graphql` at the exact loopback address
-printed by `make start`. This is part of Studio, not a second server. Send
+shown by `make self-host`. This is part of Studio, not a second server. Send
 `Authorization: Bearer …`, `Content-Type: application/json`, and a JSON object
 with `query` (string), optional `variables` (object) and optional `operationName`
 (string). The URL selects the project; operations can't switch projects.
@@ -31,7 +31,7 @@ port, project UUID and a **read-capable** token when prompted. The token isn't
 placed in shell history, the URL or the GraphQL document.
 
 ```sh
-poetry run python - <<'PY'
+.venv/bin/python - <<'PY'
 from getpass import getpass
 from uuid import UUID
 import httpx

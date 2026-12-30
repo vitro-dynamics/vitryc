@@ -81,14 +81,30 @@ def _check_trial(root: RunRecord, trial: RunRecord, span: SpanRecord, change: di
 
 
 def _trial(store, root, agent, span, change):
-    return fork_run(
-        store,
-        root.id,
-        agent_fn=agent,
-        from_span=span.id,
-        overrides={span.id: change} if change else {},
-        allow_side_effects=False,
-    )
+    failed_id = None
+
+    def capture_failure(event):
+        nonlocal failed_id
+        if event["type"] == "run.finished" and event["payload"]["status"] == "error":
+            failed_id = event["run_id"]
+
+    try:
+        return fork_run(
+            store,
+            root.id,
+            agent_fn=agent,
+            from_span=span.id,
+            overrides={span.id: change} if change else {},
+            allow_side_effects=False,
+            on_event=capture_failure,
+        )
+    except Exception:
+        # fork_run saves the trace and emits its ID before re-raising a runner error.
+        # Never guess from the latest run or swallow a fork/storage failure.
+        trial = store.get_run(failed_id) if failed_id else None
+        if trial is None or trial.status != "error":
+            raise
+        return trial
 
 
 def model_matrix(
@@ -106,7 +122,8 @@ def model_matrix(
     """Run an unchanged control and 1–8 alternative model requests per round.
 
     Calls the supplied agent, including downstream reads. These may be billable.
-    A failed control stops further calls and invalidates the whole series.
+    Recorded runner errors are incomplete trials. A failed control stops further calls
+    and invalidates the whole series.
     """
     if type(repeats) is not int or not 1 <= repeats <= 5:
         raise ValueError("Choose 1–5 rounds")

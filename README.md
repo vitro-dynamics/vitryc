@@ -1,18 +1,61 @@
 # Vitryc
 
-**Controlled experiments for AI agents.**
+**Fork an AI agent’s execution. Change one input. See what changes downstream.**
 
-Did the decision change? Do independent records support it? Did the agent take
-a different path? Vitryc answers these separately. Replay a recorded prefix,
-test a suspected input against unchanged and sham controls, compare models,
-and export a receipt a teammate can check offline.
+Record model and tool calls with the Python SDK. In Studio, pick a step, replay
+the recorded prefix and run a new branch with a registered agent. Compare the
+decisions and check both against evidence you control. Without a runner, Studio
+shows a simulation and leaves uncomputed steps unknown. The original stays intact.
+
+Start with `make try` for an editable agent, or [choose a deployment](docs/platform.md)
+for private Studio, the SDK, a local chat model or open-weight Neural Lab.
+CI is one example of a claim you can check, not a prerequisite.
+
+[Platform brochure](docs/Vitryc-Sales-Brochure.pdf) ·
+[Technical reference](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
+[Internal validation](docs/ci-validation.md) · [Self-host](docs/self-host.md)
+
+**Try a contradiction** with an installed SDK in this checkout. No model or provider key:
+
+```sh
+vitryc review-claim examples/evidence/stock-question.json examples/evidence/stock-snapshot.json --trusted-local
+```
+
+The agent said `enough` for an order of 10. The independent record shows 8. The
+record is eligible but the answer is contradicted (exit 1). Vitryc keeps the proposal,
+reports the reference `short` and withholds the verdict. It does not place an order.
+[Use signed sources and recheck receipts](docs/claim-review.md) · [Product status](docs/readiness.md)
+
+**Investigate a decision in Studio.** [Record six local workflows](docs/outcome-review.md)
+with a scripted agent or a local chat checkpoint. Select a run to inspect its
+inputs, compare the proposed answer with the actual test exit code, restored file
+or ledger balance, and download a checked receipt. The [release exercise](#debug-a-bad-release-recommendation)
+adds controlled edits. [Rehearse recovery](docs/recovery-drill.md) on disposable data.
+
+**Use Vitryc on Vitryc:** [reproduce a Studio backup failure](docs/dogfood.md),
+compare all 12 outcomes with SQL, and verify whether the fix survives a repeat
+and reversion. [Require two signed sources](docs/claim-review.md#require-two-signed-sources)
+when one source is insufficient.
 
 Run **`make try`** to investigate a broken release agent in Studio.
 [Experiment guide and GraphQL API](docs/experiments.md) · [Neural Lab](lab/neural/README.md)
 
 ---
 
-## Quickstart (Docker-First Local Python + Electric Sync)
+## Private self-hosting
+
+From an authorized checkout, run `make self-host` and then `make self-host-token`
+in a private terminal. Open `http://127.0.0.1:8129`. This starts an empty,
+persistent SQLite Studio without a Vitryc account or cloud service. [Review a real
+CI run, restart or use an SSH tunnel](docs/self-host.md). This private alpha is
+not yet licensed for public redistribution.
+
+Run `make pilot-example` with the private instance running. In **DevTools**, refresh
+and open the fictional CI pair. The push succeeded but the pull request failed.
+No GitHub login is needed for this exercise. For our own repository,
+[`make review-pr`](docs/ci-validation.md) checks both runs for the exact local commit.
+
+## Development quickstart (Docker, Python and Electric Sync)
 
 All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
 
@@ -153,27 +196,53 @@ execution database private.
 
 ---
 
-## Real-Time Sync with [electric.ax](https://electric.ax/) (Option A Local Dev Stack)
+## Storage and optional Electric Sync
 
-Vitryc uses **Electric** (`electric.ax`) for real-time sync and live execution streaming:
+`make up` starts Studio, PostgreSQL 16 and Electric. PostgreSQL stores Studio
+projects, reviews and revision counters. The web client polls Studio for a
+project revision. With a PostgreSQL profile and `VITRYC_ELECTRIC_URL`, Studio
+requests a project-scoped Electric Shape snapshot of `studio_sync.revisions`
+and falls back to a SQL read on failure. This is a refresh hint, not a decision
+input. “Electric configured” indicates configuration, not replication health.
 
-- **Postgres 16 + Electric Sync (Shapes):** Reactive real-time sync of `vitryc_sync.runs`, `vitryc_sync.spans`, and `studio_sync.revisions` behind Studio's authenticated project-scoped proxy (`/api/projects/{id}/shapes/{table}`).
-- **Durable Streams:** Append-only, offset-resumable HTTP streaming (`vitryc.DurableStreamClient`) for live agent runs and forked replays.
-- **Standalone Fallback:** Zero-Docker local SQLite (`vitryc.ExecutionStore`) works out of the box when Postgres/Electric are not running.
-
-Start the native multi-arch (Apple Silicon + x86_64) Postgres 16 + Electric stack:
-
-```sh
-make up
-export VITRYC_STUDIO_DSN="postgresql://vitryc:vitryc@127.0.0.1:54329/vitryc"
-export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
-```
+Execution runs and spans live in **SQLite**, including Docker. The authenticated
+Shape proxy (`/api/projects/{id}/shapes/{table}`) can expose published tables,
+but this application does not mirror SQLite traces into the Postgres runs/spans
+tables. The UI does not subscribe to a live trace stream. `DurableStreamClient`
+is a separate HTTP client. Standalone SQLite Studio is an explicit alternative,
+not automatic database failover.
 
 ---
 
 ## Controlled experiments
 
 [Compare a decision with independent evidence](docs/experiments.md) before and after a single replay edit. Try `python -m examples.differential` from an editable checkout. No API key required.
+
+For a claim that requires **one** record, keep the raw proposal and withhold a verdict if the host cannot supply that record for the requested subject:
+
+```python
+from vitryc.observation.binding import mask_missing
+
+proposal = "unequal"
+verdict = mask_missing(proposal, subject="ticket-7", evidence_id=None, available=False)
+assert verdict == "unknown"
+```
+
+Pass identity and availability from a trusted lookup, not from model output. This opt-in check never certifies a visible record or authorizes an action. Use the policy evaluator for compound claims. The [missing-evidence experiment](lab/neural/README.md#missing-evidence-without-prompt-tuning) compares this rule against model decisions and activation edits.
+
+A cached prompt can stay identical after the required record expires or is revoked. Use `bind_decision` for a **single versioned record**. Select the expected reference independently of the lookup and pass the status of the actual record used. Each source ID should include its namespace or tenant.
+
+```python
+from vitryc.observation.binding import RecordRef, RecordStatus, bind_decision
+
+expected = RecordRef("team-a/registry", "build-7", "revision-3")
+# The host learned at time 22 that revocation took effect at 18.
+status = RecordStatus(expected, valid_from=10, valid_until=30, seen=12, revocation=(18, 22))
+result = bind_decision("promote", expected=expected, observed=status, at=20, known=25)
+assert (result.proposal, result.verdict, result.reason) == ("promote", "unknown", "revoked")
+```
+
+The validity window is `[valid_from, valid_until)`. `at` selects the event; `known` limits what could have been seen. `known=21` reproduces the earlier eligible finding, not permission to act. Pass `observed=None` when trustworthy, complete status is unavailable. `revocation=None` means the trusted source reports no revocation. This helper does not fetch records, validate signatures, or intercept actions. See the [boundary pilot](lab/neural/README.md#observation-boundary).
 
 ## Repository Structure
 

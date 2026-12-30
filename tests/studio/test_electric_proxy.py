@@ -2,7 +2,9 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import threading
+from unittest.mock import Mock, patch
 from unittest import TestCase
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
@@ -29,6 +31,28 @@ class StudioFoundationTests(TestCase):
         self.assertEqual(out["status"], {"clear": 1, "error": 1, "violation": 1})
         self.assertEqual(len(out["review_queue"]), 2)
         self.assertNotIn("resolved", [row["disposition"] for row in out["review_queue"]])
+
+    def test_compose_revision_client_uses_the_shape_and_falls_back_on_failure(self):
+        from src.studio.api.notify import electric, revision
+
+        project = str(uuid4())
+        store = Mock()
+        store.me.return_value = {"projects": [{"id":project, "role":"owner"}]}
+        store.revision.return_value = {"revision": 10}
+        with patch.dict(os.environ, {"VITRYC_ELECTRIC_URL":"http://electric:3000"}, clear=True):
+            with electric() as client:
+                request = client.build_request("GET", "/v1/shape")
+                self.assertEqual(str(request.url), "http://electric:3000/v1/shape")
+                with patch.object(client, "get") as get:
+                    get.return_value.json.return_value = [
+                        {"headers":{"operation":"insert"}, "value":{"project_id":project,"revision":"9"}},
+                        {"headers":{"control":"up-to-date"}},
+                    ]
+                    self.assertEqual(revision(store,"token",project,client), {"revision":9})
+                    store.revision.assert_not_called()
+                    get.return_value.json.return_value = []
+                    self.assertEqual(revision(store,"token",project,client), {"revision":10})
+                    store.revision.assert_called_once_with("token", project)
 
     def test_electric_shape_proxy_enforces_allowlist_and_project_scope(self) -> None:
         seen_requests: list[dict[str, list[str]]] = []

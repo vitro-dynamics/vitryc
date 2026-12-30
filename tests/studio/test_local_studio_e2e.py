@@ -1,6 +1,7 @@
 """End-to-end HTTP tests for zero-Docker SQLite LocalStore, GraphQL SDL docs, and DevTools Fork & Replay."""
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from itertools import chain
 import json
 import os
@@ -16,7 +17,7 @@ from uuid import uuid4
 
 from lab.verification import check_replay_live, check_replay_math
 from vitryc.capture import observe
-from vitryc.execution import ExecutionStore, RunnerRegistry, trace
+from vitryc.execution import ExecutionStore, RunnerRegistry, fork_run, tool, trace
 from src.studio.api.devtools import fork_stored_run, seed_devtools_runs
 from src.studio.api.local_store import LocalStore
 from src.studio.api.server import Server
@@ -49,6 +50,7 @@ class LocalStudioE2ETests(unittest.TestCase):
         cls.store.install()
         cls.project, cls.token = cls.store.create_owned("Vitro", "DevTools")
         cls.executions = ExecutionStore(":memory:")
+        cls.addClassCleanup(cls.executions.close)
         cls.orig_id, cls.fork_id = seed_devtools_runs(cls.executions)
         cls.server = Server(cls.store, {}, port=0, executions=cls.executions)
         cls.thread = Thread(target=cls.server.serve_forever, kwargs={"poll_interval": 0.05})
@@ -119,6 +121,291 @@ class LocalStudioE2ETests(unittest.TestCase):
             finally:
                 server.shutdown()
                 worker.join()
+
+    def test_experiment_fields_outside_the_bound_project_are_not_found(self) -> None:
+        from src.studio.api.experiments import Experiments
+
+        other, _ = self.store.create_owned("Vitro", "Secondary", owner_token=self.token)
+        viewer = self.store.issue(other, "observer", "viewer")
+        lab = Experiments.configured(self.project)
+        clocks = "at:20, known:30"
+        required = (
+            f'mutation {{ modelMatrix(runId:"x", spanId:"y", models:["z"], {clocks}) {{ planned }} }}',
+            f'mutation {{ localize(runId:"x", candidates:[], {clocks}) {{ status }} }}',
+            f'mutation {{ issueReceipt(runId:"x", branches:[], {clocks}) {{ pin }} }}',
+            f'{{ verifyReceipt(canonical:"x", pin:"y", {clocks}) {{ reference_status }} }}',
+        )
+        nullable = '{ differential(runId:"x") { runnable } }'
+        # A second project, no execution store, and no experiment configured at all.
+        for project, executions, experiments in (
+            (other, self.executions, lab),
+            (self.project, None, lab),
+            (self.project, self.executions, None),
+        ):
+            with Server(self.store, {}, 0, executions=executions, experiments=experiments) as server:
+                worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+                worker.start()
+                try:
+                    def post(query, token=self.token):
+                        code, body, _ = _http(
+                            server.url, "POST", f"/api/projects/{project}/graphql", token, {"query": query}
+                        )
+                        return code, json.loads(body)
+
+                    for query in required:
+                        with self.subTest(query, bound=project == self.project):
+                            self.assertEqual(post(query), (404, {"error": "Not found in this project"}))
+                            if project == other and query.startswith("mutation"):
+                                self.assertEqual(post(query, viewer)[0], 403)
+                    self.assertEqual(post(nullable), (200, {"data": {"differential": None}}))
+                    if project == other:
+                        self.assertEqual(post("{ runs { id } }"), (200, {"data": {"runs": []}}))
+                        query = f'{{ run(id:"{self.orig_id}") {{ id recordReview {{ state }} }} }}'
+                        self.assertEqual(post(query)[0], 404)
+                        url = f"/api/projects/{other}/runs/{self.orig_id}"
+                        self.assertEqual(_http(server.url, "GET", url, viewer)[0], 404)
+                        self.assertEqual(_http(server.url, "POST", url + "/fork", viewer, {})[0], 403)
+                        self.assertEqual(_http(server.url, "POST", url + "/fork", self.token, {})[0], 404)
+                finally:
+                    server.shutdown()
+                    worker.join()
+
+    def test_ci_pair_requires_both_events_and_one_unambiguous_completed_result_each(self):
+        from contextlib import closing
+        from src.studio.api.record_review import ReviewDirectory
+        from src.studio.ci_review import record_pair
+
+        head = "a" * 40
+        push = dict(repository={"full_name": "fictional/shop"}, id=2, workflow_id=15,
+                    head_sha=head, created_at="2026-01-01T00:00:00Z", event="push",
+                    run_attempt=1, status="completed", conclusion="success")
+        pr = dict(push, event="pull_request", id=3, run_attempt=2)
+        with TemporaryDirectory() as tmp:
+            def check(rows, proposal="passed", total=None):
+                payload = dict(total_count=len(rows) if total is None else total, workflow_runs=rows)
+                return record_pair(Path(tmp), "fictional/shop", head, 15, 1767225700, payload, proposal)
+
+            self.assertEqual(check([pr, push])["verdict"], "passed")
+            failed = [push, dict(pr, conclusion="failure")]
+            self.assertEqual(check(failed)["reason"], "contradicted")
+            self.assertEqual(check(failed, "failed")["verdict"], "failed")
+            self.assertEqual(check(failed, "unknown")["reason"], "abstained")
+            root = Path(tmp)
+            reviews = ReviewDirectory(root / "reviews")
+            wrong = dict(pr, head_sha="b" * 40)
+            for rows, total, coverage in [
+                ([], 0, "missing_run"),
+                ([push], 1, "missing_run"),
+                ([push, pr], 3, "incomplete_listing"),
+                ([push, pr, dict(pr, id=4)], 3, "ambiguous_runs"),
+                ([push, dict(pr, id=2)], 2, "ambiguous_runs"),
+                ([push, dict(pr, event="push")], 2, "ambiguous_runs"),
+                ([dict(push, event="schedule")], 1, "ambiguous_runs"),
+                ([push, dict(pr, event="schedule")], 2, "ambiguous_runs"),
+                ([wrong], 1, "identity_mismatch"),
+                ([push, wrong], 2, "identity_mismatch"),
+                ([push, push, wrong], 3, "identity_mismatch"),
+                ([push, dict(pr, workflow_id=99)], 2, "identity_mismatch"),
+                ([push, dict(pr, status="in_progress")], 2, "unresolved_run"),
+                ([push, dict(pr, conclusion="cancelled")], 2, "unresolved_run"),
+            ]:
+                with self.subTest(coverage=coverage, total=total):
+                    result = check(rows, total=total)
+                    self.assertEqual(result["observation"]["coverage"], coverage)
+                    self.assertEqual((result["reference"], result["verdict"]), ("unknown", "unknown"))
+                    with closing(ExecutionStore(root / "runs.sqlite3")) as db:
+                        run = db.get_run(result["recording"])
+                    verified = reviews.lookup(run)
+                    self.assertEqual(verified["coverage"], coverage)
+                    self.assertIsNone(verified["fact"])
+                    binding = json.loads(verified["canonical"])["binding"]
+                    if coverage == "unresolved_run":
+                        self.assertEqual((binding, verified["reason"]), ("eligible", "missing_field"))
+                    else:
+                        self.assertEqual((binding, verified["reason"]), ("unavailable", "unavailable"))
+                        snapshot = json.loads((root / "reviews" / run.id / "snapshot.json").read_text())
+                        self.assertIsNone(snapshot["record"])
+                        self.assertEqual(snapshot["fields"], {})
+                        for fake in ("complete", "unresolved_run", "arbitrary detail"):
+                            run.spans[0].output["coverage"] = fake
+                            altered = reviews.lookup(run)
+                            self.assertIsNone(altered["coverage"])
+                            self.assertEqual(altered["verdict"], "unknown")
+
+            lone = check([dict(push, conclusion="failure", extra="not retained")])
+            with closing(ExecutionStore(root / "runs.sqlite3")) as db:
+                output = db.get_run(lone["recording"]).spans[0].output
+            self.assertEqual(output["attempts"], [dict(event="push", run_id=2, attempt=1, result="failure")])
+            self.assertEqual(check([wrong])["observation"]["attempts"], [])
+            for rows in ([None], [dict(push, event=None)], [push, push, {}],
+                         [wrong, dict(pr, status=[])], [dict(wrong, created_at="bad")],
+                         [dict(pr, conclusion={})]):
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    check(rows, total=4)
+
+    def test_ci_history_rejects_wrong_control_binding_or_coverage_even_when_withheld(self):
+        from lab.verification import ci_history as history
+
+        head = "a" * 40
+        push = dict(repository={"full_name": history.REPOSITORY}, id=2, workflow_id=history.WORKFLOW,
+                    head_sha=head, created_at="2026-01-01T00:00:00Z", event="push",
+                    run_attempt=1, status="completed", conclusion="success")
+        listing = dict(total_count=2, workflow_runs=[push, dict(push, event="pull_request", id=3)])
+        lookup = history.ReviewDirectory.lookup
+
+        def changed(directory, run):
+            result = lookup(directory, run)
+            if result["revision"] != head:
+                if drift == "coverage":
+                    result["coverage"] = "missing_run"
+                else:
+                    result["canonical"] = json.dumps(dict(json.loads(result["canonical"]), binding="eligible"))
+            return result
+
+        with patch.object(history.ReviewDirectory, "lookup", changed):
+            for drift in ("binding", "coverage"):
+                with self.subTest(drift=drift), self.assertRaisesRegex(ValueError, "wrong_revision"):
+                    history.replay(listing, {head}, known=1767225700)
+
+    def test_ci_history_rejects_decisive_workflows_with_unresolved_jobs(self):
+        from lab.verification.ci_history import compare_jobs
+
+        run = dict(id=7, run_attempt=1, head_sha="a" * 40, status="completed")
+        product = dict(run_id=7, run_attempt=1, head_sha=run["head_sha"], id=1, name="product",
+                       status="completed", conclusion="success")
+        images = dict(product, id=2, name="images", status="in_progress", conclusion=None)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "7-1.json").write_text(json.dumps(dict(total_count=2, jobs=[product, images])))
+            for conclusion in ("success", "failure"):
+                with self.subTest(conclusion=conclusion), self.assertRaisesRegex(ValueError, "Unresolved job"):
+                    compare_jobs([dict(run, conclusion=conclusion)], root)
+            pending = dict(run, status="in_progress", conclusion=None)
+            self.assertEqual(compare_jobs([pending], root)["unresolved"], 1)
+
+    def test_ci_observation_matches_only_the_nominated_revision_and_attempt(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from src.studio.ci_review import record
+        from src.studio.api.record_review import ReviewDirectory
+        from vitryc import GitHubRun
+        from vitryc.execution import ExecutionStore
+
+        selector = GitHubRun("fictional/shop", "a" * 40, 15, 7342, 2, 1767225700)
+        payload = dict(repository={"full_name": selector.repository}, head_sha=selector.head,
+                       workflow_id=15, id=7342, run_attempt=2, created_at="2026-01-01T00:00:00Z",
+                       status="completed", conclusion="success")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for change, expected in [
+                ({}, "supported"), ({"conclusion": "failure"}, "contradicted"),
+                ({"head_sha": "b" * 40}, "unavailable"), ({"run_attempt": 1}, "unavailable"),
+                ({"conclusion": "cancelled"}, "missing_field"),
+            ]:
+                with self.subTest(change=change):
+                    report = record(root, selector, dict(payload, **change))
+                    self.assertEqual(report["reason"], expected)
+                    runs = ExecutionStore(root / "runs.sqlite3")
+                    try:
+                        run = runs.get_run(report["recording"])
+                        verified = ReviewDirectory(root / "reviews").lookup(run)
+                        self.assertEqual(verified["reason"], expected)
+                        self.assertEqual(verified["verdict"], "passed" if expected == "supported" else "unknown")
+                    finally:
+                        runs.close()
+
+    def test_record_review_uses_host_files_not_recorded_finding(self) -> None:
+        from examples.integrations.outcome_review import check
+        from src.studio.api.experiments import Experiments
+        from src.studio.api.record_review import ReviewDirectory
+
+        executions = ExecutionStore(":memory:")
+        self.addCleanup(executions.close)
+        with trace("payment", store=executions) as session:
+            session.step("read_gross", sum, fn_args=([1000],), effect="read")
+            session.set_decision("paid")
+            session.attach_evidence("clear", {"reason": "agent says so"})
+        key = session.run.id
+        files = check(session, "ledger", "net", 1000, 750, "paid", "short")
+        lab = Experiments.configured(self.project)
+        viewer = self.store.issue(self.project, "receipt-viewer", "viewer")
+        reviewer = self.store.issue(self.project, "receipt-reviewer", "reviewer")
+        with TemporaryDirectory() as tmp, Server(
+            self.store, {}, 0, executions=executions, experiments=lab
+        ) as server:
+            lab.reviews = ReviewDirectory(Path(tmp))
+            worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            worker.start()
+            try:
+                def review(token):
+                    query = """query($id:ID!){ run(id:$id) {
+                        recordReview { state reason verdict claim fact canonical }
+                    } }"""
+                    code, body, _ = _http(
+                        server.url, "POST", f"/api/projects/{self.project}/graphql", token,
+                        {"query": query, "variables": {"id": key}},
+                    )
+                    self.assertEqual(code, 200)
+                    return json.loads(body)["data"]["run"]["recordReview"]
+
+                self.assertIsNone(review(self.token))
+                folder = Path(tmp) / key
+                folder.mkdir()
+                for name, data in files.items():
+                    (folder / f"{name}.json").write_text(json.dumps(data))
+                self.assertIsNone(review(viewer))
+                finding = review(reviewer)
+                self.assertEqual(finding["reason"], "contradicted")
+                self.assertEqual((finding["claim"], finding["fact"]), ("1000", "750"))
+                self.assertEqual(json.loads(finding["canonical"]), files["review"])
+                # Editing only the source after review must invalidate the receipt.
+                files["snapshot"]["fields"]["net"] = 1000
+                (folder / "snapshot.json").write_text(json.dumps(files["snapshot"]))
+                invalid = review(self.token)
+                self.assertEqual(invalid["state"], "invalid")
+                self.assertTrue(all(v is None for k, v in invalid.items() if k != "state"))
+            finally:
+                server.shutdown()
+                worker.join()
+
+    def test_the_largest_model_matrix_can_be_compared_and_issued(self) -> None:
+        from examples import registry_agent
+        from src.studio.api.experiments import Experiments
+
+        @tool(kind="model", effect="read")
+        def recommend(*, model, context):
+            return {"model": model, "decision": "promote" if model.endswith("registry") else "hold"}
+
+        executions = ExecutionStore(":memory:")
+        self.addCleanup(executions.close)
+        runners = RunnerRegistry()
+        runners.register("release-check", registry_agent.run)
+        models = [f"fixture/{n}" for n in range(8)]
+        lab = Experiments(
+            self.project, agent="release-check", starter="publish", positive="promote",
+            negative="hold", at=20, known=30, models=models,
+        )
+        fields = lab.fields(self.project, executions, runners)
+        # In this process only to keep 45 forks quick.
+        quick = partial(fork_run, unsafe_in_process=True)
+        with patch.object(registry_agent, "recommend", recommend), patch(
+            "vitryc.sdk.experiments.fork_run", quick
+        ):
+            registry_agent.record(executions)
+            root = executions.get_run(executions.list_runs()[0]["id"])
+            matrix = fields["modelMatrix"](
+                None, root.id, root.spans[2].id, models, repeats=5, at=20, known=30
+            )
+        self.assertEqual((matrix["stopped"], matrix["planned"]), (False, 45))
+        branches = [t["run"] for t in matrix["trials"]]
+        again = fields["differential"](None, root.id, branches=branches, at=20, known=30)
+        self.assertEqual(again["runs"], matrix["comparison"]["runs"])
+        clocks = {"at": 20, "known": 30}
+        receipt = fields["issueReceipt"](None, runId=root.id, branches=branches, **clocks)
+        self.assertEqual(len(fields["verifyReceipt"](None, **receipt, **clocks)["observations"]), 46)
+        for method in ("differential", "issueReceipt"):
+            with self.assertRaisesRegex(ValueError, "At most 45"):
+                fields[method](None, runId=root.id, branches=[*branches, "extra"], **clocks)
 
     def test_experiment_file_validation_and_symlinked_local_runner(self) -> None:
         from src.studio.api.devtools import LocalRunner
@@ -406,6 +693,53 @@ class LocalStudioE2ETests(unittest.TestCase):
         )
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["data"]["compareRuns"]["mode"], "reexecution")
+
+    def test_sse_events_push_immediately_on_mutation_without_polling(self) -> None:
+        from urllib.request import Request, urlopen
+
+        base = self.server.url
+        req = Request(
+            f"{base}/api/projects/{self.project}/events",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Accept": "text/event-stream",
+            },
+            method="GET",
+        )
+        received: list[dict] = []
+
+        def read_two(resp):
+            while len(received) < 2:
+                line = resp.readline().decode("utf-8")
+                if not line:
+                    break
+                if line.startswith("data:"):
+                    received.append(json.loads(line.split(":", 1)[1].strip()))
+
+        with urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("text/event-stream", resp.headers.get("Content-Type", ""))
+            # First frame arrives immediately on connect.
+            while len(received) < 1:
+                line = resp.readline().decode("utf-8")
+                if line.startswith("data:"):
+                    received.append(json.loads(line.split(":", 1)[1].strip()))
+            self.assertIn("revision", received[0])
+
+            # Triggering a fork immediately pushes a second SSE event (zero polling).
+            reader = Thread(target=read_two, args=(resp,))
+            reader.start()
+            code, _, _ = _http(
+                base,
+                "POST",
+                f"/api/projects/{self.project}/runs/{self.orig_id}/fork",
+                self.token,
+                {"from_span": "retrieve_policy", "overrides": {}},
+            )
+            self.assertEqual(code, 200)
+            reader.join(timeout=5)
+            self.assertEqual(len(received), 2)
+            self.assertEqual(received[1]["type"], "run.forked")
 
 
 class ReplayVerificationTests(unittest.TestCase):

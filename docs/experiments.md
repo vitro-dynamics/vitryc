@@ -13,7 +13,7 @@ trace of a hosted model.
 
 | Operation | Purpose |
 | --- | --- |
-| Query `differential(runId, branches, at, known)` | Compare a recorded root and up to 24 direct forks. Null if not bound. Use `changed { decision support path }`; null is not “unchanged”. |
+| Query `differential(runId, branches, at, known)` | Compare a recorded root and up to 45 direct forks. Null if not bound. Use `changed { decision support path }`; null is not “unchanged”. |
 | Mutation `localize(runId, candidates, at, known)` | Supply 1–4 distinct upstream span IDs and replacement `outputJson` strings. Studio tests one candidate at a time. Two orders, six forks per candidate at most. |
 | Mutation `modelMatrix(runId, spanId, models, repeats, at, known)` | One exact model step; up to eight allowed alternatives and five rounds. Studio uses two rounds. A failed control invalidates every row. |
 | Mutation `issueReceipt(runId, branches, at, known)` | Canonical support receipt plus detached SHA-256. Only complete runs. No prompts, agent code or full trace. IDs, decision labels and cutoffs are included. |
@@ -96,7 +96,9 @@ Use a call that passes `model=` explicitly. Each fork starts from the same origi
 The runner must route the keyword to the intended backend. A request label is not proof
 of backend identity. We check the recorded arguments, context and replayed prefix.
 An unchanged control runs first every round; drift stops the series. Treat excluded rows
-as diagnostics only. A provider exception propagates; do not score a partial series.
+as diagnostics only. A recorded runner error counts as an incomplete trial; a failed
+control invalidates the series. Infrastructure failures without a saved run still
+propagate. Do not score a partial series.
 
 **Cost and privacy:** opt in only with approved inputs. Up to five rounds of one control
 plus eight alternatives are permitted. Each fork can cause multiple billable calls and
@@ -149,8 +151,15 @@ The same full-trace storage and replay limits as the model comparison apply.
 | decision_unchanged | This particular replacement did not change the decision. |
 | inconclusive | Inspect the reason, e.g. drift, a blocked action, or missing model evidence. |
 
-Use deterministic runners: changing timestamps or request IDs in downstream outputs can
-make this strict screen inconclusive. Repetition is on one case, not independent replication.
+Use deterministic runners. The screen ignores per-call IDs, usage and timing in
+recognized provider envelopes when comparing downstream model outputs. Because `usage`
+is omitted from control comparisons, a silent token or reasoning-token spike that
+preserves output text will not by itself trigger `unstable_control`. Tool-call IDs
+remain untouched, so live providers that mint fresh `call_id` values on retry fail
+closed as `unstable_control`. The screen retains the original spans and compares actual
+model content, tool calls and unrecognized outputs strictly. Recorded runner errors make
+the affected candidate inconclusive.
+Repetition is on one case, not independent replication.
 Hidden state, coincident changes and interactions are not ruled out. Multiple leads can
 coexist; none proves necessity, a neural mechanism or a safe remediation.
 

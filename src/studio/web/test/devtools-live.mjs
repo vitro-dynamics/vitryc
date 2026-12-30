@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { Window } from "happy-dom";
 
-const { url, token, project, original, unregistered, release } = JSON.parse(readFileSync(0, "utf8"));
+const { url, token, project, original, unregistered, release, ci } = JSON.parse(readFileSync(0, "utf8"));
 const window = new Window({
   url,
   settings: {
@@ -40,10 +40,10 @@ function type(selector, value) {
     new window.Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }),
   );
 }
-async function open(id) {
+async function open(id, index = 1) {
   window.location.hash = `#/${project}/devtools/${id}`;
-  await wait(() => text(".devtools-main").includes(id.slice(0, 12)) && step(1), "recorded run");
-  step(1).click();
+  await wait(() => text(".devtools-main").includes(id.slice(0, 12)) && step(index), "recorded run");
+  step(index).click();
 }
 async function submit() {
   await click("Run Fork & Compare");
@@ -67,6 +67,8 @@ try {
   await click("Open Studio");
   await wait(() => $("a[href$='/devtools']"), "authenticated Studio");
   await wait(() => text(".experiment-lab").includes("contradicted"), "experiment landing");
+  await wait(() => text(".investigation").includes("CI (at 10, seen 25)"), "operator sources");
+  assert.match(text(".investigation"), /promote.*contradicted.*expected hold/);
   await open(original);
   await click("Fork from retrieve_policy");
   await wait(() => $("#fork-mode"), "editor");
@@ -110,6 +112,8 @@ try {
 
   await open(unregistered);
   await wait(() => text(".inspector-box h2").includes("#1"), "second lookup");
+  await wait(() => text(".investigation").includes("Operator-trusted local record"), "run-specific review");
+  assert.match(text(".investigation"), /Record check: contradicted.*reference second.*verdict unknown/);
   await click("Fork from lookup");
   await wait(() => $("#fork-overrides"), "lookup editor");
   type("#fork-overrides", '"replacement"');
@@ -118,6 +122,11 @@ try {
   assert.equal($(".recheck"), null);
   assert.match(text(".diff-table"), /Not computed/);
   assert.match(step(2).textContent, /uncomputed/);
+
+  await open(ci, 0);
+  await wait(() => text(".investigation").includes("pull request run is missing"), "missing PR checks");
+  assert.ok(text(".investigation").includes("a".repeat(40)));
+  assert.match(text(".investigation"), /reference unknown.*verdict unknown/);
 
   await open(release);
   const table = ".trial-scroll tbody";
@@ -130,6 +139,7 @@ try {
   await wait(() => text(table).includes("contradicted"), "corrected registry");
   await click("Run 6 trials");
   await wait(() => text(".series-note").includes("Lead"), "localization lead");
+  assert.match(text(".investigation"), /Replacing #1 published_build with "build-99" restored support/);
   assert.equal(document.querySelectorAll(table + " tr").length, 7);
   assert.match(text(table), /control.*sham.*edit.*edit.*sham.*control/);
   assert.match(text(table), /holdChangedsupportedChangedChanged/);
@@ -157,6 +167,12 @@ try {
   type(".experiment-form label:nth-child(2) input", pin);
   await click("Recompute support");
   await wait(() => text(".experiment-lab").includes("7 observations"), "offline recomputation");
+
+  await click("25 · Reviewed");
+  await wait(() => text(".investigation").includes("different times"), "stale lead removed");
+  assert.doesNotMatch(text(".investigation"), /restored support/);
+  await click("30 · Corrected");
+  await wait(() => text(".investigation").includes("restored support"), "restored trial times");
 
   await click("Model matrix");
   await wait(() => document.querySelectorAll(".model-choice input").length === 2, "allowed models");

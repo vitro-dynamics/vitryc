@@ -63,6 +63,17 @@
 .fork-box .minor { margin: 0; }
 .fork-box .fork-opt-in { color: var(--bad); display: flex; gap: 8px; align-items: center; }
 .fork-box textarea { resize: vertical; }
+.investigation { margin-bottom: 16px; border-top: 2px solid var(--accent); padding: 14px; background: var(--well); }
+.investigation dl { margin: 10px 0 0; display: grid; grid-template-columns: 135px minmax(0, 1fr); font: 14px/1.55 var(--sans); }
+.investigation dt, .investigation dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
+.investigation dt { font-weight: 500; color: var(--dim); }
+.investigation button { padding: 0; color: var(--focus); font: 12px/1.7 var(--code); text-align: left; text-decoration: underline; margin-right: 12px; }
+.investigation [role="alert"] { color: var(--bad); }
+@container (max-width: 820px) {
+  .investigation dl { grid-template-columns: minmax(0, 1fr); }
+  .investigation dt { padding-bottom: 0; font-size: 12px; }
+  .investigation dd { padding-top: 2px; border-top: 0; }
+}
 .experiment-lab { padding: 16px; margin-bottom: 18px; border: 1px solid var(--line); border-top: 3px solid var(--accent); }
 .experiment-lab fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
 .experiment-lab .clocks, .experiment-actions, .experiment-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }

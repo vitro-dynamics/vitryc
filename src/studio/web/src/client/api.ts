@@ -193,6 +193,69 @@ export class Api {
         ),
       overview: () => this.#send(`${base}/overview`, isOverview),
       revision: () => this.#send(`${base}/revision`, isRevision),
+      /** Event-driven Server-Sent Events push stream (zero polling). */
+      subscribeEvents: async (
+        onRevision: (rev: number) => void,
+        signal: AbortSignal,
+      ): Promise<boolean> => {
+        if (tour) return false;
+        let response: Response;
+        try {
+          response = await fetch(`${base}/events`, {
+            method: "GET",
+            credentials: "omit",
+            headers: {
+              Authorization: `Bearer ${this.#token}`,
+              Accept: "text/event-stream",
+            },
+            signal,
+          });
+        } catch {
+          return false;
+        }
+        const ctype = response.headers?.get("content-type") ?? "";
+        if (
+          !response.ok ||
+          !ctype.includes("text/event-stream") ||
+          !response.body ||
+          typeof response.body.getReader !== "function"
+        ) {
+          return false;
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        try {
+          while (!signal.aborted) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            let sep = buf.indexOf("\n\n");
+            while (sep !== -1) {
+              const block = buf.slice(0, sep);
+              buf = buf.slice(sep + 2);
+              for (const line of block.split("\n")) {
+                if (line.startsWith("data:")) {
+                  try {
+                    const parsed = JSON.parse(line.slice(5).trim());
+                    if (isRecord(parsed) && typeof parsed.revision === "number") {
+                      onRevision(parsed.revision);
+                    }
+                  } catch {
+                    // Ignore non-JSON comments/heartbeats
+                  }
+                }
+              }
+              sep = buf.indexOf("\n\n");
+            }
+          }
+        } catch {
+          // Stream closed or aborted cleanly
+        } finally {
+          reader.releaseLock();
+        }
+        return true;
+      },
       activity: () => this.#send(`${base}/activity`, isActivity),
       report: () => this.#send(`${base}/report`, isRecord),
       template: () => this.#send(`${base}/template`, isRecord),
@@ -233,7 +296,7 @@ export class Api {
       run: async (runId: string) => {
         const data = await this.#graphql(
           base,
-          `query Run($id: ID!) { run(id: $id) { id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
+          `query Run($id: ID!) { run(id: $id) { recordReview { state origin source revision coverage witness corroboration prevention { status case arm change cases trials } field op claim fact reason reference verdict at known canonical } id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
           { id: runId },
         );
         return unpackRun(data.run);

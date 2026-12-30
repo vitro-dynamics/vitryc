@@ -8,6 +8,7 @@ from uuid import UUID
 
 import httpx
 
+from .electric_proxy import electric_url
 from .store import Forbidden, Store
 
 
@@ -16,14 +17,17 @@ class Unavailable(Exception):
 
 
 def electric() -> httpx.Client | None:
-    port, secret = os.getenv("VITRYC_ELECTRIC_PORT"), os.getenv("VITRYC_ELECTRIC_SECRET")
-    if port is None and secret is None:
+    origin = electric_url()
+    secret = os.getenv("VITRYC_ELECTRIC_SECRET")
+    if not origin:
+        if os.getenv("VITRYC_ELECTRIC_PORT") or secret:
+            raise ValueError("Expected an Electric URL or valid local port")
         return None
-    if not (port and secret and port.isascii() and port.isdecimal() and 0 < int(port) < 65536):
+    if not os.getenv("VITRYC_ELECTRIC_URL") and not secret:
         raise ValueError("Set both local Electric port and secret")
     return httpx.Client(
-        base_url=f"http://127.0.0.1:{int(port)}",
-        params={"secret": secret},
+        base_url=origin,
+        params={"secret": secret} if secret else {},
         timeout=3,
         follow_redirects=False,
         trust_env=False,

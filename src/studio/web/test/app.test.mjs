@@ -539,6 +539,7 @@ test("connect gives a ready Python example and links the offline tools", async (
   assert.ok(!code.includes(TOKEN));
   assert.match(page(), /LangChain & LangGraph/);
   assert.ok(page().includes(`/api/projects/${main}/graphql`));
+  assert.match(page(), /make pilot-example/);
   assert.match(page(), /check-actions/);
   assert.match(page(), /check-json/);
   assert.match(page(), /vitryc mcp/);
@@ -556,7 +557,7 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await login();
   go("devtools");
   await see("Controlled experiments");
-  await see("Electric Sync: Enabled");
+  await see("Electric configured");
   await see("refund-agent");
   await see("db_lookup");
   const lab = $('nav a[href="/tools/Neural.html"]');

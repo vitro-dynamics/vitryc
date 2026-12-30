@@ -40,10 +40,6 @@ def selected():
             raise ValueError("Unexpected source path")
         content = git("cat-file", "blob", oid)
         content.decode("utf-8")
-        if name == "pyproject.toml":
-            # The standalone source has no private lab, compose, or dev dependency groups.
-            first, rest = content.split(b"[tool.poetry.group.", 1)
-            content = first + b"[build-system]" + rest.split(b"[build-system]", 1)[1]
         files[target] = content
     if len(files) != len(inventory):
         raise ValueError("Incomplete inventory")

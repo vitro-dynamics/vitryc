@@ -6,12 +6,26 @@ import sys
 from vitryc import adapters, sdk
 from vitryc.authorization import coverage, once
 from vitryc.journal import history
+from vitryc.sdk import claims
 from vitryc.rules import contracts, gate
 from vitryc.rules.policy import evaluate
 from vitryc.rules.orders import evaluate_order
 
 
 def register(add):
+    review = add("review-claim", help="Review one proposed label against an independent record")
+    review.add_argument("request", type=Path, help="Host-selected question plus proposed label")
+    review.add_argument("snapshot", type=Path, help="Independent source JSON")
+    origin = review.add_mutually_exclusive_group(required=True)
+    origin.add_argument(
+        "--trusted-local", action="store_true", help="Use host-trusted bytes, no authentication"
+    )
+    origin.add_argument("--signature", type=Path, help="Source's detached OpenSSH signature")
+    review.add_argument("--allowed-signers", type=Path)
+    review.add_argument("--witness-source", help="Require a second, distinct source principal")
+    review.add_argument("--witness", type=Path, help="Second source snapshot of the same record")
+    review.add_argument("--witness-signature", type=Path, help="Second source's detached signature")
+    review.add_argument("--check", type=Path, help="Recompute and compare a saved receipt")
     record = add(
         "signed-record", help="Retrieve a historical witnessed decision, not a new clearance"
     )
@@ -127,7 +141,42 @@ def _gate(args):
     )
 
 
+def _review_claim(args):
+    def read(path):
+        with path.open("rb") as stream:
+            raw = stream.read(claims.LIMIT + 1)
+        if len(raw) > claims.LIMIT:
+            raise ValueError("Review file exceeds 1 MiB")
+        return raw
+
+    if bool(args.signature) != bool(args.allowed_signers):
+        raise ValueError("Supply --signature and --allowed-signers together")
+    request = adapters.document(read(args.request).decode("utf8"))
+    raw = read(args.snapshot)
+    check = read(args.check) if args.check else None
+    witness = (args.witness_source, args.witness, args.witness_signature)
+    if any(item is not None for item in witness):
+        if not all(witness) or not args.signature:
+            raise ValueError("Witness review requires both signatures, source and witness snapshot")
+        return claims.review_corroborated(
+            request, raw, signature=args.signature, allowed_signers=args.allowed_signers,
+            witness_source=args.witness_source, witness=read(args.witness),
+            witness_signature=args.witness_signature, check=check,
+        )
+    if args.signature:
+        return claims.review_signed(
+            request,
+            raw,
+            signature=args.signature,
+            allowed_signers=args.allowed_signers,
+            check=check,
+        )
+    return claims.review_claim(request, adapters.document(raw.decode("utf8")), check=check)
+
+
 def run(args, parser):
+    if args.action == "review-claim":
+        return _review_claim(args)
     if args.action == "signed-record":
         return once.lookup(args.run, version=args.version)
     if args.action == "signed-gate":

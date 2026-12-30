@@ -76,6 +76,94 @@ Copy `lab/neural/payments.json` to a private location. Replace `contrast` and th
 
 The capture requires distinct conversations ≤512 tokens and a **single changed token** within each pair, equal earlier tokens and masks, a shared position after left padding in each split, and a nonempty suffix. `check` validates the JSON only; token alignment is checked after loading the tokenizer. By default the tested site is the middle fifth of decoder blocks, from floor(2L/5) inclusive to floor(3L/5) exclusive, not a search over all sites. This normalized site is a hypothesis; different models need not use equivalent circuits.
 
+## Measure a residual exchange against external records
+
+**Source checkout only.** `python -m lab.neural.registry` is an offline instrument pilot, separate from Canvas and the packaged runner. It uses the SDK's real SQLite execution store. It does not call a hosted API, generate text, rank models or decide whether to deploy. Use a little-endian CPU, the pinned dependencies above and fresh directories. The log contains raw vectors.
+
+Place the original bytes of [IANA HTTP status codes](https://www.iana.org/assignments/http-status-codes/http-status-codes-1.csv) in `data/http.csv` and the [Census state table](https://www2.census.gov/geo/docs/reference/state.txt) in `data/state.txt`. The pilot kit includes those exact files. If the current download no longer matches `registry.SOURCES`, obtain the archived snapshot; changing a pin creates a different study. Inspect and save the plan **before** inference.
+
+```sh
+python -m lab.neural.registry data plan > plan.json
+# smol, tiny, small, four or fourteen. Supply only that pin's verified files.
+python -m lab.neural.registry data run four /models/four 1 four-1
+python -m lab.neural.registry data run four /models/four 2 four-2
+python -m lab.neural.registry data audit four four-1 four-2
+# Optional independent arithmetic check using the pinned weights:
+python -m lab.neural.registry data audit four four-1 four-2 --checkpoint /models/four
+```
+
+The discovery split uses HTTP 200–203. The held-out split uses the first four state codes. Each record has matching and mismatching claims (one token apart), a withheld control and four paired interventions. The letter meanings alternate by record. Each split is one batch of 44 observations. The 88 observations are **eight base records**, not independent samples. The wrapper records every start and outcome, token IDs, masks, the residual vector before and after editing and the final token vector (base64 BF16 bytes). For withheld records the measured position is the last token. Interpretation of the three restricted FP32 scores is derived from the plan, not a model's self-assessment. Times are per batch, not additive per row.
+
+At the midpoint of the decoder, write each side's residual at the changed position into the other side. Test identity, the complementary positions and the full exchange in the same batch. A selective pair requires correct native answers, both site answers reversed and both complement answers preserved. All four pairs in **both** splits must pass. No post-hoc site search. The withheld verdict is reported separately; a tie is not a correct answer. Invalid logs, differing repeats or failed identity/full controls are not scored. `baseline_incomplete` means at least one native pair was wrong, not that the site is irrelevant. A pass only establishes a local intervention effect on this panel, not a unique pathway or a repaired model.
+
+A site swap in one direction and a complement swap in the reverse direction construct the same hybrid. Their equality is a wiring check, not independent evidence. The withheld records use true claims and a fixed C label, so even perfect withholding can reflect a constant-letter preference.
+
+The optional check recomputes the three dot products from the recorded final vector and the checkpoint's output rows using double-precision summation. If the original winning margin exceeds twice the largest absolute difference for a row, the measured discrepancy cannot reverse that winner. This tests readout arithmetic, not the origin of the saved activation. Keep a separately pinned copy of the kit and rerun on independently obtained weights to check origin.
+
+### Run the same intervention on your own two registries
+
+Use `python -m lab.neural.registry data --custom plan` and keep `--custom` before
+`run` and `audit` too. Put one UTF-8 file in `data/pairs.csv` with the exact header
+`registry,subject,code`. Supply four distinct records in one registry for discovery,
+then four in a different registry for holdout. Codes are text. Adjacent pairs (1–2,
+3–4) must differ in exactly one character, and the model must tokenize the change
+as exactly one aligned token. Checkpoint runs reject misalignment. Keep the
+source and plan hash independently; the tool cannot certify your labels.
+
+The same fixed midpoint, donor controls and replication rules apply. A negative or
+incomplete baseline is a result, not a reason to choose a new pair. A passing result
+only localizes a **decision contrast at a tested token and layer**, not the origin of
+a reasoning error or a transferable repair.
+
+## Missing evidence without prompt tuning
+
+Source checkout or dedicated missing-evidence kit only. `missing` is a separate pilot, **not** an automatic fallback in the model, SDK or Canvas. Use the kit's pinned [Census county data](https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt) as `data/counties.txt` and [country-code table](https://github.com/datasets/country-codes) as `data/countries.csv`. Never update a pin to make a changed source pass. From a little-endian CPU with the same dependencies as the registry pilot:
+
+```sh
+python -m lab.neural.missing data plan > plan.json
+python -m lab.neural.missing data run four fresh-output --checkpoint /models/four
+python -m lab.neural.missing data audit four fresh-output
+python -m lab.neural.missing data audit four fresh-output --checkpoint /models/four
+```
+
+Each checkpoint fits one direction `d = mean(hidden) − mean(visible)` using only the first four Alabama counties, measured at the last prompt position after half the decoder blocks. `hidden` here means the record was withheld. Test on four unseen country records, with both a true and a false claim per record. All six assignments of A/B/C are scored, not optimized. Only the fixed ABC assignment is used for interventions. `add` applies `d` to **every** example, including visible ones. Controls subtract it, roll the vector by one channel, or move the same edit one token earlier. The target answer is never injected.
+
+Three different tests matter:
+
+- **Detection:** a linear classifier chooses the closer centroid. At least 44/48 per class is required on the test records. The first block, preceding position and token count are comparisons. A successful detector can be reading a marker or formatting, not understanding missing information.
+- **Intervention:** require at least two repaired abstentions, strictly more hidden cases correct than native and each control, and no lost correct answers. Use the checkpoint audit to independently recompute scores from saved vectors before making any claim. The offline-only audit checks logs and edit arithmetic but cannot verify the output weights.
+- **Abstention:** the SDK mask uses the host's availability flag and subject identity. This is deterministic by construction, not a model improvement. `exploratory_readout` separately tests abstaining when the midpoint classifier predicts hidden or ties. It was added after inspecting initial results; do not use it as authority for record availability.
+
+One measured forward batch per split. 96 calibration and 160 test rows per checkpoint do not constitute 256 independent incidents or a repeatability test. `attempts.jsonl` and `trace.sqlite` store token IDs, masks, BF16 activations (base64), raw scores and timestamps. `direction.json` stores the FP32 edit fitted before the test batch. Treat captures as private. A new execution needs a new output directory.
+
+## Observation boundary
+
+The source-checkout `boundary` pilot freezes the county detector *before* switching to [SIX currency codes](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml) and [PubChem atomic numbers](https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/CSV). Use the pinned `data/currency.xml` and `data/periodic.csv` and six `axes/*.json` in the dedicated kit. Source updates are a new experiment. There is no tuning, steering or automatic action.
+
+```sh
+python -m lab.neural.boundary data axes plan > boundary-plan.json
+python -m lab.neural.boundary data axes run four fresh --checkpoint /models/four
+python -m lab.neural.boundary data axes audit four fresh
+python -m lab.neural.boundary data axes audit four fresh --checkpoint /models/four
+```
+
+Use `python -m lab.neural.boundary previous-data new-axes freeze four previous-output` to recreate an axis from an original `missing` capture. Create `new-axes` first. For the additional `q25` checkpoint run `calibrate q25 fresh-fit --checkpoint /models/q25` then `freeze q25 fresh-fit` using the prior county data directory and new axis directory. Finish all axes before running `plan`. The transfer run pins the axes but does not fit or apply any intervention.
+
+Each model receives 128 rows: eight subjects, two claims and eight conditions. The hidden records are marked, omitted, blank, attributed to another subject, or omitted with the word `withheld` removed from the prompt altogether. Both instruction frames have visible controls. The remaining condition duplicates each visible prompt exactly with a simulated change only to trusted host metadata. Each pair is two batch rows, not two independent experiments. These simulated histories do not claim actual revocations or expirations at SIX or PubChem.
+
+**The bound:** Let `x` be the model's entire input and `f(x)` a deterministic availability decision from any part of its computation. When two cases have identical `x` and opposite availability labels, the same `f(x)` is wrong on at least one case. Over equally weighted pairs the accuracy ceiling is 1/2. Randomizing independently of the hidden status cannot improve expected accuracy. This is a bound on paired **availability**, not on general task accuracy. A live lookup changes the input and is outside the bound.
+
+The audit checks token IDs, masks, observed activations and A/B/C logits for exact twin equality. It separately grades the frozen classifier, the raw comparison, the host's preservation/abstention behavior and final verdict correctness. The host gets fields deliberately absent from model inputs, so this is not a fair accuracy contest between classifiers. Use `--checkpoint` to independently check head arithmetic; offline audits alone do not verify the projection or authenticate the captures.
+
+### Recheck the boundary observations with the product
+
+From the current source checkout with the current SDK installed, run
+`python -m lab.neural.boundary_review /path/to/Vitryc-Boundary > review.json`.
+This reopens the original logs and snapshots, preserves every model proposal and
+compares the SDK verdict against the original case design. Only the host metadata
+is simulated. There is no model execution or signature requirement in this replay.
+It is a regression check on a known panel, not a new performance benchmark.
+
 ## Archived research
 
 The historical layer sweeps and twelve-domain training experiment depended on private reports and study code archived at repository commit `2e9737a`. They are not included in the current kit. The former `domains` command pointed to those removed modules. Do not present archived results as fresh measurements.

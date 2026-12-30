@@ -9,48 +9,46 @@ from uuid import uuid4
 
 from src.studio.api.app import HERE, initialize
 from src.studio.api.analytics import report
-from src.studio.api.cluster import database
-from src.studio.api.store import Store
+from src.studio.api.local_store import LocalStore
 
 
 def fixtures() -> dict[str, Any]:
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
-        with database(root / "postgres") as dsn:
-            store = Store(dsn)
-            account = initialize(root, store, demo=True)
-            project = account.project
-            viewer = store.issue(project, "Demo viewer", "viewer")
-            reviewer = store.issue(project, "Morgan", "reviewer")
-            for item in store.overview(viewer, project)["items"]:
-                if item["title"] == "Processor correction":
-                    detail = store.detail(viewer, project, item["id"])
-                    store.append(
-                        reviewer,
-                        project,
-                        item["id"],
-                        dict(
-                            submission=str(uuid4()),
-                            expected_version=0,
-                            pin=detail["pin"],
-                            before=12,
-                            after=15,
-                            disposition="escalate",
-                            note="The processor corrected 4,200 cents to 2,400 cents. Check the settlement record before closing this dispute.",
-                        ),
-                    )
-            base = f"/api/projects/{project}"
-            overview = store.overview(viewer, project)
-            data = {
-                "/api/me": {**store.me(viewer), "settings": store.settings.public()},
-                base + "/overview": overview,
-                base + "/revision": store.revision(viewer, project),
-                base + "/activity": store.activity(viewer, project),
-                base + "/report": report(overview),
-            }
-            for item in overview["items"]:
-                data[base + "/cases/" + item["id"]] = store.detail(viewer, project, item["id"])
-            return data
+        store = LocalStore(root / "studio.sqlite3")
+        account = initialize(root, store, demo=True)
+        project = account.project
+        viewer = store.issue(project, "Demo viewer", "viewer")
+        reviewer = store.issue(project, "Morgan", "reviewer")
+        for item in store.overview(viewer, project)["items"]:
+            if item["title"] == "Processor correction":
+                detail = store.detail(viewer, project, item["id"])
+                store.append(
+                    reviewer,
+                    project,
+                    item["id"],
+                    dict(
+                        submission=str(uuid4()),
+                        expected_version=0,
+                        pin=detail["pin"],
+                        before=12,
+                        after=15,
+                        disposition="escalate",
+                        note="The processor corrected 4,200 cents to 2,400 cents. Check the settlement record before closing this dispute.",
+                    ),
+                )
+        base = f"/api/projects/{project}"
+        overview = store.overview(viewer, project)
+        data = {
+            "/api/me": {**store.me(viewer), "settings": store.settings.public()},
+            base + "/overview": overview,
+            base + "/revision": store.revision(viewer, project),
+            base + "/activity": store.activity(viewer, project),
+            base + "/report": report(overview),
+        }
+        for item in overview["items"]:
+            data[base + "/cases/" + item["id"]] = store.detail(viewer, project, item["id"])
+        return data
 
 
 def build() -> None:

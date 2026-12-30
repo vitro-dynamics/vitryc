@@ -100,7 +100,7 @@ def _neural(args):
 
 def _parser(workbench=None):
     parser = argparse.ArgumentParser(
-        description="Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents"
+        description="Vitryc by Vitro Dynamics Limited • Computational integrity and experiments for AI"
     )
     parser.add_argument(
         "--project",
@@ -110,7 +110,8 @@ def _parser(workbench=None):
     sub = parser.add_subparsers(dest="action", metavar="COMMAND")
     studio = sub.add_parser("studio", help="Launch Vitryc Studio (local DevTools web workspace)")
     studio.add_argument(
-        "--runner", metavar="NAME=MODULE:FUNCTION",
+        "--runner",
+        metavar="NAME=MODULE:FUNCTION",
         help="Use a trusted local agent for guarded forks with --db (temporary private Studio)",
     )
     studio.add_argument("--config", type=Path, default=None, help="Path to vitryc.json")
@@ -167,6 +168,8 @@ def _exit_code(args, result):
         return 2
     if args.action in ("gate", "signed-gate", "attested") or (args.action == "claim" and args.gate):
         return gate.EXIT[result["status"]]
+    if args.action == "review-claim":
+        return {"supported": 0, "contradicted": 1}.get(result["reason"], 3)
     if args.action == "verify-field":
         return {"established": 0, "refuted": 1, "unknown": 3}[result["verdict"]]
     return 0
@@ -177,7 +180,7 @@ def main(*, workbench=None):
     args = parser.parse_args()
     if args.action is None:
         print(
-            "Vitryc by Vitro Dynamics Limited • Developer Tools for AI Agents\n"
+            "Vitryc by Vitro Dynamics Limited • Computational integrity and experiments for AI\n"
             "  studio          Launch local Vitryc Studio (Inspect, Replay, Fork, Verify)\n"
             "  neural          Optional open-weight neural inspection & intervention lab\n"
             "  init PROJECT    Initialize a local project and contracts\n"
@@ -187,6 +190,7 @@ def main(*, workbench=None):
             "  compare         Compare evidence across two knowledge cutoffs\n"
             "  gate            Verify an execution against a pinned policy\n"
             "  claim           Explain an evidence decision\n"
+            "  review-claim    Check a proposal against a separate record\n"
             "  check-json      Verify mapped JSON or a native trace\n"
             "  check-actions   Check an exported GitHub Actions workflow attempt\n"
             "  mcp             Run the local read-only MCP verification server\n"

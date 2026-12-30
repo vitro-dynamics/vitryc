@@ -1,0 +1,18 @@
+{
+  "format": "vitryc-record-v1",
+  "known": 25,
+  "record": {
+    "ref": {
+      "source": "warehouse",
+      "subject": "item-41",
+      "revision": "v7"
+    },
+    "valid_from": 1,
+    "valid_until": 40,
+    "seen": 5,
+    "revocation": null
+  },
+  "fields": {
+    "stock": 8
+  }
+}

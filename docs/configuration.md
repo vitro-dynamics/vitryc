@@ -1,6 +1,6 @@
 # One settings file
 
-Edit **[vitryc.json](../vitryc.json)** in the top-level folder. The sample contains no credentials. After installation, run `make config` to validate it, stop Studio and restart with `make start`. Restart any MCP clients too. There is no hot reload.
+Edit **[vitryc.json](../vitryc.json)** in the top-level folder. The sample contains no credentials. After installation, run `.venv/bin/vitryc config --config vitryc.json` after `make setup`, then restart Studio. Restart any MCP clients too. There is no hot reload.
 
 For a private override, create `vitryc.local.json` (ignored by Git). A smaller file can set just the keys you need. For example:
 
@@ -19,11 +19,11 @@ For a private override, create `vitryc.local.json` (ignored by Git). A smaller f
 
 ```sh
 export VITRYC_CONFIG="$PWD/vitryc.local.json"
-make config
-make start
+.venv/bin/vitryc config
+.venv/bin/python -m src.studio start
 ```
 
-**Precedence:** explicit command flags, then `--config PATH` (or Make's `CONFIG=PATH`), then `VITRYC_CONFIG`, then built-in defaults. `make start`, `make config`, `make check-integrations` and `studio.sh` select the top-level file if no other file is selected. Standalone `vitryc` and Python do **not** scan arbitrary working directories for settings. Choose a trusted file explicitly. A selected file replaces the top-level file, not the built-in defaults. Docker copies `vitryc.json` at build time; rebuild after edits. Keep the default home in Docker to use its persistent `/data` volume.
+**Precedence:** explicit command flags, then `--config PATH` (or Make's `CONFIG=PATH`), then `VITRYC_CONFIG`, then built-in defaults. The native commands above honor the exported file. The private Compose profile always selects the bundled `vitryc.json`, home `/data/workspace`, port 8129 and no automatic demos. Standalone `vitryc` and Python do **not** scan arbitrary working directories for settings. Choose a trusted file explicitly. A selected file replaces the top-level file, not the built-in defaults. Docker copies `vitryc.json` at build time; rebuild after edits. Keep the default home in Docker to use its persistent `/data` volume.
 
 | Setting | What to edit |
 | --- | --- |

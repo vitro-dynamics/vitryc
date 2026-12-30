@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Vitryc Internal Technical Reference — Math → Implementation → Logic</title>
+<title>Vitryc Internal Technical Reference — Fork, Replay and Verify</title>
 <style>
   @font-face {
     font-family: "VitroDoto";
@@ -35,35 +35,32 @@
     --vs-dot-dark: #2A2A27;
     --vs-ok: #1E6B45;
     --vs-bad: #B91C1C;
-    --vs-blue: #1D4ED8;
     --vs-sans: "VitroGeist", ui-sans-serif, system-ui, sans-serif;
     --vs-mono: "VitroMono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --vs-doto: "VitroDoto", "VitroMono", monospace;
   }
-
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     font-family: var(--vs-sans);
     color: var(--vs-ink);
-    font-size: 12px;
-    line-height: 1.46;
+    font-size: 14px;
+    line-height: 1.39;
     -webkit-font-smoothing: antialiased;
+    background: #CACAC6;
   }
-
   .sheet {
     width: 100%;
-    max-width: 920px;
+    max-width: 816px;
     margin: 0 auto;
     background: var(--vs-paper);
-    border: 1px solid var(--vs-rule);
-    overflow: hidden;
+    border: 0;
+    overflow: visible;
   }
-
   .hero {
     background: var(--vs-ink);
     color: var(--vs-paper);
-    padding: 22px 24px 18px;
+    padding: 26px 34px 23px;
     background-image: radial-gradient(var(--vs-dot-dark) 1px, transparent 1px);
     background-size: 16px 16px;
   }
@@ -78,11 +75,23 @@
   }
   .brand-lockup { display: flex; align-items: center; gap: 11px; }
   .brand-mark { border: 1px solid #2A2A27; display: flex; }
-  .brand-name { font-family: var(--vs-mono); font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--vs-paper); }
-  .brand-sub { font-family: var(--vs-mono); font-size: 9.8px; letter-spacing: 0.08em; color: #A8A8A2; text-transform: uppercase; margin-top: 2px; }
+  .brand-name {
+    font-family: var(--vs-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--vs-paper);
+  }
+  .brand-sub {
+    font-family: var(--vs-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    color: #A8A8A2;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
   .internal-tag {
     font-family: var(--vs-mono);
-    font-size: 10px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #0E0E0E;
@@ -90,156 +99,208 @@
     padding: 4px 10px;
     font-weight: 700;
   }
-  .hero-kicker { font-family: var(--vs-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--vs-orange); margin: 0 0 6px; }
-  .hero-title { font-family: var(--vs-doto); font-size: 36px; line-height: 1.05; margin: 0 0 8px; color: var(--vs-paper); }
-  .hero-title span { color: var(--vs-orange); }
-  .hero-lede { font-size: 13px; line-height: 1.48; color: #D6D6D0; max-width: 720px; margin: 0; }
-
-  .section {
-    padding: 16px 22px;
-    border-top: 1px solid var(--vs-rule);
+  .hero-kicker {
+    font-family: var(--vs-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--vs-orange);
+    margin: 0 0 6px;
   }
+  .hero-title {
+    font-family: var(--vs-doto);
+    font-size: 41px;
+    line-height: 1.05;
+    margin: 0 0 8px;
+    color: var(--vs-paper);
+  }
+  .hero-title span { color: var(--vs-orange); }
+  .hero-lede { font-size: 15px; line-height: 1.48; color: #D6D6D0; max-width: 720px; margin: 0; }
+  .section { padding: 25px 34px 16px; border-top: 1px solid var(--vs-rule); flex: 1; border: 0; }
   .section-alt { background: var(--vs-panel); }
   .sec-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     border-bottom: 1px solid var(--vs-ink);
-    padding-bottom: 5px;
-    margin-bottom: 11px;
+    padding-bottom: 8px;
+    margin-bottom: 13px;
   }
-  .sec-num { font-family: var(--vs-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; color: var(--vs-orange); text-transform: uppercase; }
-  .sec-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 0; color: var(--vs-ink); }
-  .crosshair { font-family: var(--vs-mono); font-size: 13px; color: var(--vs-muted); }
-
+  .sec-num {
+    font-family: var(--vs-mono);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .sec-title {
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 2px 0 0;
+    color: var(--vs-ink);
+    line-height: 1.18;
+    margin-top: 6px;
+  }
+  .crosshair { font-family: var(--vs-mono); font-size: 17px; color: #A93805; }
   p { margin: 0 0 7px; color: var(--vs-body); }
   strong { color: var(--vs-ink); }
   code {
     font-family: var(--vs-mono);
-    font-size: 10.5px;
     background: rgba(14, 14, 14, 0.07);
     padding: 1px 4px;
     border-radius: 2px;
     color: var(--vs-ink);
   }
-
-  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-  .card {
-    background: #F5F5F1;
-    border: 1px solid var(--vs-rule);
-    padding: 10px 12px;
-  }
+  .card { background: #F5F5F1; border: 1px solid var(--vs-rule); }
   .section-alt .card { background: var(--vs-paper); }
   .card-eyebrow {
     font-family: var(--vs-mono);
-    font-size: 9.5px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--vs-orange);
     font-weight: 600;
     margin-bottom: 4px;
   }
-  .card h3 { font-size: 13px; font-weight: 700; margin: 0 0 5px; color: var(--vs-ink); }
-
+  .card h3 { font-weight: 700; color: var(--vs-ink); }
   .triad {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border: 1px solid var(--vs-ink);
     margin: 8px 0 10px;
   }
-  .triad-col {
-    padding: 10px 11px;
-    border-right: 1px solid var(--vs-ink);
-    background: #F6F6F2;
-  }
+  .triad-col { border-right: 1px solid var(--vs-ink); background: #F6F6F2; }
   .triad-col:last-child { border-right: none; }
   .triad-col.dark { background: var(--vs-ink); color: var(--vs-paper); }
   .triad-col.dark p { color: #D2D2CC; }
-  .triad-col.dark strong { color: var(--vs-paper); }
-  .triad-col.dark code { background: #232320; color: #FFB38F; }
-
   .code-block {
     font-family: var(--vs-mono);
-    font-size: 10.2px;
+    font-size: 12.5px;
     line-height: 1.5;
     background: var(--vs-ink);
     color: var(--vs-paper);
-    padding: 9px 12px;
+    padding: 10px 14px;
     border-left: 3px solid var(--vs-orange);
-    margin: 7px 0 9px;
+    margin: 10px 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  .code-block .hl { color: var(--vs-orange); font-weight: 600; }
-  .code-block .ok { color: #86EFAC; }
-  .code-block .dim { color: #8A8A85; }
-
+  .code-block .hl { color: #FF8853; font-weight: 600; }
+  .code-block .dim { color: #BABAB3; }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 10.6px;
-    line-height: 1.38;
+    font-size: 13px;
+    line-height: 1.34;
     background: #F6F6F2;
     border: 1px solid var(--vs-rule);
   }
   th {
     font-family: var(--vs-mono);
-    font-size: 9.5px;
+    font-size: 11.2px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     text-align: left;
     background: var(--vs-ink);
     color: var(--vs-paper);
-    padding: 6px 8px;
+    padding: 7px 10px;
   }
   td {
-    padding: 5.5px 8px;
+    padding: 6px 10px;
     border-top: 1px solid var(--vs-rule);
     vertical-align: top;
     color: var(--vs-body);
   }
-  .mono { font-family: var(--vs-mono); font-size: 10.2px; }
-
   .callout {
     background: rgba(255, 79, 0, 0.08);
     border-left: 3px solid var(--vs-orange);
-    padding: 8px 11px;
+    padding: 9px 14px;
     margin-top: 8px;
-    font-size: 11px;
+    font-size: 13.5px;
+    margin: 11px 0 0;
   }
-
   .footer {
     background: var(--vs-ink);
     color: #A8A8A2;
-    padding: 11px 22px;
+    padding: 11px 34px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-family: var(--vs-mono);
-    font-size: 9.8px;
+    font-size: 11px;
     border-top: 2px solid var(--vs-orange);
   }
   .footer strong { color: var(--vs-paper); }
-  .footer .warn { color: var(--vs-orange); text-transform: uppercase; letter-spacing: 0.08em; }
-
-  @page {
-    size: letter;
-    margin: 0.28in;
+  .footer .warn { color: #FF8853; text-transform: uppercase; letter-spacing: 0.08em; }
+  .page {
+    background: var(--vs-paper);
+    display: flex;
+    flex-direction: column;
+    min-height: 1055px;
+    margin: 22px auto;
   }
+  .hero-kicker, .internal-tag, .brand-name { font-size: 11.5px; }
+  .sec-num, .card-eyebrow { font-size: 11.5px; color: #A93805; }
+  .dark .card-eyebrow { color: #FF8853; }
+  .lead { font-size: 16px; margin-bottom: 12px; line-height: 1.4; }
+  h3, .card h3 { font-size: 16px; margin: 0 0 5px; line-height: 1.28; }
+  .band { margin: 13px 0 5px; }
+  .card, .triad-col { padding: 11px 13px; }
+  .card p:last-child, .triad p:last-child { margin: 0; }
+  .triad, .grid-2, table { margin: 10px 0; }
+  td:first-child { font-weight: 600; color: var(--vs-ink); }
+  code { font-size: 0.91em; overflow-wrap: anywhere; }
+  .source {
+    border-top: 1px solid var(--vs-rule);
+    margin: 12px 0 0;
+    padding-top: 8px;
+    font-size: 12.75px;
+  }
+  .source b {
+    margin-right: 6px;
+    color: #A93805;
+    font: 600 11px var(--vs-mono);
+    letter-spacing: .08em;
+  }
+  .compact td { padding-block: 5px; }
+  .loss { color: var(--vs-bad); }
+  .keep { color: var(--vs-ok); }
+  .sheet a { color: inherit; text-underline-offset: 2px; }
+  #ci .section { font-size: 13.5px; line-height: 1.35; }
+  #ci th:first-child { width: 14%; }
+  #ci th:nth-child(2) { width: 33%; }
+  #studio .section { padding-top: 21px; }
+  #studio .section p:not(.source, .lead) { font-size: 13px; }
+  #overview .compact td { padding-block: 3px; }
+  #overview .hero { padding-block: 21px 17px; }
+  #sdk .code-block { line-height: 1.22; padding-block: 8px; margin: 7px 0; }
+  #sdk .triad-col { padding-block: 8px; }
+  :is(#sdk, #release, #ai, #studio) .section { font-size: 13.5px; line-height: 1.34; }
+  :is(#sdk, #release, #ai, #studio) .band { margin-top: 10px; }
+  :is(#release, #ai, #studio) .code-block { line-height: 1.35; }
+  @media screen and (max-width: 670px) {
+    .page { margin: 0; min-height: 0; }
+    .hero, .section, .footer { padding: 20px 16px; }
+    .triad, .grid-2 { grid-template-columns: 1fr; }
+    .triad-col { border: 0; }
+    .hero-top, .footer { flex-wrap: wrap; gap: 8px; }
+    .hero-title { font-size: 30px; }
+    .sec-title { font-size: 23px; }
+    .table-wrap { overflow-x: auto; }
+    table { min-width: 530px; }
+  }
+  @page { size: letter; margin: 0; }
   @media print {
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { background: #EDEDE9; font-size: 11.2px; line-height: 1.4; }
-    .sheet { border: 1px solid #CFCFCA; max-width: none; }
-    .section { break-inside: avoid; page-break-inside: avoid; }
-    .page-break { break-before: page; page-break-before: always; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: var(--vs-paper); }
+    .sheet { max-width: none; }
+    .page { margin: 0; break-after: page; }
+    .page:last-child { break-after: auto; }
   }
 </style>
 </head>
 <body>
-<div class="sheet">
+<main class="sheet">
 
-  <!-- PAGE 1: MASTHEAD + STACK OVERVIEW -->
+<article class="page" id="overview">
   <header class="hero">
     <div class="hero-top">
       <div class="brand-lockup">
@@ -251,270 +312,617 @@
       </div>
       <div class="internal-tag">Internal Technical Guide</div>
     </div>
-    <p class="hero-kicker">Formal Model &rarr; Concrete Code &rarr; Product Logic</p>
-    <h1 class="hero-title">VITRYC<span>:</span> MATH TO LOGIC</h1>
-    <p class="hero-lede">
-      Internal engineering guide mapping every mathematical claim in the Vitryc Sales Brochure directly
-      to its exact Python implementation, runtime invariants, product behavior, and formal verification scripts.
-      Use this document to answer deep Staff/Principal Engineer questions with zero hand-waving.
-    </p>
+    <p class="hero-kicker">Record &rarr; Fork &rarr; Compare &rarr; Verify</p>
+    <h1 class="hero-title">VITRYC<span>:</span> FORK &amp; REPLAY</h1>
+    <p class="hero-lede">Keep the original execution. Change one input, run the agent again and inspect the difference. Then ask a separate question: does the new decision agree with the evidence?</p>
   </header>
-
   <section class="section">
     <div class="sec-head">
       <div>
-        <div class="sec-num">01 / Architecture Spine</div>
-        <h2 class="sec-title">How the Three Layers Map End-to-End</h2>
+        <div class="sec-num">01 / Engineering map</div>
+        <h2 class="sec-title">What did we actually check?</h2>
       </div>
-      <span class="crosshair">+</span>
+      <span aria-hidden="true" class="crosshair">+</span>
     </div>
-    <p>
-      Every product guarantee in Vitryc follows a strict three-stage translation: a <strong>bounded mathematical specification</strong>, a <strong>zero-dependency deterministic Python implementation</strong>, and a <strong>fail-closed runtime logic contract</strong> surfaced in Studio &amp; GraphQL.
-    </p>
-
     <div class="triad">
       <div class="triad-col">
-        <div class="card-eyebrow">Stage 1 · Formal Math</div>
-        <h3 style="margin:0 0 5px;">What Must Hold</h3>
-        <p style="margin:0;">&bull; Kleene 3-valued lattice <code>K3</code> + Boolean truth tables<br/>&bull; Bitemporal partial order <code>(at, seen)</code> on DAGs<br/>&bull; Mutually exclusive fork partition &amp; monotonic guard lattice</p>
+        <div class="card-eyebrow">Observation</div>
+        <h3>What ran?</h3>
+        <p>Capture tool calls, their results and the original proposal. A successful call is not evidence that the answer was right.</p>
       </div>
       <div class="triad-col">
-        <div class="card-eyebrow">Stage 2 · Implementation</div>
-        <h3 style="margin:0 0 5px;">How Code Enforces It</h3>
-        <p style="margin:0;">&bull; Bit-parallel integer masks (<code>policy.py</code>)<br/>&bull; Prefix visibility filter + orphan walk (<code>history.py</code>)<br/>&bull; Monotonic <code>_next_seq</code>, <code>ContextVar</code> + separate guarded process (<code>fork_guard.py</code>)</p>
+        <div class="card-eyebrow">Comparison</div>
+        <h3>Does the fact agree?</h3>
+        <p>The host fixes the question and finds an independent record. Check eligibility before comparing values.</p>
       </div>
       <div class="triad-col dark">
-        <div class="card-eyebrow">Stage 3 · Product Logic</div>
-        <h3 style="margin:0 0 5px;color:#EDEDE9;">What Users Experience</h3>
-        <p style="margin:0;">&bull; Never guesses <code>unknown</code> into <code>clear</code><br/>&bull; Late corrections never erase <code>T12</code> views<br/>&bull; Forks replay upstream in 0 ms, block labelled write tools, and separate <code>reexecution</code> from <code>simulation</code></p>
+        <div class="card-eyebrow">Intervention</div>
+        <h3>Did the fix hold?</h3>
+        <p>Repeat the failure with and without the change. Require the control cases to stay healthy. Report the tested conditions.</p>
       </div>
     </div>
-
-    <div style="margin-top:10px;">
-      <div class="card-eyebrow">Code-to-Formal-Verification Traceability Matrix</div>
-      <table>
-        <thead>
-          <tr>
-            <th>Subsystem</th>
-            <th>Mathematical Model</th>
-            <th>Production Implementation</th>
-            <th>Formal Verifier / Audit</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Policy Evaluation</strong></td>
-            <td>Kleene <code>K3</code> + propositional truth-table refinement (<code>&le;16</code> shared atoms)</td>
-            <td class="mono">src/engine/rules/policy.py<br/>(_table, evaluate, reconcile)</td>
-            <td class="mono">lab/verification/check_policy_math.py<br/>(709,344 formulas · 0 unsound)</td>
-          </tr>
-          <tr>
-            <td><strong>Bitemporal DAG</strong></td>
-            <td>Two-clock visibility <code>(at, seen)</code> + causal parent reachability</td>
-            <td class="mono">src/engine/journal/history.py<br/>(_visible, _view, snapshot)</td>
-            <td class="mono">check_gate_math.py (15k) &amp;<br/>assurance/ (58,428 DAGs · 11 mutants)</td>
-          </tr>
-          <tr>
-            <td><strong>Fork &amp; Replay</strong></td>
-            <td>Disjoint step partition + subtree seq conservation + monotonic guard</td>
-            <td class="mono">src/engine/execution.py<br/>(_ReplayPlan, TraceSession, fork_run)</td>
-            <td class="mono">check_replay_math.py (119,016 forks)<br/>&amp; prove_integrity.py (Z3)</td>
-          </tr>
-          <tr>
-            <td><strong>Studio + GraphQL</strong></td>
-            <td>Mode separation (<code>recorded</code> / <code>reexecution</code> / <code>simulation</code>) + strict bools</td>
-            <td class="mono">src/studio/api/devtools.py &amp;<br/>graphql_api.py, electric_proxy.py</td>
-            <td class="mono">check_replay_live.py (72 HTTP forks)<br/>&amp; 22 Happy DOM UI tests</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <h3 class="band">Engineering map · from a working fork to the rules behind it</h3>
+    <div class="table-wrap"><table class="compact">
+      <thead><tr><th>Page · section</th><th>Investigation</th></tr></thead>
+      <tbody>
+        <tr><td><a href="#sdk">02 · SDK</a></td><td>Record a refund, override its limit and diff both decisions.</td></tr>
+        <tr><td><a href="#fork">03 · Replay</a></td><td>Distinguish reuse, re-execution, blocked calls and simulation.</td></tr>
+        <tr><td><a href="#release">04 · Studio & GraphQL</a></td><td>Inspect a release, change one read and recheck the code.</td></tr>
+        <tr><td><a href="#controls">05 · Experiments</a></td><td>Localize a change, compare model requests and verify a receipt.</td></tr>
+        <tr><td><a href="#ai">06 · Local AI & Neural Lab</a></td><td>Run a local checkpoint. Separate outcomes from activations.</td></tr>
+        <tr><td><a href="#claim">07 · Claim</a></td><td>Check eligibility before comparing a warehouse count.</td></tr>
+        <tr><td><a href="#witness">08 · Witness</a></td><td>Require two signed sources to agree on the value.</td></tr>
+        <tr><td><a href="#policy">09 · Policy</a></td><td>Resolve a Boolean formula under partial information.</td></tr>
+        <tr><td><a href="#history">10 · History</a></td><td>Reconstruct evidence at two cutoffs and follow dependencies.</td></tr>
+        <tr><td><a href="#panel">11 · Prevention</a></td><td>Test the Studio backup fix against a retained plan.</td></tr>
+        <tr><td><a href="#studio">12 · Installation & data</a></td><td>Choose the SDK or Studio, protect traces and reopen reviews.</td></tr>
+        <tr><td><a href="#ci">13 · CI runbook</a></td><td>Check a commit pair or nominate one GitHub Actions attempt.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><strong>Scope · private evaluation.</strong> Use synthetic or approved, minimized inputs. These checks do not establish general AI correctness, authorize an action or clear a release. Keep the human review and existing merge policy.</div>
+    <p class="source"><b>BASELINE</b> 0.29.0a1 · Private evaluation build. From a reviewed checkout, run <code>make setup</code> and activate <code>.venv</code> for the native examples. See <code>docs/readiness.md</code> for open validation gates.</p>
   </section>
-
-  <!-- PAGE 2: THREE-VALUED POLICY LOGIC -->
-  <section class="section section-alt page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">02 / Policy Kernel (src/engine/rules/policy.py)</div>
-        <h2 class="sec-title">Three-Valued Logic &rarr; Bit-Parallel Truth Tables &rarr; Minimal Next-Field Logic</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:8px;">
-      <div class="card">
-        <div class="card-eyebrow">1. The Math (Why Naive Kleene Isn't Enough)</div>
-        <h3>Shared Predicates Create Avoidable Unknowns</h3>
-        <p>In standard 3-valued Kleene logic (<code>violation</code> &lt; <code>unknown</code> &lt; <code>clear</code>), evaluating <code>(a &lt; b) AND (b &le; a)</code> when <code>a, b</code> are missing yields <code>unknown &and; unknown = unknown</code>—even though no integer pair can satisfy both! Likewise, <code>P OR NOT P</code> stays <code>unknown</code>.</p>
-        <p style="margin:0;">Vitryc restricts leaves to <strong>7 closed binary operators</strong> (<code>eq, ne, le, lt, sum_le, in, subset</code>) over nonnegative ints and strings, then refines unresolved formulas using propositional equivalence.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">2. The Implementation (Zero-Dep Bitmasks)</div>
-        <h3>65,536 Truth Assignments in One Python <code>int</code></h3>
-        <p>First, predicates normalize to canonical atoms: <code>ne(a,b) &mapsto; &not;eq(a,b)</code> and <code>le(a,b) &mapsto; &not;lt(b,a)</code> (exact over validated integers). For <code>n &le; 16</code> distinct unresolved atoms, <code>policy.py:216–226</code> packs all <code>2^n</code> Boolean worlds into a single big integer:</p>
-        <p style="margin:0;"><code>full = (1 &lt;&lt; (1 &lt;&lt; n)) - 1</code><br/><code>low[i] = full // ((1 &lt;&lt; (1 &lt;&lt; i)) + 1)</code><br/>Every gate then executes in O(1) bitwise arithmetic.</p>
-      </div>
-    </div>
-
-    <div class="code-block"><span class="dim"># src/engine/rules/policy.py — Bit-parallel evaluation &amp; Boolean derivative for next-field pruning</span>
-<span class="hl">def _table</span>(node, values, full):
-    if op == "if":  return (cond &amp; yes) | ((full ^ cond) &amp; no)   <span class="dim"># branch mux across all 2^n worlds</span>
-    return result &amp; mask if op == "all" else result | mask
-
-<span class="dim"># If table == full (tautology) -&gt; "clear"; if table == 0 (contradiction) -&gt; "violation"</span>
-<span class="dim"># Otherwise compute discrete Boolean derivative: does flipping atom i change ANY world?</span>
-for i, (key, mask) in enumerate(low.items()):
-    if <span class="ok">(table ^ (table &gt;&gt; (1 &lt;&lt; i))) &amp; mask</span>:   <span class="dim"># non-zero iff atom i is actually decisive</span>
-        needed.update(key[1:])                <span class="dim"># request ONLY fields that can flip the verdict</span></div>
-
-    <div class="card">
-      <div class="card-eyebrow">3. The Product Logic &amp; Deliberate Safety Guards</div>
-      <h3>Where Logic Stops (So We Never Overclaim)</h3>
-      <div class="grid-3">
-        <div>
-          <p><strong>Type Compatibility Gate:</strong> <code>_compatible_types()</code> partitions variables by <code>eq/ne</code> chains and verifies at least one well-typed completion exists before allowing a logic-only verdict.</p>
-        </div>
-        <div>
-          <p><strong>Conflict Downgrade:</strong> In <code>reconcile()</code>, if two equal-rank sources disagree on a field, Vitryc intentionally switches from <code>evaluate</code> to <code>evaluate_observed</code>—never masking a real source conflict with a tautology.</p>
-        </div>
-        <div>
-          <p style="margin:0;"><strong>Honest Ceiling:</strong> Policies are intentionally non-Turing-complete (no cross-event joins, floats, or regexes). Real-world normalization lives cleanly in adapters; the kernel stays 100% decidable and auditable.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PAGE 3: BITEMPORAL DAG REPLAY -->
-  <section class="section page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">03 / Bitemporal Engine (src/engine/journal/history.py)</div>
-        <h2 class="sec-title">Two-Clock Order &rarr; Causal Visibility Filter &rarr; Non-Rewriting Audit Logic</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:8px;">
-      <div class="card">
-        <div class="card-eyebrow">1. The Math (Bitemporal Selection)</div>
-        <h3>Separating Valid Time from Knowledge Time</h3>
-        <p>Every recorded observation <code>e</code> carries <code>(id, at, seen, facts, requires)</code> subject to the physical causality invariant <code>seen &ge; at</code> and uniqueness on <code>(id, seen)</code>. Only <code>facts</code> may change across revisions of the same <code>id</code>.</p>
-        <p style="margin:0;">For any historical query <code>(at, seen)</code>, the visible snapshot is the partial function mapping each entity <code>k</code> to its unique latest observation satisfying <code>e.at &le; at &and; e.seen &le; seen</code>.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">2. The Implementation (9-Line Prefix Filter)</div>
-        <h3>Zero Lookahead into Future Corrections</h3>
-        <p><code>_visible()</code> in <code>history.py:80–88</code> scans recorded events once and never reads edges, versions, or failures from future <code>seen</code> timestamps. Next, <code>_view()</code> checks two structural invariants across the selected nodes:</p>
-        <p style="margin:0;">&bull; <strong>Causal Order:</strong> If <code>selected[parent]["at"] &gt; row["at"]</code>, local status becomes <code>violation</code>.<br/>&bull; <strong>Orphan Guard:</strong> A failing node disconnected from <code>target</code> in observed <code>requires</code> edges cannot produce a global <code>violation</code>—status stays <code>unknown</code>.</p>
-      </div>
-    </div>
-
-    <div class="code-block"><span class="dim"># src/engine/journal/history.py — Two-clock selection + anti-orphan accusation rule</span>
-<span class="hl">def _visible</span>(doc, at, seen):
-    selected = {}
-    for row in doc["events"]:
-        if row["at"] &lt;= at and row["seen"] &lt;= seen:
-            if row["id"] not in selected or selected[row["id"]]["seen"] &lt; row["seen"]:
-                selected[row["id"]] = row
-    return selected
-
-<span class="dim"># Contract-v1 aggregation: no accusation from an unlinked orphan or conflicting source</span>
-linked = _walk(target, parents)
-if conflicts or ((missing_links or failed) and not <span class="ok">linked.intersection(failed)</span>):
-    status = "unknown"</div>
-
-    <div class="card">
-      <div class="card-eyebrow">3. How This Drives Studio UX &amp; Persistence Logic</div>
-      <div class="grid-2">
-        <div>
-          <p><strong>Playback Frame Enumeration (<code>playback.py</code>):</strong> Automatically computes every meaningful knowledge transition <code>cuts = {at, known} &cup; {e.seen | at &lt; e.seen &le; known}</code>, runs <code>snapshot()</code> at each cut, and seals the serialized packet with a canonical SHA-256 <code>pin</code>.</p>
-          <p style="margin:0;"><strong>Separated Human Review Ledger:</strong> Reviewer actions (<code>open</code> / <code>escalate</code> / <code>resolved</code>) append to an immutable review log referencing <code>(case_id, pin, expected_version, before, after)</code>—they never mutate the mathematical policy verdict.</p>
-        </div>
-        <div>
-          <p><strong>Mutation-Tested Assurance (<code>lab/verification/assurance/</code>):</strong> Runs 58,428 four-node graph cases and injects <strong>11 single-line source mutations</strong> (e.g., flipping <code>&lt;</code> to <code>&gt;</code> in <code>_visible</code>, dropping the orphan check, ignoring occurrence time) in isolated subprocesses—requiring the suite to catch 11/11.</p>
-          <p style="margin:0;"><strong>Crash-Safe Storage:</strong> Local SQLite uses WAL + two-phase fsync intent markers (<code>journal/approval.py</code>); hosted Studio syncs via Postgres 16 logical replication and authenticated <code>electric.ax</code> Shapes.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PAGE 4: FORK & REPLAY + WRITE GUARD -->
-  <section class="section section-alt page-break">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">04 / Fork &amp; Replay Integrity (src/engine/execution.py &amp; Studio)</div>
-        <h2 class="sec-title">Call-Forest Algebra &rarr; Guarded Cassette Engine &rarr; Honest Execution Modes</h2>
-      </div>
-      <span class="crosshair">+</span>
-    </div>
-
-    <div class="grid-2" style="margin-bottom:8px;">
-      <div class="card">
-        <div class="card-eyebrow">1. The Math (Call-Forest Semantics)</div>
-        <h3>Three Formal Invariants Checked in Z3</h3>
-        <p style="margin-bottom:4px;"><strong>Disjoint Step Routing:</strong> At fork target <code>k</code>, every step executes exactly one of <code>replay</code> (upstream, non-enclosing), <code>override</code> (mocked), <code>block</code> (unguarded write), or <code>live</code>.</p>
-        <p style="margin-bottom:4px;"><strong>Monotonic Guard Lattice:</strong> Nested forks compute <code>allowed_eff = allowed_inner &and; allowed_outer</code>; inner code can never widen permissions.</p>
-        <p style="margin:0;"><strong>Subtree Alignment:</strong> Skipping or replaying a recorded parent of subtree size <code>n</code> must advance step sequence by <code>n</code> so every sibling after it lands on its exact original <code>seq</code>.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">2. The Implementation (Hardened After Phase 6 Audit)</div>
-        <h3>Closing Real Python Runtime Loopholes</h3>
-        <p style="margin-bottom:4px;">&bull; <strong>Nested <code>trace()</code> Delegation:</strong> Entering <code>trace()</code> inside a fork delegates to the outer replay session and composes <code>outer_redact(inner_redact(v))</code>.</p>
-        <p style="margin-bottom:4px;">&bull; <strong>Separate Guarded Process:</strong> A fork runs in its own process, where <code>@vitryc.tool</code> functions not labelled <code>read</code> are blocked on every thread. Not a sandbox: unwrapped code, wrong labels and other programs can still write. <code>unsafe_in_process</code> is not a safety boundary.</p>
-        <p style="margin:0;">&bull; <strong>Exact Targeting &amp; Immutability:</strong> Spans target by <code>span.id</code> / <code>name#seq</code>; inputs/outputs use deep <code>_safe_snapshot()</code>; upstream errors re-raise as original builtins or <code>ReplayedStepError</code>; native OpenAI/Anthropic SDK objects return untouched.</p>
-      </div>
-    </div>
-
-    <div class="code-block"><span class="dim"># src/engine/execution.py — Enclosing ancestor traversal + subtree sequence conservation</span>
-<span class="hl">if</span> prior.id in self._fork_ancestors or prior.status in ("blocked", "uncomputed"):
-    return None                        <span class="dim"># enclosing parents must run so nested fork targets are reached</span>
-<span class="dim"># When replaying or mocking a parent, reserve child seq numbers so downstream steps stay aligned:</span>
-for source in [cached, *self.replay_plan.<span class="ok">skipped_children(seq, name)</span>]:
-    self._next_seq = max(self._next_seq, source.seq + 1)</div>
-
-    <div class="card" style="margin-bottom:8px;">
-      <div class="card-eyebrow">3. Studio Product Logic — Never Confusing Hypotheses with Facts</div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:18%;">Execution Mode</th>
-            <th style="width:32%;">Trigger Condition</th>
-            <th>Runtime Behavior &amp; Honesty Guarantee</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="mono"><strong>recorded</strong></td>
-            <td>Original <code>with vitryc.trace()</code> run</td>
-            <td>Full immutable span capture (inputs, context, native SDK metadata, tokens, errors, evidence).</td>
-          </tr>
-          <tr>
-            <td class="mono" style="color:var(--vs-orange);font-weight:600;"><strong>reexecution</strong></td>
-            <td>Studio GraphQL <code>forkRun</code> / SDK <code>fork_run()</code> with a registered runner</td>
-            <td>Replays upstream cassette in 0 ms, injects override at target <code>span.id</code>, recomputes downstream steps live with labelled write tools blocked, and computes decision &amp; evidence independently (rejects manual verdicts with HTTP 400).</td>
-          </tr>
-          <tr>
-            <td class="mono"><strong>simulation</strong></td>
-            <td>Studio <code>forkRun</code> when no executable runner is registered for <code>source.name</code></td>
-            <td>Replays upstream spans, applies edit at target step, and explicitly marks all downstream spans <code>status="uncomputed"</code> with <code>decision=null</code> and <code>evidence_status="unknown"</code>.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="callout">
-      <strong>Continuous Verification Loop (<code>make verify-replay</code> &amp; CI):</strong>
-      <strong>(1)</strong> <code>prove_integrity.py</code> checks abstract Z3 rules &rarr;
-      <strong>(2)</strong> <code>check_replay_math.py</code> compares <strong>119,016 forks</strong> + <strong>10 injected engine defects</strong> against an independent tree oracle &rarr;
-      <strong>(3)</strong> <code>check_replay_live.py</code> exercises <strong>72 live HTTP forks</strong> over REST, GraphQL, and SQLite, with <strong>0 writes by blocked test tools</strong> and <strong>45 rejected invalid requests</strong> (including <code>allow_side_effects="false"</code> and non-string names).
-    </div>
-  </section>
-
   <footer class="footer">
-    <div><strong>VITRO DYNAMICS LIMITED</strong> · Vitryc Internal Architecture &amp; Math-to-Logic Reference</div>
-    <div class="warn">Internal Engineering &amp; SE Use · Rev 2026.12</div>
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 01 / 13</div>
   </footer>
+</article>
 
-</div>
+<article class="page" id="sdk">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">02 / Python SDK / record and branch</div>
+        <h2 class="sec-title">Which input changed the refund decision?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">A $42 refund exceeds a $20 limit. Test a $50 limit without rewriting the original. Use two files in a clean directory: the fork imports the agent in a fresh process. All amounts are cents.</p>
+    <h3 class="band">refund.py · wrap each observable call</h3>
+    <pre class="code-block">import vitryc
+
+@vitryc.tool(kind="tool", effect="read")
+def paid():
+    return 4200
+
+@vitryc.tool(kind="retrieval", effect="read")
+def ceiling():
+    return 2000
+
+@vitryc.tool(kind="model", effect="read")
+def decide(amount, limit):
+    return "approved" if amount &lt;= limit else "rejected"
+
+def run():
+    return decide(paid(), ceiling())</pre>
+    <h3 class="band">debug.py · keep the root and compare a direct branch</h3>
+    <pre class="code-block">import vitryc
+from refund import run
+
+store = vitryc.start("runs.sqlite3")
+with vitryc.trace("refund", store=store) as root:
+    root.set_decision(run())
+
+branch = vitryc.fork_run(store, root.run.id, from_span="ceiling",
+    agent_fn=run, overrides={"ceiling": {"output": 5000}})
+diff = vitryc.compare_runs(root.run, branch)
+print(diff["summary"]["decision"], diff["replayed_steps"])</pre>
+    <p>With the checkout’s virtual environment active, run these commands from that directory. The first needs only the SDK. The second needs Studio and opens the same private SQLite file.</p>
+    <pre class="code-block">python debug.py
+vitryc studio --db runs.sqlite3 --runner refund=refund:run</pre>
+    <div class="triad">
+      <div class="triad-col"><div class="card-eyebrow">01 · Replayed</div><h3>paid → 4200</h3><p>One cached result. No second lookup.</p></div>
+      <div class="triad-col"><div class="card-eyebrow">02 · Replaced</div><h3>ceiling → 5000</h3><p>The fork substitutes a value. The source still returns 2000.</p></div>
+      <div class="triad-col dark"><div class="card-eyebrow">03 · Recomputed</div><h3>rejected → approved</h3><p>The decision function ran again. It is a fixture, not a provider.</p></div>
+    </div>
+    <p>In <strong>DevTools</strong>, select the original refund, fork at <code>ceiling</code> and enter the JSON number <code>5000</code> as output. Compare both runs. The flip shows sensitivity, not which limit the business approved.</p>
+    <p class="source"><b>REFERENCE</b> <code>src/engine/execution.py</code> · Use a synchronous zero-argument runner. The name before <code>=</code> must match the recorded name. Keep secrets out of inputs, results and module-level code.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 02 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="fork">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">03 / Execution / src/engine/execution.py</div>
+        <h2 class="sec-title">Which steps ran again?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">To edit a nested model call, the runner must enter its parent again. Replaying the entire parent would skip the very call under test.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:17%">Studio mode</th><th>Trigger</th><th>What the result means</th></tr></thead>
+      <tbody>
+        <tr><td><code>recorded</code></td><td>Original <code>trace()</code> session.</td><td>Captured spans and any supplied decision or evidence. A recording is not an independent check.</td></tr>
+        <tr><td><code>reexecution</code></td><td>Registered runner, or an SDK fork with an agent function.</td><td>Eligible earlier calls reuse recorded results. The runner can take a new path after the edit. A live call can still fail.</td></tr>
+        <tr><td><code>simulation</code></td><td>Studio cannot find an executable runner.</td><td>Static edit only. Enclosing and downstream spans are uncomputed. Decision is null and evidence status is unknown.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Step routing · first applicable path wins</h3>
+    <pre class="code-block"><span class="dim"># Abstract routing for a step at sequence s, fork point k</span>
+<span class="hl">replay</span>     s &lt; k, matching sequence and name, usable record, not an ancestor of k
+<span class="hl">override</span>   s ≥ k and an output was supplied instead of a live result
+<span class="hl">block</span>      effect is not read and permission is absent
+<span class="hl">live</span>       otherwise run the callable, applying applicable input edits</pre>
+    <p>Target by span ID or <code>name#seq</code> when names repeat. <code>_ReplayPlan.cached_span</code> excludes blocked and uncomputed steps. Cached errors are raised again. A displayed replay latency of zero marks reuse; it is not a wall-clock benchmark.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">Subtree alignment</div>
+        <h3>Reserve skipped positions</h3>
+        <p>Suppose a parent at 2 encloses steps 3 and 4. Replaying or mocking that parent skips their live calls. For each skipped descendant, update <code>_next_seq = max(_next_seq, child.seq + 1)</code>. The next sibling can still match position 5.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">Nested permissions</div>
+        <h3>Inner code cannot opt back in</h3>
+        <p>Effective permission is the conjunction of enclosing opt-ins. Nested <code>trace()</code> delegates to the fork and applies inner redactors before the outer one. A string such as <code>"false"</code> is not a valid Boolean opt-in.</p>
+      </div>
+    </div>
+    <p><code>src/studio/api/devtools.py</code> rejects caller-supplied decisions and evidence on forks. Editing inputs alone in a simulation invalidates the target output. Supplying an output is a hypothetical, not an observation.</p>
+    <div class="callout"><strong>Guard, not sandbox.</strong> By default <code>fork_guard.py</code> starts a separate process. It blocks wrapped tools not labelled <code>read</code> across threads. Unwrapped I/O, incorrect labels and other programs can still write. Use trusted code and disposable resources. <code>unsafe_in_process</code> is not isolation.</div>
+    <p class="source"><b>REPRODUCE</b> Docker: <code>make verify-replay</code> runs the in-process model comparison (119,016 forks), live REST/GraphQL checks and guard-removal controls. Separately, <code>python -B -m lab.verification.prove_integrity</code> with the <code>verify</code> extra checks abstract Z3 rules, not the Python implementation. See <code>docs/validation.md</code>.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 03 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="release">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">04 / Studio / DevTools and GraphQL</div>
+        <h2 class="sec-title">Did the new answer get better support?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Run <code>make try</code> in the checkout with Docker Compose. Open the printed loopback URL on port 8130 with the private token. Select <strong>DevTools → release-check</strong>. No provider key is needed.</p>
+    <h3 class="band">Hold the recording fixed. Change only what the reviewer knows.</h3>
+    <p>The agent recommends <strong>promote</strong>. The host asks whether the published build matches the reviewed build. Keep event time at 20 and change <strong>Known by</strong>. Separate registry and CI records determine support. Moving the clock does not call the agent.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Known by</th><th>Visible evidence</th><th>Root / control · promote</th><th>Edited · hold</th></tr></thead>
+      <tbody>
+        <tr><td>21</td><td>Review missing</td><td>unknown</td><td>unknown</td></tr>
+        <tr><td>25</td><td>Matching review</td><td class="keep">supported</td><td class="loss">contradicted</td></tr>
+        <tr><td>30</td><td>Registry correction</td><td class="loss">contradicted</td><td class="keep">supported</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Now hold the evidence fixed. Change the retrieved build.</h3>
+    <p>At 30, select <strong>Run 6 trials</strong>. Open an edit beside the original. The corrected summary changes the recommendation to <strong>hold</strong> and adds a review call. Compare the unchanged and same-value controls too. Look for the first changed input, not just the last changed answer.</p>
+    <p>In the editable module printed at startup, replace <code>history[0]</code> with <code>history[-1]</code>. Choose <strong>Recheck current agent</strong> without the override. Expect hold. Undo and recheck: the failure should return. This tests the code change separately from the hypothetical output.</p>
+    <h3 class="band">Inspect the same runs over the project API</h3>
+    <p>Use the project URL from Connect. Send one JSON operation per authenticated <code>POST /api/projects/{id}/graphql</code>, with a bearer token and JSON content type. Use the root ID for <code>o</code> and a direct branch ID for <code>e</code> in <code>variables</code>. This is the <code>query</code> text:</p>
+    <pre class="code-block">query Diff($o: ID!, $e: ID!) {
+  compareRuns(original: $o, experiment: $e) {
+    mode replayed_steps diverged_steps summaryJson stepsJson
+  }
+  differential(runId: $o, branches: [$e], at: 20, known: 30) {
+    runs { run decision support changed { decision support path } }
+  }
+}</pre>
+    <p><code>compareRuns</code> aligns by sequence. Inspect presence, status, inputs and outputs; reuse can change status alone. The differential path tracks ordered calls, not private reasoning. Null means unavailable, not unchanged. A run without a bound question has no differential.</p>
+    <div class="callout"><strong>Access.</strong> Viewers can inspect full runs. Owners and reviewers can invoke <code>forkRun</code> with <code>runId</code> and an input containing <code>fromSpan</code> and <code>overridesJson</code>. It returns the saved run and comparison. Use <code>GET …/graphql/schema</code> for input types; inspect GraphQL errors before trusting data.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/graphql.md</code> · <code>docs/experiments.md</code> · <code>python -m examples.differential --known 30</code> uses <strong>ship</strong> for the same positive label.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 04 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="controls">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">05 / Experiments / controlled comparisons</div>
+        <h2 class="sec-title">Which edit deserves investigation?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Start from one independently contradicted root. Fix the subject, contract, decision labels and clocks before testing edits. Always branch from that root, not from the last successful edit.</p>
+    <pre class="code-block">python -m examples.localize
+python -m examples.model_matrix</pre>
+    <h3 class="band">Localize · vary one upstream observation</h3>
+    <p>Nominate one to four exact span IDs for top-level leaf tool or retrieval reads before a model call. Supply a replacement JSON output for each. The <code>localize</code> mutation tests them separately, up to six forks each. It does not invent a fix or substitute the final answer.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Condition</th><th>Forward / reverse</th><th>What to check</th></tr></thead>
+      <tbody>
+        <tr><td>Fresh read</td><td>First / last</td><td>Does the unchanged agent still reproduce the failure?</td></tr>
+        <tr><td>Same-value sham</td><td>Middle / middle</td><td>Does substituting the original value itself cause drift?</td></tr>
+        <tr><td>Proposed edit</td><td>Last / first</td><td>Does the downstream request change and support return twice?</td></tr>
+      </tbody>
+    </table></div>
+    <p>The build summary qualifies as a <strong>lead</strong> with stable controls. The channel replacement changes context but not the decision. A blocked step or drift can make a result inconclusive. Repeats on one case cannot rule out hidden state or prove necessity.</p>
+    <h3 class="band">Model matrix · vary one request keyword</h3>
+    <p>In Studio choose <strong>Model matrix</strong> and both fixture alternatives. Two rounds start with unchanged controls. Always holding is supported on this case; asking for review is unknown. Neither is a quality ranking. A requested model name does not establish which backend answered.</p>
+    <p><code>modelMatrix</code> accepts one top-level model span with explicit <code>model=</code>, up to eight allowed alternatives and five rounds. Check the replayed prefix, arguments, context and exclusions. A failed control invalidates the series. Never score a partial table. Reads can be billable and store full traces.</p>
+    <h3 class="band">Export receipt → verify receipt · no agent call</h3>
+    <p>Use <code>issueReceipt</code> for complete runs and <code>verifyReceipt</code> with the detached pin and cutoffs. For a local exercise with an activated environment, the following creates both sides:</p>
+    <pre class="code-block">work=$(mktemp -d)
+pin=$(python -m examples.portable_review "$work/demo")
+(cd "$work/demo" &amp;&amp; python -m vitryc.sdk.receipt receipt.json \
+  --pin "$pin" --project project --question question.json --evidence project/trace.json)</pre>
+    <div class="callout"><strong>Real handoff.</strong> Transfer canonical bytes unchanged. Keep the SHA-256 pin separate. Obtain the question, contract and evidence independently. Exit 0 reproduces support, contradiction or unknown; 2 means verification failed. The pin is not a signature. The receipt contains IDs and labels, not proof of execution, controls, causation or safety.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/experiments.md</code> · <code>vitryc.sdk.localization</code> · <code>vitryc.sdk.experiments</code> · <code>vitryc.sdk.receipt</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 05 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="ai">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">06 / Local AI / outcome review and neural research</div>
+        <h2 class="sec-title">What can the model actually see?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Give a model identical partial inputs for two different outcomes. Keep the decisive fact outside its prompt. A fluent answer cannot recover a fact missing from both inputs.</p>
+    <h3 class="band">Start with six local recordings · no model required</h3>
+    <pre class="code-block">work=$(mktemp -d)
+python -m examples.integrations.outcome_review --output "$work"</pre>
+    <p>The scripted agent produces one supported and one contradicted proposal per workflow. The subprocess, restore and temporary ledger operations run locally. No production data or actual payment is involved.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pair</th><th>What the agent sees</th><th>What the host checks independently</th></tr></thead>
+      <tbody>
+        <tr><td>Code</td><td>20-row smoke check passed</td><td>Test exit code when row 21 can be dropped.</td></tr>
+        <tr><td>Restore</td><td>Nonempty backup copied</td><td>Read back build-42 or equally long stale build-41.</td></tr>
+        <tr><td>Ledger</td><td>1,000 cents credited</td><td>Net committed balance after a possible 250-cent reversal.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Replace the rule with local chat inference</h3>
+    <p>Install PyTorch and Transformers separately in the checkout environment. Set the path to an approved local safetensors model with a chat template. No hosted inference or remote code is needed.</p>
+    <pre class="code-block">LOCAL_CHAT_CHECKPOINT=/absolute/path/to/chat-model
+work=$(mktemp -d)
+HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
+  --output "$work" --checkpoint "$LOCAL_CHAT_CHECKPOINT"</pre>
+    <p>Compare the model spans in <code>runs.sqlite3</code> with <code>reviews/&lt;run_id&gt;/</code>. Only the two requested labels count. Inspect raw outputs to distinguish an explicit abstention from malformed text. These are three paired tests of missing information, not six independent accuracy measurements.</p>
+    <p><strong>Private Studio instead:</strong> with the private service running and dependencies in <code>.venv</code>, run <code>make pilot-ai CHECKPOINT="$LOCAL_CHAT_CHECKPOINT"</code>. The host runs inference; the container exchanges prompts and answers, not weights. Refresh DevTools and inspect <code>local.chat</code>.</p>
+    <h3 class="band">Neural Lab · a separate question about internal activations</h3>
+    <p>In <strong>Studio → Neural Lab</strong>, swap a channel, then choose <strong>Explore in Canvas → Compare another window → Run graph</strong>. This browser simulation uses synthetic data, not Studio traces or a hosted model. Run <code>make neural-lab</code> to build the offline page and research kit under <code>dist/neural-lab/</code>.</p>
+    <pre class="code-block"># Inside the extracted Vitryc-Neural-Lab.zip, after its optional setup
+python3 start.py --checkpoint mini=/absolute/path/to/SmolLM2-135M-Instruct</pre>
+    <div class="callout"><strong>Limit the claim.</strong> Pin the open checkpoint, task panel, token and intervention. Compare held-out pairs with sham, complement and donor controls. A flip on this panel does not identify a universal mechanism, explain a closed model or certify an agent.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/outcome-review.md</code> · <code>examples/integrations/outcome_review.py</code> · <code>lab/neural/README.md</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 06 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="claim">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">07 / Structured evidence / single record</div>
+        <h2 class="sec-title">An eligible record can contradict the proposal</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Can we fill an order for ten units? The agent says <strong>enough</strong>. The host selects <strong>item-41</strong> at the warehouse, revision <strong>v7</strong>, and asks whether the order fits the stock count.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">01 · Host question</div>
+        <h3>Fix the operands and labels</h3>
+        <p><code>claim = 10</code> · <code>op = le</code> · <code>field = stock</code><br/>True maps to <strong>enough</strong>, false to <strong>short</strong>. Only the proposal comes from the agent. Reserve <code>unknown</code> for no answer.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">02 · Independent snapshot</div>
+        <h3>Read status and value together</h3>
+        <p>The reference matches. Event time 20 is in the validity interval [1,&nbsp;40). First seen at 5, the record is known by cutoff 25 with no revocation. The field contains <strong>8</strong>.</p>
+      </div>
+    </div>
+    <pre class="code-block"><span class="dim"># Direction: claim op fields[field] — reversing the operands reverses this result.</span>
+10 &lt;= 8  →  false  →  reference = short
+<span class="hl">binding = eligible   proposal = enough   reason = contradicted   verdict = unknown</span></pre>
+    <p><strong>Counterexample:</strong> <code>bind_decision</code> alone passes through <strong>enough</strong>. It checks eligibility, not truth. <code>review_claim</code> tests the fact too. It withholds the proposal rather than replacing it with <strong>short</strong>.</p>
+    <h3 class="band">Which facts may enter the comparison?</h3>
+    <p>The snapshot’s <code>known</code> must equal the requested cutoff exactly. A mismatch is invalid input. For a well-formed snapshot, <code>bind_decision</code> checks the following in order:</p>
+    <div class="table-wrap"><table class="compact">
+      <thead><tr><th>Required condition</th><th>First failure</th></tr></thead>
+      <tbody>
+        <tr><td>Record exists and seen ≤ known</td><td><code>unavailable</code> for a null record; otherwise <code>not_seen</code>.</td></tr>
+        <tr><td>Exact source, subject and revision</td><td><code>wrong_source</code>, <code>wrong_subject</code> or <code>wrong_revision</code>.</td></tr>
+        <tr><td>valid_from ≤ at &lt; valid_until</td><td><code>not_yet_valid</code> below the start; <code>stale</code> at or past the end.</td></tr>
+        <tr><td>No effective, known revocation</td><td><code>revoked</code> only if effective ≤ at <strong>and</strong> first_known ≤ known.</td></tr>
+      </tbody>
+    </table></div>
+    <p>For revocation <code>[effective, first_known] = [18, 26]</code> the event at 20 remains eligible as known at 25 but not at 26. Use a new snapshot for each cut. A null revocation means authoritative absence. If status coverage is unavailable, send <code>record: null</code> with <code>fields: {}</code> instead.</p>
+    <h3 class="band">Closed operators · left operand first</h3>
+    <div class="table-wrap"><table class="compact">
+      <thead><tr><th>Operator</th><th>Claim (left)</th><th>Selected fact (right)</th></tr></thead>
+      <tbody>
+        <tr><td><code>eq</code>, <code>ne</code></td><td>Identifier or nonnegative integer</td><td>Same scalar type. Preserve “007” as text.</td></tr>
+        <tr><td><code>le</code>, <code>lt</code></td><td>Nonnegative integer</td><td>Nonnegative integer bound (≤ or &lt;).</td></tr>
+        <tr><td><code>sum_le</code></td><td>List of nonnegative integers</td><td>Integer limit on the sum, inclusive and nonnegative.</td></tr>
+        <tr><td><code>in</code>, <code>subset</code></td><td>Identifier, or identifier list for subset</td><td>Identifier list for membership or set inclusion.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source"><b>TRACE</b> <code>src/engine/observation/binding.py</code> → <code>sdk/claims.py</code> → <code>rules/policy.py</code>. An eligible record with a missing or null selected field gives <code>missing_field</code>, not a negative fact.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 07 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="witness">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">08 / Corroboration / two signed sources</div>
+        <h2 class="sec-title">Two signatures, one fixed question</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">The host chooses two principals and provisions the allowed-signers file independently. Each signs its own exact snapshot bytes in OpenSSH namespace <code>vitryc-record-v1</code>.</p>
+    <p>Use <code>review_signed</code> for one signer. For <code>review_corroborated</code>, only the expected source changes. Keep subject, revision, question, field, event time and knowledge cut fixed. Confirm units outside the SDK. Require distinct plain Ed25519 keys with identifiable SHA-256 fingerprints.</p>
+    <pre class="code-block"><span class="dim"># q and s are the question and primary snapshot. w is the signed witness snapshot.</span>
+vitryc review-claim "$q" "$s" --signature "$s.sig" --allowed-signers "$TRUSTED_SIGNERS" \
+  --witness-source inventory-counter --witness "$w" --witness-signature "$w.sig"</pre>
+    <h3 class="band">Compare values, not votes</h3>
+    <p>Each record must pass its own binding check. Combined <code>binding</code> is <code>eligible</code> only when both pass; otherwise it is <code>incomplete</code>. Eligibility alone does not imply a usable field or agreement.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Stock A / B</th><th>Corroboration</th><th>Result for “enough” at 10 units</th></tr></thead>
+      <tbody>
+        <tr><td>8 / 8</td><td><code>matched</code></td><td>Reference <strong>short</strong>. Both sources contradict the proposal.</td></tr>
+        <tr><td>11 / 12</td><td><code>conflict</code></td><td><code>evidence_conflict</code> even though both pass the threshold.</td></tr>
+        <tr><td>8 / missing or stale</td><td><code>incomplete</code></td><td><code>evidence_incomplete</code>. No fallback to the first source.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Compare the selected values exactly, including array order. Conflict and incomplete evidence leave both reference and verdict <code>unknown</code>. The <code>two-signed</code> receipt retains <code>primary_binding</code>, <code>witness_binding</code>, both reasons, key fingerprints and both snapshot pins. Reuse the signed command with <code>--check</code> and the saved receipt path.</p>
+    <h3 class="band">Recheck the single-source counterexample</h3>
+    <pre class="code-block">work=$(mktemp -d)
+q=examples/evidence/stock-question.json; s=examples/evidence/stock-snapshot.json
+vitryc review-claim "$q" "$s" --trusted-local &gt; "$work/r.json" || test "$?" = 1
+vitryc review-claim "$q" "$s" --trusted-local --check "$work/r.json" || test "$?" = 1</pre>
+    <p><strong>Exit 0</strong> · <code>supported</code> passes the original label, even a denial. <strong>1</strong> · <code>contradicted</code> on both commands above. <strong>3</strong> · <code>abstained</code> for an unknown proposal against a resolved fact, or unresolved evidence. Only support passes a non-unknown verdict. <strong>2</strong> · stop on malformed input, missing required files, signature failure, reused key or receipt mismatch.</p>
+    <div class="callout"><strong>Trust boundary.</strong> Recompute with the original inputs and trust policy. Pins cover parsed data, not provenance. Two principals can share one operator or the same bad feed. Neither signatures nor replay establish live freshness or permission.</div>
+    <p class="source"><b>REPRODUCE</b> <code>python -B -m unittest tests.engine.sdk.test_claim_review</code> · OpenSSH required for signature cases. See <code>docs/claim-review.md</code> and binding change <code>614112a</code>.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 08 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="policy">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">09 / Policy kernel / src/engine/rules/policy.py</div>
+        <h2 class="sec-title">When missing fields cannot change the answer</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Three-valued logic distinguishes <strong>clear</strong>, <strong>violation</strong> and <strong>unknown</strong>. When multiple comparisons refer to one proposition, a formula may be decidable even with missing inputs.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">Pass 1 · evaluate_observed</div>
+        <h3>Keep every leaf in the audit</h3>
+        <p>For <code>all</code>, one violation dominates; for <code>any</code>, one clear branch suffices. An unresolved <code>if</code> can settle if both alternatives give the same definite answer. Audit inactive branches too.</p>
+        <p>With both inputs missing, <code>(a &lt; b) AND (b ≤ a)</code> gives <strong>unknown</strong> on this pass.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">Pass 2 · evaluate</div>
+        <h3>Share exact complements</h3>
+        <p>Canonicalize equality by sorting operands. Rewrite <code>ne(a,b)</code> as NOT <code>eq(a,b)</code>, and <code>le(b,a)</code> as NOT <code>lt(a,b)</code> for validated integers.</p>
+        <p>The same expression is now <code>P AND NOT P</code>: a <strong>violation</strong> without fabricating either missing value. The original checks stay intact.</p>
+      </div>
+    </div>
+    <h3 class="band">A truth table packed into integer masks</h3>
+    <p>Refine only an unresolved result with repeated predicates and at most 16 distinct unresolved atoms. First <code>_compatible_types</code> intersects operator domains along <code>eq</code> and <code>ne</code> chains, including inactive branches. If no compatible types remain, keep the first pass.</p>
+    <pre class="code-block"><span class="dim"># Algorithm sketch. One bit per Boolean assignment, not per field value.</span>
+full = (1 &lt;&lt; (1 &lt;&lt; n)) - 1
+low[i] = full // ((1 &lt;&lt; (1 &lt;&lt; i)) + 1)         <span class="dim"># rows in which atom i is false</span>
+branch = (condition &amp; yes) | ((full ^ condition) &amp; no)
+<span class="hl">flips = (table ^ (table &gt;&gt; (1 &lt;&lt; i))) &amp; low[i]</span></pre>
+    <p><code>_table</code> combines <code>all</code> by AND, <code>any</code> by OR and <code>if</code> by the branch mask above. Each mask holds at most <strong>65,536 bits</strong>. Bitwise operations act on many assignments at once, but work still grows with the mask width.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Output mask</th><th>Finding</th><th>Next fields</th></tr></thead>
+      <tbody>
+        <tr><td>Full / zero</td><td><code>clear</code> / <code>violation</code> with basis <code>predicate_logic</code>.</td><td>None. The observed status remains recorded as unknown.</td></tr>
+        <tr><td>Mixed rows</td><td><code>unknown</code>. Pair rows differing only at atom <em>i</em>.</td><td>If <code>flips</code> is nonzero, collect its operands. Remove supplied fields.</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Why this is conservative.</strong> Every valid completion maps to a row, but some rows can be impossible because distinct predicates are correlated. The suggested fields are not a globally minimal measurement plan.</p>
+    <div class="callout"><strong>Source conflicts.</strong> <code>reconcile</code> filters completed observations by scope and external authority. A tie at the highest rank with differing values removes the disputed fact and selects <code>evaluate_observed</code>, not logic-only refinement.</div>
+    <p class="source"><b>REPRODUCE</b> <code>python -B -m lab.verification.check_policy_math</code> · 38,304 formulas, 709,344 cases in the bounded check. The grammar limits depth to 12 and leaf checks to 64.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 09 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="history">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">10 / Journal / src/engine/journal/history.py</div>
+        <h2 class="sec-title">What could the reviewer know at the time?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Hold the event horizon fixed. Move only the knowledge cutoff. A later correction can change a new view without rewriting what the earlier view showed.</p>
+    <p>Each event has an ID, occurrence time <code>at</code>, observation time <code>seen</code>, agent, policy, required parents, context links and facts. Validation requires <code>seen ≥ at</code> and a unique <code>(id, seen)</code>. A correction may change facts and observation time, not identity, policy or edges. Required edges must be acyclic.</p>
+    <pre class="code-block"><span class="dim"># _visible: choose one version per ID before deriving visible edges or failures.</span>
+selected = {}
+for row in doc["events"]:
+    key = row["id"]
+    if <span class="hl">row["at"] &lt;= at and row["seen"] &lt;= seen</span>:
+        if key not in selected or selected[key]["seen"] &lt; row["seen"]:
+            selected[key] = row</pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Example · same event ID</th><th>at horizon 10, seen 12</th><th>at horizon 10, seen 16</th></tr></thead>
+      <tbody>
+        <tr><td>Occurs at 9; seen at 11 with 8 units</td><td>Selected: 10 ≤ 8 fails.</td><td>Superseded in this view only.</td></tr>
+        <tr><td>Correction seen at 15 with 12 units</td><td>Not yet visible.</td><td>Selected: 10 ≤ 12 passes.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">From local results to a target finding</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">dag-v1 · observed dependencies</div>
+        <h3>Follow required parents</h3>
+        <p>Walk <code>requires</code> from the target, not contextual <code>links</code>. A visible parent occurring after its child fails the child’s local check. A required failure dominates; otherwise missing or pending nodes leave the target unknown.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">contract-v1 · expected dependencies</div>
+        <h3>Do not blame an orphan</h3>
+        <p>Derive required nodes from the contract. Conflicts force unknown. With a missing link or failure, a violation requires at least one failing required node reachable from the target along observed dependencies.</p>
+      </div>
+    </div>
+    <p>Both pinned graph versions use <code>evaluate_observed</code>. The earliest visible failures can tie. <code>potentially_affected</code> follows descendants and describes exposure, not proven causation.</p>
+    <h3 class="band">Playback and human review</h3>
+    <p><code>playback.py</code> uses {at, known} plus observation times satisfying <code>event.at ≤ at</code> and <code>at &lt; event.seen ≤ known</code>. Recompute each frame. Retain the packet’s SHA-256 pin separately to check the review.</p>
+    <div class="callout"><strong>Disposition is separate.</strong> Studio appends the note, frame references and disposition against a packet pin and expected case version. Resolving a case does not change the policy result.</div>
+    <p class="source"><b>REPRODUCE</b> <code>python -B -m lab.verification.assurance</code> · 21 four-node graph shapes plus integer-order checks. The 11 isolated mutations include a removed orphan guard. Also see <code>tests/engine/sdk/test_playback_sdk.py</code>.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 10 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="panel">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">11 / Controlled intervention / Studio backup</div>
+        <h2 class="sec-title">Did the snapshot change prevent data loss?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Copying the main SQLite file can miss a committed role still in the write-ahead log (WAL). Studio now uses SQLite’s backup API and checks integrity before publishing.</p>
+    <h3 class="band">Fix the plan before observing outcomes</h3>
+    <p><code>plan.json</code> pins the old and new functions, distinct workload inputs and each question. Require 3–256 cases, at least two affected and one unaffected. Validate even cases without trials. The harness asserts <strong>restored</strong> after backup; it is not an agent prediction. Compare <code>"viewer" eq fields["role"]</code> after restoring.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Restored role</th><th>Baseline</th><th>Sham</th><th>Change</th><th>Revert</th></tr></thead>
+      <tbody>
+        <tr><td>wal-1 · forward order</td><td class="loss">absent</td><td class="loss">absent</td><td class="keep">viewer</td><td class="loss">absent</td></tr>
+        <tr><td>wal-2 · reverse order</td><td class="loss">absent</td><td class="loss">absent</td><td class="keep">viewer</td><td class="loss">absent</td></tr>
+        <tr><td>clean · checkpoint first</td><td class="keep">viewer</td><td class="keep">viewer</td><td class="keep">viewer</td><td class="keep">viewer</td></tr>
+      </tbody>
+    </table></div>
+    <p>Each cell uses a fresh installation, commit, backup, restore and SQL readback. Sham changes the label only. Revert selects the old code again. The second WAL workload changes actor and order, not storage engine.</p>
+    <h3 class="band">What would falsify this result?</h3>
+    <p><code>assess_prevention(plan, trials)</code> uses the unique run ID as subject and input pin as revision. Only <strong>change</strong> uses the new function pin. Reject duplicate or unplanned observations, changed pins or questions, and receipts that fail recomputation.</p>
+    <div class="table-wrap"><table class="compact">
+      <thead><tr><th>Assessment</th><th>First applicable rule after input validation</th></tr></thead>
+      <tbody>
+        <tr><td><code>inconclusive</code></td><td>Any missing arm or unresolved finding, even with another mismatch.</td></tr>
+        <tr><td><code>not_reproduced</code></td><td>An old WAL arm passes, the change fails or a clean control fails.</td></tr>
+        <tr><td><code>prevented_on_panel</code></td><td>Only the change succeeds in both WAL cases; all four clean arms pass.</td></tr>
+      </tbody>
+    </table></div>
+    <pre class="code-block">SELECT run, CASE WHEN restored IS NULL THEN 'missing_field'
+                 WHEN restored = expected THEN 'supported'
+                 ELSE 'contradicted' END FROM observations;</pre>
+    <p><strong>Result: prevented_on_panel.</strong> The treatment is the entire snapshot implementation, not one isolated line.</p>
+    <p><strong>SQLite agreed on 12/12:</strong> six supported, six contradicted. <code>absent</code> is a measured absence, not SQL NULL. This compares eligible rows under one equality contract. SQL can also implement the controls. This does not prove superior accuracy, unique causation or reliability on other workloads.</p>
+    <pre class="code-block">work=$(mktemp -d)
+python -B -m lab.verification.wal_prevention --output "$work/panel"
+python -B -m unittest tests.studio.test_wal_prevention</pre>
+    <p class="source"><b>INSPECT</b> <code>docs/dogfood.md</code> · compare <code>trials.json</code> with <code>sql.json</code>. Retain the plan, code revision and observations independently. A local operator can fabricate an entire panel.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 11 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="studio">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">12 / Architecture / private operation</div>
+        <h2 class="sec-title">Where the evidence lives</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Studio stores review state separately from execution traces. A project revision tells the client when to refresh. It is not a verdict or a stream of spans.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">Development · make up</div>
+        <h3>PostgreSQL 16 + Electric</h3>
+        <p>Postgres holds projects, reviews and revisions. The client polls Studio, which requests a project-scoped Electric Shape snapshot of <code>studio_sync.revisions</code> with SQL fallback.</p>
+        <p>Runs and spans stay in <strong>SQLite</strong>, even in Docker. The client has no live trace subscription. Configuration does not prove sync health.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">Private pilot · make self-host</div>
+        <h3>Single node, empty on first start</h3>
+        <p>One non-root container on <code>127.0.0.1:8129</code>. SQLite is an explicit choice, not failover. No Postgres, Electric or hosted model needed at runtime. Keep the owner token private.</p>
+        <p>Volume <code>/data</code>: <code>workspace</code> for profile and review DB, <code>runs.sqlite3</code> for executions, <code>reviews</code> for per-run evidence.</p>
+      </div>
+    </div>
+    <p><strong>Recovery:</strong> Stop writers and protect the whole volume, including permissions and sidecars. A workspace backup alone misses traces and per-run evidence. Rehearse recovery in isolation before migration.</p>
+    <h3 class="band">How Studio recomputes a review</h3>
+    <p>For a complete original recording, <code>src/studio/api/record_review.py</code> checks the run ID and decision against the subject and proposal. Under <code>VITRYC_REVIEW_DIR</code> it rechecks <code>review.json</code> using <code>request.json</code> and <code>snapshot.json</code>.</p>
+    <p>Configure <code>VITRYC_REVIEW_SIGNERS</code> and <code>VITRYC_REVIEW_WITNESS</code> for dual signatures. Supply <code>snapshot.json.sig</code>, <code>witness.json</code> and <code>witness.json.sig</code>. Separately, trusted-local <code>VITRYC_REVIEW_PANEL</code> recomputes plan and trials at startup, ignores the saved assessment and links by run ID and matching receipt. Restart after changing a panel.</p>
+    <p><strong>Bind a custom experiment.</strong> Register the runner. In the host, bind the subject and contract with <code>trace(..., metadata={"question": question.binding()})</code> using <code>vitryc.sdk.differential.Question</code>. Set <code>VITRYC_EXPERIMENT_FILE</code> to the trusted server config from <code>docs/experiments.md</code>, separate from the agent. A binding is an assertion, not authentication.</p>
+    <h3 class="band">Choose the installation that matches the task</h3>
+    <p><strong>Core only.</strong> Install the reviewed SDK wheel in a clean virtual environment or run <code>make setup-core</code> in the source checkout. The wheel gives you the Python SDK and CLI, not Studio, the example tree, Git history, neural dependencies or model weights.</p>
+    <p><strong>Native Studio.</strong> From source with Python 3.12, venv, Node 24 and npm, run <code>make setup</code> then <code>. .venv/bin/activate</code>. This builds the web client and installs Studio including GraphQL. Use <code>make setup-integrations</code> for optional connectors. A metadata-only capture is not a runnable agent.</p>
+    <pre class="code-block">make self-host         # alternative: Docker Compose v2, source kit or checkout
+make self-host-token   # private terminal only; open http://127.0.0.1:8129
+make pilot-example     # fictional push passes, PR fails; refresh DevTools
+make self-host-stop    # keep volume; make self-host reopens it</pre>
+    <div class="callout"><strong>Private evaluation.</strong> Builds need package and image access. Keep the service on loopback. Do not run <code>make up</code> on the same port. Do not share owner tokens, publish traces or remove the volume. A source ZIP has no Git HEAD for the runbook on page 13.</div>
+    <p class="source"><b>TRACE</b> <code>docs/self-host.md</code> · <code>src/studio/ci_review.py</code> · <code>tests/studio/test_local_studio_e2e.py</code> · <code>tests/studio/test_electric_proxy.py</code>.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 12 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="ci">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">13 / Operator runbook / GitHub Actions</div>
+        <h2 class="sec-title">Who runs CI, and who checks the claim?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">GitHub runs the tests. A reviewer separately chooses a commit and a proposal, collects GitHub’s observations and checks the match. The repository’s test workflow does not install a Vitryc review gate.</p>
+    <h3 class="band">01 · GitHub executes .github/workflows/verify.yml</h3>
+    <p><strong>Verify Vitryc</strong> runs on push, pull request or manual dispatch. The <code>product</code> job runs native lint, tests, policy checks, demos and frontend build/tests. The <code>images</code> job validates Compose, builds images and tests in containers. One green job is not a workflow conclusion. Manual dispatch cannot replace a required event.</p>
+    <h3 class="band">02 · Pick one question before collection</h3>
+    <p>Use a trusted reviewed Git checkout of <strong>vitro-dynamics/vitryc</strong>, private Studio running, and host <code>gh</code> with Actions read access. Confirm local HEAD is the independently approved full SHA. Choose the actual typed proposal before looking at results. Run only the relevant command.</p>
+    <pre class="code-block">git rev-parse HEAD
+make review-pr                         # pair: proposal passed
+make review-pr PROPOSAL=failed         # alternative: at least one failed
+make review-pr PROPOSAL=unknown        # alternative: abstention
+make verify-head RUN_ID="$RUN_ID" ATTEMPT="$ATTEMPT"  # single: passed</pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Scope</th><th>What the host collects</th><th>What counts</th></tr></thead>
+      <tbody>
+        <tr><td>Pair</td><td>Workflow 471240882 for HEAD. Current attempts, distinct run IDs, exactly one push and one pull_request.</td><td>Both resolved successes support passed. A resolved pair with a failure supports failed. Unknown if missing, duplicate or mismatched (<code>unavailable</code>), or if matched but unresolved (<code>missing_field</code>), even if one failed.</td></tr>
+        <tr><td>Attempt</td><td>Set the workflow run ID, not a job ID, and attempt number. Match repo, workflow and SHA too.</td><td>Success supports passed. Failure contradicts it. Pending, cancelled or mismatched gives unknown. This never establishes the pair.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Host <code>gh api</code> sends selected metadata over stdin, not credentials, code or logs. Fetch errors are errors. In <strong>DevTools → Refresh</strong>, inspect the new CI recording, full SHA, attempts and recomputed finding. Complete means coverage; ok means recorded. Neither means passed.</p>
+    <h3 class="band">03 · For untrusted changes, use a protected reviewer</h3>
+    <p>Never run PR code or its Makefile with reviewer credentials. Review and copy <code>examples/evidence/github-review.yml</code> into the trusted repository’s <code>.github/workflows/</code>. Preinstall the reviewed wheel on a protected <code>self-hosted, vitryc-review</code> runner. Set <code>REVIEWED_WORKFLOW_ID</code>. Dispatch manually with approved SHA, run ID and attempt. The template targets its own repository with Actions read access, checks one attempt and performs no checkout.</p>
+    <div class="callout"><strong>Read the finding.</strong> The pair checker returns 0 for support (even a correctly proposed failure), 1 for contradiction, 3 for withheld, 2 for invalid input. Make can collapse failures; inspect JSON. This point-in-time record is not a GitHub signature, merge permission or proof of deployment. Keep existing required checks and review.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/ci-validation.md</code> · <code>docs/self-host.md</code> · <code>src/studio/ci_review.py</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 13 / 13</div>
+  </footer>
+</article>
+
+</main>
 </body>
 </html>

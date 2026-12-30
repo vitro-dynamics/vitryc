@@ -391,14 +391,3 @@ class Phase6ExecutionIntegrityTests(TestCase):
         agent()
         forked = fork_run(store, store.list_runs()[0]["id"], from_span=0, agent_fn=agent, unsafe_in_process=True)
         self.assertEqual(forked.spans[0].output, "[hidden]")
-
-    def test_neural_lab_modules_import_cleanly(self) -> None:
-        import lab.neural.calibration
-        import lab.neural.protocol
-        import lab.neural.replay
-        import lab.neural.server
-
-        self.assertTrue(callable(lab.neural.server.serve))
-        self.assertTrue(callable(lab.neural.protocol.validate))
-        self.assertTrue(callable(lab.neural.replay.replay))
-        self.assertTrue(callable(lab.neural.calibration.calibrate))

@@ -63,7 +63,9 @@ type ExperimentRun {
     run: ID!, decision: String, support: String!, measured: Boolean!, status: String!
     replayed: Int!, changed: ChangeAxes
 }
+type EvidenceSource { name: String!, at: String!, seen: String! }
 type Differential {
+    sources: [EvidenceSource!]!
     question: ExperimentQuestion!, reference: ReferenceFinding!, runs: [ExperimentRun!]!
     models: [String!]!, runnable: Boolean!
 }
@@ -155,8 +157,21 @@ type ElectricStatus {
     tables: [String!]!
 }
 
+type PreventionFinding { status: String!, case: String!, arm: String!, change: String!, cases: Int!, trials: Int! }
+
+"""An operator-provisioned review, recomputed on the server. Invalid reports expose no payload."""
+type RecordReview {
+    state: String!, origin: String, source: String, field: String, op: String
+    witness: String, corroboration: String, prevention: PreventionFinding
+    revision: String, coverage: String
+    claim: String, fact: String, reason: String, reference: String, verdict: String, at: String, known: String
+    canonical: String
+}
+
 """Recorded agent execution or forked experiment captured by Vitryc DevTools."""
 type ExecutionRun {
+    """Only available on an individual original run for the owner and reviewers."""
+    recordReview: RecordReview
     id: ID!
     name: String!
     """Explicit execution mode: recorded, playback, simulation, or reexecution."""
@@ -322,6 +337,15 @@ _MUTATION_ROLES: dict[str, set[str]] = {
 }
 
 
+def _not_found(info: Any, **kwargs: Any) -> None:
+    raise NotFound
+
+
+# Experiments are bound to one project and need an execution store. Elsewhere these fields
+# have no resolver, and null is not a valid answer for them. `differential` is nullable.
+_UNBOUND = dict.fromkeys(("modelMatrix", "localize", "issueReceipt", "verifyReceipt"), _not_found)
+
+
 def schema_sdl() -> str:
     """Return the documented GraphQL SDL for embedded docs and tooling."""
     return SCHEMA_SDL.strip() + "\n"
@@ -383,7 +407,11 @@ def execute(body: Json, role: str, root: Json) -> Json:
         raise Forbidden
 
     result = execute_sync(
-        _SCHEMA, document, root_value=root, variable_values=variables, operation_name=name
+        _SCHEMA,
+        document,
+        root_value={**_UNBOUND, **root},
+        variable_values=variables,
+        operation_name=name,
     )
     if result.errors:
         error = result.errors[0]

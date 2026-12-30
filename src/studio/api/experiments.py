@@ -14,11 +14,18 @@ from vitryc.sdk.experiments import model_matrix
 from vitryc.sdk.localization import screen
 
 from .errors import Conflict, NotFound
+from .record_review import ReviewDirectory
+
+
+# The largest series Studio can run: a model matrix of 5 rounds of a control and 8 models.
+# Every series must fit in one comparison and one receipt (which allows 63 branches).
+MAX_BRANCHES = 5 * (1 + 8)
 
 
 class Experiments:
     def __init__(self, project, *, agent, starter, positive, negative, at, known, models):
         self.project = project
+        self.reviews = ReviewDirectory.configured()
         self.agent = _id(agent)
         self.client, contract, self.records = Vitryc.starter(starter)
         self.question = Question(self.records["run"], contract, at, known, positive, negative)
@@ -78,8 +85,8 @@ class Experiments:
             )
 
         def inputs(runId, branches=(), **times):
-            if len(branches) > 24:
-                raise ValueError("At most 24 trial runs")
+            if len(branches) > MAX_BRANCHES:
+                raise ValueError(f"At most {MAX_BRANCHES} trial runs")
             root = load(runId)
             if not matches(root):
                 raise ValueError("No operator binding for this run")
@@ -88,8 +95,21 @@ class Experiments:
         def differential(info, runId, **kwargs):
             if not matches(load(runId)):
                 return None
-            report = compare(*inputs(runId, **kwargs))
+            args = inputs(runId, **kwargs)
+            report = compare(*args)
+            question = args[1]
+
+            def sources(info):
+                finding = self.client.verify(
+                    self.records, contract=question.contract, at=question.at, known=question.known
+                )
+                return [
+                    {"name": event["agent"], "at": str(event["at"]), "seen": str(event["seen"])}
+                    for event in finding["events"] if event["required"]
+                ]
+
             return {
+                "sources": sources,
                 **report,
                 "models": self.models,
                 "runnable": runners.get(self.agent) is not None,

@@ -1,10 +1,10 @@
-"""Full-payload instrumentation for OpenAI, Anthropic, and LangChain/LangGraph.
+"""Full-payload instrumentation for OpenAI, Anthropic, Google Gemini, open weights, and LangGraph.
 
 Zero hard third-party dependencies: wraps live provider client instances in place
 without altering their native return types (Pydantic / SDK objects remain intact),
 propagates ``context`` overrides into actual provider request parameters
-(``messages`` / ``input``), and feeds recorded spans into ``vitryc.trace()`` /
-``vitryc.fork_run()``.
+(``messages`` / ``input`` / ``contents``), and feeds recorded spans into
+``vitryc.trace()`` / ``vitryc.fork_run()``.
 """
 
 from __future__ import annotations
@@ -62,11 +62,21 @@ def _to_plain(obj: Any) -> Any:
 def _normalize_usage(plain: Any) -> dict[str, int]:
     if not isinstance(plain, dict):
         return {"input_tokens": 0, "output_tokens": 0}
-    usage = plain.get("usage")
+    usage = plain.get("usage") or plain.get("usage_metadata")
     if not isinstance(usage, dict):
         return {"input_tokens": 0, "output_tokens": 0}
-    in_tok = usage.get("input_tokens") or usage.get("prompt_tokens") or 0
-    out_tok = usage.get("output_tokens") or usage.get("completion_tokens") or 0
+    in_tok = (
+        usage.get("input_tokens")
+        or usage.get("prompt_tokens")
+        or usage.get("prompt_token_count")
+        or 0
+    )
+    out_tok = (
+        usage.get("output_tokens")
+        or usage.get("completion_tokens")
+        or usage.get("candidates_token_count")
+        or 0
+    )
     return {
         "input_tokens": int(in_tok) if type(in_tok) is int and in_tok >= 0 else 0,
         "output_tokens": int(out_tok) if type(out_tok) is int and out_tok >= 0 else 0,
@@ -149,6 +159,118 @@ def instrument_anthropic(client: Any, *, name_prefix: str = "anthropic") -> Any:
                 context_key="messages",
             )
     return client
+
+
+def instrument_google(client: Any, *, name_prefix: str = "google") -> Any:
+    """Instrument a Google Gemini client (``google-genai`` or ``google.generativeai``).
+
+    Supports ``client.models.generate_content(...)`` (``google.genai.Client``) as well
+    as legacy ``model.generate_content(...)`` objects while preserving native return
+    types and normalizing ``usage_metadata`` token counts.
+    """
+    models = getattr(client, "models", None)
+    if models is not None and hasattr(models, "generate_content"):
+        fn = models.generate_content
+        if not getattr(fn, "_vitryc_wrapped", False):
+            models.generate_content = _wrap_model_method(
+                fn,
+                span_name=f"{name_prefix}.models.generate_content",
+                provider="google",
+                context_key="contents",
+            )
+    elif hasattr(client, "generate_content"):
+        fn = client.generate_content
+        if not getattr(fn, "_vitryc_wrapped", False):
+            client.generate_content = _wrap_model_method(
+                fn,
+                span_name=f"{name_prefix}.generate_content",
+                provider="google",
+                context_key="contents",
+            )
+    return client
+
+
+instrument_gemini = instrument_google
+
+
+def instrument_open_weights(
+    client_or_fn: Any,
+    *,
+    model: str | None = None,
+    name_prefix: str = "open_weights",
+    context_key: str = "messages",
+) -> Any:
+    """Instrument local/self-hosted open-weight inference (Ollama, vLLM, SGLang, llama.cpp, HF).
+
+    - If passed an OpenAI-compatible client (``chat.completions.create`` / ``responses.create``),
+      wraps it in place under ``provider="open_weights"`` so native SDK objects stay intact.
+    - If passed a Python callable (e.g., a local HuggingFace ``transformers`` generator),
+      returns a wrapped callable recorded as a ``kind="model"`` span with full context
+      override propagation, bridging seamlessly to ``lab/neural/`` for lower-level inspection.
+    """
+    chat = getattr(client_or_fn, "chat", None)
+    completions = getattr(chat, "completions", None) if chat is not None else None
+    responses = getattr(client_or_fn, "responses", None)
+    if (completions is not None and hasattr(completions, "create")) or (
+        responses is not None and hasattr(responses, "create")
+    ):
+        if completions is not None and hasattr(completions, "create"):
+            fn = completions.create
+            if not getattr(fn, "_vitryc_wrapped", False):
+                completions.create = _wrap_model_method(
+                    fn,
+                    span_name=f"{name_prefix}.chat.completions",
+                    provider="open_weights",
+                    context_key="messages",
+                )
+        if responses is not None and hasattr(responses, "create"):
+            fn = responses.create
+            if not getattr(fn, "_vitryc_wrapped", False):
+                responses.create = _wrap_model_method(
+                    fn,
+                    span_name=f"{name_prefix}.responses",
+                    provider="open_weights",
+                    context_key="input",
+                )
+        return client_or_fn
+
+    if callable(client_or_fn):
+        if getattr(client_or_fn, "_vitryc_wrapped", False):
+            return client_or_fn
+
+        def _serialize(raw: Any) -> Any:
+            plain = _to_plain(raw)
+            if isinstance(plain, dict):
+                return {**plain, "usage": _normalize_usage(plain), "_provider": "open_weights"}
+            return plain
+
+        def wrapped(*args: Any, **kwargs: Any) -> Any:
+            session = current_session()
+            if session is None:
+                return client_or_fn(*args, **kwargs)
+            effective_model = kwargs.get("model") or model
+            context = kwargs.get(context_key)
+            return session.step(
+                f"{name_prefix}.generate",
+                client_or_fn,
+                fn_args=args,
+                fn_kwargs=kwargs,
+                kind="model",
+                effect="read",
+                model=str(effective_model) if effective_model else None,
+                context=context,
+                context_key=context_key,
+                serialize_output=_serialize,
+                deserialize_output=_wrap_attr,
+            )
+
+        wrapped.__name__ = getattr(client_or_fn, "__name__", "generate")
+        wrapped._vitryc_wrapped = True  # type: ignore[attr-defined]
+        return wrapped
+
+    raise TypeError(
+        "instrument_open_weights expects an OpenAI-compatible client or a callable generator"
+    )
 
 
 class DevToolsLangChainRecorder:

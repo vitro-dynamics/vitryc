@@ -2,12 +2,12 @@ from types import SimpleNamespace
 from unittest import TestCase
 from uuid import uuid4
 
-from vitryc.execution import trace
+from vitryc.execution import ExecutionStore, trace
+from vitryc.fork_guard import ForkUnavailable
 from vitryc.integrations.providers import instrument_openai
 
 from examples.model_matrix import run
 from examples.release_agent import agent, baseline, build_summary, channel, advise
-from vitryc.execution import ExecutionStore
 from vitryc.sdk.experiments import model_matrix
 
 
@@ -15,6 +15,11 @@ def drift():
     build_summary()
     channel()
     return advise(model="fixture/summary", context={"summary": "different"})
+
+
+def failed_runner():
+    agent()
+    raise RuntimeError("runner lost connection")
 
 
 def provider_agent():
@@ -67,6 +72,54 @@ class Matrix(TestCase):
             self.assertEqual(row["replayed"], 2)
             self.assertEqual(row["changed"]["path"], not t["control"])
 
+    def test_raised_alternative_preserves_failure_and_other_models(self):
+        client, q, evidence, root = baseline(self.store)
+        result = model_matrix(
+            self.store,
+            root.id,
+            agent=agent,
+            span_id=root.spans[2].id,
+            models=["fixture/unknown", "fixture/hold"],
+            client=client,
+            question=q,
+            evidence=evidence,
+        )
+        self.assertFalse(result["stopped"])
+        control, failed, alternative = result["trials"]
+        self.assertIsNone(control["excluded"])
+        self.assertIsNone(alternative["excluded"])
+        self.assertFalse(failed["control"])
+        self.assertEqual(failed["excluded"], "incomplete")
+        row = result["comparison"]["runs"][2]
+        self.assertEqual(row["run"], failed["run"])
+        self.assertEqual(row["status"], "error")
+        self.assertFalse(row["measured"])
+        self.assertEqual(row["support"], "unknown")
+        branch = self.store.get_run(failed["run"])
+        self.assertEqual(branch.spans[2].model, "fixture/unknown")
+        self.assertIn("Unknown fixture", branch.spans[2].error)
+
+    def test_raised_control_stops_before_alternatives_even_after_a_decision(self):
+        client, q, evidence, root = baseline(self.store)
+        result = model_matrix(
+            self.store,
+            root.id,
+            agent=failed_runner,
+            span_id=root.spans[2].id,
+            models=["fixture/hold"],
+            repeats=2,
+            client=client,
+            question=q,
+            evidence=evidence,
+        )
+        self.assertTrue(result["stopped"])
+        self.assertEqual(result["planned"], 4)
+        (trial,) = result["trials"]
+        self.assertTrue(trial["control"])
+        self.assertEqual(trial["excluded"], "incomplete")
+        self.assertEqual(self.store.get_run(trial["run"]).decision, "ship")
+        self.assertIsNone(result["comparison"]["runs"][1]["decision"])
+
     def test_bad_plan_makes_no_calls_and_control_drift_stops_calls(self):
         client, q, evidence, root = baseline(self.store)
         args = dict(
@@ -86,6 +139,9 @@ class Matrix(TestCase):
         ]:
             with self.assertRaises(ValueError):
                 model_matrix(self.store, root.id, **{**args, **bad})
+        # A runner that cannot start produces no trace to report as a trial.
+        with self.assertRaises(ForkUnavailable):
+            model_matrix(self.store, root.id, **{**args, "agent": lambda: None})
         self.assertEqual(len(self.store.list_runs()), 1)
         result = model_matrix(self.store, root.id, **{**args, "agent": drift})
         self.assertTrue(result["stopped"])

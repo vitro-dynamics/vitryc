@@ -22,8 +22,9 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   useEffect(() => {
     if (!initial && !route.id && id) setInitial(id);
   }, [initial, route.id, id]);
+  const [generation, update] = useState(0);
   const detail = useResource(
-    `${project.id}/${id}`,
+    `${project.id}/${id}/${generation}`,
     id ? 0 : null,
     async () => (await api.run(id)) as DevRunDetail,
   );
@@ -35,13 +36,13 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
           <p className="label">Agent DevTools</p>
           <h1>Controlled experiments</h1>
           <p className="minor">
-            Test a change against controls. Compare the decision, independent support and call path.
+            Inspect a decision, check it against separate records and test a possible fix.
           </p>
         </div>
         <div className="devtools-actions">
           {sync.data && (
             <span className="mono">
-              {sync.data.enabled ? "Electric Sync: Enabled" : "Sync off"}
+              {sync.data.enabled ? "Electric configured" : "Electric off"}
             </span>
           )}
           <button className="button" onClick={() => setShowSchema(!showSchema)}>
@@ -62,7 +63,11 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
         <aside className="devtools-panel runs-list" aria-label="Recorded executions">
           <div className="panel-bar">
             <h2>Executions</h2>
-            <button className="button" disabled={runs.loading} onClick={runs.retry}>
+            <button
+              className="button"
+              disabled={runs.loading || (detail.loading && !!id)}
+              onClick={() => { runs.retry(); update((n) => n + 1); }}
+            >
               Refresh
             </button>
           </div>
@@ -153,7 +158,11 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             busy={busy}
             setBusy={setBusy}
             refresh={refresh}
-            inspect={(next) => { select(next); edit(false); }}
+            inspect={(next) => {
+              select(next);
+              edit(false);
+              document.querySelector<HTMLElement>(".inspector-box")?.focus();
+            }}
           />
         )}
         <Outcome run={run} diff={diff} />
@@ -195,7 +204,7 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
         }}
       />
       {(span || before) && (
-        <div className="devtools-panel inspector-box">
+        <div className="devtools-panel inspector-box" tabIndex={-1}>
           <div className="panel-bar">
             <h2>
               Step #{seq}: {(span ?? before)?.name}
