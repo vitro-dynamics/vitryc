@@ -95,6 +95,11 @@ try {
     assert.equal((await saved()).nodes[0].config.cue, "gift");
   }
   assert.equal(id("canvasPage").hidden, false);
+  assert.equal(document.documentElement.dataset.theme, "light");
+  id("themeToggle").click();
+  assert.equal(document.documentElement.dataset.theme, "dark");
+  id("themeToggle").click();
+  assert.equal(document.documentElement.dataset.theme, "light");
   assert.equal(document.querySelectorAll("#graph .g-node").length, 5);
   assert.equal(document.querySelectorAll("#graph .g-cut").length, 4);
   id("prompts").click();

@@ -3,6 +3,19 @@
   --on: var(--accent);
   --wash: var(--fresh);
   accent-color: var(--accent);
+  /* Obsidian dark-specimen tokens matching Studio dark mode */
+  --specimen-bg: #0e0e0e;
+  --specimen-surface: #171716;
+  --specimen-raise: #20201e;
+  --specimen-well: #262624;
+  --specimen-line: #30302d;
+  --specimen-dot: #232321;
+  --specimen-edge: #77766d;
+  --specimen-ink: #f4f3ec;
+  --specimen-body: #d2d1c8;
+  --specimen-dim: #a3a298;
+  --specimen-accent: #ff8a52;
+  --specimen-good: #8fd6ae;
 }
 [hidden] {
   display: none !important;
@@ -28,6 +41,15 @@
 }
 #localStatus:not(.connected)::before {
   background: currentColor;
+}
+#themeToggle .icon-light {
+  display: none;
+}
+:root[data-theme="dark"] #themeToggle .icon-dark {
+  display: none;
+}
+:root[data-theme="dark"] #themeToggle .icon-light {
+  display: block;
 }
 #runCount {
   margin-left: auto;
@@ -79,10 +101,37 @@ main select {
   max-width: 100%;
 }
 main button.ghost,
-main button.link {
+main button.link,
+.button.ghost {
   border-color: transparent;
   background: transparent;
   color: var(--dim);
+}
+.button.ghost:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--well);
+  border-color: transparent;
+}
+.button.secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--edge);
+}
+.button.secondary:hover:not(:disabled) {
+  background: var(--well);
+  border-color: var(--ink);
+}
+.button.small {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+.panel-head {
+  display: grid;
+  gap: 6px;
+}
+.panel-body {
+  margin-top: 12px;
 }
 main :where(button:not(.button):hover:not(:disabled)) {
   border-color: var(--ink);
@@ -159,8 +208,8 @@ summary:hover {
   text-underline-offset: 4px;
 }
 mark {
-  background: #ffbc94;
-  color: inherit;
+  background: var(--bad-fill);
+  color: var(--ink);
   font-weight: 650;
 }
 pre {
@@ -205,7 +254,7 @@ thead {
   text-underline-offset: 3px;
 }
 .right {
-  color: #146449;
+  color: var(--good);
 }
 .wrong {
   color: var(--on);

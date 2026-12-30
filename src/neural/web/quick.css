@@ -28,9 +28,9 @@
 }
 .q-net {
   border-radius: var(--radius);
-  color: #fafaf6;
-  background: #161815 radial-gradient(#363932 0.85px, transparent 1px) 0 0/17px
-    17px;
+  color: var(--specimen-ink);
+  background: var(--specimen-bg)
+    radial-gradient(var(--specimen-dot) 0.85px, transparent 1px) 0 0/17px 17px;
   padding: 22px clamp(16px, 2.4vw, 32px);
   display: flex;
   flex-direction: column;
@@ -38,7 +38,7 @@
   min-width: 0;
 }
 .q-kicker {
-  color: #b8bcb1;
+  color: var(--specimen-dim);
 }
 .q-pair {
   display: grid;
@@ -47,29 +47,27 @@
   margin: 12px 0 0;
 }
 .q-pair > div {
-  border: 1px solid #555a50;
-  background: #20231f;
-  border-radius: 9px;
+  border: 1px solid var(--specimen-line);
+  background: var(--specimen-surface);
+  border-radius: var(--radius);
   text-align: center;
   display: grid;
   padding: 15px 8px;
   gap: 3px;
 }
 .q-pair small {
-  color: #caced0;
+  color: var(--specimen-dim);
 }
 .q-pair strong {
-  font:
-    550 clamp(24px, 3vw, 34px)/1.1 Geist,
-    sans-serif;
+  font: 550 clamp(24px, 3vw, 34px)/1.1 var(--sans);
   letter-spacing: -0.035em;
-  color: #97dfbd;
+  color: var(--specimen-good);
 }
 .q-pair strong.q-review {
-  color: #ff9b65;
+  color: var(--specimen-accent);
 }
 .q-pair span {
-  color: #c7c7be;
+  color: var(--specimen-body);
   font-size: 12px;
   min-height: 18px;
 }
@@ -81,9 +79,9 @@
   font-weight: 450;
 }
 .q-input mark {
-  color: #fff;
-  background: #44483f;
-  border-radius: 4px;
+  color: var(--specimen-ink);
+  background: var(--specimen-well);
+  border-radius: var(--radius);
   padding: 1px 5px;
 }
 .q-lines {
@@ -97,11 +95,11 @@
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: #565c52;
+  stroke: var(--specimen-edge);
   stroke-width: 1.25;
 }
 .q-lines path.q-picked {
-  stroke: #ff823f;
+  stroke: var(--hot);
   stroke-width: 2.6;
 }
 #q-channels {
@@ -116,7 +114,7 @@
   padding: 0;
   isolation: isolate;
   background: transparent;
-  color: #f5f7ed;
+  color: var(--specimen-ink);
   border: none;
   font: 550 16px var(--code);
   min-height: 50px;
@@ -128,26 +126,26 @@
   width: min(80%, 40px);
   aspect-ratio: 1;
   border-radius: 100%;
-  background: #282c26;
-  border: 1px solid #909583;
+  background: var(--specimen-raise);
+  border: 1px solid var(--specimen-edge);
 }
 #q-channels button.q-tested:before {
   border-style: dashed;
 }
 #q-channels button:hover:before {
-  border-color: white;
+  border-color: var(--specimen-ink);
 }
 #quick #q-channels button[aria-pressed="true"] {
-  color: #171810;
+  color: var(--on-hot);
 }
 #q-channels button[aria-pressed="true"]:before {
-  background: #ff803e;
-  border-color: #ff803e;
-  outline: 1px solid #ffab80;
+  background: var(--hot);
+  border-color: var(--hot);
+  outline: 1px solid var(--specimen-accent);
   outline-offset: 3px;
 }
 #quick #q-channels button:focus-visible {
-  outline-color: white;
+  outline-color: var(--specimen-ink);
   outline-offset: -2px;
 }
 .q-side {
@@ -192,12 +190,12 @@
   gap: 9px;
 }
 #q-lab {
-  color: white;
+  color: var(--paper);
   background: var(--ink);
   border-color: transparent;
 }
 #q-lab:hover {
-  background: #363830;
+  background: var(--body);
 }
 #q-trials {
   margin-top: 16px;

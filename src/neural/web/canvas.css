@@ -25,8 +25,8 @@
 }
 .g-stage {
   min-width: 0;
-  background: #161815;
-  color: #eee;
+  background: var(--specimen-bg);
+  color: var(--specimen-ink);
 }
 .g-foot {
   display: flex;
@@ -34,15 +34,15 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  border-top: 1px solid #363833;
+  border-top: 1px solid var(--specimen-line);
   font: 12px/1.45 var(--code);
 }
 #graphCount {
-  color: #bcc0b3;
+  color: var(--specimen-dim);
   white-space: nowrap;
 }
 #wireMessage {
-  color: #ffa074;
+  color: var(--specimen-accent);
 }
 #canvasPage .properties {
   border: 0;
@@ -66,13 +66,11 @@
 }
 #fields input:not([type="range"]) {
   min-height: 37px;
-  font:
-    14px Geist,
-    sans-serif;
+  font: 14px var(--sans);
   padding: 8px;
   color: var(--ink);
-  background: transparent;
-  border: 1px solid #d2d4cc;
+  background: var(--raise);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
 }
 #fields button:not(.link) {
@@ -150,7 +148,7 @@
 }
 #goCanvas {
   background: var(--ink);
-  color: white;
+  color: var(--paper);
 }
 .recorded-panels {
   margin-top: 20px;
@@ -195,11 +193,11 @@
   color: var(--on);
 }
 .validated .source {
-  background: #e0f2ea;
-  color: #146449;
+  background: var(--good-fill);
+  color: var(--good);
 }
 .validated .verdict {
-  color: #146449;
+  color: var(--good);
 }
 .evaluations p {
   margin: 6px 0;
@@ -240,18 +238,34 @@
 }
 .measure progress {
   display: block;
+  appearance: none;
   margin: 8px 0 14px;
   width: 100%;
-  height: 7px;
-  accent-color: var(--ink);
+  height: 8px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  accent-color: var(--chart-2);
 }
 .measure progress::-webkit-progress-bar {
-  background: #dddfd8;
-  border-radius: 6px;
+  background: var(--well);
+  border-radius: var(--radius);
 }
 .measure progress::-webkit-progress-value {
-  background: var(--ink);
-  border-radius: 6px;
+  background: var(--chart-2);
+  border-radius: var(--radius);
+}
+.measure progress::-moz-progress-bar {
+  background: var(--chart-2);
+  border-radius: var(--radius);
+}
+.validated .measure progress::-webkit-progress-value,
+.measure.validated progress::-webkit-progress-value {
+  background: var(--chart-3);
+}
+.validated .measure progress::-moz-progress-bar,
+.measure.validated progress::-moz-progress-bar {
+  background: var(--chart-3);
 }
 @media (max-width: 660px) {
   .measures {
@@ -298,8 +312,8 @@
     padding: 10px;
     text-align: center;
     font-size: 12px;
-    color: #caced0;
-    border-bottom: 1px solid #363833;
+    color: var(--specimen-dim);
+    border-bottom: 1px solid var(--specimen-line);
   }
   #jobState {
     display: block;

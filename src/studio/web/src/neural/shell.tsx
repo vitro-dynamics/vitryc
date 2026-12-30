@@ -5,9 +5,11 @@ import {
   Clock3,
   Dices,
   FlaskConical,
+  Moon,
   Orbit,
   Play,
   RotateCcw,
+  Sun,
   TextCursorInput,
   Workflow,
   Zap,
@@ -263,6 +265,16 @@ export function Shell({ records }: Records) {
         <Topbar>
           <div className="lab-location"><span>Neural Lab</span> / <strong id="lab-location" /></div>
           <span className="sync" id="localStatus" role="status">Offline</span>
+          <button
+            className="square"
+            id="themeToggle"
+            type="button"
+            aria-label="Use dark theme"
+            title="Use dark theme"
+          >
+            <Moon className="icon-dark" />
+            <Sun className="icon-light" />
+          </button>
         </Topbar>
         <main id="main" tabIndex={-1}>
           <QuickTest />

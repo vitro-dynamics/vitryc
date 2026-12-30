@@ -29,9 +29,7 @@
 }
 #designer .d-presets strong {
   display: block;
-  font:
-    570 15px/1.3 Geist,
-    sans-serif;
+  font: 570 15px/1.3 var(--sans);
 }
 #designer .d-presets small {
   display: block;
@@ -61,13 +59,11 @@
   width: 100%;
   min-height: 38px;
   padding: 8px 10px;
-  border: 1px solid #d2d4cc;
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--raise);
   color: var(--ink);
-  font:
-    14px/1.5 Geist,
-    sans-serif;
+  font: 14px/1.5 var(--sans);
 }
 #designer textarea {
   min-height: 190px;
@@ -121,7 +117,7 @@
 }
 #designer .d-seg button[aria-pressed="true"] {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   opacity: 1;
 }
 #designer #d-pairs {
@@ -235,9 +231,7 @@
   border-top: 1px solid var(--line);
   text-align: left;
   text-transform: none;
-  font:
-    14px/1.4 Geist,
-    sans-serif;
+  font: 14px/1.4 var(--sans);
 }
 #designer #d-issues button.wrong {
   color: var(--on);
@@ -249,7 +243,7 @@
   margin-top: 14px;
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--paper);
   padding: 11px 17px;
 }
 #designer .d-model {

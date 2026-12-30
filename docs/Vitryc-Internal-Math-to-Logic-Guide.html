@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Vitryc Internal Technical Reference — Fork, Replay and Verify</title>
+<title>Vitryc Internal Technical Reference: Fork, Replay and Verify</title>
 <style>
   @font-face {
     font-family: "VitroDoto";
@@ -626,7 +626,7 @@ python3 start.py --checkpoint fourteen=/absolute/path/to/Qwen3-14B</pre>
         <p>The reference matches. Event time 20 is in the validity interval [1,&nbsp;40). First seen at 5, the record is known by cutoff 25 with no revocation. The field contains <strong>8</strong>.</p>
       </div>
     </div>
-    <pre class="code-block"><span class="dim"># Direction: claim op fields[field] — reversing the operands reverses this result.</span>
+    <pre class="code-block"><span class="dim"># Direction: claim op fields[field]. Reversing the operands reverses this result.</span>
 10 &lt;= 8  →  false  →  reference = short
 <span class="hl">binding = eligible   proposal = enough   reason = contradicted   verdict = unknown</span></pre>
     <p><strong>Counterexample:</strong> <code>bind_decision</code> alone passes through <strong>enough</strong>. It checks eligibility, not truth. <code>review_claim</code> tests the fact too. It withholds the proposal rather than replacing it with <strong>short</strong>.</p>

@@ -82,6 +82,34 @@ const tabs = {
 const menuOpener = document.querySelector<HTMLButtonElement>(".opener")!;
 const closer = document.querySelector<HTMLButtonElement>(".closer")!;
 const shade = document.querySelector<HTMLButtonElement>(".shade")!;
+const themeToggle = document.getElementById("themeToggle") as HTMLButtonElement | null;
+function applyTheme(theme: "light" | "dark") {
+  document.documentElement.dataset.theme = theme;
+  if (!themeToggle) return;
+  const next = theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Use ${next} theme`);
+  themeToggle.setAttribute("title", `Use ${next} theme`);
+}
+{
+  let saved: "light" | "dark" = "light";
+  try {
+    if (localStorage.getItem("vitryc-theme") === "dark") saved = "dark";
+  } catch {
+    // Offline or sandboxed storage.
+  }
+  applyTheme(saved);
+}
+if (themeToggle) {
+  themeToggle.onclick = () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem("vitryc-theme", next);
+    } catch {
+      // Offline or sandboxed storage.
+    }
+  };
+}
 function menu(open: boolean) {
   el("lab-shell").classList.toggle("open", open);
   menuOpener.setAttribute("aria-expanded", String(open));

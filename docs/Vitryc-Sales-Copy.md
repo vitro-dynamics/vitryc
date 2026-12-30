@@ -12,17 +12,15 @@ Vitryc is a local-first debugger for AI agents. Fork a recorded run, replace a s
 
 **[Request a 30-minute working session](https://vitrodynamics.io)** · [Download the two-page brief](Vitryc-Sales-Brochure.pdf)
 
-### The $42 refund
+### One suspect read, zero live writes
 
-The payment was confirmed. The policy lookup returned a $20 limit. The agent rejected the refund.
+In the release-check example, CI passed `build-42`, but the package registry now holds `build-99`. The agent still recommended `promote` because its adapter read the first history entry instead of the latest.
 
-Suppose the limit should have been $50. Would you change the prompt, or would fixing the policy lookup be enough?
+- **Keep matching reads.** Reuse recorded upstream steps instead of re-querying live state that may have drifted.
+- **Change one result.** Replace `published_build` with `"build-99"` (or, in our $42 refund walkthrough, replace a `$20` limit with `$50`) and run the agent forward. Vitryc blocks wrapped write tools (`promote_build`, `issue_refund`, `rollback_canary`) before they execute.
+- **Remove the override.** Recheck the current agent. The stale behavior returns until you fix the actual implementation and verify it without overrides.
 
-- **Keep the order.** Replay the recorded lookup for order S17 instead of querying the database again.
-- **Change the policy.** Return the $50 policy and run the agent forward. It calls `issue_refund`. Vitryc blocks the wrapped write.
-- **Remove the override.** Recheck the current agent. The original limit comes back. Fix the lookup, then test again. The separate Python SDK example also shows how an explicit mock lets the agent finish without issuing a refund.
-
-That’s the result for this scripted offline example. Your policy owner still decides which limit was correct.
+That is the result for scripted offline fixtures. Your policy owner still decides which business rule is correct.
 
 ### What a fresh run can miss
 
@@ -42,17 +40,17 @@ Use trusted code in an isolated test environment. The write guard covers wrapped
 
 ## Cold email
 
-*Illustrative recipient: Maya, the engineering lead for a returns agent that hands exceptions to human reviewers. Use this opening only when the recipient’s workflow matches.*
+*Illustrative recipient: Maya, an engineering lead running production AI agents that take action (releases, rollouts, finance, or support workflows). Tailor the workflow example to match the recipient.*
 
-**Subject: Before a refund goes to manual review**
+**Subject: Before an agent promotes the wrong build (or hands off to manual review)**
 
 Maya,
 
-When your returns agent hands a refund to a reviewer, can your team tell whether a different policy lookup would have kept it in the automated flow?
+When one of your agents makes a disputed decision, can your team tell whether a single stale tool lookup caused it without re-running live writes?
 
-In our $42 demo, the agent rejects the request under a $20 limit. We replay the recorded order and substitute a $50 policy. This time the agent tries to issue the refund. Vitryc blocks that wrapped call, so we can inspect the attempt before mocking the response.
+In our offline release-check demo, the agent promotes `build-42` because its adapter read an older registry entry. We fork from that lookup, substitute `build-99`, and watch the decision flip to `hold` while Vitryc blocks wrapped write tools before anything ships. (We run the same workflow on canary rollouts, finance limits, and a $42 support refund example.)
 
-Would you have 30 minutes to try one synthetic handoff case? A made-up order and two versions of the rule are enough.
+Would you have 30 minutes to test one synthetic case from your stack? A sanitized trace and one rule are enough.
 
 Sal · Vitro Dynamics
 

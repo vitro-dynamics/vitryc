@@ -2,14 +2,14 @@
 #graph {
   min-width: 0;
   max-width: 100%;
-  background: #161815 radial-gradient(#3b3e37 0.9px, transparent 1.1px) 0 0/18px
-    18px;
-  color: #fafaf6;
+  background: var(--specimen-bg)
+    radial-gradient(var(--specimen-dot) 0.9px, transparent 1.1px) 0 0/18px 18px;
+  color: var(--specimen-ink);
 }
 #graph .g-scroll {
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-color: #60655b transparent;
+  scrollbar-color: var(--specimen-edge) transparent;
   scrollbar-width: thin;
 }
 #graph .g-canvas {
@@ -27,17 +27,17 @@
   pointer-events: none;
 }
 #graph .g-line {
-  stroke: #a34a1c;
+  stroke: var(--accent);
   stroke-width: 2;
 }
 #graph .g-line.g-active {
-  stroke: #ff803e;
+  stroke: var(--hot);
   stroke-width: 2.5;
   stroke-dasharray: 9 5;
   animation: g-flow 0.9s linear infinite;
 }
 #graph .g-line.g-hot {
-  stroke: #fafaf6;
+  stroke: var(--specimen-ink);
 }
 #graph svg .g-hit {
   stroke: transparent;
@@ -46,7 +46,7 @@
   cursor: pointer;
 }
 #graph .g-preview {
-  stroke: #ffb48f;
+  stroke: var(--specimen-accent);
   stroke-width: 2;
   stroke-dasharray: 4 5;
 }
@@ -71,7 +71,7 @@
   z-index: 3;
 }
 #graph .g-body {
-  border-radius: 12px;
+  border-radius: var(--radius);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -79,8 +79,8 @@
   height: 100%;
   min-height: 0;
   padding: 0 12px 10px;
-  border: 1px solid #60655b;
-  background: #222420;
+  border: 1px solid var(--specimen-line);
+  background: var(--specimen-surface);
   color: inherit;
   text-align: left;
   text-decoration: none;
@@ -89,19 +89,19 @@
   -webkit-user-select: none;
 }
 #graph .g-intervention .g-body {
-  border-color: #a34a1c;
-  background: #2b211a;
+  border-color: var(--accent);
+  background: #2a1a12;
 }
 #graph .g-body:hover {
-  border-color: #aeb4a6;
+  border-color: var(--specimen-edge);
 }
 #graph .g-dragging .g-body {
   cursor: grabbing;
   box-shadow: 0 12px 28px #000a;
 }
 #graph .g-selected .g-body {
-  border-color: #ff803e;
-  box-shadow: inset 0 0 0 1px #ff803e;
+  border-color: var(--hot);
+  box-shadow: inset 0 0 0 1px var(--hot);
 }
 #graph .g-head {
   display: flex;
@@ -109,7 +109,7 @@
   gap: 6px;
   height: 34px;
   flex: none;
-  color: #ff955d;
+  color: var(--specimen-accent);
   font: 500 12px/1 var(--code);
 }
 #graph .g-grip {
@@ -119,7 +119,7 @@
   margin-right: -10px;
   width: 28px;
   height: 34px;
-  color: #aeb4a6;
+  color: var(--specimen-dim);
   touch-action: none;
 }
 #graph .g-head {
@@ -139,10 +139,8 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  color: #e4e6df;
-  font:
-    13px/1.4 Geist,
-    sans-serif;
+  color: var(--specimen-body);
+  font: 13px/1.4 var(--sans);
   text-transform: none;
 }
 
@@ -172,30 +170,30 @@
   content: "";
   width: 14px;
   height: 14px;
-  border: 2px solid #ff803e;
+  border: 2px solid var(--hot);
   border-radius: 50%;
-  background: #161815;
+  background: var(--specimen-bg);
   transition: transform 0.12s;
 }
 #graph .g-port.g-wired::before {
-  background: #ff803e;
+  background: var(--hot);
 }
 #graph .g-port:hover::before,
 #graph .g-port[aria-pressed="true"]::before {
   transform: scale(1.35);
-  border-color: #fafaf6;
+  border-color: var(--specimen-ink);
 }
 #graph .g-port.g-ready::before {
   transform: scale(1.35);
-  border-color: #fafaf6;
-  background: #ff4f00;
-  box-shadow: 0 0 0 5px #ff803e55;
+  border-color: var(--specimen-ink);
+  background: var(--hot);
+  box-shadow: 0 0 0 5px #ff4f0055;
 }
 #graph .g-wiring .g-node:not(.g-target, .g-source) {
   opacity: 0.45;
 }
 #graph .g-wiring .g-target .g-body {
-  border-color: #ffb48f;
+  border-color: var(--specimen-accent);
 }
 
 #graph .g-cut {
@@ -210,25 +208,25 @@
   min-height: 0;
   margin: -13px 0 0 -13px;
   padding: 0;
-  border: 1px solid #7a4a33;
+  border: 1px solid var(--accent);
   border-radius: 50%;
-  background: #161815;
-  color: #ffb48f;
+  background: var(--specimen-bg);
+  color: var(--specimen-accent);
   font: 500 16px/1 var(--code);
   text-decoration: none;
 }
 #graph .g-cut:hover,
 #graph .g-cut:focus {
-  background: #ff803e;
-  border-color: #ff803e;
-  color: #141512;
+  background: var(--hot);
+  border-color: var(--hot);
+  color: var(--on-hot);
 }
 #graph .g-wiring .g-cut {
   opacity: 0.3;
   pointer-events: none;
 }
 #graph button:focus-visible {
-  outline: 2px solid #fafaf6;
+  outline: 2px solid var(--specimen-ink);
   outline-offset: 2px;
 }
 #graph .g-port:focus-visible {
@@ -239,15 +237,15 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: #bec1b8;
+  color: var(--specimen-dim);
   font-size: 14px;
 }
 #graph .g-hint {
   min-height: 40px;
   padding: 10px 16px;
-  border-top: 1px solid #3b3e37;
-  background: #161815;
-  color: #bec1b8;
+  border-top: 1px solid var(--specimen-line);
+  background: var(--specimen-bg);
+  color: var(--specimen-dim);
   font: 12px/1.6 var(--code);
 }
 @media (prefers-reduced-motion: reduce) {
