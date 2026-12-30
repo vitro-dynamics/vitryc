@@ -556,7 +556,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "",
             f"{status_badge} {lock_badge} {policy_badge} {proof_badge} {sec_badge}",
             "",
-            f"> **Record once. Lock live writes. Prove fixes against real facts.**  ",
+            "> **Record once. Lock live writes. Prove fixes against real facts.**  ",
             f"> Commit `{short_sha}` · {run_link} · **{passed_count}/{total_policies} {policy_word}** · Offline Receipt `{df['receipt_pin'][:12]}…`",
             "",
             "### Policies Tested",
