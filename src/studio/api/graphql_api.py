@@ -319,6 +319,19 @@ input SpanInput {
     output_tokens: Int
 }
 
+"""Real-time event pushed over GraphQL-over-SSE when project state changes."""
+type ProjectEvent {
+    revision: Int
+    type: String!
+    project: ID!
+}
+
+"""Event-driven GraphQL subscriptions streamed over Server-Sent Events (zero polling)."""
+type Subscription {
+    """Live stream of revision and mutation notifications for the scoped project."""
+    projectEvents: ProjectEvent!
+}
+
 enum CaptureStatus { ok error }
 enum SpanKind { model tool step }
 '''
@@ -367,6 +380,64 @@ def _bounded(selection: SelectionSetNode, depth: int = 1) -> bool:
         if field.selection_set and not _bounded(field.selection_set, depth + 1):
             return False
     return True
+
+
+def parse_subscription(body: Json, role: str) -> tuple[Any, Any, str | None] | None:
+    """Validate a GraphQL Subscription operation for GraphQL-over-SSE streaming.
+
+    Returns ``(document, variables, operation_name)`` if ``body`` is a valid
+    ``subscription { projectEvents { ... } }`` operation, ``None`` if it is a
+    Query/Mutation (or invalid), and raises ``Forbidden`` if ``role`` cannot
+    subscribe.
+    """
+    query = body.get("query")
+    variables = body.get("variables")
+    name = body.get("operationName")
+    if (
+        body.keys() - {"query", "variables", "operationName"}
+        or not isinstance(query, str)
+        or len(query) > 8192
+        or (variables is not None and not isinstance(variables, dict))
+        or (name is not None and not isinstance(name, str))
+    ):
+        return None
+    try:
+        document = parse(query, max_tokens=512)
+    except GraphQLError:
+        return None
+    if len(document.definitions) != 1:
+        return None
+    operation = document.definitions[0]
+    if (
+        not isinstance(operation, OperationDefinitionNode)
+        or operation.operation != OperationType.SUBSCRIPTION
+        or len(operation.selection_set.selections) != 1
+        or not _bounded(operation.selection_set)
+        or validate(_SCHEMA, document, max_errors=1)
+    ):
+        return None
+    if role == "writer":
+        raise Forbidden
+    return (document, variables, name)
+
+
+def execute_subscription_event(
+    document: Any,
+    variables: Any,
+    operation_name: str | None,
+    event_payload: Json,
+) -> Json:
+    """Resolve one pushed event through graphql-core against the subscription selection set."""
+    result = execute_sync(
+        _SCHEMA,
+        document,
+        root_value={"projectEvents": event_payload},
+        variable_values=variables,
+        operation_name=operation_name,
+    )
+    if result.errors:
+        return {"errors": [{"message": "Invalid or unsupported GraphQL subscription"}]}
+    return {"data": result.data}
 
 
 def execute(body: Json, role: str, root: Json) -> Json:

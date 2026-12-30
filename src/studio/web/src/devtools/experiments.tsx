@@ -390,7 +390,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
                   disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
                   onClick={() => void perform("locate")}
                 >
-                  Run 6 trials
+                  Causal bisect
                 </button>
                 <p className="minor">
                   {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}Unchanged

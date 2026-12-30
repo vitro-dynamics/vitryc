@@ -31,7 +31,7 @@ def selected():
         target = name.removeprefix("release/core/")
         if (
             not re.fullmatch(
-                r"(?:src/engine|tests|examples)/[A-Za-z0-9_./-]+\.(?:py|json|html)|(?:README|CONTRIBUTING|SECURITY)\.md|src/engine/py\.typed|portable/verify\.mjs|(?:ci|run)\.py|pyproject\.toml",
+                r"(?:src/engine|examples)/[A-Za-z0-9_./-]+\.(?:py|json|html)|(?:README|CONTRIBUTING|SECURITY)\.md|src/engine/py\.typed|portable/verify\.mjs|(?:ci|run)\.py|pyproject\.toml",
                 target,
             )
             or ".." in target
@@ -55,6 +55,8 @@ def verify_payload(files, wheel):
             "vitryc/" + k.removeprefix("src/engine/"): v
             for k, v in files.items()
             if k.startswith("src/engine/")
+            and not Path(k).name.startswith(("test_", "verify_"))
+            and "verify_assurance" not in Path(k).parts
         }
         dist = f"vitryc-{version}.dist-info/"
         expected = set(payload) | {

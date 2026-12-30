@@ -191,3 +191,7 @@ def screen(
             entry["status"] = "lead"
     report = compare(client, question, evidence, root, *trials)
     return {"status": "screened", "candidates": results, "comparison": report}
+
+
+# Developer-facing name for sham-controlled counterfactual bisect across recorded steps.
+causal_bisect = screen

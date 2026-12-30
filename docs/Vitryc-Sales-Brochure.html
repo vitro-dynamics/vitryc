@@ -227,12 +227,12 @@
           <div>
             <div class="caption">02 / Open Weights &amp; Neural Lab</div>
             <h3>Ollama · vLLM · SGLang · HF</h3>
-            <p>First-class local and self-hosted weight tracing plus Level-3 activation and residual interventions inside the offline Neural Lab.</p>
+            <p>First-class local and self-hosted weight tracing plus weights, token-logit, and activation/residual interventions in Neural Lab.</p>
           </div>
           <div>
             <div class="caption">03 / Logging &amp; Real-Time Events</div>
-            <h3>Sinks · Event-Driven SSE · Electric</h3>
-            <p>Zero-dependency JSONL/stdout and HTTP log sinks (Datadog, Loki, Vector, CloudWatch) plus real-time SSE push and Electric SQL—zero polling.</p>
+            <h3>Sinks · GraphQL Subscriptions · Electric</h3>
+            <p>Zero-dependency JSONL/stdout and HTTP log sinks (Datadog, Loki, Vector, CloudWatch) plus GraphQL Subscriptions over SSE and Electric SQL—zero polling.</p>
           </div>
           <div>
             <div class="caption">04 / Surfaces, Data &amp; CI/CD</div>
@@ -263,7 +263,7 @@
       </figure>
     </div>
     <div class="strip dark">
-      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; Launch local Studio with Docker Compose, open the private URL, select <strong>DevTools → release-check</strong>, set <strong>Known by = 30</strong>, and click <strong>Run 6 trials</strong>. Real Python runs, zero provider keys required.</p>
+      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; Launch local Studio with Docker Compose, open the private URL, select <strong>DevTools → release-check</strong>, set <strong>Known by = 30</strong>, and click <strong>Causal bisect</strong>. Real Python runs, zero provider keys required.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -302,10 +302,10 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
         <p class="small">Fork any step from Studio, CLI, MCP, or GraphQL (<code>POST /api/projects/{id}/graphql</code>). Earlier reads replay from the immutable cassette; downstream runs execute in a bounded child process that fail-closes every tool not labelled <code>read</code>—monotonically across nested forks.</p>
         <div class="snippet dark"><pre>vitryc studio --db .vitryc/traces.sqlite3 \
   <span class="highlight">--runner refund-agent=my_agent:run_agent</span></pre></div>
-        <p class="ref">GraphQL + Embedded SDL Docs · Event-Driven SSE (Zero Polling) · fork_run() / compare_runs()</p>
+        <p class="ref">GraphQL Query/Mutation/Subscription (SSE) + Embedded SDL Docs · fork_run() / causal_bisect()</p>
       </section>
       <div class="cols rule">
-        <div><div class="caption">03 / Sham-controlled localization</div><h3>Run six trials</h3><p>Screen candidate upstream reads using forward and reverse <strong>fresh read</strong>, <strong>same-value sham</strong> and <strong>proposed edit</strong> forks. Separate genuine causal leads from noise or nondeterminism.</p></div>
+        <div><div class="caption">03 / Causal Bisect</div><h3>Isolate the exact cause</h3><p>Like <code>git bisect</code> for AI runs: test candidate upstream steps with forward and reverse <strong>control</strong>, <strong>sham</strong>, and <strong>edit</strong> forks—separating true causal leads from nondeterminism.</p></div>
         <div><div class="caption">04 / Drift-gated model matrix</div><h3>Compare models fairly</h3><p>Swap frontier or open-weight models on one exact frozen prefix with an unchanged control every round. If the control drifts, the series aborts automatically instead of reporting noisy rankings.</p></div>
       </div>
       <p class="note accent"><strong>Honest execution modes.</strong> Every run is explicitly typed as <code>recorded</code>, <code>reexecution</code> (live recomputation through a registered runner), or <code>simulation</code> (downstream marked <code>uncomputed</code>)—never fabricating verdicts.</p>
@@ -358,7 +358,7 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
     </div>
     <div class="strip dark">
       <div class="eyebrow">Dogfooded in CI/CD / GitHub Actions</div>
-      <p class="small">Vitryc verifies every pull request in our own GitHub Actions workflow—running guarded forks, differential receipts and 6-trial localization, then posting structured, API-recallable JSON receipts directly onto the PR.</p>
+      <p class="small">Vitryc verifies every pull request in our own GitHub Actions workflow—running guarded forks, differential receipts and Causal Bisect, then posting structured, API-recallable JSON receipts directly onto the PR.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
@@ -384,7 +384,7 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
       <section>
         <div class="caption">01 / Private Studio, GraphQL &amp; Event-Driven Sync</div>
         <h3>Single-node SQLite or PostgreSQL 17 + Electric SQL</h3>
-        <p class="small">Run <code>make self-host</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for PostgreSQL 17 (<code>wal_level=logical</code>) + <code>electric.ax</code> sync. Studio receives instant state updates over event-driven Server-Sent Events (zero polling), while GraphQL (with embedded SDL docs), CLI, and a read-only MCP stdio server expose every workflow.</p>
+        <p class="small">Run <code>make self-host</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for PostgreSQL 17 (<code>wal_level=logical</code>) + <code>electric.ax</code> sync. Studio receives instant state updates over GraphQL Subscriptions (SSE, zero polling), while embedded SDL docs, CLI, and a read-only MCP stdio server expose every workflow.</p>
       </section>
       <section class="rule">
         <div class="caption">02 / Host-isolated local AI &amp; Open Weights</div>
@@ -397,10 +397,10 @@ HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
         <p class="ref">docs/outcome-review.md · Omit --checkpoint to run the deterministic baseline.</p>
       </section>
       <section class="rule">
-        <div class="caption">03 / Neural Lab · Level-3 open-weight interventions</div>
-        <h3>Drill into transformer activations when open weights allow</h3>
-        <p class="small">Apply the same controlled intervention discipline down to activation and residual swaps using the offline browser canvas (<strong>Studio → Neural Lab</strong>) and separate pinned open-weight checkpoint runner—never fabricating internals for closed APIs.</p>
-        <p class="ref">src/lab/neural/README.md · Offline kit: make neural-lab</p>
+        <div class="caption">03 / Neural Lab · Weights, Token Logits &amp; Activations</div>
+        <h3>Drop the same causal discipline inside open weights</h3>
+        <p class="small">When you run open weights, carry the exact same controlled sham/edit discipline down to token logits, activation patches, and residual swaps (<strong>Studio → Neural Lab</strong>) with a separate pinned checkpoint runner—never fabricating internals for closed APIs.</p>
+        <p class="ref">src/neural/README.md · Offline kit: make neural-lab</p>
       </section>
     </div>
     <section class="pilot dark">

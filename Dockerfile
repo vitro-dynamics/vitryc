@@ -9,8 +9,8 @@ COPY src/studio/web/build.mjs src/studio/web/THIRD_PARTY.txt src/studio/web/tsco
 COPY src/studio/web/src/ src/
 COPY src/studio/web/neural.mjs ./
 COPY src/studio/web/fonts/ fonts/
-COPY lab/neural/web/ /lab/neural/web/
-COPY lab/neural/payments.json /lab/neural/payments.json
+COPY src/neural/web/ /neural/web/
+COPY src/neural/payments.json /neural/payments.json
 RUN npm run build
 
 FROM web AS test-web
@@ -20,12 +20,12 @@ CMD ["npm", "test"]
 # Offline distribution: static browser lab plus a standard-library loopback runner.
 FROM python:3.12-slim AS neural-package
 WORKDIR /kit
-COPY lab/__init__.py lab/__init__.py
-COPY lab/neural/ lab/neural/
+COPY src/__init__.py src/__init__.py
+COPY src/neural/ src/neural/
 COPY src/engine/adapters.py src/engine/adapters.py
 COPY src/engine/observation/binding.py src/engine/observation/binding.py
 COPY --from=web /web/dist/Neural.html src/studio/web/dist/Neural.html
-RUN python -B -m lab.neural.package
+RUN python -B -m src.neural.package
 
 FROM scratch AS neural-kit
 COPY --from=neural-package /kit/dist/neural-lab/ /
@@ -47,10 +47,6 @@ FROM python-base AS dev
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json run.py ./
 COPY examples/ examples/
-COPY tests/ tests/
-COPY lab/neural/ lab/neural/
-COPY lab/verification/ lab/verification/
-COPY lab/__init__.py lab/__init__.py
 ENTRYPOINT ["python", "-B"]
 CMD ["-m", "vitryc.commands.cli"]
 
@@ -75,7 +71,7 @@ ENTRYPOINT ["python", "-B", "-m", "src.studio"]
 CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129", "--db", "/data/.vitryc/traces.sqlite3"]
 
 FROM dev AS test-core
-ENTRYPOINT ["python", "-B", "-m", "unittest", "discover", "-s", "tests/engine"]
+ENTRYPOINT ["python", "-B", "-m", "unittest", "discover", "-s", "src/engine", "-t", "."]
 
 FROM dev AS test-studio
-ENTRYPOINT ["python", "-B", "-m", "unittest", "tests/studio/test_electric_proxy.py", "tests/studio/test_local_studio_e2e.py"]
+ENTRYPOINT ["python", "-B", "-m", "unittest", "src/studio/test_electric_proxy.py", "src/studio/test_local_studio_e2e.py"]

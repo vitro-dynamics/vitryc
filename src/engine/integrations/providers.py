@@ -206,7 +206,7 @@ def instrument_open_weights(
       wraps it in place under ``provider="open_weights"`` so native SDK objects stay intact.
     - If passed a Python callable (e.g., a local HuggingFace ``transformers`` generator),
       returns a wrapped callable recorded as a ``kind="model"`` span with full context
-      override propagation, bridging seamlessly to ``lab/neural/`` for lower-level inspection.
+      override propagation, bridging seamlessly to ``src/neural/`` for lower-level inspection.
     """
     chat = getattr(client_or_fn, "chat", None)
     completions = getattr(chat, "completions", None) if chat is not None else None

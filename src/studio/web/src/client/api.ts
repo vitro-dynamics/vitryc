@@ -193,7 +193,7 @@ export class Api {
         ),
       overview: () => this.#send(`${base}/overview`, isOverview),
       revision: () => this.#send(`${base}/revision`, isRevision),
-      /** Event-driven Server-Sent Events push stream (zero polling). */
+      /** Event-driven GraphQL subscription streamed over Server-Sent Events (zero polling). */
       subscribeEvents: async (
         onRevision: (rev: number) => void,
         signal: AbortSignal,
@@ -201,13 +201,17 @@ export class Api {
         if (tour) return false;
         let response: Response;
         try {
-          response = await fetch(`${base}/events`, {
-            method: "GET",
+          response = await fetch(`${base}/graphql`, {
+            method: "POST",
             credentials: "omit",
             headers: {
               Authorization: `Bearer ${this.#token}`,
+              "Content-Type": "application/json",
               Accept: "text/event-stream",
             },
+            body: JSON.stringify({
+              query: "subscription { projectEvents { revision type } }",
+            }),
             signal,
           });
         } catch {
@@ -238,8 +242,12 @@ export class Api {
                 if (line.startsWith("data:")) {
                   try {
                     const parsed = JSON.parse(line.slice(5).trim());
-                    if (isRecord(parsed) && typeof parsed.revision === "number") {
-                      onRevision(parsed.revision);
+                    const event =
+                      isRecord(parsed) && isRecord(parsed.data) && isRecord(parsed.data.projectEvents)
+                        ? parsed.data.projectEvents
+                        : null;
+                    if (event && typeof event.revision === "number") {
+                      onRevision(event.revision);
                     }
                   } catch {
                     // Ignore non-JSON comments/heartbeats

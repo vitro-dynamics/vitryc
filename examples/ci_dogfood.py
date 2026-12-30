@@ -1,7 +1,7 @@
 """Run Vitryc's own CI/CD verification checks, render PR comments, and recall records via GitHub API.
 
 Usage:
-    # 1) Run controlled fork, differential receipt, and 6-trial localization checks
+    # 1) Run controlled fork, differential receipt, and Causal Bisect checks
     python -B -m examples.ci_dogfood run --out /tmp/vitryc-ci-record.json
 
     # 2) Render an idempotent Markdown PR comment (preserving prior commit history)
@@ -54,7 +54,7 @@ def run_checks(
     ):
         raise RuntimeError(f"Fork guard verification failed: {fork_result}")
 
-    # 2) Differential verification + Zero-egress offline receipt + 6-trial localization
+    # 2) Differential verification + Zero-egress offline receipt + Causal Bisect
     with TemporaryDirectory() as tmp:
         store = ExecutionStore(Path(tmp) / "ci.sqlite3")
         try:
@@ -191,7 +191,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     rows = [
         f"| **Fork Guard** | `passed` | `{fg['original_decision']}` → `{fg['verified_decision']}` (`{fg['blocked_status']}`, {fg['guarded_live_writes']} live writes, {fg['replayed_steps']} replayed) |",
         f"| **Differential & Receipt** | `verified` | `{df['original_support']}` → `{df['edited_support']}` at `(at={df['at']}, known={df['known']})` · pin `{df['receipt_pin'][:16]}…` |",
-        f"| **6-Trial Localization** | `{loc['status']}` | `{loc['candidate']}` confirmed across {loc['trials']} forward/reverse control+sham+edit trials |",
+        f"| **Causal Bisect** | `{loc['status']}` | `{loc['candidate']}` confirmed across {loc['trials']} forward/reverse control+sham+edit trials |",
     ]
     history_lines = [
         f"- `{str(r.get('commit', ''))[:12]}` ({r.get('recorded_at', '')}) · "

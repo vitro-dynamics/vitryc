@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "tsc --noEmit && tsc -p ../../../lab/neural/web",
+    "check": "tsc --noEmit && tsc -p ../../neural/web",
     "build": "npm run check && node build.mjs",
     "test": "node --test test/*.test.mjs && npm run test:neural",
     "test:neural": "node test/canvas-smoke.mjs dist/Neural.html && node test/bench-smoke.mjs dist/Neural.html && node test/panel-smoke.mjs dist/Neural.html"

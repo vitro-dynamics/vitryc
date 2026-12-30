@@ -33,6 +33,7 @@ from vitryc.observation.claims import verify_field
 from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
 from vitryc.rules.orders import evaluate_order
+from vitryc.sdk.localization import causal_bisect
 from vitryc.sdk.scorecard import score_answers
 from vitryc.sinks import HttpLogSink, JsonlSink, MultiSink
 from vitryc.streams import DurableStreamClient
@@ -59,6 +60,7 @@ __all__ = [
     "current_session",
     "fork_run",
     "compare_runs",
+    "causal_bisect",
     "DurableStreamClient",
     "JsonlSink",
     "HttpLogSink",

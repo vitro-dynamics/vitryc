@@ -31,7 +31,7 @@ def _neural(args):
     # never a package called "lab" found in an arbitrary caller's working directory.
     engine = Path(__file__).resolve().parent.parent
     root = engine.parent.parent
-    source = engine == root / "src/engine" and (root / "lab/neural/__main__.py").is_file()
+    source = engine == root / "src/engine" and (root / "src/neural/__main__.py").is_file()
     page = args.page or root / "src/studio/web/dist/Neural.html"
     packages = {
         name: find_spec(name) is not None
@@ -48,15 +48,15 @@ def _neural(args):
                         },
                         "model": {
                             "available": True,
-                            "models": "OpenAI, Anthropic, LangGraph metadata",
+                            "models": "OpenAI, Anthropic, Google Gemini, Open Weights (Ollama/vLLM/HF), LangGraph",
                         },
                         "neural": {
                             "available": source and all(packages.values()),
-                            "models": "Local open-weight checkpoints only; file and token checks run at execution",
+                            "models": "Local open-weight checkpoints only; weights, token logits & activation checks run locally",
                             "canvas_available": source and page.is_file(),
                             "source_available": source,
                             **{f"{name}_installed": ok for name, ok in packages.items()},
-                            "install": "Use the Neural Lab kit or the full checkout; see lab/neural/README.md",
+                            "install": "Use the Neural Lab kit or the full checkout; see src/neural/README.md",
                         },
                     }
                 },
@@ -71,13 +71,13 @@ def _neural(args):
         )
         return 2
     if args.checkpoint and not all(packages.values()):
-        print("Missing checkpoint dependencies. See lab/neural/requirements.txt.", file=sys.stderr)
+        print("Missing checkpoint dependencies. See src/neural/requirements.txt.", file=sys.stderr)
         return 2
     command = [
         sys.executable,
         "-B",
         "-m",
-        "lab.neural",
+        "src.neural",
         "serve",
         "--page",
         str(page.resolve()),

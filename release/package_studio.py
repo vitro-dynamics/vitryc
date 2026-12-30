@@ -24,11 +24,7 @@ PRODUCT = (
     "pyproject.toml",
     "vitryc.json",
     "src",
-    "tests",
     "examples",
-    "lab/__init__.py",
-    "lab/neural",
-    "lab/verification",
     "docs",
     "CONTRIBUTING.md",
     "SECURITY.md",
@@ -66,22 +62,33 @@ def export(destination: Path) -> None:
         inputs = {
             name: (root / name).read_bytes()
             for name in inventory
-            if name.startswith("src/engine/") or name == "pyproject.toml"
+            if (
+                name.startswith("src/engine/")
+                and not Path(name).name.startswith(("test_", "verify_"))
+                and "verify_assurance" not in Path(name).parts
+            )
+            or name == "pyproject.toml"
         }
+        wheel_stage = stage / "wheel_src"
+        for name, content in inputs.items():
+            target = wheel_stage / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+            target.chmod(0o644)
         env = dict(os.environ, SOURCE_DATE_EPOCH="1577836800", PYTHONPATH=str(stage / "sdk"))
         for key in ("VIRTUAL_ENV", "VITRYC_CONFIG", "VITRYC_STUDIO_DSN"):
             env.pop(key, None)
 
-        def build(*args):
-            run(args, cwd=root, env=env, check=True)
+        def build(*args, cwd=root):
+            run(args, cwd=cwd, env=env, check=True)
 
-        build("uv", "build", "--wheel", "--out-dir", str(stage))
+        build("uv", "build", "--wheel", "--out-dir", str(stage), cwd=wheel_stage)
         (wheel,) = stage.glob("*.whl")
         verify_payload(inputs, wheel)
         with ZipFile(wheel) as package:
             package.extractall(stage / "sdk")
         build("make", "web")
-        build(sys.executable, "-B", "-m", "lab.neural.package")
+        build(sys.executable, "-B", "-m", "src.neural.package")
         neural = root / "dist/neural-lab"
         build(sys.executable, "-B", "-m", "src.studio.tour")
         build(sys.executable, "-B", "-m", "examples.workflows", "--export", "demo")

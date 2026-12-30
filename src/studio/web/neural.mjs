@@ -57,7 +57,7 @@ function icon(name) {
   );
 }
 export function buildNeural(root) {
-  const lab = resolve(root, "../../../lab/neural");
+  const lab = resolve(root, "../../neural");
   const source = (file) => readFileSync(join(lab, "web", file), "utf8");
   const read = (file) => readFileSync(join(root, file), "utf8");
   const parts = ["quick", "bench", "panel", "graph", "canvas"];
