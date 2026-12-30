@@ -55,6 +55,28 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
     if op == "health":
         return {"ok": True, "result": {"engine": "vitryc", "status": "ready"}}
 
+    if op == "list_contracts":
+        from vitryc.rules import contracts
+
+        return {"ok": True, "result": contracts.catalog()}
+
+    if op == "list_domains":
+        from examples.domains.catalog import TEN_DOMAINS
+
+        return {
+            "ok": True,
+            "result": [
+                {
+                    "id": d.id,
+                    "industry": d.industry,
+                    "title": d.title,
+                    "writeTool": d.write_tool,
+                    "evidenceSource": d.evidence_source,
+                }
+                for d in TEN_DOMAINS
+            ],
+        }
+
     db_raw = req.get("db")
     if not isinstance(db_raw, str) or not db_raw.strip():
         return {"ok": False, "code": "BAD_INPUT", "error": "Missing db path"}

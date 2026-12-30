@@ -18,6 +18,18 @@ import {
 } from "./providers.ts";
 
 export { MODEL_CATALOG, type InstrumentConfig, type ModelFor, type ProviderId };
+export {
+  Rule,
+  defineContract,
+  defineIntervention,
+  type ContractSpec,
+  type InterventionSpec,
+  type OpenWeightProvider,
+  type PolicySpec,
+  type RequirementSpec,
+  type RuleOperator,
+  type RuleTuple,
+} from "./rules.ts";
 
 export type StepKind = "model" | "tool" | "retrieval" | "agent";
 export type SideEffect = "read" | "write" | "external";

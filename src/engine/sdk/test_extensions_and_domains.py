@@ -178,16 +178,16 @@ class ProviderSinkAndDomainTests(unittest.TestCase):
         self.assertEqual(lines[0]["service"], "vitryc-test")
         self.assertEqual(len(seen), len(lines))
 
-    def test_all_four_high_risk_domain_playbooks_block_writes_and_verify_evidence(self) -> None:
+    def test_all_ten_high_risk_domain_playbooks_block_writes_and_verify_evidence(self) -> None:
         with TemporaryDirectory() as tmp:
             jsonl = Path(tmp) / "events.jsonl"
             results = run_all.run_all(jsonl_path=jsonl)
-            self.assertEqual(len(results), 4)
+            self.assertEqual(len(results), 10)
             for item in results:
                 self.assertEqual(item["original_support"], "contradicted", item)
                 self.assertEqual(item["blocked_fork_status"], "blocked", item)
                 self.assertEqual(item["corrected_support"], "supported", item)
                 self.assertEqual(item["guarded_live_writes"], 0, item)
             events = [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines()]
-            self.assertGreater(len(events), 12)
+            self.assertGreater(len(events), 20)
             self.assertTrue(all(e["schema"] == "vitryc-event-v1" for e in events))

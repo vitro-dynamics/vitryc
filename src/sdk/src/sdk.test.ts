@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   MODEL_CATALOG,
+  Rule,
   SideEffectBlockedError,
+  defineContract,
+  defineIntervention,
   defineTool,
   fork,
   instrument,
@@ -176,4 +179,49 @@ test("vitrycMiddleware() integrates with Vercel AI SDK wrapLanguageModel shape a
   assert.equal(llmCalls, 1);
   assert.equal(forked.decision, "hold");
   assert.equal(diff.decisionChanged, true);
+});
+
+test("defineContract() and defineIntervention() validate business rules and open-weight boundaries", () => {
+  const spec = defineContract({
+    id: "custom-wire-v1",
+    description: "Verify wire stays within daily limit",
+    target: "release",
+    policies: {
+      limit: {
+        rules: [Rule.le("Within daily limit", "amount_cents", "daily_limit")],
+        known: { daily_limit: 500000 },
+      },
+    },
+    requirements: {
+      release: { agent: "Treasury", policy: "limit", requires: [] },
+    },
+  });
+  assert.equal(spec.target, "release");
+
+  const modelSwap = defineIntervention({
+    target: "model",
+    step: "advise",
+    provider: "claude",
+    model: "claude-sonnet-4-6",
+  });
+  assert.equal(modelSwap.provider, "claude");
+
+  const logitSteer = defineIntervention({
+    target: "logit",
+    step: "qwen_gen",
+    provider: "qwen",
+    tokenId: 412,
+    delta: 2.4,
+  });
+  assert.equal(logitSteer.target, "logit");
+
+  assert.throws(() =>
+    defineIntervention({
+      target: "logit",
+      step: "claude_gen",
+      provider: "claude" as unknown as "qwen",
+      tokenId: 412,
+      delta: 1.0,
+    }),
+  );
 });

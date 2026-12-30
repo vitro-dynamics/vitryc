@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
+import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
+import { Button } from "../components/ui/button";
 import { Empty, Icon, Load, Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource, useRoute } from "../workspace/hooks";
@@ -15,6 +17,10 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
   const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
+  const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
+  useEffect(() => {
+    if (runs.data) syncRunsCollection(runsDb, runs.data);
+  }, [runs.data, runsDb]);
   // Appending trial runs must not navigate away from an unlinked recording.
   const first = runs.data?.find((item) => item.mode === "recorded" && item.name === agent);
   const [initial, setInitial] = useState("");
@@ -45,10 +51,10 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               {sync.data.enabled ? "Electric configured" : "Electric off"}
             </span>
           )}
-          <button className="button" onClick={() => setShowSchema(!showSchema)}>
+          <Button onClick={() => setShowSchema(!showSchema)}>
             <Icon name="connect" />
             {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
-          </button>
+          </Button>
         </div>
       </header>
       {showSchema && (
@@ -63,13 +69,12 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
         <aside className="devtools-panel runs-list" aria-label="Recorded executions">
           <div className="panel-bar">
             <h2>Executions</h2>
-            <button
-              className="button"
+            <Button
               disabled={runs.loading || (detail.loading && !!id)}
               onClick={() => { runs.retry(); update((n) => n + 1); }}
             >
               Refresh
-            </button>
+            </Button>
           </div>
           <Load from={runs} what="executions">
             {(items) => (

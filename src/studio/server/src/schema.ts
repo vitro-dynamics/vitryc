@@ -128,9 +128,51 @@ const ForkRunInput = builder.inputType("ForkRunInput", {
   }),
 });
 
+const DomainSummaryType = builder
+  .objectRef<{ id: string; industry: string; title: string; writeTool: string; evidenceSource: string }>(
+    "DomainPlaybook",
+  )
+  .implement({
+    description: "Built-in high-impact domain verification playbook shipped with Vitryc.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      industry: t.exposeString("industry"),
+      title: t.exposeString("title"),
+      writeTool: t.exposeString("writeTool"),
+      evidenceSource: t.exposeString("evidenceSource"),
+    }),
+  });
+
+const ContractSummaryType = builder
+  .objectRef<{ id: string; description: string; target: string }>("BusinessContract")
+  .implement({
+    description: "Declarative, fail-closed business-rule contract registered in the Vitryc policy kernel.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      description: t.exposeString("description"),
+      target: t.exposeString("target"),
+    }),
+  });
+
 builder.queryType({
   description: "Project-scoped read operations backed by the local Vitryc engine.",
   fields: (t) => ({
+    contracts: t.field({
+      type: [ContractSummaryType],
+      description: "Declarative business-rule contracts available for verification.",
+      resolve: (_root, _args, ctx) =>
+        ctx.worker.call<Array<{ id: string; description: string; target: string }>>({
+          op: "list_contracts",
+        }),
+    }),
+    domains: t.field({
+      type: [DomainSummaryType],
+      description: "All 10 built-in high-impact domain verification playbooks.",
+      resolve: (_root, _args, ctx) =>
+        ctx.worker.call<
+          Array<{ id: string; industry: string; title: string; writeTool: string; evidenceSource: string }>
+        >({ op: "list_domains" }),
+    }),
     electricStatus: t.field({
       type: ElectricStatusType,
       description: "Live status of Electric Postgres Sync.",

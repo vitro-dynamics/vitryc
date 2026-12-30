@@ -75,16 +75,25 @@ print(s.run.id)
     assert.match(sdl, /projectEvents: ProjectEvent!/);
     assert.match(sdl, /forkRun\(/);
 
-    // 3. Query runs + electricStatus via GraphQL
+    // 3. Query runs + electricStatus + contracts + 10 domains via GraphQL
     const qRes = await fetch(base, {
       method: "POST",
       headers,
       body: JSON.stringify({
-        query: "{ electricStatus { enabled tables } runs { id name mode span_count } }",
+        query: "{ electricStatus { enabled tables } contracts { id target } domains { id industry } runs { id name mode span_count } }",
       }),
     });
-    const qJson = (await qRes.json()) as { data: { electricStatus: { enabled: boolean }; runs: { id: string }[] } };
+    const qJson = (await qRes.json()) as {
+      data: {
+        electricStatus: { enabled: boolean };
+        contracts: { id: string }[];
+        domains: { id: string; industry: string }[];
+        runs: { id: string }[];
+      };
+    };
     assert.equal(qJson.data.electricStatus.enabled, true);
+    assert.ok(qJson.data.contracts.length >= 3);
+    assert.equal(qJson.data.domains.length, 10);
     assert.equal(qJson.data.runs.length, 1);
     assert.equal(qJson.data.runs[0]?.id, origId);
 

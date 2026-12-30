@@ -43,6 +43,9 @@ src/engine/commands/tasks.py
 src/engine/commands/trials.py
 src/engine/commands/workbench.html
 src/engine/execution.py
+src/engine/execution_diff.py
+src/engine/execution_models.py
+src/engine/execution_store.py
 src/engine/fork_guard.py
 src/engine/history.py
 src/engine/integrations/__init__.py
@@ -52,6 +55,7 @@ src/engine/integrations/coding.py
 src/engine/integrations/connectors.py
 src/engine/integrations/git_evidence.py
 src/engine/integrations/langchain.py
+src/engine/integrations/langchain_recorder.py
 src/engine/integrations/mcp.py
 src/engine/integrations/otel.py
 src/engine/integrations/providers.py
@@ -91,6 +95,7 @@ src/engine/review/content.py
 src/engine/review/custody.py
 src/engine/review/structured.py
 src/engine/rules/__init__.py
+src/engine/rules/builder.py
 src/engine/rules/contracts.json
 src/engine/rules/contracts.py
 src/engine/rules/gate.py
@@ -98,6 +103,7 @@ src/engine/rules/investigation.py
 src/engine/rules/orders.py
 src/engine/rules/policy.py
 src/engine/rules/strategy.py
+src/engine/rules/test_builder.py
 src/engine/rules/test_gate.py
 src/engine/rules/test_order_profile.py
 src/engine/runtime.py

@@ -6,6 +6,7 @@ Vitryc is a local-first debugger and verification engine for AI agents, built by
 
 [Product Walkthrough (MP4)](docs/Vitryc-Product-Overview.mp4) ·
 [Sales Brochure (PDF)](docs/Vitryc-Sales-Brochure.pdf) ·
+[Extending Rules & Interventions](docs/extending.md) ·
 [Product Semantics & Math Map](docs/semantics.md) ·
 [Math-to-Logic Guide (PDF)](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
 [Quickstart](docs/quickstart.md) ·
