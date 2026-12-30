@@ -10,12 +10,29 @@
  *   - GITHUB_APP_PRIVATE_KEY : PEM private key (newlines or `\n`-escaped)
  *   - VITRYC_STUDIO_URL      : Public Cloud Studio base URL (e.g. https://studio.vitryc.dev)
  */
-import { createSign } from "node:crypto";
+import { createHmac, createSign, timingSafeEqual } from "node:crypto";
 
 export interface GitHubAppConfig {
   appId?: string | null;
   privateKey?: string | null;
+  webhookSecret?: string | null;
   studioUrl?: string | null;
+}
+
+export function verifyGitHubWebhookSignature(
+  rawBody: string,
+  sigHeader: string | undefined,
+  secret: string,
+): boolean {
+  if (!sigHeader || !secret || !sigHeader.startsWith("sha256=")) return false;
+  const providedHex = sigHeader.slice(7).trim();
+  const expectedHex = createHmac("sha256", secret).update(rawBody, "utf8").digest("hex");
+  if (!/^[0-9a-f]+$/i.test(providedHex) || providedHex.length !== expectedHex.length) {
+    return false;
+  }
+  const actual = Buffer.from(providedHex, "hex");
+  const expected = Buffer.from(expectedHex, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 export interface CiRecordReport {
@@ -101,6 +118,7 @@ export function createGitHubAppClient(cfg: GitHubAppConfig = {}) {
   const appId = (cfg.appId ?? process.env.GITHUB_APP_ID ?? "").trim() || null;
   const rawKey = (cfg.privateKey ?? process.env.GITHUB_APP_PRIVATE_KEY ?? "").trim();
   const privateKey = rawKey ? rawKey.replace(/\\n/g, "\n") : null;
+  const webhookSecret = (cfg.webhookSecret ?? process.env.GITHUB_WEBHOOK_SECRET ?? "").trim() || null;
   const studioUrl = (cfg.studioUrl ?? process.env.VITRYC_STUDIO_URL ?? "http://127.0.0.1:8129")
     .trim()
     .replace(/\/+$/, "");
@@ -113,6 +131,29 @@ export function createGitHubAppClient(cfg: GitHubAppConfig = {}) {
       appId,
       studioUrl,
       installUrl: "https://github.com/apps/vitryc/installations/new",
+    };
+  }
+
+  function handleWebhook(
+    rawBody: string,
+    sigHeader: string | undefined,
+    eventName: string | undefined,
+  ): { ok: true; event: string; action: string | null; repository: string | null } {
+    if (!webhookSecret) {
+      throw new Error("GITHUB_WEBHOOK_SECRET is not configured");
+    }
+    if (!verifyGitHubWebhookSignature(rawBody, sigHeader, webhookSecret)) {
+      throw new Error("Invalid GitHub webhook signature");
+    }
+    const parsed = JSON.parse(rawBody) as {
+      action?: string;
+      repository?: { full_name?: string };
+    };
+    return {
+      ok: true,
+      event: (eventName ?? "unknown").trim() || "unknown",
+      action: typeof parsed.action === "string" ? parsed.action : null,
+      repository: typeof parsed.repository?.full_name === "string" ? parsed.repository.full_name : null,
     };
   }
 
@@ -209,7 +250,7 @@ export function createGitHubAppClient(cfg: GitHubAppConfig = {}) {
     };
   }
 
-  return { status, reportCheck };
+  return { status, handleWebhook, reportCheck };
 }
 
 export type GitHubAppClient = ReturnType<typeof createGitHubAppClient>;

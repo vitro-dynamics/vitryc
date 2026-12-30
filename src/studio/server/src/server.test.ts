@@ -408,7 +408,7 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
     db,
     localFirst: true,
     billing: { stripeWebhookSecret: webhookSecret },
-    githubApp: { studioUrl: "https://studio.vitryc.dev" },
+    githubApp: { studioUrl: "https://studio.vitryc.dev", webhookSecret: "ghwh_test_vitryc_123" },
   });
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -500,6 +500,26 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
     assert.equal(repJson.data.reportCiCheck.mode, "dry-run");
     assert.equal(repJson.data.reportCiCheck.detailsUrl, "https://studio.vitryc.dev/#/default/devtools");
     assert.ok(repJson.data.reportCiCheck.title.includes("1/1 policies passed"));
+
+    // Verify GitHub App webhook HMAC-SHA256 (reject bad sig, accept signed ping)
+    const ghBody = JSON.stringify({ zen: "Keep it simple.", repository: { full_name: "vitro-dynamics/vitryc" } });
+    const badGh = await fetch(`${baseUrl}/api/github/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-github-event": "ping", "x-hub-signature-256": "sha256=deadbeef" },
+      body: ghBody,
+    });
+    assert.equal(badGh.status, 401);
+
+    const ghSig = `sha256=${createHmac("sha256", "ghwh_test_vitryc_123").update(ghBody, "utf8").digest("hex")}`;
+    const okGh = await fetch(`${baseUrl}/api/github/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-github-event": "ping", "x-hub-signature-256": ghSig },
+      body: ghBody,
+    });
+    assert.equal(okGh.status, 200);
+    const okGhJson = (await okGh.json()) as { ok: boolean; event: string };
+    assert.equal(okGhJson.ok, true);
+    assert.equal(okGhJson.event, "ping");
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

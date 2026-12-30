@@ -161,6 +161,27 @@ export function createStudioServer(opts: StudioServerOptions): {
 
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
 
+      // GitHub App Webhook endpoint (HMAC-SHA256 X-Hub-Signature-256 verified; raw POST required by GitHub)
+      if (url.pathname === "/api/github/webhook" && req.method === "POST") {
+        const rawBody = await readRequestBody(req);
+        try {
+          const sig =
+            typeof req.headers["x-hub-signature-256"] === "string"
+              ? req.headers["x-hub-signature-256"]
+              : undefined;
+          const eventName =
+            typeof req.headers["x-github-event"] === "string" ? req.headers["x-github-event"] : undefined;
+          const result = githubApp.handleWebhook(rawBody, sig, eventName);
+          events.publish("default", `github.${result.event}`);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Webhook rejected" }));
+        }
+        return;
+      }
+
       // Stripe Webhook endpoint (HMAC-SHA256 verified, updates org plan in Postgres; raw POST required by Stripe)
       if (url.pathname === "/api/billing/webhook" && req.method === "POST") {
         const rawBody = await readRequestBody(req);
