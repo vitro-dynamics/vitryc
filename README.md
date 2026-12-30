@@ -7,8 +7,9 @@ Vitryc is a local-first counterfactual lab and epistemic verifier for AI systems
 [Sales Brochure (PDF)](docs/Vitryc-Sales-Brochure.pdf) ·
 [Product Walkthrough (MP4)](docs/Vitryc-Product-Overview.mp4) ·
 [Math-to-Logic Guide (PDF)](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
+[Quickstart](docs/quickstart.md) ·
 [GraphQL API](docs/graphql.md) ·
-[Self-Host](docs/self-host.md)
+[Integrations & MCP](docs/integrations.md)
 
 ---
 

@@ -25,7 +25,7 @@ class CiDogfoodTests(unittest.TestCase):
 
         body_one = ci_dogfood.render_comment(first)
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
-        self.assertIn("```mermaid", body_one)
+        self.assertIn("Write-Lock Fork", body_one)
         self.assertIn("Causal Bisect", body_one)
 
         second = ci_dogfood.run_checks(

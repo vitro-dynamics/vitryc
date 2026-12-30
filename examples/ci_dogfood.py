@@ -106,6 +106,36 @@ def run_checks(
     ):
         raise RuntimeError("Differential receipt or localization verification did not match expected")
 
+    # Capture compact span-level diff and per-trial bisect rows for PR drill-down.
+    orig_by_seq = {s.seq: s for s in root.spans}
+    edit_by_seq = {s.seq: s for s in edited.spans}
+    trace_diff = []
+    for seq in sorted(set(orig_by_seq) | set(edit_by_seq)):
+        os_ = orig_by_seq.get(seq)
+        es_ = edit_by_seq.get(seq)
+        trace_diff.append(
+            {
+                "seq": seq,
+                "name": (es_ or os_).name,
+                "kind": (es_ or os_).kind,
+                "effect": (es_ or os_).effect,
+                "original_status": os_.status if os_ else "none",
+                "fork_status": es_.status if es_ else "none",
+                "overridden": bool(es_.overridden) if es_ else False,
+                "replayed": bool(es_.replayed_from_span_id) if es_ else False,
+            }
+        )
+    support_by_run = {r["run"]: r["support"] for r in loc_report["comparison"]["runs"]}
+    bisect_trials = [
+        {
+            "round": tr["round"],
+            "condition": tr["condition"],
+            "support": support_by_run.get(tr["run"], "unknown"),
+            "excluded": tr["excluded"],
+        }
+        for tr in lead["trials"]
+    ]
+
     return {
         "schema": SCHEMA,
         "repository": repository or os.getenv("GITHUB_REPOSITORY", "vitro-dynamics/vitryc"),
@@ -132,11 +162,13 @@ def run_checks(
                 "path_changed": edit_row["changed"]["path"],
                 "receipt_pin": pin,
                 "receipt_verified": True,
+                "trace_diff": trace_diff,
             },
             "localization": {
                 "candidate": lead["name"],
                 "status": lead["status"],
                 "trials": len(lead["trials"]),
+                "trial_rows": bisect_trials,
             },
         },
         "all_passed": True,
@@ -187,63 +219,108 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     short_sha = str(record["commit"])[:12]
     repo = record["repository"]
     pr_ref = record["pr"] if record["pr"] is not None else "<PR_NUMBER>"
-    overall = "PASSED" if record.get("all_passed") else "FAILED"
+    overall = "Passed" if record.get("all_passed") else "Failed"
     status_dot = "🟢" if record.get("all_passed") else "🔴"
 
-    mermaid_lines = [
-        "```mermaid",
-        "flowchart LR",
-        f'    P["Step #0 · Prefix<br/>Replayed in 0 ms ({fg["replayed_steps"]} step)"] --> O1["Original Run<br/>{fg["original_decision"]}"]',
-        f'    O1 --> O2["Independent Evidence<br/>at={df["at"]}, known={df["known"]}<br/>{df["original_support"].upper()}"]',
-        f'    P -. "Guarded Fork · Override<br/>Writes LOCKED ({fg["guarded_live_writes"]} live writes)" .-> F1["Forked Run<br/>{fg["verified_decision"]}"]',
-        f'    F1 --> F2["Same Evidence<br/>{df["edited_support"].upper()} ✓"]',
-        "    style P fill:#161614,stroke:#ff4f00,color:#edede9",
-        "    style O2 fill:#3b1614,stroke:#ff7a70,color:#ffd6d3",
-        "    style F1 fill:#161614,stroke:#ff844b,color:#edede9",
-        "    style F2 fill:#102b1e,stroke:#5ce0a0,color:#d3fbe7",
-        "```",
-    ]
+    run_id = record.get("workflow_run_id")
+    run_link = (
+        f"[Workflow #{run_id}](https://github.com/{repo}/actions/runs/{run_id})"
+        if run_id
+        else "`local`"
+    )
 
     rows = [
-        f"| **Fork Guard** | `✅ passed` | `{fg['original_decision']}` → `{fg['verified_decision']}` · `{fg['blocked_status']}` · **{fg['guarded_live_writes']} live writes** · {fg['replayed_steps']} replayed |",
-        f"| **Bitemporal & Receipt** | `✅ verified` | `{df['original_support']}` → `{df['edited_support']}` at `(at={df['at']}, known={df['known']})` · pin `{df['receipt_pin'][:16]}…` |",
-        f"| **Causal Bisect** | `✅ {loc['status']}` | `{loc['candidate']}` confirmed across **{loc['trials']}** forward/reverse control + sham + edit trials |",
+        f"| **1. Write-Lock Fork** | **PASS** (`{fg['guarded_live_writes']}` live writes) | Replayed {fg['replayed_steps']} prefix step, blocked live write tool, decision flipped `{fg['original_decision']}` → `{fg['verified_decision']}` |",
+        f"| **2. Evidence & Offline Receipt** | **PASS** (verified offline) | Checked against independent `{df['contract']}` records: `{df['original_support']}` → `{df['edited_support']}` · receipt `{df['receipt_pin'][:12]}…` |",
+        f"| **3. Causal Bisect** | **PASS** (cause isolated) | Isolated `{loc['candidate']}` across {loc['trials']} reversed control / sham / edit forks (zero drift) |",
     ]
+
+    span_rows = [
+        f"| `#{s['seq']}` | `{s['name']}` | `{s['effect']}` | `{s['original_status']}` | "
+        f"`{s['fork_status']}`{' **(overridden)**' if s.get('overridden') else ' *(replayed)*' if s.get('replayed') else ''} |"
+        for s in df.get("trace_diff", [])
+    ]
+    trial_rows = [
+        f"| Round {tr['round']} | `{tr['condition']}` | `{tr['support']}` | `{tr['excluded'] or 'none'}` |"
+        for tr in loc.get("trial_rows", [])
+    ]
+
     history_lines = [
-        f"| `{str(r.get('commit', ''))[:12]}` | `{r.get('workflow_run_id') or 'local'}` | "
-        f"`{str(r.get('checks', {}).get('differential', {}).get('receipt_pin', ''))[:14]}…` | "
+        f"| `{str(r.get('commit', ''))[:12]}` | "
+        + (
+            f"[`{r['workflow_run_id']}`](https://github.com/{repo}/actions/runs/{r['workflow_run_id']})"
+            if r.get("workflow_run_id")
+            else "`local`"
+        )
+        + f" | `{str(r.get('checks', {}).get('differential', {}).get('receipt_pin', ''))[:14]}…` | "
         f"`{r.get('checks', {}).get('fork_guard', {}).get('guarded_live_writes', '?')}` | "
-        f"{'✅' if r.get('all_passed') else '❌'} | {r.get('recorded_at', '')} |"
+        f"{'PASS' if r.get('all_passed') else 'FAIL'} | {r.get('recorded_at', '')} |"
         for r in reversed(history[-8:])
     ]
 
     # Guard against accidental HTML comment closing sequence inside JSON strings.
     compact_json = json.dumps(payload, sort_keys=True, separators=(",", ":")).replace("--", "\\u002d\\u002d")
 
+    drill_sections: list[str] = []
+    if span_rows:
+        drill_sections.extend(
+            [
+                "<details>",
+                "<summary><strong>Drill Down · Step-by-Step Execution Diff (Original vs. Fork)</strong></summary>",
+                "",
+                "| Step | Span | Effect | Original | Fork |",
+                "| :--- | :--- | :--- | :--- | :--- |",
+                *span_rows,
+                "",
+                "</details>",
+                "",
+            ]
+        )
+    if trial_rows:
+        drill_sections.extend(
+            [
+                "<details>",
+                f"<summary><strong>Drill Down · Causal Bisect Matrix ({len(trial_rows)} Reversed Trials)</strong></summary>",
+                "",
+                "| Round | Condition | Evidence Verdict | Excluded |",
+                "| :--- | :--- | :--- | :--- |",
+                *trial_rows,
+                "",
+                "</details>",
+                "",
+            ]
+        )
+
     return "\n".join(
         [
             COMMENT_MARKER,
-            f"## {status_dot} Vitryc CI Verification Record · `{overall}`",
+            f"## {status_dot} Vitryc Verification {overall} · `{short_sha}`",
             "",
-            f"> **Commit** `{short_sha}` &nbsp;·&nbsp; **Run** `{record.get('workflow_run_id') or 'local'}` &nbsp;·&nbsp; **PR Runs** `{len(history)}` &nbsp;·&nbsp; **Guarded Live Writes** `{fg['guarded_live_writes']}` &nbsp;·&nbsp; **Offline Receipt** `{df['receipt_pin'][:12]}…`",
+            f"> **What Vitryc proved on this commit ({run_link}):** Replayed a recorded failing AI run, locked live side effects (**{fg['guarded_live_writes']} live writes**), isolated the faulty step (`{loc['candidate']}`), and verified the fix offline with a SHA-256 receipt.",
             "",
-            *mermaid_lines,
-            "",
-            "| Verification Gate | Status | Proof & Evidence |",
-            "| :--- | :---: | :--- |",
+            "| Check | Result | What Happened |",
+            "| :--- | :--- | :--- |",
             *rows,
             "",
+            *drill_sections,
             "<details>",
-            f"<summary><strong>Commit History ({len(history)} recorded) &amp; GitHub API Recall</strong></summary>",
+            f"<summary><strong>Inspect Deeper · Local Studio, MCP, PR History ({len(history)}) &amp; API Recall</strong></summary>",
             "",
-            "| Commit | Run ID | Receipt Pin | Live Writes | Pass | Recorded At |",
+            "```sh",
+            "# 1. Open interactive fork graph & bitemporal scrubber locally",
+            "vitryc dev",
+            "",
+            "# 2. Connect your coding agent (Claude Code / Cursor / Codex) over MCP",
+            "vitryc mcp --db .vitryc/dev-traces.sqlite3",
+            "",
+            "# 3. Recall structured JSON verification records for this PR via GitHub API",
+            f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
+            "```",
+            "",
+            "| Commit | Workflow Run | Offline Receipt | Live Writes | Status | Recorded At |",
             "| :--- | :--- | :--- | :---: | :---: | :--- |",
             *history_lines,
             "",
-            "Recall all structured verification records for this PR directly from the GitHub API:",
-            "```sh",
-            f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
-            "```",
             "</details>",
             "",
             f"{DATA_START} {compact_json} {DATA_END}",

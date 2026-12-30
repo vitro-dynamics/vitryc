@@ -30,7 +30,6 @@ PRODUCT = (
     "SECURITY.md",
     "run.py",
     "release",
-    "studio.sh",
 )
 
 
