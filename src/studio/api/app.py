@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import dataclass, asdict, field
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 from typing import Any, Iterator
 from tempfile import TemporaryDirectory
@@ -132,10 +133,19 @@ def snapshot(root: Path, destination: Path) -> None:
     profile = Profile.load(root)
     if profile.external or destination.resolve().is_relative_to(root.resolve()):
         raise ValueError("Choose a separate destination for a managed installation")
-    from shutil import copy2
-
+    # Copy the committed database view, including any pages still in the WAL.
+    # A filesystem copy of the main file alone can silently drop recent writes.
+    source = root / "studio.sqlite3"
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Expected a local Studio database")
     with staged(destination, root) as dest:
-        copy2(root / "studio.sqlite3", dest / "studio.sqlite3")
+        with (
+            closing(sqlite3.connect(source.absolute().as_uri() + "?mode=ro", uri=True)) as db,
+            closing(sqlite3.connect(dest / "studio.sqlite3")) as target,
+        ):
+            db.backup(target)
+            if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise ValueError("Studio backup integrity check failed")
         profile.save(dest)
 
 
@@ -389,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
         TypeError,
         RuntimeError,
         OverflowError,
+        sqlite3.Error,
         Unauthorized,
         Forbidden,
         NotFound,
