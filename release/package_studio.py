@@ -81,6 +81,8 @@ def export(destination: Path) -> None:
         with ZipFile(wheel) as package:
             package.extractall(stage / "sdk")
         build("make", "web")
+        build(sys.executable, "-B", "-m", "lab.neural.package")
+        neural = root / "dist/neural-lab"
         build(sys.executable, "-B", "-m", "src.studio.tour")
         build(sys.executable, "-B", "-m", "examples.workflows", "--export", "demo")
         tour = stage / "Vitryc.html"
@@ -89,12 +91,14 @@ def export(destination: Path) -> None:
             bundle.writestr("vitryc/REVISION", head + "\n")
             bundle.write(tour, "vitryc/Vitryc.html")
             bundle.write(wheel, f"vitryc/dist/{wheel.name}")
+            for name in ("Neural.html", "Vitryc-Neural-Lab.zip", "SHA256SUMS"):
+                bundle.write(neural / name, f"vitryc/dist/neural-lab/{name}")
             for example in sorted((root / "demo").glob("*.json")):
                 bundle.write(example, f"vitryc/demo/{example.name}")
         with ZipFile(archive) as bundle:
             if bundle.testzip() or len(bundle.namelist()) != len(set(bundle.namelist())):
                 raise ValueError("Incomplete or duplicate files in private kit")
-        for item in (archive, wheel, tour):
+        for item in (archive, wheel, tour, neural / "Vitryc-Neural-Lab.zip"):
             item.rename(destination / item.name)
     manifest = "".join(
         f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(destination.iterdir())

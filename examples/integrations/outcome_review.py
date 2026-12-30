@@ -162,7 +162,7 @@ def check(session, source, field, claim, fact, positive, negative):
     return dict(request=request, snapshot=snapshot, review=review_claim(request, snapshot))
 
 
-def local_agent(checkpoint: Path):
+def local_generate(checkpoint: Path):
     """Optional greedy CPU generation from a local, safetensors-only chat checkpoint."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -183,6 +183,10 @@ def local_agent(checkpoint: Path):
         output = model.generate(**inputs, do_sample=False, max_new_tokens=24)
         return tokenizer.decode(output[0, inputs.input_ids.shape[1] :], skip_special_tokens=True)
 
+    return generate
+
+
+def chat_agent(generate, model):
     def answer(session, task):
         messages = [{"role": "user", "content": task}]
         return session.step(
@@ -191,7 +195,7 @@ def local_agent(checkpoint: Path):
             fn_kwargs={"messages": messages},
             kind="model",
             effect="read",
-            model=path.name,
+            model=model,
             context=messages,
             context_key="messages",
         )
@@ -199,7 +203,11 @@ def local_agent(checkpoint: Path):
     return answer
 
 
-def run(output: Path, agent=None):
+def local_agent(checkpoint: Path):
+    return chat_agent(local_generate(checkpoint), checkpoint.name)
+
+
+def run(output: Path, agent=None, *, report=None):
     cases = [(code, [9, 0]), (ops, ["build-42", "build-41"]), (financial, [[1000], [1000, -250]])]
     with closing(ExecutionStore(output / "runs.sqlite3")) as store:
         for workflow, inputs in cases:
@@ -212,7 +220,13 @@ def run(output: Path, agent=None):
                     path = folder / f"{name}.json"
                     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
                 review = documents["review"]
-                print(session.run.id, session.run.name, review["proposal"], review["reason"])
+                print(
+                    session.run.id,
+                    session.run.name,
+                    review["proposal"],
+                    review["reason"],
+                    file=report,
+                )
 
 
 if __name__ == "__main__":

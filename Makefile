@@ -20,6 +20,7 @@ help:
 	@echo 'make self-host      Start a private, empty, single-node SQLite Studio on loopback'
 	@echo 'make self-host-stop Stop that instance and retain its data'
 	@echo 'make pilot-example  Review a fictional failed CI pair in private Studio'
+	@echo 'make pilot-ai       Run six local chat decisions against private Studio (CHECKPOINT=...)'
 	@echo 'make review-pr      Check push and PR results for HEAD in private Studio'
 	@echo 'make verify-head    Read one Vitryc CI attempt for HEAD (RUN_ID=... ATTEMPT=...)'
 	@echo 'make down           Stop all containers'
@@ -138,7 +139,10 @@ test: test-core test-studio test-web
 
 # Native developer path. The Docker targets above don't need a host venv.
 PYTHON ?= python3
-.PHONY: setup setup-core setup-integrations web try-native verify-studio pilot-example
+.PHONY: setup setup-core setup-integrations web try-native verify-studio pilot-example pilot-ai
+
+pilot-ai:
+	@HF_HUB_OFFLINE=1 .venv/bin/python -B -m examples.integrations.self_host_ai --checkpoint "$${CHECKPOINT:?Set CHECKPOINT to a local chat model directory}"
 
 setup-core:
 	$(PYTHON) -m venv .venv

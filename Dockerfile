@@ -65,6 +65,7 @@ RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json ./
 COPY examples/registry_agent.py examples/registry_agent.py
+COPY examples/integrations/outcome_review.py examples/integrations/self_host_ai.py examples/integrations/
 # Private checkouts may have 0700/0600 modes. Normalize only packaged code and assets.
 RUN chmod -R u=rwX,go=rX src examples vitryc.json
 USER 10001:10001
