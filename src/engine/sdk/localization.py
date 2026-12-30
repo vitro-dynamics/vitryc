@@ -6,7 +6,7 @@ from collections.abc import Callable
 from copy import deepcopy
 import json
 
-from vitryc.execution import ExecutionStore, RunRecord
+from vitryc.execution import ExecutionStore, RunRecord, SpanRecord
 from vitryc.sdk import Vitryc
 from .differential import Question, compare, path, support
 from .experiments import _check_trial, _same, _target, _trial
@@ -20,9 +20,58 @@ def _requests(run: RunRecord, after: int) -> list:
     ]
 
 
+def _envelope(output: dict) -> str | None:
+    # SDK adapters mark compatible clients that omit the native object/type tag.
+    provider = output.get("_provider")
+    if provider in (None, "openai"):
+        obj = output.get("object")
+        tagged = provider == "openai" and "object" not in output
+        if (obj == "chat.completion" or tagged) and isinstance(output.get("choices"), list):
+            return "chat.completion"
+        if (obj == "response" or tagged) and (
+            isinstance(output.get("output"), list) or isinstance(output.get("output_text"), str)
+        ):
+            return "response"
+    if isinstance(output.get("content"), list):
+        if provider == "anthropic" and output.get("type", "message") == "message":
+            return "message"
+        if (
+            provider is None
+            and output.get("type") == "message"
+            and output.get("role") == "assistant"
+        ):
+            return "message"
+    return None
+
+
+def _comparison_output(span: SpanRecord):
+    """Ignore only per-call metadata, never recursively strip keys from model content."""
+    output = span.output
+    if span.kind != "model" or not isinstance(output, dict):
+        return output
+    envelope = _envelope(output)
+    if envelope is None:
+        return output
+    volatile = {"id", "_request_id", "request_id", "usage"}
+    if envelope == "chat.completion":
+        volatile.add("created")
+    elif envelope == "response":
+        volatile.update(("created_at", "completed_at"))
+    result = {key: value for key, value in output.items() if key not in volatile}
+    if envelope == "response" and isinstance(output.get("output"), list):
+        # Responses also assigns fresh IDs to generated messages. Leave tool references intact.
+        result["output"] = [
+            {k: v for k, v in item.items() if k != "id"}
+            if isinstance(item, dict) and item.get("type") == "message"
+            else item
+            for item in output["output"]
+        ]
+    return result
+
+
 def _observations(run: RunRecord, after: int) -> list:
     # Strict on purpose. A noisy downstream read is a confounder, not proof of a fix.
-    return [[s.input, s.context, s.output] for s in run.spans if s.seq > after]
+    return [[s.input, s.context, _comparison_output(s)] for s in run.spans if s.seq > after]
 
 
 def _plan(root: RunRecord, candidates: dict) -> list:
@@ -54,7 +103,7 @@ def screen(
     """Run two rounds per candidate, each with a no-op, a same-output sham and one edit.
 
     Up to 24 forks. Downstream reads may execute live. Only use authorized, deterministic
-    runners and non-sensitive inputs. A raised runner exception aborts the screen.
+    runners and non-sensitive inputs. A recorded runner error makes that candidate inconclusive.
     """
     root = store.get_run(run_id)
     if root is None:
