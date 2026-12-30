@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Notice } from "../shared/ui";
 
 type BillingPlan = {
@@ -78,8 +80,8 @@ async function startCheckout(planId: string, projectId = "default"): Promise<str
 }
 
 /**
- * Persistent sidebar upgrade callout shown whenever the active workspace is on the Free plan.
- * Offers a 1-click 14-day free trial checkout (or opens Connect -> Plan & Billing if Stripe is not configured yet).
+ * Clean shadcn-aligned sidebar upgrade card shown whenever the workspace is on the Free plan.
+ * Zero overflow inside the 16rem sidebar rail.
  */
 export function SidebarUpgradeCard({
   projectId,
@@ -137,26 +139,43 @@ export function SidebarUpgradeCard({
   }
 
   return (
-    <aside className="rail-upgrade" aria-label="Upgrade workspace plan">
-      <div className="rail-upgrade-head">
-        <span className="rail-upgrade-kicker">FREE PLAN</span>
-        <span className="rail-upgrade-badge">14 DAYS FREE</span>
+    <aside
+      aria-label="Upgrade workspace plan"
+      className="w-full min-w-0 space-y-2.5 overflow-hidden border border-sidebar-border border-l-3 border-l-primary bg-card p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Free Plan
+        </span>
+        <span className="bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
+          14d free
+        </span>
       </div>
-      <p className="rail-upgrade-title">Upgrade to Team Cloud</p>
-      <p className="rail-upgrade-copy">
-        Hosted Postgres, <code>vitryc[bot]</code> PR checks &amp; 50k runs/mo. Cancel anytime.
-      </p>
-      <div className="rail-upgrade-actions">
-        <button
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-foreground">
+          Upgrade to Team Cloud
+        </p>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          Hosted Postgres, <code>vitryc[bot]</code> PR checks &amp; 50k runs/mo.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5 pt-0.5">
+        <Button
           type="button"
-          className="button primary small"
+          variant="default"
+          size="sm"
+          className="w-full justify-center text-xs"
           disabled={busy}
           onClick={() => void startTrial()}
         >
-          {busy ? "Opening…" : "Start 14-day free trial"}
-        </button>
-        <a href={connectHref} className="rail-upgrade-link" onClick={() => onNavigate?.()}>
-          Plans →
+          {busy ? "Opening…" : "Start 14-day trial"}
+        </Button>
+        <a
+          href={connectHref}
+          onClick={() => onNavigate?.()}
+          className="text-center font-mono text-[11px] font-medium text-primary hover:underline"
+        >
+          Compare plans →
         </a>
       </div>
     </aside>
@@ -239,81 +258,111 @@ export function BillingPanel() {
   return (
     <section className="panel" aria-label="Plan, billing, and GitHub App">
       <header>
-        <h2>Plan &amp; GitHub App</h2>
-        <span className="mono">
+        <div>
+          <h2>Plan &amp; GitHub App</h2>
+          <p className="minor">
+            Current workspace plan: <b>{status.planId}</b> ({status.status}).
+            {status.planId === "free" && " Paid plans include a 14-day free trial."}
+            {!status.stripeConfigured
+              ? " Set STRIPE_SECRET_KEY & STRIPE_PRICE_TEAM to activate live Stripe Checkout."
+              : " Powered by Stripe."}
+          </p>
+        </div>
+        <UiBadge variant="default">
           {status.planId}
           {status.status === "trialing" ? " · 14d trial" : ""}
-        </span>
+        </UiBadge>
       </header>
-      <p className="minor">
-        Current workspace plan: <b>{status.planId}</b> ({status.status}).
-        {status.planId === "free" && " Paid plans include a 14-day free trial."}
-        {!status.stripeConfigured
-          ? " Set STRIPE_SECRET_KEY & STRIPE_PRICE_TEAM to activate live Stripe Checkout."
-          : " Powered by Stripe."}
-      </p>
-      {status.planId !== "free" && status.stripeConfigured && (
-        <div className="actions">
-          <button
-            type="button"
-            className="button small"
-            disabled={busy}
-            onClick={() => void manageBilling()}
-          >
-            Manage billing &amp; invoices
-          </button>
-        </div>
-      )}
-      {error && <Notice tone="bad">{error}</Notice>}
-      <div className="access-list">
-        {plans.map((p) => (
-          <div key={p.id} className="inset">
-            <div className="between">
-              <b>
-                {p.name} — ${p.priceMonthlyUsd}/mo
-                {p.trialDays > 0 ? ` (${p.trialDays} days free)` : ""}
-              </b>
-              {p.id === status.planId ? (
-                <span className="mono">
-                  {status.status === "trialing" ? "trialing" : "current"}
-                </span>
-              ) : p.id === "enterprise" ? (
-                <button
-                  type="button"
-                  className="button small"
-                  disabled
-                  title="Enterprise VPC & SOC 2 Type II are currently in progress"
-                >
-                  Coming soon
-                </button>
-              ) : p.id !== "free" ? (
-                <button
-                  type="button"
-                  className="button primary small"
-                  disabled={busy}
-                  onClick={() => void upgrade(p.id)}
-                >
-                  {p.trialDays > 0 ? `Start ${p.trialDays}-day free trial` : "Upgrade"}
-                </button>
-              ) : null}
-            </div>
-            <p className="minor">
-              Up to {p.monthlyRunLimit.toLocaleString()} runs/mo · {p.retentionDays}-day retention
-            </p>
-          </div>
-        ))}
-        {ghApp && (
-          <div className="inset">
-            <div className="between">
-              <b>Vitryc GitHub App (vitryc[bot])</b>
-              <span className="mono">{ghApp.configured ? "connected" : "ready"}</span>
-            </div>
-            <p className="minor">
-              Posts branded Check Runs + 1-click Cloud Studio links on every PR via{" "}
-              <code>uses: vitro-dynamics/vitryc@v1</code>.
-            </p>
+
+      <div className="space-y-4 p-5">
+        {status.planId !== "free" && status.stripeConfigured && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void manageBilling()}
+            >
+              Manage billing &amp; invoices
+            </Button>
           </div>
         )}
+
+        {error && <Notice tone="bad">{error}</Notice>}
+
+        <div className="space-y-3">
+          {plans.map((p) => (
+            <div
+              key={p.id}
+              className="flex flex-wrap items-center justify-between gap-3 border border-border bg-background p-4"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {p.name} —{" "}
+                  <span className="font-serif text-base font-black text-primary">
+                    ${p.priceMonthlyUsd}/mo
+                  </span>
+                  {p.trialDays > 0 ? (
+                    <span className="ml-1.5 font-mono text-[11px] font-medium text-muted-foreground">
+                      ({p.trialDays} days free)
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Up to {p.monthlyRunLimit.toLocaleString()} runs/mo ·{" "}
+                  {p.retentionDays}-day retention
+                </p>
+              </div>
+              <div className="shrink-0">
+                {p.id === status.planId ? (
+                  <UiBadge variant="clear">
+                    {status.status === "trialing" ? "Trialing" : "Current"}
+                  </UiBadge>
+                ) : p.id === "enterprise" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    title="Enterprise VPC & SOC 2 Type II are currently in progress"
+                  >
+                    Coming soon
+                  </Button>
+                ) : p.id !== "free" ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void upgrade(p.id)}
+                  >
+                    {p.trialDays > 0
+                      ? `Start ${p.trialDays}-day free trial`
+                      : "Upgrade"}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ))}
+
+          {ghApp && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-border border-l-3 border-l-primary bg-background p-4">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Vitryc GitHub App (<code>vitryc[bot]</code>)
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Posts branded Check Runs + 1-click Cloud Studio links on every
+                  PR via <code>uses: vitro-dynamics/vitryc@v1</code>.
+                </p>
+              </div>
+              <UiBadge variant={ghApp.configured ? "clear" : "default"}>
+                {ghApp.configured ? "Connected" : "Ready"}
+              </UiBadge>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

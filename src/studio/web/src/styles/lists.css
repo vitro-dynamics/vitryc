@@ -50,10 +50,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  min-height: 50px;
-  padding: 9px 18px;
+  min-height: 54px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--line);
+}
+.panel > header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel > header .minor {
+  margin-top: 4px;
 }
 .guide-case {
   display: flex;

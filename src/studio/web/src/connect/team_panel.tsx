@@ -242,6 +242,7 @@ export function TeamManagementPanel() {
         )}
       </header>
 
+      <div className="space-y-5 p-5">
       {pendingInviteId && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-border border-l-4 border-l-primary bg-background p-4">
           <div>
@@ -425,6 +426,7 @@ export function TeamManagementPanel() {
           )}
         </div>
       )}
+      </div>
     </section>
   );
 }

@@ -1,8 +1,8 @@
 /* Studio supplies the brand, typography, controls, rail and responsive shell. */
 :root {
-  --on: var(--accent);
+  --on: var(--primary);
   --wash: var(--fresh);
-  accent-color: var(--accent);
+  accent-color: var(--primary);
   /* Obsidian dark-specimen tokens matching Studio dark mode */
   --specimen-bg: #0e0e0e;
   --specimen-surface: #171716;
@@ -317,4 +317,58 @@ footer {
   pre {
     font-size: 12px;
   }
+}
+
+/* Embedded inside Vitryc Studio: hide duplicate sidebar & topbar, render Signal Orange tabs */
+:root[data-embed="1"] #rail,
+:root[data-embed="1"] .opener,
+:root[data-embed="1"] .closer,
+:root[data-embed="1"] .shade,
+:root[data-embed="1"] .topbar {
+  display: none !important;
+}
+:root[data-embed="1"] .shell {
+  display: block;
+}
+:root[data-embed="1"] .stage > main {
+  max-width: none;
+  padding: 20px 24px 40px;
+}
+.embed-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 24px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.embed-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: 500 13px/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.embed-tabs button:hover {
+  color: var(--ink);
+}
+.embed-tabs button[aria-pressed="true"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.embed-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--primary);
 }

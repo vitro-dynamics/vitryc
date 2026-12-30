@@ -553,7 +553,8 @@ function App() {
         key={session.serial}
         api={session.api}
         initial={session.me}
-        themeButton={themeButton}
+        theme={theme}
+        toggleTheme={toggle}
         onLeave={leave}
       />
     </TooltipProvider>

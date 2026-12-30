@@ -1,6 +1,6 @@
-import { BrainCircuit, Plug, Unplug } from "lucide-react";
-import { UiBadge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
+import { BrainCircuit, Plug, SlidersHorizontal, Unplug } from "lucide-react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useOpenWeightModel } from "../connect/models";
 import { Empty } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
@@ -18,7 +18,7 @@ export function NeuralLabView() {
 
   if (!connected || !model) {
     return (
-      <>
+      <div className="space-y-5">
         <div className="head">
           <div>
             <p className="label">Interpretability</p>
@@ -43,7 +43,7 @@ export function NeuralLabView() {
           experiments directly inside Vitryc Studio once you connect a Hugging
           Face or Allen AI OLMo checkpoint.
         </Empty>
-      </>
+      </div>
     );
   }
 
@@ -58,12 +58,11 @@ export function NeuralLabView() {
           <UiBadge variant="default">
             <BrainCircuit size={12} aria-hidden="true" /> {model.modelId}
           </UiBadge>
-          <a
-            className="button secondary small"
-            href={href(project.id, "connect", "", { tab: "models" })}
-          >
-            Model settings
-          </a>
+          <Button asChild variant="outline" size="sm">
+            <a href={href(project.id, "connect", "", { tab: "models" })}>
+              <SlidersHorizontal size={13} aria-hidden="true" /> Model settings
+            </a>
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -80,7 +79,7 @@ export function NeuralLabView() {
 
       <div className="neural-embed-wrap">
         <iframe
-          src={`/tools/Neural.html?model=${encodeURIComponent(model.modelId)}&provider=${encodeURIComponent(model.provider)}`}
+          src={`/tools/Neural.html?embed=1&model=${encodeURIComponent(model.modelId)}&provider=${encodeURIComponent(model.provider)}`}
           title={`Vitryc Neural Lab — ${model.label}`}
           className="neural-embed-frame"
         />

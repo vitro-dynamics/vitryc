@@ -174,4 +174,61 @@ button("goCanvas").onclick = button("q-lab").onclick = () => {
   button("canvasTab").click();
   el("main").focus({ preventScroll: true });
 };
-openTab(freshDemo ? "resultsTab" : "canvasTab");
+
+// When embedded inside Vitryc Studio (?embed=1), hide duplicate sidebar and expose Signal Orange tabs.
+const embedParams = new URLSearchParams(location.search);
+if (embedParams.get("embed") === "1") {
+  document.documentElement.dataset.embed = "1";
+  const stage = el("lab-stage");
+  const nav = document.createElement("nav");
+  nav.className = "embed-tabs";
+  nav.setAttribute("aria-label", "Neural Lab views");
+  const items: Array<[string, string]> = [
+    ["resultsTab", "Results"],
+    ["prompts", "Prompts"],
+    ["canvasTab", "Canvas"],
+    ["quickTab", "Quick test"],
+    ["playground", "Playground"],
+  ];
+  const syncEmbed = () => {
+    for (const [id] of items) {
+      const proxy = nav.querySelector<HTMLButtonElement>(`[data-for="${id}"]`);
+      if (proxy) {
+        proxy.setAttribute(
+          "aria-pressed",
+          button(id).getAttribute("aria-pressed") ?? "false",
+        );
+      }
+    }
+  };
+  for (const [id, label] of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.for = id;
+    btn.textContent = label;
+    btn.onclick = () => {
+      button(id).click();
+      syncEmbed();
+    };
+    nav.append(btn);
+  }
+  stage.prepend(nav);
+  const origOpenTab = openTab;
+  for (const tab of Object.keys(tabs) as (keyof typeof tabs)[]) {
+    const prev = button(tab).onclick;
+    button(tab).onclick = (ev) => {
+      prev?.call(button(tab), ev);
+      syncEmbed();
+    };
+  }
+  const prevQuick = button("quickTab").onclick;
+  button("quickTab").onclick = (ev) => {
+    prevQuick?.call(button("quickTab"), ev);
+    syncEmbed();
+  };
+  void origOpenTab;
+  openTab(freshDemo ? "resultsTab" : "canvasTab");
+  syncEmbed();
+} else {
+  openTab(freshDemo ? "resultsTab" : "canvasTab");
+}

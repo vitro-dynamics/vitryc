@@ -173,15 +173,17 @@ jobs:
                     in 4 lines of YAML.
                   </p>
                 </div>
-                <a
-                  href="https://github.com/apps/vitryc/installations/new"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button primary small"
-                >
-                  <GitPullRequest size={14} aria-hidden="true" /> Install Vitryc
-                  GitHub App <ExternalLink size={12} aria-hidden="true" />
-                </a>
+                <Button asChild variant="default" size="sm">
+                  <a
+                    href="https://github.com/apps/vitryc/installations/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <GitPullRequest size={14} aria-hidden="true" /> Install
+                    Vitryc GitHub App{" "}
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                </Button>
               </header>
               <ol className="steps">
                 <li>
@@ -371,6 +373,7 @@ jobs:
                 </UiBadge>
               </header>
 
+              <div className="space-y-6 p-5">
               {connected && model ? (
                 <div className="model-connected-card">
                   <div>
@@ -403,14 +406,14 @@ jobs:
                 </div>
               ) : null}
 
-              <div className="model-presets">
+              <div className="space-y-3">
                 <p className="mono-label">QUICK-CONNECT OPEN-WEIGHT PRESETS</p>
                 <div className="model-preset-grid">
                   {OPEN_WEIGHT_PRESETS.map((preset) => {
                     const isSelected = model?.modelId === preset.modelId;
                     return (
                       <div key={preset.id} className="model-preset-card">
-                        <div>
+                        <div className="space-y-1">
                           <p className="mono-label">{preset.family}</p>
                           <h3>{preset.label}</h3>
                           <p className="minor">
@@ -478,6 +481,7 @@ jobs:
                   </Button>
                 </div>
               </form>
+              </div>
             </section>
           </div>
         </TabsContent>
