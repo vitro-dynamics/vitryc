@@ -19,9 +19,8 @@ from tempfile import TemporaryDirectory
 import time
 from typing import Any
 
-import vitryc
 from vitryc.execution import RUNNERS, ExecutionStore, current_session, fork_run, tool, trace
-from vitryc.sdk.suggest import auto_localize, suggest_fixes
+from vitryc.sdk.suggest import auto_localize
 
 RUNNER_NAME = "stress-chain-20"
 
