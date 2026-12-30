@@ -1,0 +1,87 @@
+name: "Vitryc Policy & Safe Replay Check"
+description: "Run Vitryc deterministic policy guards, write-locked agent replay, and post plain-English PR checks with Cloud Studio links."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  studio-url:
+    description: "Optional Vitryc Cloud Studio URL (e.g. https://studio.vitryc.dev) for 1-click trace drill-down links and branded vitryc[bot] checks."
+    required: false
+    default: ""
+  api-key:
+    description: "Optional scoped vitryc_ API key to report checks via the branded Vitryc GitHub App."
+    required: false
+    default: ""
+  plan-json:
+    description: "Optional path to an OpenTofu/Terraform plan JSON (`tofu show -json tfplan`) to gate before apply."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to use for running Vitryc checks."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Vitryc core (zero runtime deps)
+      shell: bash
+      run: python -m pip install --quiet -e "${{ github.action_path }}"
+
+    - name: Run Vitryc policy & guarded replay checks
+      shell: bash
+      env:
+        PLAN_JSON: ${{ inputs.plan-json }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        set -euo pipefail
+        if [ -n "${PLAN_JSON}" ]; then
+          python -B -m examples.domains.deploy_guard --plan "${PLAN_JSON}"
+        fi
+        set -- --repo "${GITHUB_REPOSITORY}" --commit "${TARGET_SHA}" --run-id "${GITHUB_RUN_ID}" --out /tmp/vitryc-ci-record.json
+        if [ -n "${PR_NUMBER}" ]; then
+          set -- "$@" --pr "${PR_NUMBER}"
+        fi
+        python -B -m examples.ci_dogfood run "$@"
+
+    - name: Report branded check to Vitryc GitHub App or fallback PR comment
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        VITRYC_STUDIO_URL: ${{ inputs.studio-url }}
+        VITRYC_API_KEY: ${{ inputs.api-key }}
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        if [ -n "${VITRYC_STUDIO_URL}" ] && [ -n "${VITRYC_API_KEY}" ]; then
+          python -B -c '
+import json, os, urllib.request
+record = open("/tmp/vitryc-ci-record.json", encoding="utf-8").read()
+payload = json.dumps({
+    "query": "mutation Report($r: String!) { reportCiCheck(recordJson: $r) { delivered mode title detailsUrl } }",
+    "variables": {"r": record},
+}).encode("utf-8")
+req = urllib.request.Request(
+    os.environ["VITRYC_STUDIO_URL"].rstrip("/") + "/api/auth/graphql",
+    data=payload,
+    headers={"Content-Type": "application/json", "x-api-key": os.environ["VITRYC_API_KEY"]},
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=20) as resp:
+    print(resp.read().decode("utf-8"))
+'
+        else
+          python -B -m examples.ci_dogfood render \
+            --record /tmp/vitryc-ci-record.json \
+            --studio-url "${VITRYC_STUDIO_URL}" \
+            --out /tmp/vitryc-pr-comment.md
+          gh pr comment "${PR_NUMBER}" --body-file /tmp/vitryc-pr-comment.md
+        fi

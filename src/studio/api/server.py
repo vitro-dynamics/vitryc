@@ -17,6 +17,7 @@ from vitryc.capture import validate
 from vitryc.execution import RUNNERS, ExecutionStore, RunnerRegistry, compare_runs
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
+from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 from . import devtools, electric_proxy
 from .analytics import report
@@ -176,6 +177,7 @@ class Server(ThreadingHTTPServer):
         runners: RunnerRegistry | None = None,
         runner_owner: tuple[str, str] | None = None,
         experiments: Experiments | None = None,
+        local_owner_token: str | None = None,
     ) -> None:
         self.store = store
         self.assets = assets
@@ -184,6 +186,7 @@ class Server(ThreadingHTTPServer):
         self.runners = runners if runners is not None else RUNNERS
         self.runner_owner = runner_owner
         self.experiments = experiments
+        self.local_owner_token = local_owner_token
         self.events = ProjectEventBus()
         bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
         if bind_host not in ("127.0.0.1", "0.0.0.0"):
@@ -272,11 +275,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def api(self) -> Json | tuple[int, bytes, dict[str, str]]:
         store = self.server.store
+        path, query = self._split_target()
+        # Local-first loopback bootstrap: Host & Origin already verified in dispatch().
+        if path == "/api/local-session" and self.command in ("GET", "POST"):
+            if not self.server.local_owner_token:
+                raise NotFound
+            return {"mode": "local-first", "token": self.server.local_owner_token}
         token = self.token()
         owner = self.server.runner_owner
         if owner and not compare_digest(token.encode(), owner[1].encode()):
             raise Unauthorized
-        path, query = self._split_target()
         if path == "/api/me" and self.command == "GET":
             account = store.me(token)
             lab = self.server.experiments
@@ -427,6 +435,70 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return {"run": _ser_run(res["run"]), "comparison": _ser_cmp(res["comparison"])}
 
+            def _ser_suggestion(item: Json) -> Json:
+                return {
+                    "span_id": item["span_id"],
+                    "seq": item["seq"],
+                    "name": item["name"],
+                    "kind": item["kind"],
+                    "effect": item["effect"],
+                    "score": item["score"],
+                    "reasons": list(item.get("reasons", [])),
+                    "currentOutputJson": (
+                        json.dumps(item["current_output"])
+                        if item.get("current_output") is not None
+                        else None
+                    ),
+                    "suggestedOverrideJson": (
+                        json.dumps(item["suggested_override"])
+                        if item.get("suggested_override") is not None
+                        else None
+                    ),
+                }
+
+            def _suggest_fixes(info: Any, runId: str, limit: int | None = None) -> list[Json]:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                bounded = max(1, min(int(limit or 5), 10))
+                return [_ser_suggestion(s) for s in suggest_fixes(found, limit=bounded)]
+
+            def _auto_localize(info: Any, runId: str, maxCandidates: int | None = None) -> Json:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+                runner = self.server.runners.get(runner_name)
+                if runner is None:
+                    raise ForkUnavailable(
+                        f"No registered runner for '{runner_name}'; cannot run guarded auto-localization."
+                    )
+                bounded = max(1, min(int(maxCandidates or 3), 6))
+                loc = auto_localize(
+                    executions,
+                    runId,
+                    agent_fn=runner,
+                    max_candidates=bounded,
+                )
+                self._notify_project(
+                    store,
+                    token,
+                    project,
+                    "run.localized",
+                    {"run_id": runId},
+                )
+                return {
+                    "run_id": loc["run_id"],
+                    "span_count": loc["span_count"],
+                    "suspects": [_ser_suggestion(s) for s in loc["suspects"]],
+                    "tested": loc["tested"],
+                    "confirmed": loc["confirmed"],
+                }
+
             def _manage_member(info: Any, input: Json) -> Json:
                 payload = {k: v for k, v in input.items() if v is not None}
                 res = store.manage(token, project, payload)
@@ -464,6 +536,8 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "run": _get_run,
                     "compareRuns": _compare,
+                    "suggestFixes": _suggest_fixes,
+                    "autoLocalize": _auto_localize,
                     "submitPlayback": _submit_playback,
                     "submitCapture": _submit_capture,
                     "submitReview": _submit_review,

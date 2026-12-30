@@ -7,7 +7,8 @@ policy, dependency graph, and provider intervention boundary eagerly at build ti
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+import types
+from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
 from vitryc.rules import contracts as _contracts
 from vitryc.rules.policy import evaluate as _evaluate_policy
@@ -27,6 +28,9 @@ OPEN_WEIGHT_ONLY_TARGETS: frozenset[str] = frozenset({"logit", "activation", "we
 OPEN_WEIGHT_PROVIDERS: frozenset[str] = frozenset({"huggingface", "qwen", "open_weights", "ollama", "vllm"})
 
 
+_UNSET = object()
+
+
 @dataclass(frozen=True)
 class Rule:
     """Single deterministic check over normalized facts (never executable code)."""
@@ -35,9 +39,88 @@ class Rule:
     op: Literal["eq", "ne", "le", "lt", "sum_le", "in", "subset"]
     left: str
     right: str
+    _literal: Any = field(default=_UNSET, repr=False, compare=False)
 
     def to_list(self) -> list[str]:
         return [self.description, self.op, self.left, self.right]
+
+    @classmethod
+    def max(cls, field_name: str, limit: int, *, description: str = "") -> Rule:
+        """Simple inline ceiling: ``field_name <= limit`` (nonnegative int, e.g. cents or bps)."""
+        if type(limit) is not int or limit < 0:
+            raise ValueError(
+                f"Rule.max requires a nonnegative integer (e.g. cents, bps, or count), got {limit!r}"
+            )
+        return cls(
+            description or f"{field_name} <= {limit}",
+            "le",
+            field_name,
+            f"__lit_{field_name}_max",
+            _literal=limit,
+        )
+
+    @classmethod
+    def min(cls, field_name: str, floor: int, *, description: str = "") -> Rule:
+        """Simple inline floor: ``field_name >= floor`` (nonnegative int)."""
+        if type(floor) is not int or floor < 0:
+            raise ValueError(
+                f"Rule.min requires a nonnegative integer (e.g. cents, bps, or count), got {floor!r}"
+            )
+        return cls(
+            description or f"{field_name} >= {floor}",
+            "le",
+            f"__lit_{field_name}_min",
+            field_name,
+            _literal=floor,
+        )
+
+    @classmethod
+    def must_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
+        """Simple inline equality: ``field_name == value``."""
+        return cls(
+            description or f"{field_name} == {value!r}",
+            "eq",
+            field_name,
+            f"__lit_{field_name}_eq",
+            _literal=value,
+        )
+
+    @classmethod
+    def must_not_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
+        """Simple inline inequality: ``field_name != value``."""
+        return cls(
+            description or f"{field_name} != {value!r}",
+            "ne",
+            field_name,
+            f"__lit_{field_name}_ne",
+            _literal=value,
+        )
+
+    @classmethod
+    def allowed(cls, field_name: str, values: list[Any] | tuple[Any, ...], *, description: str = "") -> Rule:
+        """Simple inline allowlist: ``field_name in values``."""
+        return cls(
+            description or f"{field_name} in {list(values)!r}",
+            "in",
+            field_name,
+            f"__lit_{field_name}_in",
+            _literal=list(values),
+        )
+
+    @classmethod
+    def total_max(cls, field_name: str, limit: int, *, description: str = "") -> Rule:
+        """Simple inline sum ceiling: ``sum(field_name) <= limit`` (nonnegative int)."""
+        if type(limit) is not int or limit < 0:
+            raise ValueError(
+                f"Rule.total_max requires a nonnegative integer (e.g. cents or count), got {limit!r}"
+            )
+        return cls(
+            description or f"sum({field_name}) <= {limit}",
+            "sum_le",
+            field_name,
+            f"__lit_{field_name}_sum",
+            _literal=limit,
+        )
 
     @classmethod
     def eq(cls, description: str, left: str, right: str) -> Rule:
@@ -111,18 +194,132 @@ class Policy:
     rules: tuple[Rule, ...]
     known: dict[str, Any] = field(default_factory=dict)
     description: str = ""
+    schema: type[Any] | None = field(default=None, repr=False, compare=False)
 
     def __init__(
         self,
         *rules: Rule,
         known: dict[str, Any] | None = None,
         description: str = "",
+        schema: type[Any] | None = None,
     ) -> None:
         if not rules:
             raise ValueError("Policy requires at least one Rule")
-        object.__setattr__(self, "rules", tuple(rules))
-        object.__setattr__(self, "known", dict(known or {}))
-        object.__setattr__(self, "description", description or "; ".join(r.description for r in rules))
+        merged_known = dict(known or {})
+        normalized: list[Rule] = []
+        for idx, rule in enumerate(rules):
+            if rule._literal is not _UNSET:
+                # Bind inline literal into `known` under a unique, deterministic key.
+                lit_key = rule.left if rule.left.startswith("__lit_") else rule.right
+                if lit_key in merged_known and merged_known[lit_key] != rule._literal:
+                    lit_key = f"{lit_key}_{idx}"
+                    rule = Rule(
+                        rule.description,
+                        rule.op,
+                        lit_key if rule.left.startswith("__lit_") else rule.left,
+                        lit_key if rule.right.startswith("__lit_") else rule.right,
+                    )
+                merged_known[lit_key] = rule._literal
+            normalized.append(rule)
+        object.__setattr__(self, "rules", tuple(normalized))
+        object.__setattr__(self, "known", merged_known)
+        object.__setattr__(
+            self,
+            "description",
+            description or "; ".join(r.description for r in normalized),
+        )
+        object.__setattr__(self, "schema", schema)
+
+    @classmethod
+    def from_dict(cls, spec: dict[str, Any]) -> Policy:
+        """Load a declarative Policy from a plain JSON/dict object (``rules``, ``known``, optional ``description``)."""
+        raw_rules = spec.get("rules")
+        if not isinstance(raw_rules, list) or not raw_rules:
+            raise ValueError("Policy dict requires a non-empty 'rules' list")
+        parsed = [Rule(str(r[0]), r[1], str(r[2]), str(r[3])) for r in raw_rules]
+        return cls(
+            *parsed,
+            known=dict(spec.get("known") or {}),
+            description=str(spec.get("description") or ""),
+        )
+
+    @classmethod
+    def from_spec(cls, spec: dict[str, Any], *, description: str = "") -> Policy:
+        """Build a Policy from a plain shorthand dict of field rules.
+
+        Examples::
+
+            Policy.from_spec({
+                "amount_cents": {"max": 500_000, "min": 100},
+                "kyc_status": "verified",          # bare scalar -> must_equal
+                "currency": ["USD", "EUR"],        # bare list   -> allowed
+                "country": {"not": "NK"},          # inequality
+                "daily_wires": {"total_max": 1_000_000},
+                "deploy_sha": {"eq_field": "registry_latest_sha"},
+            })
+        """
+        if not spec:
+            raise ValueError("Policy spec requires at least one field check")
+        compiled_rules = _compile_field_spec(spec)
+        return cls(*compiled_rules, description=description)
+
+    def override(
+        self,
+        *extra_rules: Rule,
+        description: str = "",
+        **field_overrides: Any,
+    ) -> Policy:
+        """Return a new Policy overriding specific fields (or appending extra ``Rule`` checks).
+
+        Any existing rule targeting a field listed in ``field_overrides`` is replaced cleanly
+        so teams can layer per-environment or per-tier overrides without copy-pasting policies.
+        If this policy was created via ``policy_for(Schema, ...)``, overrides are also schema-checked.
+        """
+        override_fields = set(field_overrides.keys())
+        kept = [r for r in self.rules if not _rule_targets_any(r, override_fields)]
+        kept_fields = {r.left for r in kept} | {r.right for r in kept}
+        kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
+        added: list[Rule] = list(extra_rules)
+        if field_overrides:
+            if self.schema is not None:
+                _validate_spec_against_schema(self.schema, field_overrides)
+            added.extend(_compile_field_spec(field_overrides))
+        all_rules = [*kept, *added]
+        if not all_rules:
+            raise ValueError("Policy.override resulted in an empty policy")
+        return Policy(
+            *all_rules,
+            known=kept_known,
+            description=description or self.description,
+            schema=self.schema,
+        )
+
+    def drop(self, *field_names: str, description: str = "") -> Policy:
+        """Return a new Policy with all rules referencing ``field_names`` removed."""
+        if self.schema is not None:
+            hints = _schema_hints(self.schema)
+            unknown = [f for f in field_names if f not in hints]
+            if unknown:
+                raise ValueError(
+                    f"Unknown field(s) {unknown} for schema {self.schema.__name__} "
+                    f"(valid fields: {', '.join(sorted(hints))})"
+                )
+        drop_set = set(field_names)
+        kept = [r for r in self.rules if not _rule_targets_any(r, drop_set)]
+        if not kept:
+            raise ValueError("Policy.drop cannot remove every rule from a Policy")
+        kept_fields = {r.left for r in kept} | {r.right for r in kept}
+        kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
+        return Policy(
+            *kept,
+            known=kept_known,
+            description=description or self.description,
+            schema=self.schema,
+        )
+
+    def referenced_fields(self) -> set[str]:
+        """Return every fact field name referenced by this policy's rules."""
+        return {r.left for r in self.rules} | {r.right for r in self.rules}
 
     def to_dict(self) -> dict[str, Any]:
         return {"rules": [r.to_list() for r in self.rules], "known": dict(self.known)}
@@ -134,9 +331,372 @@ class Policy:
             "known": dict(self.known),
         }
 
-    def evaluate(self, evidence: dict[str, Any]) -> dict[str, Any]:
-        """Evaluate this policy in 3-valued fail-closed mode (`clear`, `violation`, `unknown`)."""
-        return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **evidence})
+    def evaluate(self, evidence: dict[str, Any], *, strict: bool = False) -> dict[str, Any]:
+        """Evaluate this policy in 3-valued fail-closed mode (`clear`, `violation`, `unknown`).
+
+        By default (``strict=False``), extra unreferenced fields in ``evidence`` are ignored
+        automatically so callers can pass raw tool outputs without leaking unreferenced PII.
+        Pass ``strict=True`` to reject any field not referenced by a rule.
+        """
+        if strict:
+            scoped = dict(evidence)
+        else:
+            ref = self.referenced_fields()
+            scoped = {k: v for k, v in evidence.items() if k in ref}
+        return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **scoped})
+
+
+def _rule_targets_any(rule: Rule, fields: set[str]) -> bool:
+    return (
+        (not rule.left.startswith("__lit_") and rule.left in fields)
+        or (not rule.right.startswith("__lit_") and rule.right in fields)
+    )
+
+
+def _compile_field_spec(spec: dict[str, Any]) -> list[Rule]:
+    """Compile concise dict/kwarg shorthand into deterministic ``Rule`` objects."""
+    rules: list[Rule] = []
+    for field_name, cond in spec.items():
+        if not isinstance(field_name, str) or not field_name.strip():
+            raise ValueError(f"Policy field name must be a non-empty string, got {field_name!r}")
+        if isinstance(cond, Rule):
+            rules.append(cond)
+            continue
+        if isinstance(cond, (list, tuple)):
+            rules.append(Rule.allowed(field_name, list(cond)))
+            continue
+        if isinstance(cond, dict):
+            desc = str(cond.get("description") or "")
+            ops = {k: v for k, v in cond.items() if k != "description"}
+            if not ops:
+                raise ValueError(f"Empty constraint dict for field {field_name!r}")
+            for op_key, val in ops.items():
+                if op_key == "max":
+                    rules.append(Rule.max(field_name, val, description=desc))
+                elif op_key == "min":
+                    rules.append(Rule.min(field_name, val, description=desc))
+                elif op_key == "lt":
+                    if type(val) is not int or val < 0:
+                        raise ValueError(f"lt requires a nonnegative integer, got {val!r}")
+                    rules.append(
+                        Rule(
+                            desc or f"{field_name} < {val}",
+                            "lt",
+                            field_name,
+                            f"__lit_{field_name}_lt",
+                            _literal=val,
+                        )
+                    )
+                elif op_key in ("eq", "equals"):
+                    rules.append(Rule.must_equal(field_name, val, description=desc))
+                elif op_key in ("not", "ne", "not_equals"):
+                    rules.append(Rule.must_not_equal(field_name, val, description=desc))
+                elif op_key in ("in", "allowed", "one_of"):
+                    rules.append(Rule.allowed(field_name, list(val), description=desc))
+                elif op_key in ("subset", "subset_of", "all_within"):
+                    rules.append(
+                        Rule(
+                            desc or f"{field_name} subset of {list(val)!r}",
+                            "subset",
+                            field_name,
+                            f"__lit_{field_name}_subset",
+                            _literal=list(val),
+                        )
+                    )
+                elif op_key == "total_max":
+                    rules.append(Rule.total_max(field_name, val, description=desc))
+                elif op_key == "eq_field":
+                    rules.append(Rule.eq(desc or f"{field_name} == {val}", field_name, str(val)))
+                elif op_key == "ne_field":
+                    rules.append(Rule.ne(desc or f"{field_name} != {val}", field_name, str(val)))
+                elif op_key == "le_field":
+                    rules.append(Rule.le(desc or f"{field_name} <= {val}", field_name, str(val)))
+                elif op_key == "lt_field":
+                    rules.append(Rule.lt(desc or f"{field_name} < {val}", field_name, str(val)))
+                elif op_key == "ge_field":
+                    rules.append(Rule.at_least(desc or f"{field_name} >= {val}", field_name, str(val)))
+                elif op_key == "subset_field":
+                    rules.append(Rule.subset(desc or f"{field_name} subset of {val}", field_name, str(val)))
+                else:
+                    raise ValueError(
+                        f"Unsupported policy constraint {op_key!r} for field {field_name!r}. "
+                        "Use max, min, lt, eq, not, in, subset_of, total_max, or *_field."
+                    )
+            continue
+        if isinstance(cond, bool):
+            raise ValueError(
+                f"Use explicit string values like 'yes'/'no' or 'verified' instead of bool for {field_name!r}"
+            )
+        rules.append(Rule.must_equal(field_name, cond))
+    return rules
+
+
+def _schema_hints(schema: type[Any]) -> dict[str, Any]:
+    """Resolve field annotations from a TypedDict, dataclass, or Pydantic model."""
+    try:
+        hints = get_type_hints(schema)
+    except Exception:
+        hints = dict(getattr(schema, "__annotations__", {}) or {})
+    if not hints:
+        raise TypeError(
+            f"policy_for() expected a TypedDict, dataclass, or annotated class with fields, got {schema!r}"
+        )
+    return hints
+
+
+def _unwrap_optional(tp: Any) -> Any:
+    origin = get_origin(tp)
+    if origin in (Union, getattr(types, "UnionType", Union)):
+        non_none = [a for a in get_args(tp) if a is not type(None)]
+        if len(non_none) == 1:
+            return non_none[0]
+    return tp
+
+
+def _describe_field_type(tp: Any) -> tuple[str, tuple[Any, ...] | None]:
+    """Classify a Python type annotation into Vitryc's 4 kernel types + optional Literal choices."""
+    tp = _unwrap_optional(tp)
+    origin = get_origin(tp)
+    if origin is Literal:
+        choices = get_args(tp)
+        if choices and all(isinstance(c, str) for c in choices):
+            return "identifier", choices
+        if choices and all(type(c) is int for c in choices):
+            return "number", choices
+        return "any", choices
+    if tp is int:
+        return "number", None
+    if tp is str:
+        return "identifier", None
+    if origin in (list, tuple):
+        args = get_args(tp)
+        if args:
+            elem_kind, elem_choices = _describe_field_type(args[0])
+            if elem_kind == "number":
+                return "amounts", elem_choices
+            if elem_kind == "identifier":
+                return "identifiers", elem_choices
+    return "any", None
+
+
+def _check_literal_choice(field_name: str, val: Any, choices: tuple[Any, ...] | None) -> None:
+    if choices is not None and val not in choices:
+        raise ValueError(
+            f"Invalid value {val!r} for field {field_name!r}; allowed values: {list(choices)!r}"
+        )
+
+
+def _validate_spec_against_schema(schema: type[Any], spec: dict[str, Any]) -> None:
+    """Fail-fast validation of field names, Literal values, and operator types against a Python schema."""
+    hints = _schema_hints(schema)
+    valid_list = ", ".join(sorted(hints))
+    for field_name, cond in spec.items():
+        if field_name not in hints:
+            raise ValueError(
+                f"Unknown field {field_name!r} for schema {schema.__name__} (valid fields: {valid_list})"
+            )
+        kind, choices = _describe_field_type(hints[field_name])
+        if isinstance(cond, Rule):
+            continue
+        if isinstance(cond, (list, tuple)):
+            if kind not in ("identifier", "any"):
+                raise TypeError(
+                    f"Allowlist constraint on {field_name!r} requires a str/Literal field, got {kind}"
+                )
+            for item in cond:
+                if not isinstance(item, str):
+                    raise TypeError(f"Allowlist entries for {field_name!r} must be str, got {type(item).__name__}")
+                _check_literal_choice(field_name, item, choices)
+            continue
+        if isinstance(cond, dict):
+            for op_key, val in cond.items():
+                if op_key == "description":
+                    continue
+                if op_key in ("max", "min", "lt"):
+                    if kind not in ("number", "any"):
+                        raise TypeError(
+                            f"Numeric operator {op_key!r} is invalid for {field_name!r} (schema type: {kind})"
+                        )
+                elif op_key == "total_max":
+                    if kind not in ("amounts", "any"):
+                        raise TypeError(
+                            f"'total_max' requires list[int] field, but {field_name!r} is {kind}"
+                        )
+                elif op_key in ("in", "allowed", "one_of"):
+                    if kind not in ("identifier", "any"):
+                        raise TypeError(
+                            f"Operator {op_key!r} requires str/Literal field, but {field_name!r} is {kind}"
+                        )
+                    for item in val:
+                        _check_literal_choice(field_name, item, choices)
+                elif op_key in ("subset", "subset_of", "all_within"):
+                    if kind not in ("identifiers", "any"):
+                        raise TypeError(
+                            f"Operator {op_key!r} requires list[str] field, but {field_name!r} is {kind}"
+                        )
+                    for item in val:
+                        _check_literal_choice(field_name, item, choices)
+                elif op_key in ("eq", "equals", "not", "ne", "not_equals"):
+                    if kind == "number" and type(val) is not int:
+                        raise TypeError(f"Field {field_name!r} expects int, got {type(val).__name__}")
+                    if kind == "identifier" and not isinstance(val, str):
+                        raise TypeError(f"Field {field_name!r} expects str, got {type(val).__name__}")
+                    _check_literal_choice(field_name, val, choices)
+                elif op_key.endswith("_field"):
+                    target_field = str(val)
+                    if target_field not in hints:
+                        raise ValueError(
+                            f"Unknown comparison field {target_field!r} in {field_name}.{op_key} "
+                            f"for schema {schema.__name__} (valid fields: {valid_list})"
+                        )
+                    target_kind, _ = _describe_field_type(hints[target_field])
+                    if kind != "any" and target_kind != "any" and kind != target_kind:
+                        raise TypeError(
+                            f"Cannot compare {field_name!r} ({kind}) with {target_field!r} ({target_kind})"
+                        )
+            continue
+        if kind == "number" and type(cond) is not int:
+            raise TypeError(f"Field {field_name!r} expects int, got {type(cond).__name__}")
+        if kind == "identifier" and not isinstance(cond, str):
+            raise TypeError(f"Field {field_name!r} expects str, got {type(cond).__name__}")
+        _check_literal_choice(field_name, cond, choices)
+
+
+def policy_for(
+    schema: type[Any],
+    *,
+    description: str = "",
+    **field_checks: Any,
+) -> Policy:
+    """Build a schema-validated ``Policy`` backed by a Python ``TypedDict``, ``@dataclass``, or Pydantic model.
+
+    Catches typos in field names, invalid ``Literal[...]`` values, and numeric/string/list
+    operator mismatches immediately at definition time — and keeps validating on ``.override()`` and ``.drop()``.
+    """
+    if not field_checks:
+        raise ValueError("policy_for() requires at least one field check")
+    _validate_spec_against_schema(schema, field_checks)
+    compiled = _compile_field_spec(field_checks)
+    return Policy(*compiled, description=description, schema=schema)
+
+
+def policy(
+    *rules: Rule,
+    description: str = "",
+    known: dict[str, Any] | None = None,
+    **field_checks: Any,
+) -> Policy:
+    """Dead-simple policy builder accepting kwargs, ``Rule`` objects, or both.
+
+    Examples::
+
+        # Level 1 — 1-line shorthand
+        wire = vitryc.policy(
+            amount_cents={"max": 500_000},
+            kyc_status="verified",
+            currency=["USD", "EUR"],
+        )
+
+        # Level 2 — combine shorthand + custom Rule + overrides
+        vip_wire = wire.override(amount_cents={"max": 2_500_000})
+    """
+    compiled: list[Rule] = list(rules)
+    if field_checks:
+        compiled.extend(_compile_field_spec(field_checks))
+    return Policy(*compiled, known=known, description=description)
+
+
+class _PolicyPresets:
+    """Ready-to-use starter policies with 1-line kwarg overrides for common agent actions."""
+
+    @staticmethod
+    def payments(
+        *,
+        max_amount_cents: int = 500_000,
+        currencies: list[str] | tuple[str, ...] = ("USD", "EUR"),
+        require_kyc: bool = True,
+        max_daily_cents: int | None = None,
+        description: str = "Payment / wire release guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "amount_cents": {"max": max_amount_cents, "description": f"Amount <= {max_amount_cents} cents"},
+            "currency": {"in": list(currencies), "description": f"Currency in {list(currencies)}"},
+        }
+        if require_kyc:
+            spec["kyc_status"] = {"eq": "verified", "description": "Account KYC verified"}
+        if max_daily_cents is not None:
+            spec["daily_wires"] = {
+                "total_max": max_daily_cents,
+                "description": f"Daily total <= {max_daily_cents} cents",
+            }
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def deploy(
+        *,
+        max_error_rate_bps: int = 10,
+        min_sample_requests: int = 1_000,
+        max_traffic_pct: int = 25,
+        require_global_telemetry: bool = True,
+        allowed_envs: list[str] | tuple[str, ...] = ("staging", "canary", "prod"),
+        description: str = "Canary & production rollout guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "error_rate_bps": {"max": max_error_rate_bps, "description": f"Error rate <= {max_error_rate_bps} bps"},
+            "sample_requests": {"min": min_sample_requests, "description": f"At least {min_sample_requests} requests"},
+            "step_traffic_pct": {"max": max_traffic_pct, "description": f"Traffic step <= {max_traffic_pct}%"},
+            "target_env": {"in": list(allowed_envs), "description": f"Environment in {list(allowed_envs)}"},
+        }
+        if require_global_telemetry:
+            spec["telemetry_scope"] = {"eq": "global", "description": "Global telemetry required"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def iac(
+        *,
+        allow_destructive: bool = False,
+        max_resources_changed: int = 15,
+        require_private_db: bool = True,
+        require_hosted_auth: bool = True,
+        allowed_envs: list[str] | tuple[str, ...] = ("staging", "production"),
+        description: str = "OpenTofu / Terraform deployment guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "resources_changed": {"max": max_resources_changed, "description": f"Blast radius <= {max_resources_changed} resources"},
+            "environment": {"in": list(allowed_envs), "description": f"Environment in {list(allowed_envs)}"},
+        }
+        if not allow_destructive:
+            spec["destructive_changes"] = {"eq": 0, "description": "Zero destructive delete/replace actions"}
+        if require_private_db:
+            spec["public_db_exposed"] = {"eq": "no", "description": "Database stays private"}
+        if require_hosted_auth:
+            spec["local_auth_disabled"] = {"eq": "yes", "description": "Hosted auth enforces VITRYC_LOCAL_MODE=0"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def refund(
+        *,
+        max_daily_cents: int = 100_000,
+        require_within_charge: bool = True,
+        description: str = "Customer refund guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "daily_refunds": {"total_max": max_daily_cents, "description": f"Daily refunds <= {max_daily_cents} cents"},
+        }
+        if require_within_charge:
+            spec["refund_cents"] = {"le_field": "charged_cents", "description": "Refund stays within original charge"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+
+policies = _PolicyPresets()
 
 
 class Contract:

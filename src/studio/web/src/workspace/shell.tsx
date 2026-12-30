@@ -5,6 +5,8 @@ import { CasesView, Search } from "../review/cases";
 import { CaseView } from "../review/case";
 import { DevToolsView } from "../devtools/devtools";
 import { ConnectView } from "../connect/connect";
+import { SidebarUpgradeCard } from "../connect/billing_panel";
+import { DatabaseView } from "../connect/database";
 import type { Drafts } from "../review/drafts";
 import { needsAttention, type Filter } from "../shared/format";
 import {
@@ -82,6 +84,7 @@ export function Shell({
     case: can.read && route.id !== "",
     activity: can.read,
     import: can.capture,
+    database: can.read && !tour,
     connect: true,
   };
   const view: View =
@@ -97,6 +100,7 @@ export function Shell({
     case: items.find((item) => item.id === route.id)?.title ?? "Case",
     activity: "Activity",
     import: "Import",
+    database: "Database",
     connect: "Connect",
   }[view];
   useEffect(() => {
@@ -216,6 +220,7 @@ export function Shell({
             )}
             {nav("activity", "activity", "Activity")}
             {nav("import", "import", "Import")}
+            {!tour && nav("database", "database", "Database")}
             {!tour && nav("connect", "connect", "Connect")}
           </nav>
           {can.read && (
@@ -248,6 +253,13 @@ export function Shell({
               <h2>Offline tools</h2>
               <OfflineTools />
             </section>
+          )}
+          {!tour && can.read && (
+            <SidebarUpgradeCard
+              projectId={project.id}
+              connectHref={href(project.id, "connect")}
+              onNavigate={() => setMenu(false)}
+            />
           )}
           {account}
         </aside>
@@ -310,6 +322,8 @@ export function Shell({
               <ActivityView />
             ) : view === "import" ? (
               <ImportView />
+            ) : view === "database" ? (
+              <DatabaseView />
             ) : (
               <ConnectView />
             )}

@@ -2,12 +2,42 @@
  * GraphQL Yoga HTTP Server with Pothos Resolver-Driven Schema, native GraphQL-over-SSE
  * Subscriptions, embedded SDL documentation, and bounded Python Engine Worker dispatch.
  */
-import { createHash, timingSafeEqual } from "node:crypto";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createYoga } from "graphql-yoga";
+import {
+  createStudioAuth,
+  isLocalRequest,
+  readLocalFirstConfig,
+  type AuthConfig,
+  type StudioAuth,
+} from "./auth.ts";
+import { createStudioBilling, type BillingConfig, type StudioBilling } from "./billing.ts";
 import { ProjectEventBus } from "./events.ts";
+import {
+  createGitHubAppClient,
+  type GitHubAppClient,
+  type GitHubAppConfig,
+} from "./github_app.ts";
 import { schema, schemaSdl, type StudioContext } from "./schema.ts";
 import { PythonEngineWorker } from "./worker.ts";
+
+function readRequestBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
 
 export interface StudioServerOptions {
   db: string;
@@ -15,9 +45,20 @@ export interface StudioServerOptions {
   electricOrigin?: string | null;
   worker?: PythonEngineWorker;
   events?: ProjectEventBus;
+  /** Default local-first zero-friction auth on loopback (defaults to config / true unless token-only test). */
+  localFirst?: boolean;
+  /** Better Auth storage & cookie configuration. */
+  auth?: AuthConfig;
+  /** Stripe billing configuration (optional). */
+  billing?: BillingConfig;
+  /** Branded vitryc[bot] GitHub App configuration (optional). */
+  githubApp?: GitHubAppConfig;
+  /** Optional upstream Studio backend (e.g. http://studio:8129 in Docker) for unified gateway mode. */
+  upstreamOrigin?: string | null;
 }
 
 const PROJECT_GQL = /^\/api\/projects\/([^/]+)\/graphql(\/schema)?$/;
+const AUTH_GQL = /^\/api\/auth\/graphql(\/schema)?$/;
 const PROJECT_SLUG = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -28,11 +69,35 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
 };
 
-function safeHeaderEquals(actual: string | undefined, expected: string): boolean {
-  if (!actual) return false;
-  const a = createHash("sha256").update(actual, "utf8").digest();
-  const b = createHash("sha256").update(expected, "utf8").digest();
-  return timingSafeEqual(a, b);
+function proxyToUpstream(
+  req: IncomingMessage,
+  res: ServerResponse,
+  upstreamOrigin: string,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const target = new URL(req.url ?? "/", upstreamOrigin);
+    const headers: Record<string, string | string[] | undefined> = { ...req.headers };
+    // Preserve local Host/Origin so upstream Studio's host-pinning check succeeds.
+    if (!headers.host) headers.host = target.host;
+    const proxyReq = httpRequest(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        port: target.port || (target.protocol === "https:" ? 443 : 80),
+        method: req.method,
+        path: `${target.pathname}${target.search}`,
+        headers,
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
+        proxyRes.pipe(res);
+        proxyRes.on("end", () => resolve());
+        proxyRes.on("error", reject);
+      },
+    );
+    proxyReq.on("error", reject);
+    req.pipe(proxyReq);
+  });
 }
 
 const DEFAULT_GRAPHIQL_QUERY = `# Vitryc GraphQL Explorer (Pothos + GraphQL Yoga · Query, Mutation & SSE Subscriptions)
@@ -52,10 +117,30 @@ export function createStudioServer(opts: StudioServerOptions): {
   server: Server;
   events: ProjectEventBus;
   worker: PythonEngineWorker;
+  auth: StudioAuth;
+  billing: StudioBilling;
+  githubApp: GitHubAppClient;
 } {
   const worker = opts.worker ?? new PythonEngineWorker();
   const events = opts.events ?? new ProjectEventBus();
-  const expectedAuth = opts.token ? `Bearer ${opts.token}` : null;
+  const fileDefaults = readLocalFirstConfig();
+  const localFirst =
+    opts.localFirst ?? opts.auth?.localFirst ?? (opts.token ? false : fileDefaults.localFirst);
+  const auth = createStudioAuth({
+    authDbPath: opts.auth?.authDbPath ?? ":memory:",
+    databaseUrl: opts.auth?.databaseUrl ?? null,
+    baseURL: opts.auth?.baseURL,
+    secret: opts.auth?.secret,
+    defaultOrgName: opts.auth?.defaultOrgName ?? fileDefaults.defaultOrgName,
+    legacyToken: opts.token,
+    localFirst,
+  });
+  const billing = createStudioBilling({
+    databaseUrl: opts.billing?.databaseUrl ?? opts.auth?.databaseUrl ?? null,
+    authDbPath: opts.billing?.authDbPath ?? opts.auth?.authDbPath ?? ":memory:",
+    ...opts.billing,
+  });
+  const githubApp = createGitHubAppClient(opts.githubApp);
 
   const yoga = createYoga<StudioContext>({
     schema,
@@ -69,57 +154,187 @@ export function createStudioServer(opts: StudioServerOptions): {
   });
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
-      res.setHeader(key, value);
-    }
+    void (async () => {
+      for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+        res.setHeader(key, value);
+      }
 
-    const url = new URL(req.url ?? "/", "http://127.0.0.1");
-    const match = PROJECT_GQL.exec(url.pathname);
-    if (!match) {
-      res.writeHead(404, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Not found" }));
-      return;
-    }
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
 
-    let project: string;
-    try {
-      project = decodeURIComponent(match[1] ?? "");
-    } catch {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Invalid project identifier" }));
-      return;
-    }
-    if (!PROJECT_SLUG.test(project)) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Invalid project identifier" }));
-      return;
-    }
+      // GitHub App Webhook endpoint (HMAC-SHA256 X-Hub-Signature-256 verified; raw POST required by GitHub)
+      if (url.pathname === "/api/github/webhook" && req.method === "POST") {
+        const rawBody = await readRequestBody(req);
+        try {
+          const sig =
+            typeof req.headers["x-hub-signature-256"] === "string"
+              ? req.headers["x-hub-signature-256"]
+              : undefined;
+          const eventName =
+            typeof req.headers["x-github-event"] === "string" ? req.headers["x-github-event"] : undefined;
+          const result = githubApp.handleWebhook(rawBody, sig, eventName);
+          events.publish("default", `github.${result.event}`);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Webhook rejected" }));
+        }
+        return;
+      }
 
-    const isSchema = Boolean(match[2]);
-    const acceptHtml = (req.headers.accept ?? "").includes("text/html");
-    // Only allow unauthenticated browser loads of the empty GraphiQL shell;
-    // never allow GET ?query=... to bypass Bearer authentication.
-    const isExplorer = req.method === "GET" && acceptHtml && !isSchema && !url.searchParams.has("query");
-    if (expectedAuth && !isExplorer && !safeHeaderEquals(req.headers.authorization, expectedAuth)) {
-      res.writeHead(401, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Unauthorized" }));
-      return;
-    }
+      // Stripe Webhook endpoint (HMAC-SHA256 verified, updates org plan in Postgres; raw POST required by Stripe)
+      if (url.pathname === "/api/billing/webhook" && req.method === "POST") {
+        const rawBody = await readRequestBody(req);
+        try {
+          const sig = typeof req.headers["stripe-signature"] === "string" ? req.headers["stripe-signature"] : undefined;
+          const result = await billing.handleWebhook(rawBody, sig);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Webhook rejected" }));
+        }
+        return;
+      }
 
-    if (isSchema && req.method === "GET") {
-      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end(schemaSdl);
-      return;
-    }
+      // Zero-friction local-first session bootstrap (loopback only when localFirst is enabled).
+      if (url.pathname === "/api/auth/local-session" && (req.method === "POST" || req.method === "GET")) {
+        if (!auth.localFirst || !isLocalRequest(req)) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Local-first auto-session is disabled" }));
+          return;
+        }
+        const boot = await auth.getLocalBootstrap();
+        if (boot.cookieHeaders.length > 0) {
+          res.setHeader("Set-Cookie", boot.cookieHeaders);
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            mode: "local-first",
+            userId: boot.userId,
+            organizationId: boot.organizationId,
+            organizationSlug: boot.organizationSlug,
+          }),
+        );
+        return;
+      }
 
-    void yoga(req, res, {
-      project,
-      db: opts.db,
-      electricOrigin: opts.electricOrigin ?? null,
-      worker,
-      events,
+      // Dedicated Better Auth + DevTools Pothos GraphQL route (/api/auth/graphql)
+      const authGqlMatch = AUTH_GQL.exec(url.pathname);
+      if (authGqlMatch) {
+        const isSchema = Boolean(authGqlMatch[1]);
+        const acceptHtml = (req.headers.accept ?? "").includes("text/html");
+        const isExplorer =
+          req.method === "GET" && acceptHtml && !isSchema && !url.searchParams.has("query");
+        const identity = await auth.resolveRequest(req);
+        if (!identity.authenticated && !isExplorer) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Unauthorized" }));
+          return;
+        }
+        if (isSchema && req.method === "GET") {
+          res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end(schemaSdl);
+          return;
+        }
+        await yoga(req, res, {
+          project: identity.organizationSlug ?? "default",
+          db: opts.db,
+          electricOrigin: opts.electricOrigin ?? null,
+          worker,
+          events,
+          auth,
+          billing,
+          githubApp,
+          identity,
+          req,
+        });
+        return;
+      }
+
+      // Mount Better Auth HTTP endpoints (/api/auth/*) for team sign-in, orgs & API keys.
+      if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
+        await auth.ready;
+        await auth.handler(req, res);
+        return;
+      }
+
+      // Unified gateway mode: forward Studio UI, Cases, Electric shapes & upstream routes to Studio backend.
+      if (opts.upstreamOrigin) {
+        if (url.pathname === "/api/local-session" && !auth.localFirst) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Local-first auto-session is disabled" }));
+          return;
+        }
+        await proxyToUpstream(req, res, opts.upstreamOrigin);
+        return;
+      }
+
+      const match = PROJECT_GQL.exec(url.pathname);
+      if (!match) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+
+      let project: string;
+      try {
+        project = decodeURIComponent(match[1] ?? "");
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid project identifier" }));
+        return;
+      }
+      if (!PROJECT_SLUG.test(project)) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid project identifier" }));
+        return;
+      }
+
+      const isSchema = Boolean(match[2]);
+      const acceptHtml = (req.headers.accept ?? "").includes("text/html");
+      // Only allow unauthenticated browser loads of the empty GraphiQL shell;
+      // never allow GET ?query=... to bypass authentication.
+      const isExplorer = req.method === "GET" && acceptHtml && !isSchema && !url.searchParams.has("query");
+      const identity = await auth.resolveRequest(req);
+      if (!identity.authenticated && !isExplorer) {
+        res.writeHead(401, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Unauthorized" }));
+        return;
+      }
+
+      if (isSchema && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(schemaSdl);
+        return;
+      }
+
+      await yoga(req, res, {
+        project,
+        db: opts.db,
+        electricOrigin: opts.electricOrigin ?? null,
+        worker,
+        events,
+        auth,
+        billing,
+        githubApp,
+        identity,
+        req,
+      });
+    })().catch((err) => {
+      if (!res.headersSent) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Internal error" }));
+      }
     });
   });
 
-  return { server, events, worker };
+  server.on("close", () => {
+    worker.close();
+    void auth.close();
+    void billing.close();
+  });
+
+  return { server, events, worker, auth, billing, githubApp };
 }

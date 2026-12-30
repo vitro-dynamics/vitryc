@@ -1,8 +1,12 @@
 /**
- * Bounded subprocess JSON-RPC client for the zero-dep Vitryc Python engine worker.
- * Uses spawn without a shell so user inputs can never inject commands.
+ * Persistent warm NDJSON stdio client for the zero-dep Vitryc Python engine worker.
+ *
+ * Uses spawn without a shell so user inputs can never inject commands. Keeps a
+ * single warm `python3 -B -m vitryc.worker --serve` process alive across GraphQL
+ * queries to eliminate ~200ms per-request Python cold-start latency, with automatic
+ * respawn on crash or timeout.
  */
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 
 export interface EngineSpan {
   id: string;
@@ -63,11 +67,25 @@ export interface WorkerOptions {
   timeoutMs?: number;
 }
 
+interface PendingCall {
+  resolve: (value: unknown) => void;
+  reject: (err: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const MAX_LINE_BYTES = 8 * 1024 * 1024;
+
 export class PythonEngineWorker {
   readonly #pythonBin: string;
   readonly #pythonPath: string | undefined;
   readonly #cwd: string | undefined;
   readonly #timeoutMs: number;
+  #child: ChildProcessWithoutNullStreams | null = null;
+  #stdoutBuf = "";
+  #stderrBuf = "";
+  #inflight: PendingCall | null = null;
+  #queue: Promise<void> = Promise.resolve();
+  #closed = false;
 
   constructor(opts: WorkerOptions = {}) {
     this.#pythonBin = opts.pythonBin ?? process.env.VITRYC_PYTHON ?? "python3";
@@ -76,68 +94,132 @@ export class PythonEngineWorker {
     this.#timeoutMs = opts.timeoutMs ?? 15_000;
   }
 
-  async call<T>(payload: Record<string, unknown>): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const env = { ...process.env };
-      if (this.#pythonPath) env.PYTHONPATH = this.#pythonPath;
-      const child = spawn(this.#pythonBin, ["-B", "-m", "vitryc.worker"], {
-        cwd: this.#cwd,
-        env,
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-
-      let stdout = "";
-      let stderr = "";
-      let settled = false;
-      const maxBytes = 8 * 1024 * 1024;
-
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          child.kill("SIGKILL");
-          reject(new Error(`Vitryc Python worker timed out after ${this.#timeoutMs}ms`));
-        }
-      }, this.#timeoutMs);
-
-      child.stdout.on("data", (chunk: Buffer) => {
-        stdout += chunk.toString("utf8");
-        if (stdout.length > maxBytes && !settled) {
-          settled = true;
-          clearTimeout(timer);
-          child.kill("SIGKILL");
-          reject(new Error("Vitryc Python worker exceeded output size limit"));
-        }
-      });
-      child.stderr.on("data", (chunk: Buffer) => {
-        if (stderr.length < 65_536) {
-          stderr += chunk.toString("utf8");
-        }
-      });
-      child.on("error", (err) => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          reject(err);
-        }
-      });
-      child.on("close", () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        const line = stdout.trim().split("\n").at(-1) ?? "";
-        try {
-          const parsed = JSON.parse(line) as { ok?: boolean; result?: T; error?: string };
-          if (parsed.ok) {
-            resolve(parsed.result as T);
-          } else {
-            reject(new Error(parsed.error || stderr.trim() || "Vitryc engine worker error"));
-          }
-        } catch {
-          reject(new Error(`Invalid JSON from Vitryc worker: ${stderr.trim() || stdout.slice(0, 200)}`));
-        }
-      });
-
-      child.stdin.end(JSON.stringify(payload));
+  #ensureChild(): ChildProcessWithoutNullStreams {
+    if (this.#closed) {
+      throw new Error("Vitryc Python worker has been closed");
+    }
+    if (this.#child && this.#child.exitCode === null && !this.#child.killed) {
+      return this.#child;
+    }
+    const env = { ...process.env };
+    if (this.#pythonPath) env.PYTHONPATH = this.#pythonPath;
+    const child = spawn(this.#pythonBin, ["-B", "-m", "vitryc.worker", "--serve"], {
+      cwd: this.#cwd,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
     });
+    this.#child = child;
+    this.#stdoutBuf = "";
+    this.#stderrBuf = "";
+
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (this.#child !== child) return;
+      this.#stdoutBuf += chunk.toString("utf8");
+      if (this.#stdoutBuf.length > MAX_LINE_BYTES) {
+        const pending = this.#inflight;
+        this.#inflight = null;
+        this.#killChild(child);
+        if (pending) {
+          clearTimeout(pending.timer);
+          pending.reject(new Error("Vitryc Python worker exceeded output size limit"));
+        }
+        return;
+      }
+      const nl = this.#stdoutBuf.indexOf("\n");
+      if (nl === -1) return;
+      const line = this.#stdoutBuf.slice(0, nl).trim();
+      this.#stdoutBuf = this.#stdoutBuf.slice(nl + 1);
+      const pending = this.#inflight;
+      this.#inflight = null;
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      try {
+        const parsed = JSON.parse(line) as { ok?: boolean; result?: unknown; error?: string };
+        if (parsed.ok) {
+          pending.resolve(parsed.result);
+        } else {
+          pending.reject(new Error(parsed.error || this.#stderrBuf.trim() || "Vitryc engine worker error"));
+        }
+      } catch {
+        pending.reject(
+          new Error(`Invalid JSON from Vitryc worker: ${this.#stderrBuf.trim() || line.slice(0, 200)}`),
+        );
+      }
+    });
+
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (this.#stderrBuf.length < 65_536) {
+        this.#stderrBuf += chunk.toString("utf8");
+      }
+    });
+
+    const handleExit = (err?: Error) => {
+      if (this.#child === child) this.#child = null;
+      const pending = this.#inflight;
+      if (pending) {
+        this.#inflight = null;
+        clearTimeout(pending.timer);
+        pending.reject(
+          err ?? new Error(this.#stderrBuf.trim() || "Vitryc Python worker exited unexpectedly"),
+        );
+      }
+    };
+    child.on("error", (err) => handleExit(err));
+    child.on("close", () => handleExit());
+    return child;
+  }
+
+  #killChild(child: ChildProcessWithoutNullStreams | null): void {
+    if (!child) return;
+    if (this.#child === child) this.#child = null;
+    try {
+      child.stdin.end();
+    } catch {
+      // Ignore broken stdin when tearing down.
+    }
+    if (child.exitCode === null && !child.killed) {
+      child.kill("SIGKILL");
+    }
+  }
+
+  async call<T>(payload: Record<string, unknown>): Promise<T> {
+    let release!: () => void;
+    const prev = this.#queue;
+    this.#queue = new Promise<void>((r) => {
+      release = r;
+    });
+    await prev;
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const child = this.#ensureChild();
+        this.#stderrBuf = "";
+        const timer = setTimeout(() => {
+          if (this.#inflight?.timer === timer) {
+            this.#inflight = null;
+            this.#killChild(child);
+            reject(new Error(`Vitryc Python worker timed out after ${this.#timeoutMs}ms`));
+          }
+        }, this.#timeoutMs);
+        this.#inflight = {
+          resolve: (v) => resolve(v as T),
+          reject,
+          timer,
+        };
+        child.stdin.write(JSON.stringify(payload) + "\n");
+      });
+    } finally {
+      release();
+    }
+  }
+
+  close(): void {
+    this.#closed = true;
+    const pending = this.#inflight;
+    this.#inflight = null;
+    if (pending) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error("Vitryc Python worker closed"));
+    }
+    this.#killChild(this.#child);
   }
 }

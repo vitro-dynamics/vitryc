@@ -16,7 +16,14 @@ import { DepthBridge, DiagnosticSummary } from "./depth";
 import { StepTelemetryChart } from "./charts";
 import { Recheck } from "./recheck";
 import { Experiments } from "./experiments";
-import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
+import type {
+  AutoLocalizeResult,
+  DevRunDetail,
+  DevRunSummary,
+  DevSpan,
+  FixSuggestion,
+  RunComparison,
+} from "./types";
 
 export function DevToolsView({ agent }: { agent: string | undefined }) {
   const { api, project, notify } = useWorkspace();
@@ -137,15 +144,57 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
 }
 
 function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void }) {
-  const { api, can, project } = useWorkspace();
+  const { api, can, project, notify } = useWorkspace();
   const route = useRoute();
   const navigate = useStudioNavigate();
   const [busy, setBusy] = useState(false);
+  const [localizing, setLocalizing] = useState(false);
   const parentId = run.parent_run_id;
   const comparison = useResource(run.id, parentId ? 0 : null, async () => {
     const [parent, diff] = await Promise.all([api.run(parentId!), api.compare(parentId!, run.id)]);
     return { parent: parent as DevRunDetail, diff: diff as RunComparison };
   });
+  const needsSuggestions =
+    !parentId &&
+    run.mode === "recorded" &&
+    (run.evidence_status === "violation" || run.evidence_status === "contradicted");
+  const suggestions = useResource(
+    `suggest:${run.id}`,
+    needsSuggestions ? 0 : null,
+    async () => {
+      try {
+        return (await api.suggestFixes(run.id, 3)) as FixSuggestion[];
+      } catch {
+        return [] as FixSuggestion[];
+      }
+    },
+  );
+  const runAutoLocalize = async () => {
+    if (busy || localizing) return;
+    setLocalizing(true);
+    setBusy(true);
+    try {
+      const result = (await api.autoLocalize(run.id, 3)) as AutoLocalizeResult | null;
+      refresh();
+      if (result?.confirmed) {
+        notify(
+          `Confirmed root cause at #${result.confirmed.seq} ${result.confirmed.name} (${result.confirmed.fork_decision} · ${result.confirmed.fork_evidence} · 0 live writes).`,
+        );
+        navigate.go(project.id, "devtools", result.confirmed.fork_run_id);
+      } else {
+        notify("Tested top suspects in guarded replay; inspect the trace for additional steps.");
+      }
+    } catch (cause) {
+      notify(
+        cause instanceof ApiError
+          ? cause.message
+          : "Auto-localization needs a registered runner for this agent.",
+      );
+    } finally {
+      setLocalizing(false);
+      setBusy(false);
+    }
+  };
   const { parent, diff } = comparison.data ?? {};
   const forkPoint = parent?.spans.find((s) => s.id === run.forked_from_span_id);
   const urlStep = route.search.step;
@@ -210,7 +259,10 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
           run={run}
           parent={parent}
           diff={diff}
+          suggestions={suggestions.data ?? undefined}
           canEdit={can.review}
+          localizing={localizing}
+          onAutoLocalize={() => void runAutoLocalize()}
           onSelectStep={(next) => {
             select(next);
             document.querySelector<HTMLElement>(".inspector-box")?.focus();
@@ -351,7 +403,22 @@ function ForkEditor({
     let overrides: Record<string, unknown> = {};
     try {
       // A single call is identified by the recorded ID, never by a possibly repeated name.
-      if (mode === "output") overrides = { [span.id]: { output: JSON.parse(output) } };
+      if (mode === "output") {
+        let parsed: unknown;
+        const trimmed = output.trim();
+        try {
+          parsed = JSON.parse(output);
+        } catch {
+          // Accept plain scalar strings (e.g. build-99) without requiring literal JSON quotes,
+          // while still rejecting malformed JSON structures starting with {, [, or ".
+          if (trimmed && !/^[{["]/.test(trimmed)) {
+            parsed = trimmed;
+          } else {
+            throw new SyntaxError("Invalid JSON");
+          }
+        }
+        overrides = { [span.id]: { output: parsed } };
+      }
       if (mode === "model") {
         if (!swapModel.trim()) {
           setError("Choose a replacement model before running the fork.");

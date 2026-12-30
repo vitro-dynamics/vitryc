@@ -2,15 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   MODEL_CATALOG,
+  PolicyViolationError,
   Rule,
   SideEffectBlockedError,
+  configure,
+  createVitryc,
   defineContract,
   defineIntervention,
+  definePolicy,
   defineTool,
   fork,
   instrument,
+  policies,
+  policy,
+  resetConfig,
   trace,
   vitrycMiddleware,
+  wrap,
 } from "./index.ts";
 
 test("instrument() enforces provider -> model typing across claude, openai, gemini, huggingface, qwen", async () => {
@@ -224,4 +232,353 @@ test("defineContract() and defineIntervention() validate business rules and open
       delta: 1.0,
     }),
   );
+});
+
+test("wrap() provides 1-line drop-in tool wrapping with glob/option overrides and fail-closed default", async () => {
+  let liveWrites = 0;
+  const rawTools = {
+    get_order: {
+      execute: async (id: string) => ({ id, paidCents: 4200 }),
+    },
+    issue_refund: {
+      execute: async (amt: number) => {
+        liveWrites += 1;
+        return { refunded: amt };
+      },
+    },
+    unlisted_action: {
+      execute: async () => {
+        liveWrites += 1;
+        return { ok: true };
+      },
+    },
+  };
+
+  // 1-line drop-in wrap: get_* -> read, issue_* -> write, unlisted stays fail-closed!
+  const tools = wrap(rawTools, { read: ["get_*"], write: ["issue_*"] });
+
+  const runAgent = async () => {
+    const order = await tools.get_order.execute("ORD-7");
+    if (order.paidCents <= 5000) {
+      await tools.issue_refund.execute(order.paidCents);
+      return "refunded";
+    }
+    return "held";
+  };
+
+  const { run: orig } = await trace("wrap-ts", runAgent);
+  assert.equal(orig.decision, "refunded");
+  assert.equal(liveWrites, 1);
+
+  liveWrites = 0;
+  const { run: forked, diff } = await fork(orig, runAgent, {
+    fromStep: "get_order",
+    overrides: { get_order: { output: { id: "ORD-7", paidCents: 4200 } } },
+  });
+  assert.equal(liveWrites, 0);
+  assert.equal(diff.blockedWrites, 1);
+  assert.equal(forked.steps[1]?.status, "blocked");
+});
+
+test("wrap() enforces deterministic policy before live writes (block and alert modes)", async () => {
+  let wiresSent = 0;
+  const events: Array<Record<string, unknown>> = [];
+  const wirePolicy = {
+    evaluate: (facts: Record<string, unknown>) => {
+      if (typeof facts.kycStatus !== "string") return { status: "unknown" as const, missing: ["kycStatus"] };
+      if (Number(facts.amountCents) > 500_000) return { status: "violation" as const, failed: ["amount <= 500000"] };
+      return { status: "clear" as const };
+    },
+  };
+
+  const tools = wrap(
+    {
+      get_account: { execute: async () => ({ kycStatus: "verified" }) },
+      send_wire: {
+        execute: async (p: { amountCents: number }) => {
+          wiresSent += 1;
+          return { wired: p.amountCents };
+        },
+      },
+    },
+    {
+      read: ["get_*"],
+      write: ["send_*"],
+      policy: wirePolicy,
+      enforce: "block",
+      onEvent: (ev) => events.push(ev),
+    },
+  );
+
+  // Over limit -> blocked BEFORE live wire runs, and alert event emitted
+  await trace("ts-policy-block", async () => {
+    await tools.get_account.execute();
+    await assert.rejects(
+      () => tools.send_wire.execute({ amountCents: 750_000 }),
+      (err: unknown) => err instanceof PolicyViolationError && err.verdict.status === "violation",
+    );
+  });
+  assert.equal(wiresSent, 0);
+  assert.equal(events.at(-1)?.type, "policy.violation");
+
+  // Within limit -> clear, executes live
+  await trace("ts-policy-clear", async () => {
+    await tools.get_account.execute();
+    const out = await tools.send_wire.execute({ amountCents: 200_000 });
+    assert.equal(out.wired, 200_000);
+  });
+  assert.equal(wiresSent, 1);
+
+  // Alert-only shadow mode -> emits policy.violation without throwing
+  const shadow = wrap(
+    {
+      get_account: { execute: async () => ({ kycStatus: "verified" }) },
+      send_wire: {
+        execute: async (p: { amountCents: number }) => {
+          wiresSent += 1;
+          return { wired: p.amountCents };
+        },
+      },
+    },
+    {
+      read: ["get_*"],
+      write: ["send_*"],
+      policy: wirePolicy,
+      enforce: "alert",
+      onEvent: (ev) => events.push(ev),
+    },
+  );
+  await trace("ts-policy-alert", async () => {
+    await shadow.get_account.execute();
+    await shadow.send_wire.execute({ amountCents: 900_000 });
+  });
+  assert.equal(wiresSent, 2);
+  assert.equal(events.at(-1)?.enforce, "alert");
+});
+
+test("definePolicy() compiles inline rules in 3-valued fail-closed mode and wires directly into wrap()", async () => {
+  const wirePolicy = definePolicy([
+    Rule.max("amount_cents", 500_000, "Max $5k wire"),
+    Rule.min("amount_cents", 100),
+    Rule.mustEqual("kyc_status", "verified"),
+    Rule.mustNotEqual("country", "NK"),
+    Rule.allowed("currency", ["USD", "EUR"]),
+    Rule.totalMax("daily_wires", 1_000_000),
+  ]);
+
+  // Extra unreferenced PII is ignored by default, rejected when strict: true
+  const valid = {
+    amount_cents: 250_000,
+    kyc_status: "verified",
+    country: "US",
+    currency: "USD",
+    daily_wires: [100_000, 150_000],
+    customer_ssn: "000-00-0000",
+  };
+  assert.equal(wirePolicy.evaluate(valid).status, "clear");
+  assert.throws(() => wirePolicy.evaluate(valid, { strict: true }));
+
+  const overLimit = wirePolicy.evaluate({ ...valid, amount_cents: 750_000 });
+  assert.equal(overLimit.status, "violation");
+  assert.deepEqual(overLimit.failed, ["Max $5k wire"]);
+
+  const missing = wirePolicy.evaluate({ amount_cents: 250_000 });
+  assert.equal(missing.status, "unknown");
+  assert.ok(missing.missing.includes("kyc_status"));
+
+  // Works directly as policy in wrap() without writing any custom evaluate() boilerplate
+  let wires = 0;
+  const tools = wrap(
+    {
+      get_account: {
+        execute: async () => ({ kyc_status: "verified", country: "US", daily_wires: [100_000] }),
+      },
+      send_wire: {
+        execute: async (p: { amount_cents: number; currency: string }) => {
+          wires += 1;
+          return { wired: p.amount_cents };
+        },
+      },
+    },
+    { read: ["get_*"], write: ["send_*"], policy: wirePolicy, enforce: "block" },
+  );
+
+  await trace("ts-define-policy-block", async () => {
+    await tools.get_account.execute();
+    await assert.rejects(
+      () => tools.send_wire.execute({ amount_cents: 750_000, currency: "USD" }),
+      (err: unknown) =>
+        err instanceof PolicyViolationError && err.message.includes("Max $5k wire"),
+    );
+  });
+  assert.equal(wires, 0);
+
+  await trace("ts-define-policy-ok", async () => {
+    await tools.get_account.execute();
+    const out = await tools.send_wire.execute({ amount_cents: 250_000, currency: "USD" });
+    assert.equal(out.wired, 250_000);
+  });
+  assert.equal(wires, 1);
+});
+
+test("shorthand policy(), presets (policies.*), .override()/.drop(), and per-tool enforce in wrap()", async () => {
+  // Level 1: plain shorthand dict with zero Rule imports
+  const base = policy({
+    amount_cents: { max: 500_000 },
+    kyc_status: "verified",
+    currency: ["USD", "EUR"],
+  });
+  assert.equal(base.evaluate({ amount_cents: 400_000, kyc_status: "verified", currency: "USD" }).status, "clear");
+
+  // Level 2: power-dev override + drop
+  const vip = base.override({ amount_cents: { max: 2_500_000 }, dual_approval: "yes" }).drop("currency");
+  assert.equal(vip.evaluate({ amount_cents: 1_500_000, kyc_status: "verified", dual_approval: "yes" }).status, "clear");
+
+  // Presets with 1-line overrides
+  const dep = policies.deploy({ maxErrorRateBps: 15 });
+  assert.equal(
+    dep.evaluate({
+      error_rate_bps: 12,
+      sample_requests: 2000,
+      step_traffic_pct: 20,
+      target_env: "prod",
+      telemetry_scope: "global",
+    }).status,
+    "clear",
+  );
+
+  // Shorthand policy dict + per-tool enforce overrides directly in wrap()
+  const executed: string[] = [];
+  const tools = wrap(
+    {
+      send_wire: {
+        execute: async (p: { amount_cents: number; kyc_status: string }) => {
+          executed.push(`wire:${p.amount_cents}`);
+          return p;
+        },
+      },
+      promote_canary: {
+        execute: async (p: { amount_cents: number; kyc_status: string }) => {
+          executed.push(`promote:${p.amount_cents}`);
+          return p;
+        },
+      },
+    },
+    {
+      write: ["send_*", "promote_*"],
+      policy: { amount_cents: { max: 500_000 }, kyc_status: "verified" },
+      enforce: { send_wire: "block", "promote_*": "alert" },
+    },
+  );
+  await trace("ts-shorthand-per-tool", async () => {
+    await assert.rejects(() => tools.send_wire.execute({ amount_cents: 900_000, kyc_status: "verified" }));
+    await tools.promote_canary.execute({ amount_cents: 900_000, kyc_status: "verified" });
+  });
+  assert.deepEqual(executed, ["promote:900000"]);
+});
+
+test("enforce: 'deny', unspoofable context, onDeny HITL hook, configure(), and createVitryc()", async () => {
+  let liveWires = 0;
+  const events: Array<Record<string, unknown>> = [];
+
+  try {
+    configure({
+      enforce: "deny",
+      context: () => ({ actor_role: "viewer" }),
+      onEvent: (ev) => events.push(ev),
+    });
+
+    const tools = wrap(
+      {
+        get_account: { execute: async () => ({ kyc_status: "pending" }) },
+        send_wire: {
+          execute: async (p: { amount_cents: number; kyc_status?: string; actor_role?: string }) => {
+            liveWires += 1;
+            return { wired: p.amount_cents };
+          },
+        },
+      },
+      {
+        read: ["get_*"],
+        write: ["send_*"],
+        policy: { amount_cents: { max: 500_000 }, kyc_status: "verified", actor_role: "admin" },
+      },
+    );
+
+    const { result } = await trace("ts-deny-anti-spoof", async () => {
+      await tools.get_account.execute();
+      // LLM attempts to spoof both kyc_status and actor_role in tool arguments
+      return await tools.send_wire.execute({
+        amount_cents: 100_000,
+        kyc_status: "verified",
+        actor_role: "admin",
+      });
+    });
+
+    assert.equal(liveWires, 0);
+    const denial = result as unknown as { blocked: boolean; status: string; failed: string[] };
+    assert.equal(denial.blocked, true);
+    assert.equal(denial.status, "violation");
+    assert.ok(denial.failed.some((r) => r.includes("kyc_status")));
+    assert.ok(denial.failed.some((r) => r.includes("actor_role")));
+    assert.equal(events.at(-1)?.enforce, "deny");
+  } finally {
+    resetConfig();
+  }
+
+  // Scoped createVitryc() client with custom onDeny HITL hook (zero module globals)
+  const scoped = createVitryc({
+    enforce: "deny",
+    context: { environment: "production" },
+    onDeny: (_tool, denial) => ({ blocked: true, approvalTicket: "HITL-99", reason: denial.reason }),
+  });
+  const gated = scoped.wrap(
+    {
+      send_wire: {
+        execute: async (p: { amount_cents: number }) => {
+          liveWires += 1;
+          return p;
+        },
+      },
+    },
+    { write: ["send_*"], policy: { amount_cents: { max: 500_000 } } },
+  );
+  const { result: hitl } = await scoped.trace("ts-hitl", () =>
+    gated.send_wire.execute({ amount_cents: 800_000 }),
+  );
+  assert.equal(liveWires, 0);
+  assert.equal((hitl as unknown as { approvalTicket: string }).approvalTicket, "HITL-99");
+});
+
+test("typed policy<TFacts>() enforces field names, literal unions, and per-type operators at compile time", () => {
+  interface WireFacts {
+    amount_cents: number;
+    daily_cap: number;
+    kyc_status: "verified" | "pending" | "rejected";
+    currency: "USD" | "EUR" | "GBP";
+    daily_wires: number[];
+    scopes: Array<"read" | "write" | "admin">;
+  }
+
+  const wirePolicy = policy<WireFacts>({
+    amount_cents: { max: 500_000, min: 100, leField: "daily_cap" },
+    kyc_status: "verified",
+    currency: ["USD", "EUR"],
+    daily_wires: { totalMax: 1_000_000 },
+    scopes: { subsetOf: ["read", "write"] },
+  });
+
+  const valid: WireFacts = {
+    amount_cents: 250_000,
+    daily_cap: 500_000,
+    kyc_status: "verified",
+    currency: "USD",
+    daily_wires: [100_000, 200_000],
+    scopes: ["read"],
+  };
+  assert.equal(wirePolicy.evaluate(valid).status, "clear");
+  assert.equal(wirePolicy.evaluate({ ...valid, amount_cents: 600_000 }).status, "violation");
+
+  const vip = wirePolicy.override({ amount_cents: { max: 2_500_000 } }).drop("scopes");
+  assert.equal(vip.evaluate({ ...valid, amount_cents: 1_500_000 }).status, "clear");
 });

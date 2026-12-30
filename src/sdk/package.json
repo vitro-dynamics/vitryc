@@ -1,16 +1,45 @@
 {
   "name": "@vitryc/sdk",
   "version": "0.29.0",
-  "private": true,
   "type": "module",
-  "description": "Zero-dependency TypeScript SDK for Vitryc: provider-typed instrument(), Vercel AI SDK middleware, and write-locked fork/replay.",
+  "license": "Apache-2.0",
+  "description": "Zero-dependency TypeScript SDK for Vitryc: type-safe policies, Vercel AI SDK middleware, provider-typed instrument(), and write-locked fork/replay.",
+  "homepage": "https://vitryc.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vitro-dynamics/vitryc.git",
+    "directory": "src/sdk"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "check": "tsc --noEmit",
+    "prepublishOnly": "npm run check && npm run build && npm test",
     "test": "node --experimental-strip-types --test src/sdk.test.ts"
   },
+  "keywords": [
+    "ai-agents",
+    "vercel-ai-sdk",
+    "guardrails",
+    "policy-engine",
+    "replay",
+    "devtools",
+    "vitryc"
+  ],
   "devDependencies": {
     "@types/node": "^22.15.0",
     "typescript": "^5.9.3"

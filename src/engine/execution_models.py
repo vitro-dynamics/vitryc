@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import builtins
 from copy import deepcopy
+import dataclasses
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -57,6 +58,15 @@ def _fingerprint(value: Any) -> str:
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
+def _json_default(value: Any) -> Any:
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return dataclasses.asdict(value)
+    model_dump = getattr(value, "model_dump", None)
+    if callable(model_dump):
+        return model_dump()
+    return repr(value)
+
+
 def _safe_snapshot(value: Any) -> Any:
     """Create a deep, immutable-from-caller snapshot safe for JSON storage."""
     try:
@@ -64,7 +74,7 @@ def _safe_snapshot(value: Any) -> Any:
     except Exception:
         copied = value
     try:
-        return json.loads(json.dumps(copied, ensure_ascii=False, default=repr))
+        return json.loads(json.dumps(copied, ensure_ascii=False, default=_json_default))
     except Exception:
         return repr(copied)
 
@@ -77,7 +87,7 @@ def _safe_mapping(value: dict[Any, Any]) -> dict[str, Any]:
 def _json_or_none(value: Any) -> str | None:
     if value is None:
         return None
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=repr)
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=_json_default)
 
 
 def _from_json(raw: str | None) -> Any:

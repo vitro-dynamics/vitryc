@@ -34,13 +34,22 @@ from vitryc.journal.archive import VersionConflict
 from vitryc.observation.claims import verify_field
 from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
-from vitryc.rules.builder import Contract, Intervention, Policy, Rule
+from vitryc.rules.builder import Contract, Intervention, Policy, Rule, policies, policy, policy_for
 from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.localization import causal_bisect
 from vitryc.sdk.scorecard import score_answers
-from vitryc.sinks import HttpLogSink, JsonlSink, MultiSink
+from vitryc.sinks import (
+    DatadogLogSink,
+    HttpLogSink,
+    JsonlSink,
+    LangfuseSink,
+    MultiSink,
+    OtlpLogSink,
+    import_trace_to_store,
+)
 from vitryc.streams import DurableStreamClient
 from vitryc.tuning import check_trials, diagnose_trials, training_examples, trial_pin
+from vitryc.wrap import PolicyViolationError, configure, reset_config, wrap
 
 from . import review
 from .sdk import Vitryc
@@ -60,6 +69,10 @@ __all__ = [
     "start",
     "trace",
     "tool",
+    "wrap",
+    "configure",
+    "reset_config",
+    "PolicyViolationError",
     "current_session",
     "fork_run",
     "compare_runs",
@@ -67,7 +80,11 @@ __all__ = [
     "DurableStreamClient",
     "JsonlSink",
     "HttpLogSink",
+    "OtlpLogSink",
+    "DatadogLogSink",
+    "LangfuseSink",
     "MultiSink",
+    "import_trace_to_store",
     "MODEL_CATALOG",
     "instrument",
     "instrument_openai",
@@ -86,6 +103,9 @@ __all__ = [
     "verify_field",
     "Rule",
     "Policy",
+    "policy",
+    "policy_for",
+    "policies",
     "Contract",
     "Intervention",
     "evaluate_order",

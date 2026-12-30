@@ -1,0 +1,15 @@
+{
+  "name": "vitryc-postgres",
+  "description": "Managed PostgreSQL 17 database for Vitryc traces, forks, Better Auth orgs, and Electric Sync.",
+  "type": "postgresql",
+  "version": "17",
+  "billing": {
+    "deploymentPlan": "nf-compute-50",
+    "storage": 10240,
+    "replicas": 1
+  },
+  "spec": {
+    "externalAccessEnabled": false,
+    "tlsEnabled": true
+  }
+}

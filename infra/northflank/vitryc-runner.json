@@ -1,0 +1,21 @@
+{
+  "name": "vitryc-runner",
+  "description": "Internal-only Vitryc isolated runner service for 20-step counterfactual replays and stress chains. No public ingress.",
+  "billing": { "deploymentPlan": "nf-compute-50", "buildPlan": "nf-compute-400-16" },
+  "deployment": { "instances": 1, "docker": { "configType": "default" } },
+  "ports": [{ "name": "graphql", "internalPort": 8129, "public": false, "protocol": "HTTP" }],
+  "runtimeEnvironment": {
+    "VITRYC_STUDIO_BIND": "0.0.0.0",
+    "VITRYC_LOCAL_MODE": "0"
+  },
+  "buildSource": "git",
+  "vcsData": {
+    "projectUrl": "https://github.com/vitro-dynamics/vitryc",
+    "projectType": "github",
+    "accountLogin": "vitro-dynamics",
+    "projectBranch": "main"
+  },
+  "buildSettings": {
+    "dockerfile": { "buildEngine": "buildkit", "dockerFilePath": "/Dockerfile", "dockerWorkDir": "/" }
+  }
+}

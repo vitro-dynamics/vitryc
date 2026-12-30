@@ -1,121 +1,16 @@
 WEBVTT
 
-00:00:00.200 --> 00:00:03.135
-Open the recorded refund
-investigation in Studio.
+00:00:00.200 --> 00:00:07.800
+Start Vitryc Studio in one Docker command with make up — no host Python venv and no manual token copy-pasting locally.
 
-00:00:03.135 --> 00:00:06.550
-This example uses a scripted
-agent and fictional orders.
+00:00:08.200 --> 00:00:19.800
+Open a 20-step trace in DevTools. Plain-English Diagnosis automatically ranks step 8 as the top suspect.
 
-00:00:07.160 --> 00:00:10.241
-Select the policy lookup.
-The agent saw a limit of two
+00:00:20.200 --> 00:00:31.800
+Click Auto-localize fix. Steps 0 through 7 replay from the recording, the decision flips to rollback clear, and zero live writes execute.
 
-00:00:10.241 --> 00:00:13.550
-thousand cents, so it rejected
-a forty-two dollar refund.
+00:00:32.200 --> 00:00:43.800
+In the two-clock view, compare what records showed at T10, T12, and T15 — later edits never erase earlier proof.
 
-00:00:14.150 --> 00:00:17.688
-Fork from that step. Replace two
-thousand with five thousand,
-
-00:00:17.688 --> 00:00:20.530
-leave the write lock on,
-and run the comparison.
-
-00:00:21.130 --> 00:00:24.180
-Follow the new branch. The
-order came from the recording.
-
-00:00:24.180 --> 00:00:27.550
-The decision changed, and the
-wrapped refund call was blocked.
-
-00:00:28.130 --> 00:00:31.394
-Recheck the current agent
-without the edit. The old limit
-
-00:00:31.394 --> 00:00:34.600
-comes back. That's a change
-to test, not a fix to ship.
-
-00:00:35.100 --> 00:00:37.732
-Now open the release
-example. At time twenty-one,
-
-00:00:37.732 --> 00:00:41.600
-the review is missing. At twenty-five,
-the evidence supports promotion.
-
-00:00:42.140 --> 00:00:45.533
-Select thirty. A registry
-correction now contradicts
-
-00:00:45.533 --> 00:00:48.600
-the recommendation. Only
-the evidence changed.
-
-00:00:49.150 --> 00:00:52.074
-Choose causal bisect. Compare
-the original behavior,
-
-00:00:52.074 --> 00:00:55.560
-a same-value replacement, and
-an edit to the published build.
-
-00:00:56.200 --> 00:00:58.710
-Only the edits restore
-support. That's a lead.
-
-00:00:58.710 --> 00:01:02.530
-The model matrix here uses scripted
-alternatives, not live providers.
-
-00:01:03.160 --> 00:01:05.976
-Run the separate receipt
-example in the Python SDK.
-
-00:01:05.976 --> 00:01:09.620
-It checks the calculation, not
-whether the source told the truth.
-
-00:01:10.150 --> 00:01:13.238
-For your own agent, wrap
-reads and writes in the SDK.
-
-00:01:13.238 --> 00:01:16.560
-Register a trusted runner to
-recompute downstream steps.
-
-00:01:17.120 --> 00:01:20.243
-Turn the case into a regression
-test. Check the replay,
-
-00:01:20.243 --> 00:01:23.650
-the blocked action, and the
-decision against your evidence.
-
-00:01:24.120 --> 00:01:27.504
-Now open Results in Neural Lab.
-These are recorded experiments
-
-00:01:27.504 --> 00:01:30.670
-on local model weights. Both
-runs exchanged every target.
-
-00:01:31.140 --> 00:01:34.701
-Only the reference passed. Two
-controls failed on the second set.
-
-00:01:34.701 --> 00:01:37.660
-Inspect the prompt pairs
-before drawing a conclusion.
-
-00:01:38.200 --> 00:01:41.725
-Bring one disputed decision. Give
-the recording to a second engineer.
-
-00:01:41.725 --> 00:01:44.330
-Can they reproduce the
-finding and verify the fix?
+00:00:44.200 --> 00:00:55.600
+Under Connect, manage Better Auth organizations and issue scoped vitryc_ API keys for CI, MCP, and log sinks.

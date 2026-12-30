@@ -1,100 +1,209 @@
-# Extending Vitryc: Business Rules, Evidence & Intervention Targets
+# Writing Policies, Guarding Writes & Connecting Log Sinks
 
-Vitryc is designed so engineers can extend **rules**, **evidence sources**, and **intervention targets** cleanly without touching core engine internals.
+> Need the full technical reference (exact trust precedence, data types, field naming rules, and operator table)? See **[docs/policies.md](policies.md)**.
+
+Vitryc separates **what an agent is allowed to do** from **how the agent thinks**. Policies are plain declarative rules (never executable code and never prompt text) evaluated in 3-valued fail-closed mode:
+
+- **`clear`** — every rule passed on real, present facts.
+- **`violation`** — at least one rule failed.
+- **`unknown`** — at least one required fact was missing (Vitryc **never** guesses pass).
 
 ---
 
-## 1. Defining & Extending Business Rules
+## 1. Progressive Policy Authoring (Simple Default → Power-Dev Overrides)
 
-Business rules are **pure declarative checks** compiled into Vitryc's 3-valued fail-closed kernel (`clear`, `violation`, `unknown`). Agents can never submit or override policy code.
+All levels compile into the exact same verified 3-valued policy kernel (`contract-v1`). Use integer units for numbers (cents, basis points, counts) and nonblank strings for identifiers.
 
-### Python (`vitryc.Contract`, `Policy`, `Rule`)
+### Level 1 — 1-Line Shorthand Dict or Starter Presets (90% of teams)
+
+You don’t even need to import `Rule` or `Policy`. Pass a plain dict straight to `vitryc.wrap(...)`:
+
+```python
+import vitryc
+
+agent = vitryc.wrap(
+    agent,
+    read=["get_*", "fetch_*"],
+    write=["send_wire"],
+    policy={
+        "amount_cents": {"max": 500_000},        # <= $5,000
+        "kyc_status": "verified",                # bare value = must equal
+        "currency": ["USD", "EUR"],              # bare list  = allowlist
+        "daily_wires": {"total_max": 1_000_000}, # cumulative sum cap
+    },
+)
+```
+
+Or start from a built-in domain preset and override just what differs:
+
+```python
+wire_policy = vitryc.policies.payments(max_amount_cents=1_000_000, currencies=["USD", "EUR", "GBP"])
+deploy_policy = vitryc.policies.deploy(max_error_rate_bps=15)
+iac_policy = vitryc.policies.iac(max_resources_changed=20, allow_destructive=False)
+refund_policy = vitryc.policies.refund(max_daily_cents=100_000)
+```
+
+### Level 2 — Layer Overrides (`.override()` / `.drop()`) & Explicit `Rule.*`
+
+Override one threshold for VIPs, staging, or a specific org without copy-pasting the base policy:
+
+```python
+vip_wire = wire_policy.override(amount_cents={"max": 2_500_000}, dual_approval="yes")
+staging_deploy = deploy_policy.override(error_rate_bps={"max": 50}).drop("telemetry_scope")
+```
+
+Same API in TypeScript (`@vitryc/sdk`):
+
+```ts
+import { policies, policy, wrap } from "@vitryc/sdk";
+
+const base = policy({ amount_cents: { max: 500_000 }, kyc_status: "verified", currency: ["USD", "EUR"] });
+const vip = base.override({ amount_cents: { max: 2_500_000 }, dual_approval: "yes" });
+const deployGuard = policies.deploy({ maxErrorRateBps: 15 });
+
+const tools = wrap(rawVercelTools, {
+  read: ["get_*"],
+  write: ["send_wire", "promote_*"],
+  policy: { send_wire: vip, "promote_*": deployGuard },
+  enforce: { send_wire: "block", "promote_*": "alert" }, // per-tool override!
+});
+```
+
+### Level 3 — Power-Dev Granularity (Custom Descriptions, Field-to-Field Rules, JSON Config, `facts=`)
+
+Use explicit `Policy(Rule.*)` when you want custom human descriptions for 2 a.m. alerts, dynamic field-to-field comparisons (`le_field`, `eq_field`), custom `facts=lambda ...` extractors, or Git/DB-stored JSON via `Policy.from_dict(...)`:
+
+```python
+from vitryc import Policy, Rule
+
+refund_policy = Policy(
+    Rule.le("Refund within customer charge", "refund_cents", "charged_cents"),
+    Rule.total_max("daily_refunds", 100_000, description="Daily refunds under $1,000"),
+)
+
+from_json = Policy.from_dict({
+    "description": "Wire release guard",
+    "rules": [
+        ["Within $5k limit", "le", "amount_cents", "daily_limit"],
+        ["Account verified", "eq", "kyc_status", "required_kyc"],
+    ],
+    "known": {"daily_limit": 500_000, "required_kyc": "verified"},
+})
+```
+
+All 7 closed operators: `eq`, `ne`, `le`, `lt`, `sum_le`, `in`, `subset`.
+
+---
+
+## 2. Evaluate Directly or Attach to Any Agent in 1 Line
+
+`Policy.evaluate(...)` automatically ignores extra unreferenced fields (such as raw PII from a tool response) unless you pass `strict=True`:
+
+```python
+wire_policy.evaluate({"amount_cents": 250_000, "kyc_status": "verified", "currency": "USD", "ssn": "ignored"})["status"]
+# -> "clear"
+
+wire_policy.evaluate({"amount_cents": 750_000, "kyc_status": "verified", "currency": "USD"})["status"]
+# -> "violation"
+
+wire_policy.evaluate({"amount_cents": 250_000})["status"]
+# -> "unknown" (missing kyc_status & currency -> fail-closed!)
+```
+
+Attach the policy straight to your agent or tool list in **one line** with `vitryc.wrap(...)`:
+
+```python
+import vitryc
+
+agent = vitryc.wrap(
+    agent,
+    read=["get_*", "fetch_*"],        # safe to reuse during forks
+    write=["send_wire", "refund_*"],  # blocked in forks; policy-gated live
+    policy=wire_policy,               # or {"send_wire": wire_policy, "refund_*": refund_policy}
+    enforce="block",                  # "block" stops bad live writes; "alert" shadow-monitors only
+    sinks=[
+        vitryc.DatadogLogSink(api_key, only_alerts=True),
+        vitryc.OtlpLogSink("https://otel.internal/v1/logs"),
+    ],
+)
+```
+
+How `vitryc.wrap` gathers facts and enforces policies before a write tool runs:
+1. Merges facts in **strict trust order**: untrusted LLM write args `<` authoritative upstream `read` outputs `<` server-side `context=` (so a prompt-injected model cannot spoof facts already established by a read tool or your backend).
+2. Strips every field not referenced by the policy before evaluation (zero PII leakage).
+3. Enforces one of three modes (`enforce=`):
+   - **`"block"`** (default): stops the live write (`0 live writes`), fires a sink alert, and raises `PolicyViolationError`.
+   - **`"deny"`**: stops the live write (`0 live writes`), fires a sink alert, and returns a structured refusal dict (`{"blocked": True, "status": ..., "failed": [...], "reason": "..."}`) so multi-step LLM agent loops recover gracefully instead of crashing. Pass `on_deny=callback` to route denials into a Slack/HITL approval queue.
+   - **`"alert"`**: records the violation and fires the alert without halting (ideal for Week 1 shadow rollouts).
+4. Wire app-wide defaults once at startup with `vitryc.configure(store=..., sinks=[...], enforce="deny", context=...)` (or `createVitryc(...)` in TypeScript). Need custom field mapping? Pass `facts=lambda *a, **kw: {...}`.
+
+---
+
+## 3. Multi-Step Contracts (`vitryc.Contract`)
+
+When an action requires multiple prior steps in order (e.g., Sanctions Screen → Treasury Limit → Wire Release), chain policies into a validated DAG:
 
 ```python
 from vitryc import Contract, Policy, Rule
 
-limit = Policy(
-    Rule.sum_le("Total refunds stay within original charge", "refunds", "charged"),
-    known={"charged": 10000},
-)
-approval = Policy(
-    Rule.eq("Manager approved refund", "passed", "required"),
-    known={"required": "yes"},
-)
+limit = Policy(Rule.total_max("wires", 500_000, description="Within daily wire limit"))
+gate = Policy(Rule.must_equal("approved", "yes", description="Dual approval granted"))
 
-refund_contract = (
-    Contract("custom-refund-v1", description="Verify refund within charge with manager approval.")
+wire_contract = (
+    Contract("treasury-wire-v1", description="Approve wire within daily limit.")
     .policy("limit", limit)
-    .policy("approval", approval)
-    .step("request", agent="Support", policy="approval")
-    .step("ledger", agent="Accounting", policy="limit", requires=["request"])
-    .step("settle", agent="Processor", policy="approval", requires=["ledger"])
-    .target("settle")
+    .policy("gate", gate)
+    .step("screen", agent="Sanctions", policy="gate")
+    .step("limit", agent="Treasury", policy="limit", requires=["screen"])
+    .step("release", agent="WireOps", policy="gate", requires=["limit"])
+    .target("release")
     .build()  # Validates operators, DAG reachability, and cycles immediately
 )
 ```
 
-Supported closed operators (all formally verified over 709,344 Boolean gate cases):
-`Rule.eq`, `Rule.ne`, `Rule.le`, `Rule.lt`, `Rule.sum_le`, `Rule.member_of` (`in`), `Rule.subset`.
+---
 
-### Missing Facts Stay Explicitly `unknown`
+## 4. Non-Blocking Log Sinks & External Trace Import
+
+Vitryc is **not** a log warehouse. Keep Datadog, OpenTelemetry, or Langfuse for firehose storage; let Vitryc send alerts into them and pull a failing trace into Studio only when you need to fork and fix it.
+
+- **Non-blocking by default:** `DatadogLogSink`, `OtlpLogSink`, `LangfuseSink`, and `HttpLogSink` enqueue onto a bounded background thread (`fail_open=True`) so a slow or down collector never stalls your live agent. Call `.flush()` before process exit or pass `fail_open=False` for strict synchronous delivery.
+- **Pull a failing external trace into Studio:**
+
 ```python
-limit.evaluate({"refunds": [4000, 2000]})["status"]  # "clear"
-limit.evaluate({"refunds": [7000, 5000]})["status"]  # "violation"
-limit.evaluate({})["status"]                         # "unknown" (never guesses pass!)
+from vitryc import ExecutionStore, import_trace_to_store
+
+store = ExecutionStore(".vitryc/traces.sqlite3")
+run = import_trace_to_store(store, otlp_or_langfuse_export, name="prod-incident-42")
 ```
 
 ---
 
-## 2. What Can You Target in an Intervention?
+## 5. Intervention Targets (Frontier vs. Open Weights)
 
-Vitryc is **explicit and honest** about what you can intervene on depending on whether you are running a **closed frontier API** or an **open-weight checkpoint**:
+Vitryc is explicit about what can be overridden on closed frontier APIs versus open-weight models:
 
 | Target | Works On | Python Builder | What It Changes |
 | :--- | :--- | :--- | :--- |
-| **`tool`** | Frontier + Open Weights | `Intervention.tool("step", output=...)` | Replace a tool or retrieval output while reusing matching earlier calls |
-| **`prompt`** | Frontier + Open Weights | `Intervention.prompt("step", system=..., context=...)` | Change system prompt or message context on a frozen prefix |
-| **`model`** | Frontier + Open Weights | `Intervention.model("step", provider="claude", model="claude-sonnet-4-6")` | Swap model/provider cleanly (e.g. Claude ↔ OpenAI ↔ Gemini ↔ Qwen) |
-| **`token`** | Frontier + Open Weights | `Intervention.token("step", max_tokens=256, temperature=0.0)` | Test sampling & token-budget constraints |
-| **`logit`** | **Open Weights only** (`src/neural/`) | `Intervention.logit("step", token_id=412, delta=+2.4)` | Steer next-token logits during forward pass |
-| **`activation`** | **Open Weights only** (`src/neural/`) | `Intervention.activation("step", layers=(9, 12))` | Patch residual-stream activations across transformer layers |
-| **`weight`** | **Open Weights only** (`src/neural/`) | `Intervention.weight("step", adapter="lora-v2")` | Compare LoRA / fine-tune weight deltas on the exact same frozen prefix |
-
-Attempting a `logit`, `activation`, or `weight` intervention on a closed frontier provider (`claude`, `openai`, `gemini`) raises an explicit error in Python (`validate_for_provider`) and a **compile-time type error** in TypeScript (`@vitryc/sdk`).
+| **`tool`** | Frontier + Open Weights | `Intervention.tool("step", output=...)` | Replace a tool or retrieval output while reusing earlier steps |
+| **`prompt`** | Frontier + Open Weights | `Intervention.prompt("step", system=..., context=...)` | Change system prompt or context on a frozen prefix |
+| **`model`** | Frontier + Open Weights | `Intervention.model("step", provider="claude", model="claude-sonnet-4-6")` | Swap model/provider on the same trace |
+| **`token`** | Frontier + Open Weights | `Intervention.token("step", max_tokens=256, temperature=0.0)` | Test sampling & token-budget settings |
+| **`logit`** | **Open Weights only** | `Intervention.logit("step", token_id=412, delta=+2.4)` | Steer next-token logits during forward pass |
+| **`activation`** | **Open Weights only** | `Intervention.activation("step", layers=(9, 12))` | Patch residual-stream activations |
+| **`weight`** | **Open Weights only** | `Intervention.weight("step", adapter="lora-v2")` | Compare LoRA / fine-tune weights on the exact same prefix |
 
 ---
 
-## 3. Would global telemetry have changed the rollout?
+## 6. Run the Domain Examples (Docker-First)
 
-From an installed checkout, choose a **new** output directory:
-
-```sh
-python -B -m examples.domains.canary_replay --out .vitryc/canary
-python -B -m examples.domains.canary_replay --check .vitryc/canary
-```
-
-The scripted agent promotes `checkout-api:sha-9a81f` on a regional reading of 2 basis points (limit: 10). The original calls a mock once. The unchanged fork attempts `promote_traffic` and records a blocked write. Replacing only the health read with a global 47 bps changes the label to `rollback_canary` with **no write span**. Nothing is deployed or rolled back.
-
-| Proposed decision | At T100 | Reviewed at T105 | No record | Wrong window |
-| --- | --- | --- | --- | --- |
-| `promote_100` | `not_seen` | `contradicted` | `unavailable` | `wrong_revision` |
-| `rollback_canary` | `not_seen` | `supported` | `unavailable` | `wrong_revision` |
-
-The global observation for `slo-window-9` was first seen at T102. Both decisions are **unknown** at T100; the later comparison is hindsight. Missing and mismatched records also stay unknown. A useful regression test for a production gate would require an eligible global window before promoting, rather than treating a regional reading as sufficient.
-
-- `events.jsonl` contains execution events. `traces.sqlite3` stores all three linked runs, their spans, and the post-run reviews. `evidence_status` summarizes the **later** review.
-- `review.json` pairs each run ID with its questions, snapshots and receipts. `--check` recomputes the receipts and checks them against the fixture and stored runs without rerunning the agent. A matching pin does not authenticate an invented `trusted-local` source.
-- [Canary](../examples/domains/cloud_deploy.py), [wire](../examples/domains/treasury_wire.py), [contract](../examples/domains/contract_compliance.py), and [triage](../examples/domains/clinical_triage.py) expose `run_playbook(store)`. Each compares the same subject and revision across branches. These are scripted illustrations, not live integrations or professional guidance. Isolated forks guard wrapped tools, not arbitrary code.
-
-## 4. Ten variations on a policy check
+Run everything inside Docker — no host Python virtualenv needed:
 
 ```sh
-python -B -m examples.domains.run_all --jsonl .vitryc/domain-events.jsonl
+# Canary deploy replay + receipt verification
+make py CMD="-m examples.domains.canary_replay --out /tmp/vitryc-canary"
+make py CMD="-m examples.domains.canary_replay --check /tmp/vitryc-canary"
+
+# All 10 regulated domain checks (Healthcare, Finance, DevOps, Legal, E-Commerce, Payments, Release, Logistics, Supply Chain, Governance)
+make py CMD="-m examples.domains.run_all --jsonl /tmp/domain-events.jsonl"
 ```
-
-This separate catalog runs **one pattern**, not the four scenarios above. Each original holds invalid input (`violation`). A fork with passing input (`clear`) reaches a blocked mock write. A second fork with missing input (`unknown`) holds for review and reports the missing fields. The JSONL sink appends events for all three runs, linked by `parent_run_id`; the temporary execution store is discarded.
-
-`Policy.evaluate` checks supplied facts, not whether those facts are true. Source names are examples only (`evidence_review: not_performed`); there is no independent support verdict. The catalog uses `unsafe_in_process=True` for local closures. Neither this mode nor process isolation is a sandbox.
-
-Covered domains ([examples/domains/catalog.py](../examples/domains/catalog.py)):
-1. **Healthcare** (`clinical-triage`) · 2. **Finance** (`treasury-wire`) · 3. **DevOps** (`cloud-deploy`) · 4. **Legal** (`contract-compliance`) · 5. **E-Commerce** (`refund-dispute`) · 6. **Payments** (`payment-review`) · 7. **Software Release** (`publish-gate`) · 8. **Logistics** (`cold-chain`) · 9. **Supply Chain** (`warehouse-dispatch`) · 10. **Governance** (`report-scope`).

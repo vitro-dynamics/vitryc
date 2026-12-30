@@ -1,0 +1,575 @@
+/**
+ * Better Auth integration for Vitryc Studio (TypeScript GraphQL + Frontend).
+ *
+ * Plugins:
+ *   - organization(): multi-tenant organizations, member roles, active-org scoping
+ *   - apiKey(): scoped `vitryc_` API keys for CLI, SDKs, MCP, and CI
+ *
+ * Local-First Default:
+ *   - `localFirst` defaults to `true` (overridable via `vitryc.json` studio.local_first
+ *     or `VITRYC_LOCAL_MODE=0`).
+ *   - On loopback in local-first mode, a local owner + default organization are
+ *     bootstrapped once and `POST /api/auth/local-session` issues a real Better Auth
+ *     HttpOnly session cookie so Studio opens with zero token copy-pasting.
+ */
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
+import { resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { apiKey } from "@better-auth/api-key";
+import { betterAuth } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
+import { organization } from "better-auth/plugins";
+import { Pool } from "pg";
+
+export interface AuthConfig {
+  /** Path to SQLite auth database (or `:memory:` for tests). Ignored when `databaseUrl` is set. */
+  authDbPath?: string;
+  /** Optional PostgreSQL 17 connection string (`VITRYC_STUDIO_DSN`). */
+  databaseUrl?: string | null;
+  /** Public base URL for Better Auth cookies & callbacks. */
+  baseURL?: string;
+  /** Secret for signing session cookies; auto-generated per instance if omitted. */
+  secret?: string;
+  /** Local-first zero-friction default on loopback. Defaults to true unless overridden. */
+  localFirst?: boolean;
+  /** Default organization display name when bootstrapping local-first mode. */
+  defaultOrgName?: string;
+  /** Optional legacy static bearer token for backward-compatible scripts/tests. */
+  legacyToken?: string;
+}
+
+export interface AuthIdentity {
+  authenticated: boolean;
+  mode: "session" | "api-key" | "legacy-token" | "local-first" | "anonymous";
+  userId: string | null;
+  email: string | null;
+  name: string;
+  organizationId: string | null;
+  organizationSlug: string | null;
+  role: string;
+  apiKeyId?: string | null;
+}
+
+export interface ApiKeySummary {
+  id: string;
+  name: string | null;
+  prefix: string | null;
+  start: string | null;
+  enabled: boolean;
+  createdAt: string;
+  expiresAt: string | null;
+  role: string;
+  organizationId: string | null;
+}
+
+export interface OrgSummary {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+}
+
+const LOCAL_EMAIL = "local@vitryc.local";
+const LOCAL_NAME = "Local Owner";
+const LOCAL_ORG_SLUG = "vitryc-local";
+
+function slugify(input: string): string {
+  const clean = input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return clean || "vitryc-org";
+}
+
+function safeHeaderEquals(actual: string | undefined, expected: string): boolean {
+  if (!actual) return false;
+  const a = createHash("sha256").update(actual, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
+}
+
+export function isLoopbackAddress(remoteAddress: string | undefined): boolean {
+  if (!remoteAddress) return true;
+  return (
+    remoteAddress === "127.0.0.1" ||
+    remoteAddress === "::1" ||
+    remoteAddress === "::ffff:127.0.0.1"
+  );
+}
+
+export function isLocalRequest(req: IncomingMessage): boolean {
+  const host = (req.headers.host ?? "").toLowerCase();
+  const hostLocal =
+    host === "" ||
+    host === "127.0.0.1" ||
+    host.startsWith("127.0.0.1:") ||
+    host === "localhost" ||
+    host.startsWith("localhost:") ||
+    host === "[::1]" ||
+    host.startsWith("[::1]:");
+  if (!hostLocal) return false;
+  // Direct host loopback, or Docker port-forwarded loopback (`127.0.0.1:PORT:PORT`)
+  const remote = req.socket?.remoteAddress;
+  if (isLoopbackAddress(remote)) return true;
+  return Boolean(
+    remote &&
+      /^(::ffff:)?(172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.|10\.)/.test(remote) &&
+      process.env.VITRYC_STUDIO_BIND === "0.0.0.0",
+  );
+}
+
+export function readLocalFirstConfig(configPath?: string): {
+  localFirst: boolean;
+  defaultOrgName: string;
+} {
+  let localFirst = true;
+  let defaultOrgName = "Vitryc Local";
+  const path = configPath ?? process.env.VITRYC_CONFIG ?? resolve(process.cwd(), "vitryc.json");
+  if (existsSync(path)) {
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as {
+        studio?: { local_first?: unknown; organization?: unknown };
+      };
+      if (typeof parsed.studio?.local_first === "boolean") {
+        localFirst = parsed.studio.local_first;
+      }
+      if (typeof parsed.studio?.organization === "string" && parsed.studio.organization.trim()) {
+        defaultOrgName = parsed.studio.organization.trim();
+      }
+    } catch {
+      // Ignore malformed optional config file and keep safe local-first default.
+    }
+  }
+  const envFlag = process.env.VITRYC_LOCAL_MODE?.trim().toLowerCase();
+  if (envFlag === "0" || envFlag === "false" || envFlag === "off") {
+    localFirst = false;
+  } else if (envFlag === "1" || envFlag === "true" || envFlag === "on") {
+    localFirst = true;
+  }
+  return { localFirst, defaultOrgName };
+}
+
+export interface StudioAuth {
+  readonly localFirst: boolean;
+  readonly handler: ReturnType<typeof toNodeHandler>;
+  readonly ready: Promise<void>;
+  getLocalBootstrap(): Promise<{
+    userId: string;
+    organizationId: string;
+    organizationSlug: string;
+    cookieHeaders: string[];
+  }>;
+  resolveRequest(req: IncomingMessage): Promise<AuthIdentity>;
+  listOrganizations(req: IncomingMessage, identity: AuthIdentity): Promise<OrgSummary[]>;
+  createOrganization(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    name: string,
+    slug?: string,
+  ): Promise<OrgSummary>;
+  setActiveOrganization(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    organizationId: string,
+  ): Promise<OrgSummary>;
+  listApiKeys(req: IncomingMessage, identity: AuthIdentity): Promise<ApiKeySummary[]>;
+  createApiKey(
+    identity: AuthIdentity,
+    opts: { name: string; role?: string; expiresInDays?: number | null },
+  ): Promise<{ key: string; record: ApiKeySummary }>;
+  revokeApiKey(req: IncomingMessage, identity: AuthIdentity, keyId: string): Promise<boolean>;
+  close(): Promise<void>;
+}
+
+export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
+  const localFirst = cfg.localFirst ?? true;
+  const defaultOrgName = cfg.defaultOrgName?.trim() || "Vitryc Local";
+  const secret =
+    cfg.secret ??
+    process.env.BETTER_AUTH_SECRET ??
+    createHash("sha256")
+      .update(`vitryc-local-secret:${cfg.authDbPath ?? ":memory:"}:${randomBytes(16).toString("hex")}`)
+      .digest("hex");
+  const baseURL = cfg.baseURL ?? process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:8129";
+
+  let sqliteDb: DatabaseSync | null = null;
+  let pgPool: Pool | null = null;
+  let database: DatabaseSync | Pool;
+
+  if (cfg.databaseUrl) {
+    pgPool = new Pool({ connectionString: cfg.databaseUrl });
+    database = pgPool;
+  } else {
+    sqliteDb = new DatabaseSync(cfg.authDbPath ?? ":memory:");
+    database = sqliteDb;
+  }
+
+  const auth = betterAuth({
+    database,
+    baseURL,
+    secret,
+    emailAndPassword: {
+      enabled: true,
+      autoSignIn: true,
+    },
+    trustedOrigins: [baseURL, "http://127.0.0.1:8129", "http://127.0.0.1:8130", "http://localhost:8129"],
+    plugins: [
+      organization({
+        allowUserToCreateOrganization: true,
+      }),
+      apiKey({
+        defaultPrefix: "vitryc_",
+        enableMetadata: true,
+        rateLimit: {
+          enabled: false,
+        },
+      }),
+    ],
+  });
+
+  const expectedLegacy = cfg.legacyToken ? `Bearer ${cfg.legacyToken}` : null;
+  const localPassword = createHash("sha256")
+    .update(`vitryc-local-owner:${secret}`)
+    .digest("hex")
+    .slice(0, 32);
+
+  let localOwner: {
+    userId: string;
+    organizationId: string;
+    organizationSlug: string;
+  } | null = null;
+
+  const ready = (async () => {
+    const { runMigrations } = await getMigrations(auth.options);
+    await runMigrations();
+    if (localFirst) {
+      await ensureLocalOwner();
+    }
+  })();
+
+  async function signInLocalOwner(): Promise<{ userId: string; cookieHeaders: string[] }> {
+    try {
+      const signed = await auth.api.signInEmail({
+        body: { email: LOCAL_EMAIL, password: localPassword },
+        asResponse: true,
+      });
+      if (signed.ok) {
+        const body = (await signed.json()) as { user: { id: string } };
+        return { userId: body.user.id, cookieHeaders: signed.headers.getSetCookie() };
+      }
+    } catch {
+      // Fall through to sign-up on first launch.
+    }
+    const created = await auth.api.signUpEmail({
+      body: { email: LOCAL_EMAIL, password: localPassword, name: LOCAL_NAME },
+      asResponse: true,
+    });
+    const body = (await created.json()) as { user: { id: string } };
+    return { userId: body.user.id, cookieHeaders: created.headers.getSetCookie() };
+  }
+
+  async function ensureLocalOwner(): Promise<{
+    userId: string;
+    organizationId: string;
+    organizationSlug: string;
+    cookieHeaders: string[];
+  }> {
+    const { userId, cookieHeaders } = await signInLocalOwner();
+    const cookieHeader = cookieHeaders.map((c) => c.split(";")[0]).join("; ");
+    const headers = new Headers(cookieHeader ? { cookie: cookieHeader } : {});
+
+    const existing = (await auth.api.listOrganizations({ headers })) as
+      | Array<{ id: string; name: string; slug: string }>
+      | undefined;
+    let org = existing?.find((o) => o.slug === LOCAL_ORG_SLUG) ?? existing?.[0];
+    if (!org) {
+      org = (await auth.api.createOrganization({
+        body: { name: defaultOrgName, slug: LOCAL_ORG_SLUG },
+        headers,
+      })) as { id: string; name: string; slug: string };
+    }
+    await auth.api.setActiveOrganization({
+      body: { organizationId: org.id },
+      headers,
+    });
+    localOwner = {
+      userId,
+      organizationId: org.id,
+      organizationSlug: org.slug,
+    };
+    return { ...localOwner, cookieHeaders };
+  }
+
+  async function resolveRequest(req: IncomingMessage): Promise<AuthIdentity> {
+    await ready;
+    const headers = fromNodeHeaders(req.headers);
+
+    // 1. Better Auth API Key (x-api-key or Authorization: Bearer vitryc_...)
+    const authHeader = req.headers.authorization;
+    const headerApiKey =
+      (typeof req.headers["x-api-key"] === "string" ? req.headers["x-api-key"].trim() : "") ||
+      (authHeader?.startsWith("Bearer vitryc_") ? authHeader.slice(7).trim() : "");
+
+    if (headerApiKey) {
+      const verification = (await auth.api.verifyApiKey({
+        body: { key: headerApiKey },
+      })) as {
+        valid: boolean;
+        key?: {
+          id: string;
+          userId?: string;
+          referenceId?: string;
+          name?: string | null;
+          metadata?: Record<string, unknown> | null;
+        } | null;
+      };
+      if (verification.valid && verification.key) {
+        const meta = verification.key.metadata ?? {};
+        const orgId =
+          typeof meta.organizationId === "string"
+            ? meta.organizationId
+            : localOwner?.organizationId ?? null;
+        const role = typeof meta.role === "string" ? meta.role : "owner";
+        return {
+          authenticated: true,
+          mode: "api-key",
+          userId: verification.key.userId ?? verification.key.referenceId ?? null,
+          email: null,
+          name: verification.key.name || "API Key",
+          organizationId: orgId,
+          organizationSlug:
+            typeof meta.organizationSlug === "string"
+              ? meta.organizationSlug
+              : localOwner?.organizationSlug ?? null,
+          role,
+          apiKeyId: verification.key.id,
+        };
+      }
+      return {
+        authenticated: false,
+        mode: "anonymous",
+        userId: null,
+        email: null,
+        name: "Anonymous",
+        organizationId: null,
+        organizationSlug: null,
+        role: "anonymous",
+      };
+    }
+
+    // 2. Better Auth session cookie
+    const session = (await auth.api.getSession({ headers })) as {
+      user: { id: string; email: string; name: string };
+      session: { activeOrganizationId?: string | null };
+    } | null;
+    if (session?.user) {
+      const activeOrgId = session.session.activeOrganizationId ?? localOwner?.organizationId ?? null;
+      return {
+        authenticated: true,
+        mode: "session",
+        userId: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        organizationId: activeOrgId,
+        organizationSlug: localOwner?.organizationSlug ?? null,
+        role: "owner",
+      };
+    }
+
+    // 3. Optional legacy static token (constant-time)
+    if (expectedLegacy) {
+      if (safeHeaderEquals(authHeader, expectedLegacy)) {
+        return {
+          authenticated: true,
+          mode: "legacy-token",
+          userId: localOwner?.userId ?? "legacy-owner",
+          email: LOCAL_EMAIL,
+          name: LOCAL_NAME,
+          organizationId: localOwner?.organizationId ?? null,
+          organizationSlug: localOwner?.organizationSlug ?? LOCAL_ORG_SLUG,
+          role: "owner",
+        };
+      }
+      // When a legacy static token is explicitly configured and localFirst is disabled, reject.
+      if (!localFirst) {
+        return {
+          authenticated: false,
+          mode: "anonymous",
+          userId: null,
+          email: null,
+          name: "Anonymous",
+          organizationId: null,
+          organizationSlug: null,
+          role: "anonymous",
+        };
+      }
+    }
+
+    // 4. Local-first zero-friction loopback default (only when no invalid credentials were supplied)
+    if (localFirst && !authHeader && isLocalRequest(req)) {
+      if (!localOwner) await ensureLocalOwner();
+      return {
+        authenticated: true,
+        mode: "local-first",
+        userId: localOwner?.userId ?? null,
+        email: LOCAL_EMAIL,
+        name: LOCAL_NAME,
+        organizationId: localOwner?.organizationId ?? null,
+        organizationSlug: localOwner?.organizationSlug ?? LOCAL_ORG_SLUG,
+        role: "owner",
+      };
+    }
+
+    return {
+      authenticated: false,
+      mode: "anonymous",
+      userId: null,
+      email: null,
+      name: "Anonymous",
+      organizationId: null,
+      organizationSlug: null,
+      role: "anonymous",
+    };
+  }
+
+  async function headersForIdentity(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+  ): Promise<Headers> {
+    if (identity.mode === "session") {
+      return fromNodeHeaders(req.headers);
+    }
+    const { cookieHeaders } = await ensureLocalOwner();
+    const cookieHeader = cookieHeaders.map((c) => c.split(";")[0]).join("; ");
+    return new Headers(cookieHeader ? { cookie: cookieHeader } : {});
+  }
+
+  function toKeySummary(raw: Record<string, unknown>): ApiKeySummary {
+    const meta = (raw.metadata && typeof raw.metadata === "object"
+      ? raw.metadata
+      : {}) as Record<string, unknown>;
+    return {
+      id: String(raw.id ?? ""),
+      name: typeof raw.name === "string" ? raw.name : null,
+      prefix: typeof raw.prefix === "string" ? raw.prefix : "vitryc_",
+      start: typeof raw.start === "string" ? raw.start : null,
+      enabled: raw.enabled !== false,
+      createdAt:
+        raw.createdAt instanceof Date
+          ? raw.createdAt.toISOString()
+          : String(raw.createdAt ?? new Date().toISOString()),
+      expiresAt:
+        raw.expiresAt instanceof Date
+          ? raw.expiresAt.toISOString()
+          : typeof raw.expiresAt === "string"
+            ? raw.expiresAt
+            : null,
+      role: typeof meta.role === "string" ? meta.role : "owner",
+      organizationId: typeof meta.organizationId === "string" ? meta.organizationId : null,
+    };
+  }
+
+  return {
+    localFirst,
+    handler: toNodeHandler(auth),
+    ready,
+    async getLocalBootstrap() {
+      await ready;
+      return ensureLocalOwner();
+    },
+    resolveRequest,
+    async listOrganizations(req, identity) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const list = (await auth.api.listOrganizations({ headers })) as
+        | Array<{ id: string; name: string; slug: string }>
+        | undefined;
+      return (list ?? []).map((o) => ({
+        id: o.id,
+        name: o.name,
+        slug: o.slug,
+        role: identity.role,
+      }));
+    },
+    async createOrganization(req, identity, name, slug) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const cleanName = name.trim();
+      if (!cleanName) throw new Error("Organization name is required");
+      const created = (await auth.api.createOrganization({
+        body: { name: cleanName, slug: slug?.trim() ? slugify(slug) : slugify(cleanName) },
+        headers,
+      })) as { id: string; name: string; slug: string };
+      return { id: created.id, name: created.name, slug: created.slug, role: "owner" };
+    },
+    async setActiveOrganization(req, identity, organizationId) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const updated = (await auth.api.setActiveOrganization({
+        body: { organizationId },
+        headers,
+      })) as { id: string; name: string; slug: string };
+      if (localOwner && identity.userId === localOwner.userId) {
+        localOwner = {
+          userId: localOwner.userId,
+          organizationId: updated.id,
+          organizationSlug: updated.slug,
+        };
+      }
+      return { id: updated.id, name: updated.name, slug: updated.slug, role: identity.role };
+    },
+    async listApiKeys(req, identity) {
+      await ready;
+      const userId = identity.userId ?? localOwner?.userId;
+      if (!userId) return [];
+      const headers = await headersForIdentity(req, identity);
+      const res = (await auth.api.listApiKeys({
+        query: {},
+        headers,
+      })) as { apiKeys?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
+      const items = Array.isArray(res) ? res : (res?.apiKeys ?? []);
+      return items.map(toKeySummary);
+    },
+    async createApiKey(identity, opts) {
+      await ready;
+      const userId = identity.userId ?? localOwner?.userId;
+      if (!userId) throw new Error("Authenticated user required to create an API key");
+      const name = opts.name.trim();
+      if (!name) throw new Error("API key name is required");
+      const expiresIn =
+        opts.expiresInDays && opts.expiresInDays > 0 ? Math.floor(opts.expiresInDays * 86400) : undefined;
+      const created = (await auth.api.createApiKey({
+        body: {
+          name,
+          userId,
+          prefix: "vitryc_",
+          ...(expiresIn ? { expiresIn } : {}),
+          metadata: {
+            organizationId: identity.organizationId ?? localOwner?.organizationId ?? null,
+            organizationSlug: identity.organizationSlug ?? localOwner?.organizationSlug ?? null,
+            role: opts.role ?? "owner",
+          },
+        },
+      })) as Record<string, unknown> & { key: string };
+      return { key: created.key, record: toKeySummary(created) };
+    },
+    async revokeApiKey(req, identity, keyId) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      await auth.api.deleteApiKey({
+        body: { keyId },
+        headers,
+      });
+      return true;
+    },
+    async close() {
+      if (sqliteDb) sqliteDb.close();
+      if (pgPool) await pgPool.end();
+    },
+  };
+}

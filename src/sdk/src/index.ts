@@ -18,17 +18,33 @@ import {
 } from "./providers.ts";
 
 export { MODEL_CATALOG, type InstrumentConfig, type ModelFor, type ProviderId };
+import { definePolicy, type PolicyShorthand } from "./rules.ts";
 export {
   Rule,
   defineContract,
   defineIntervention,
+  definePolicy,
+  policies,
+  policy,
+  type CompiledPolicy,
   type ContractSpec,
+  type EvaluatedPolicyVerdict,
+  type FieldConstraint,
+  type FieldConstraintObject,
+  type InlineRule,
   type InterventionSpec,
+  type KnownValue,
   type OpenWeightProvider,
+  type PolicyCheckResult,
+  type PolicyKey,
+  type PolicyShorthand,
   type PolicySpec,
   type RequirementSpec,
+  type RuleInput,
   type RuleOperator,
   type RuleTuple,
+  type TypedFieldConstraint,
+  type TypedPolicyShorthand,
 } from "./rules.ts";
 
 export type StepKind = "model" | "tool" | "retrieval" | "agent";
@@ -575,4 +591,318 @@ export function vitrycMiddleware<P extends ProviderId = ProviderId>(opts?: {
         execute: () => doStream(),
       }),
   };
+}
+
+export type EnforceMode = "block" | "deny" | "alert";
+
+export interface PolicyVerdict {
+  status: "clear" | "violation" | "unknown";
+  failed?: string[];
+  missing?: string[];
+}
+
+export interface PolicyDenial {
+  blocked: true;
+  status: "violation" | "unknown";
+  tool: string;
+  failed: string[];
+  missing: string[];
+  reason: string;
+}
+
+export type ContextSource = Record<string, unknown> | (() => Record<string, unknown>);
+export type OnDenyHook = (toolName: string, denial: PolicyDenial) => unknown;
+
+export interface PolicyLike {
+  evaluate: (facts: Record<string, unknown>) => PolicyVerdict;
+}
+
+function formatDenialReason(toolName: string, verdict: PolicyVerdict): string {
+  const detail = verdict.failed?.length
+    ? `failed rules: ${verdict.failed.join(", ")}`
+    : verdict.missing?.length
+      ? `missing facts: ${verdict.missing.join(", ")}`
+      : verdict.status;
+  return `Policy ${verdict.status} before "${toolName}": ${detail}`;
+}
+
+export class PolicyViolationError extends Error {
+  readonly toolName: string;
+  readonly verdict: PolicyVerdict;
+
+  constructor(toolName: string, verdict: PolicyVerdict) {
+    super(formatDenialReason(toolName, verdict));
+    this.name = "PolicyViolationError";
+    this.toolName = toolName;
+    this.verdict = verdict;
+  }
+}
+
+export interface VitrycDefaults {
+  enforce?: EnforceMode | Record<string, EnforceMode>;
+  context?: ContextSource;
+  onDeny?: OnDenyHook;
+  onEvent?: (event: Record<string, unknown>) => void;
+}
+
+let defaultConfig: VitrycDefaults = {};
+
+/** Configure app-wide `@vitryc/sdk` defaults once at startup (overridable per `wrap()` call). */
+export function configure(cfg: VitrycDefaults): VitrycDefaults {
+  defaultConfig = { ...defaultConfig, ...cfg };
+  return { ...defaultConfig };
+}
+
+/** Reset global `configure()` defaults (useful in tests). */
+export function resetConfig(): void {
+  defaultConfig = {};
+}
+
+export interface WrapOptions {
+  effect?: SideEffect;
+  effects?: Record<string, SideEffect>;
+  read?: string | string[];
+  write?: string | string[];
+  external?: string | string[];
+  /** Fail-closed default: unmatched tools default to "write" (blocked in fork replay) unless overridden. */
+  defaultEffect?: SideEffect;
+  /** Optional deterministic policy (CompiledPolicy, shorthand dict, or { toolPattern: Policy }). */
+  policy?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>;
+  /** "block" (throws), "deny" (returns structured refusal to LLM), "alert" (shadow), or per-tool map. */
+  enforce?: EnforceMode | Record<string, EnforceMode>;
+  /** Optional fact extractor; defaults to untrusted tool args < authoritative reads < trusted context. */
+  facts?: (...args: unknown[]) => Record<string, unknown>;
+  /** Unspoofable server-side context (e.g. actor role, tenantId, environment). */
+  context?: ContextSource;
+  /** Optional hook called on blocked/denied writes (e.g. HITL Slack approval queue). */
+  onDeny?: OnDenyHook;
+  /** Optional sink callback receiving policy verdicts and alerts. */
+  onEvent?: (event: Record<string, unknown>) => void;
+}
+
+function matchGlob(name: string, patterns?: string | string[]): boolean {
+  if (!patterns) return false;
+  const list = Array.isArray(patterns) ? patterns : [patterns];
+  return list.some((pat) => {
+    if (pat === name) return true;
+    const escaped = pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+    return new RegExp(`^${escaped}$`).test(name);
+  });
+}
+
+function resolveTsEffect(name: string, opts: WrapOptions = {}): SideEffect {
+  if (opts.effect) return opts.effect;
+  if (opts.effects?.[name]) return opts.effects[name];
+  if (matchGlob(name, opts.write)) return "write";
+  if (matchGlob(name, opts.external)) return "external";
+  if (matchGlob(name, opts.read)) return "read";
+  return opts.defaultEffect ?? "write";
+}
+
+function resolveTsPolicy(
+  name: string,
+  pol?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>,
+): PolicyLike | undefined {
+  if (!pol) return undefined;
+  if (typeof (pol as PolicyLike).evaluate === "function") return pol as PolicyLike;
+  const entries = Object.entries(pol);
+  if (!entries.length) return undefined;
+  const isToolMap = entries.every(([, v]) => v && typeof (v as PolicyLike).evaluate === "function");
+  if (!isToolMap) {
+    return definePolicy(pol as PolicyShorthand);
+  }
+  const map = pol as Record<string, PolicyLike>;
+  if (map[name]) return map[name];
+  for (const [pat, item] of Object.entries(map)) {
+    if (matchGlob(name, pat)) return item;
+  }
+  return undefined;
+}
+
+function resolveTsEnforce(name: string, enforce?: EnforceMode | Record<string, EnforceMode>): EnforceMode {
+  if (!enforce) return "block";
+  if (typeof enforce === "string") return enforce;
+  if (enforce[name]) return enforce[name]!;
+  for (const [pat, mode] of Object.entries(enforce)) {
+    if (matchGlob(name, pat)) return mode;
+  }
+  return "block";
+}
+
+function evalTsContext(source?: ContextSource): Record<string, unknown> {
+  if (!source) return {};
+  return typeof source === "function" ? source() : source;
+}
+
+function extractTsFacts(args: unknown[], contextSources: ContextSource[]): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  // 1. Lowest trust: LLM-supplied write tool arguments
+  for (const arg of args) {
+    if (arg && typeof arg === "object" && !Array.isArray(arg)) {
+      Object.assign(merged, arg as Record<string, unknown>);
+    }
+  }
+  // 2. Authoritative upstream read outputs (cannot be spoofed by write args)
+  const active = traceStorage.getStore();
+  if (active) {
+    for (const step of active.run.steps) {
+      if (step.effect === "read" && step.output && typeof step.output === "object" && !Array.isArray(step.output)) {
+        Object.assign(merged, step.output as Record<string, unknown>);
+      }
+    }
+  }
+  // 3. Highest trust: server-side trusted context
+  for (const src of contextSources) {
+    Object.assign(merged, evalTsContext(src));
+  }
+  return merged;
+}
+
+function executeWithPolicy<T>(
+  name: string,
+  effect: SideEffect,
+  args: unknown[],
+  opts: WrapOptions,
+  fn: () => Promise<T> | T,
+): Promise<T> | T {
+  const activePolicy = effect === "read" ? undefined : resolveTsPolicy(name, opts.policy);
+  if (activePolicy) {
+    const enforce = resolveTsEnforce(name, opts.enforce ?? defaultConfig.enforce);
+    const contextSources: ContextSource[] = [];
+    if (defaultConfig.context) contextSources.push(defaultConfig.context);
+    if (opts.context) contextSources.push(opts.context);
+    const facts = opts.facts
+      ? { ...opts.facts(...args), ...Object.assign({}, ...contextSources.map(evalTsContext)) }
+      : extractTsFacts(args, contextSources);
+    const verdict = activePolicy.evaluate(facts);
+    const onEvent = opts.onEvent ?? defaultConfig.onEvent;
+    onEvent?.({
+      type: `policy.${verdict.status}`,
+      name,
+      status: verdict.status !== "clear" && (enforce === "block" || enforce === "deny") ? "blocked" : verdict.status,
+      evidence_status: verdict.status,
+      enforce,
+      failed: verdict.failed ?? [],
+      missing: verdict.missing ?? [],
+    });
+    if (verdict.status !== "clear" && (enforce === "block" || enforce === "deny")) {
+      const denial: PolicyDenial = {
+        blocked: true,
+        status: verdict.status,
+        tool: name,
+        failed: verdict.failed ?? [],
+        missing: verdict.missing ?? [],
+        reason: formatDenialReason(name, verdict),
+      };
+      const onDeny = opts.onDeny ?? defaultConfig.onDeny;
+      const hookResult = onDeny?.(name, denial);
+      if (enforce === "deny") {
+        return (hookResult !== undefined ? hookResult : denial) as unknown as T;
+      }
+      throw new PolicyViolationError(name, verdict);
+    }
+  }
+  return fn();
+}
+
+/**
+ * Create a scoped Vitryc client with pre-bound defaults (zero module globals for DI / multi-tenant apps).
+ */
+export function createVitryc(defaults: VitrycDefaults) {
+  return {
+    wrap<T>(target: T, opts: WrapOptions = {}): T {
+      const mergedContext: ContextSource | undefined =
+        defaults.context && opts.context
+          ? () => ({ ...evalTsContext(defaults.context), ...evalTsContext(opts.context) })
+          : opts.context ?? defaults.context;
+      return wrap(target, {
+        ...defaults,
+        ...opts,
+        context: mergedContext,
+      });
+    },
+    trace,
+    fork,
+  };
+}
+
+/**
+ * 1-line drop-in wrapper for Vercel AI SDK tool maps, tool arrays, or functions.
+ * Unmatched tools default fail-closed ("write") unless matched by `read` or `defaultEffect: "read"`.
+ * Pass `policy` + `enforce: "block" | "alert"` to evaluate deterministic rules before live writes run.
+ */
+export function wrap<T>(target: T, opts: WrapOptions = {}): T {
+  if (typeof target === "function") {
+    const fn = target as (...args: unknown[]) => unknown;
+    const name = fn.name || "wrapped_fn";
+    const effect = resolveTsEffect(name, opts);
+    return ((...args: unknown[]) =>
+      runStep({
+        name,
+        kind: effect === "read" ? "retrieval" : "tool",
+        effect,
+        input: args.length === 1 ? args[0] : args,
+        execute: () => executeWithPolicy(name, effect, args, opts, () => fn(...args)),
+      })) as unknown as T;
+  }
+
+  if (Array.isArray(target)) {
+    return target.map((item) => wrap(item, opts)) as unknown as T;
+  }
+
+  if (target && typeof target === "object") {
+    const rec = target as Record<string, unknown>;
+    if (typeof rec.execute === "function") {
+      const name = typeof rec.name === "string" ? rec.name : "tool";
+      const effect = resolveTsEffect(name, opts);
+      const origExec = rec.execute as (...args: unknown[]) => unknown;
+      return {
+        ...rec,
+        execute: (...args: unknown[]) =>
+          runStep({
+            name,
+            kind: effect === "read" ? "retrieval" : "tool",
+            effect,
+            input: args.length === 1 ? args[0] : args,
+            execute: () => executeWithPolicy(name, effect, args, opts, () => origExec.apply(rec, args)),
+          }),
+      } as unknown as T;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(rec)) {
+      if (typeof value === "function") {
+        const effect = resolveTsEffect(key, opts);
+        const fn = value as (...args: unknown[]) => unknown;
+        out[key] = (...args: unknown[]) =>
+          runStep({
+            name: key,
+            kind: effect === "read" ? "retrieval" : "tool",
+            effect,
+            input: args.length === 1 ? args[0] : args,
+            execute: () => executeWithPolicy(key, effect, args, opts, () => fn(...args)),
+          });
+      } else if (value && typeof value === "object" && typeof (value as Record<string, unknown>).execute === "function") {
+        const toolObj = value as Record<string, unknown>;
+        const effect = resolveTsEffect(key, opts);
+        const origExec = toolObj.execute as (...args: unknown[]) => unknown;
+        out[key] = {
+          ...toolObj,
+          execute: (...args: unknown[]) =>
+            runStep({
+              name: key,
+              kind: effect === "read" ? "retrieval" : "tool",
+              effect,
+              input: args.length === 1 ? args[0] : args,
+              execute: () =>
+                executeWithPolicy(key, effect, args, opts, () => origExec.apply(toolObj, args)),
+            }),
+        };
+      } else {
+        out[key] = value;
+      }
+    }
+    return out as T;
+  }
+
+  return target;
 }

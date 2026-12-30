@@ -600,3 +600,33 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   assert.deepEqual(JSON.parse(overridesJson), { "sp-1": { output: { limit: 5000 } } });
   assert.equal(window.location.hash, `#/${main}/devtools/run-fork-1`);
 });
+
+test("local-first loopback session opens Studio without pasting a token, and sign-out stays signed out", async () => {
+  const localWin = new Window({
+    url: "http://127.0.0.1:8129/",
+    settings: {
+      enableJavaScriptEvaluation: true,
+      suppressInsecureJavaScriptEnvironmentWarning: true,
+    },
+  });
+  try {
+    const localDoc = localWin.document;
+    localDoc.body.innerHTML = '<div id="root"></div>';
+    server.hook = (path) => {
+      if (path === "/api/local-session") return [200, { mode: "local-first", token: TOKEN }];
+    };
+    localWin.fetch = server.fetch;
+    localWin.eval(script);
+    await until(() => localDoc.body.textContent.includes("Refund dispute"), "auto-opened overview");
+    assert.equal(localDoc.querySelector("#token"), null);
+    const signOutBtn = [...localDoc.querySelectorAll("button")].find(
+      (b) => (b.getAttribute("aria-label") ?? b.textContent).trim() === "Sign out",
+    );
+    assert.ok(signOutBtn);
+    signOutBtn.click();
+    await until(() => localDoc.querySelector("#token"), "login gate after explicit sign-out");
+  } finally {
+    server.hook = null;
+    localWin.happyDOM.close();
+  }
+});

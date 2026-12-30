@@ -19,6 +19,13 @@ FROM web AS test-web
 COPY src/studio/web/test/ test/
 CMD ["npm", "test"]
 
+FROM node:24-bookworm-slim AS server-deps
+WORKDIR /server
+COPY src/studio/server/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY src/studio/server/src/ src/
+COPY src/studio/server/tsconfig.json ./
+
 # Offline distribution: static browser lab plus a standard-library loopback runner.
 FROM python:3.12-slim AS neural-package
 WORKDIR /kit
@@ -40,7 +47,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git openssh-client \
     && rm -rf /var/lib/apt/lists/*
-COPY pyproject.toml ./
+COPY pyproject.toml LICENSE NOTICE README.md ./
 COPY src/ src/
 RUN pip install --no-cache-dir -e ".[studio,dev]"
 
@@ -50,20 +57,47 @@ COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json run.py ./
 COPY examples/ examples/
+COPY infra/ infra/
 ENTRYPOINT ["python", "-B"]
 CMD ["-m", "vitryc.commands.cli"]
 
-# Standalone Studio server container (works with Postgres+Electric or local SQLite)
+FROM dev AS test-core
+ENTRYPOINT ["python", "-B", "-m", "unittest", "discover", "-s", "src/engine", "-t", "."]
+
+FROM dev AS test-studio
+ENTRYPOINT ["python", "-B", "-m", "unittest", "src/studio/test_electric_proxy.py", "src/studio/test_local_studio_e2e.py"]
+
+# Unified TypeScript Better Auth + Pothos GraphQL Gateway (front door for `make up`)
+FROM python-base AS gateway
+ENV HOME=/data \
+    VITRYC_STUDIO_BIND=0.0.0.0 \
+    VITRYC_STUDIO_PORT=8129 \
+    VITRYC_PYTHON=python3
+COPY --from=server-deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=server-deps /server /vitryc/src/studio/server
+COPY vitryc.json ./
+COPY examples/registry_agent.py examples/stress_chain.py examples/
+RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
+    && mkdir -p /data/.vitryc \
+    && chmod 700 /data /data/.vitryc \
+    && chown -R vitryc:vitryc /data \
+    && chmod -R u=rwX,go=rX src examples vitryc.json
+USER 10001:10001
+STOPSIGNAL SIGINT
+EXPOSE 8129
+ENTRYPOINT ["node", "--experimental-strip-types", "/vitryc/src/studio/server/src/main.ts"]
+
+# Default production stage: Standalone Studio server (Postgres 17 + Electric Sync)
 FROM python-base AS studio
 ENV HOME=/data \
     VITRYC_STUDIO_BIND=0.0.0.0
 RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
-    && chmod 700 /data \
-    && mkdir -p /data/.local/share/vitryc-studio /data/.vitryc /data/reviews \
+    && mkdir -p /data/.local/share /data/.vitryc /data/reviews \
+    && chmod 700 /data /data/.local /data/.local/share /data/.vitryc /data/reviews \
     && chown -R vitryc:vitryc /data
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json ./
-COPY examples/registry_agent.py examples/registry_agent.py
+COPY examples/registry_agent.py examples/stress_chain.py examples/
 COPY examples/integrations/outcome_review.py examples/integrations/self_host_ai.py examples/integrations/
 # Private checkouts may have 0700/0600 modes. Normalize only packaged code and assets.
 RUN chmod -R u=rwX,go=rX src examples vitryc.json
@@ -71,10 +105,4 @@ USER 10001:10001
 STOPSIGNAL SIGINT
 EXPOSE 8129
 ENTRYPOINT ["python", "-B", "-m", "src.studio"]
-CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129", "--db", "/data/.vitryc/traces.sqlite3"]
-
-FROM dev AS test-core
-ENTRYPOINT ["python", "-B", "-m", "unittest", "discover", "-s", "src/engine", "-t", "."]
-
-FROM dev AS test-studio
-ENTRYPOINT ["python", "-B", "-m", "unittest", "src/studio/test_electric_proxy.py", "src/studio/test_local_studio_e2e.py"]
+CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129"]

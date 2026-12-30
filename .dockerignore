@@ -1,5 +1,8 @@
 **
 !pyproject.toml
+!LICENSE
+!NOTICE
+!README.md
 !vitryc.json
 !run.py
 !src/__init__.py
@@ -13,7 +16,10 @@
 !src/studio/web/fonts/**
 !src/studio/web/src/**
 !src/studio/web/test/**
+!src/studio/server/*.json
+!src/studio/server/src/**
 !examples/**
+!infra/**
 !src/neural/*.py
 !src/neural/README.md
 !src/neural/inputs.json

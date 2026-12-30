@@ -23,20 +23,29 @@ class CiDogfoodTests(unittest.TestCase):
         self.assertTrue(first["checks"]["differential"]["receipt_verified"])
         self.assertEqual(first["checks"]["localization"]["status"], "lead")
 
-        body_one = ci_dogfood.render_comment(first)
+        body_one = ci_dogfood.render_comment(first, studio_url="https://studio.vitryc.dev")
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
-        self.assertIn("VITRYC · Verification Record", body_one)
-        self.assertIn("Replay recorded reads. Guard wrapped writes. Check decisions against fixture records.", body_one)
-        self.assertIn("Policies Tested", body_one)
+        self.assertIn("Vitryc Check — Passed", body_one)
+        self.assertIn("What We Checked", body_one)
         self.assertIn("`publish-v1`", body_one)
         self.assertIn("`security-root-cause-v1`", body_one)
-        self.assertIn("Write Lock", body_one)
-        self.assertIn("Anti-Masking Security Coverage", body_one)
-        self.assertIn("Next Steps:", body_one)
-        self.assertIn("Patched with fix", body_one)
+        self.assertIn("`wire-limit-v1`", body_one)
+        self.assertIn("`deploy-guard-v1`", body_one)
+        self.assertIn("https://studio.vitryc.dev/#/default/devtools", body_one)
+        self.assertIn("https://studio.vitryc.dev/#/default/devtools?q=build_summary", body_one)
+        self.assertIn("Vitryc Cloud Studio", body_one)
+        self.assertIn("Datadog", body_one)
+        self.assertIn("anti-masking", body_one.lower())
+        self.assertIn("All clear to merge:", body_one)
+        self.assertIn("Changed with fix", body_one)
         self.assertNotIn("3ee094", body_one.lower())
 
-        # Multi-policy PR comment surfaces failing policies first with clear Action Required steps
+        # Local fallback when VITRYC_STUDIO_URL is unset links to local Studio with cloud setup tip
+        local_body = ci_dogfood.render_comment(first, studio_url="")
+        self.assertIn("http://127.0.0.1:8129/#/default/devtools", local_body)
+        self.assertIn("VITRYC_STUDIO_URL", local_body)
+
+        # Multi-policy PR comment surfaces failing policies first with clickable Studio drill-down
         multi = {
             **first,
             "all_passed": False,
@@ -45,9 +54,10 @@ class CiDogfoodTests(unittest.TestCase):
                 {"id": "wire-v1", "description": "Treasury wire stays under daily limit.", "passed": False, "live_writes": 0, "candidate": "read_wire_policy", "receipt_pin": "cccc3333dddd4444"},
             ],
         }
-        multi_body = ci_dogfood.render_comment(multi)
+        multi_body = ci_dogfood.render_comment(multi, studio_url="https://studio.vitryc.dev")
         self.assertIn("1/2 policies", multi_body)
-        self.assertIn("Action Required", multi_body)
+        self.assertIn("Action required before merge:", multi_body)
+        self.assertIn("https://studio.vitryc.dev/#/default/devtools?q=read_wire_policy", multi_body)
         self.assertLess(multi_body.index("`wire-v1`"), multi_body.index("`refund-v1`"))
 
         second = ci_dogfood.run_checks(

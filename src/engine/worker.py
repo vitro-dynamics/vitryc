@@ -10,13 +10,48 @@ by default and reuse Vitryc's process-isolated fork guard.
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 import json
 from pathlib import Path
 import sys
 from typing import Any
 
-from vitryc.execution import ExecutionStore, compare_runs
+from vitryc.execution import RUNNERS, ExecutionStore, compare_runs
+from vitryc.execution_store import is_postgres_dsn, test_postgres_connection
 from vitryc.fork_guard import ForkUnavailable
+from vitryc.sdk.suggest import auto_localize, suggest_fixes
+
+
+def _ensure_builtin_runners() -> None:
+    if find_spec("src.studio.api.devtools") is not None:
+        import src.studio.api.devtools  # noqa: F401
+    if find_spec("examples.registry_agent") is not None:
+        from examples import registry_agent
+
+        if RUNNERS.get("release-check") is None:
+            RUNNERS.register("release-check", registry_agent.run)
+    if find_spec("examples.stress_chain") is not None:
+        import examples.stress_chain  # noqa: F401
+
+
+def _serialize_suggestion(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "span_id": item["span_id"],
+        "seq": item["seq"],
+        "name": item["name"],
+        "kind": item["kind"],
+        "effect": item["effect"],
+        "score": item["score"],
+        "reasons": list(item.get("reasons", [])),
+        "currentOutputJson": (
+            json.dumps(item["current_output"]) if item.get("current_output") is not None else None
+        ),
+        "suggestedOverrideJson": (
+            json.dumps(item["suggested_override"])
+            if item.get("suggested_override") is not None
+            else None
+        ),
+    }
 
 
 def _serialize_span(s: dict[str, Any]) -> dict[str, Any]:
@@ -78,11 +113,49 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             ],
         }
 
+    if op == "test_db":
+        dsn = req.get("dsn")
+        if not isinstance(dsn, str) or not dsn.strip():
+            return {"ok": False, "code": "BAD_INPUT", "error": "Missing postgresql:// connection URL"}
+        try:
+            probe = test_postgres_connection(dsn.strip())
+            return {
+                "ok": True,
+                "result": {
+                    "ok": probe["ok"],
+                    "backend": probe["backend"],
+                    "targetRedacted": probe["target_redacted"],
+                    "database": probe["database"],
+                    "serverVersion": probe["server_version"],
+                    "walLevel": probe["wal_level"],
+                    "electricReady": probe["electric_ready"],
+                    "latencyMs": probe["latency_ms"],
+                },
+            }
+        except Exception as exc:
+            return {"ok": False, "code": "DB_ERROR", "error": str(exc)}
+
     db_raw = req.get("db")
     if not isinstance(db_raw, str) or not db_raw.strip():
-        return {"ok": False, "code": "BAD_INPUT", "error": "Missing db path"}
-    store = ExecutionStore(Path(db_raw).expanduser().resolve())
+        return {"ok": False, "code": "BAD_INPUT", "error": "Missing db path or postgresql:// URL"}
+    db_target: str | Path = (
+        db_raw.strip() if is_postgres_dsn(db_raw) else Path(db_raw).expanduser().resolve()
+    )
+    store = ExecutionStore(db_target)
     try:
+        if op == "db_status":
+            info = store.info()
+            return {
+                "ok": True,
+                "result": {
+                    "backend": info["backend"],
+                    "targetRedacted": info["target_redacted"],
+                    "schemaVersion": info["schema_version"],
+                    "runCount": info["run_count"],
+                    "projectId": info["project_id"],
+                },
+            }
+
         if op == "list_runs":
             rows = store.list_runs()
             return {"ok": True, "result": [_serialize_run({**row, "spans": []}) for row in rows]}
@@ -103,7 +176,53 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
                 return {"ok": False, "code": "NOT_FOUND", "error": "Run not found"}
             return {"ok": True, "result": _serialize_comparison(compare_runs(left, right))}
 
+        if op == "suggest_fixes":
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            limit = int(req.get("limit", 5))
+            return {
+                "ok": True,
+                "result": [_serialize_suggestion(s) for s in suggest_fixes(found, limit=limit)],
+            }
+
+        if op == "auto_localize":
+            _ensure_builtin_runners()
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+            runner = RUNNERS.get(runner_name)
+            if runner is None:
+                raise ForkUnavailable(
+                    f"No registered runner for '{runner_name}'; cannot run guarded auto-localization."
+                )
+            max_candidates = int(req.get("maxCandidates", 3))
+            loc = auto_localize(
+                store,
+                run_id,
+                agent_fn=runner,
+                max_candidates=max(1, min(max_candidates, 6)),
+            )
+            return {
+                "ok": True,
+                "result": {
+                    "run_id": loc["run_id"],
+                    "span_count": loc["span_count"],
+                    "suspects": [_serialize_suggestion(s) for s in loc["suspects"]],
+                    "tested": loc["tested"],
+                    "confirmed": loc["confirmed"],
+                },
+            }
+
         if op == "fork_run":
+            _ensure_builtin_runners()
             from src.studio.api import devtools
 
             run_id = req.get("runId")
@@ -146,7 +265,29 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
         store.close()
 
 
+def _serve_stdio() -> int:
+    """Persistent NDJSON stdio worker loop (avoids cold Python startup per GraphQL call)."""
+    _ensure_builtin_runners()
+    for line in sys.stdin:
+        raw = line.strip()
+        if not raw:
+            continue
+        try:
+            req = json.loads(raw)
+            if not isinstance(req, dict):
+                raise ValueError("Expected JSON object")
+        except Exception as exc:
+            resp: dict[str, Any] = {"ok": False, "code": "BAD_INPUT", "error": str(exc)}
+        else:
+            resp = handle_request(req)
+        sys.stdout.write(json.dumps(resp, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+    return 0
+
+
 def main() -> int:
+    if "--serve" in sys.argv[1:]:
+        return _serve_stdio()
     raw = sys.stdin.read().strip()
     if not raw:
         print(json.dumps({"ok": False, "code": "BAD_INPUT", "error": "Empty request"}))

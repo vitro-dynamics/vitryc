@@ -1,13 +1,26 @@
-"""Local-first SQLite persistence for Vitryc execution traces, spans, and forks."""
+"""Unified Postgres-first persistence for Vitryc execution traces, spans, and forks.
+
+Preferred backend: PostgreSQL 17 (local Docker Postgres + Electric Sync, or any
+deployed Postgres such as Neon, Supabase, Northflank, AWS RDS, or standalone Postgres).
+Automatically activates whenever a ``postgresql://`` / ``postgres://`` URL is passed or
+present in ``VITRYC_DATABASE_URL`` / ``VITRYC_STUDIO_DSN`` / ``DATABASE_URL``.
+
+Zero-dependency fallback: ``:memory:`` (or a local ``.sqlite3`` path) stays available
+for offline unit tests and zero-dep SDK runs when no Postgres URL is configured.
+"""
 
 from __future__ import annotations
 
 from contextlib import contextmanager
-import json
+from datetime import datetime
+import os
 from pathlib import Path
 import sqlite3
 import threading
+import time
 from typing import Any, Iterator
+from urllib.parse import urlparse, urlunparse
+from uuid import UUID
 
 from vitryc.execution_models import (
     RunRecord,
@@ -19,6 +32,143 @@ from vitryc.execution_models import (
 )
 
 SCHEMA_VERSION = 2
+DEFAULT_PROJECT_ID = "00000000-0000-0000-0000-000000000000"
+
+
+def is_postgres_dsn(value: str | Path | None) -> bool:
+    if not isinstance(value, str):
+        return False
+    low = value.strip().lower()
+    return low.startswith("postgresql://") or low.startswith("postgres://")
+
+
+def redact_dsn(dsn: str) -> str:
+    """Return a display-safe target string with any database password redacted."""
+    if not is_postgres_dsn(dsn):
+        return dsn
+    parsed = urlparse(dsn)
+    netloc = parsed.hostname or "localhost"
+    if parsed.port:
+        netloc = f"{netloc}:{parsed.port}"
+    if parsed.username:
+        auth = f"{parsed.username}:***" if parsed.password is not None else parsed.username
+        netloc = f"{auth}@{netloc}"
+    return urlunparse((parsed.scheme, netloc, parsed.path or "", "", "", ""))
+
+
+def _normalize_project_uuid(project_id: str | None) -> str:
+    raw = (project_id or os.getenv("VITRYC_PROJECT_ID") or DEFAULT_PROJECT_ID).strip()
+    try:
+        return str(UUID(raw))
+    except ValueError:
+        return DEFAULT_PROJECT_ID
+
+
+def _iso_or_none(val: Any) -> str | None:
+    if val is None:
+        return None
+    if isinstance(val, datetime):
+        return val.isoformat()
+    return str(val)
+
+
+def _decode_json_field(val: Any) -> Any:
+    if val is None:
+        return None
+    if isinstance(val, str):
+        return _from_json(val)
+    return val
+
+
+def test_postgres_connection(dsn: str, *, timeout: float = 5.0) -> dict[str, Any]:
+    """Run a read-only ``SELECT 1`` + version check against a PostgreSQL URL."""
+    if not is_postgres_dsn(dsn):
+        raise ValueError("Expected a postgresql:// or postgres:// connection URL")
+    try:
+        import psycopg
+    except ImportError as exc:
+        raise RuntimeError(
+            "PostgreSQL driver 'psycopg' is not installed. Run inside Docker (`make up`) or install `vitryc[studio]`."
+        ) from exc
+
+    t0 = time.monotonic()
+    with psycopg.connect(dsn, connect_timeout=max(1, int(timeout))) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_database(), current_setting('server_version'), current_setting('wal_level')")
+            row = cur.fetchone()
+    latency_ms = round((time.monotonic() - t0) * 1000.0, 2)
+    return {
+        "ok": True,
+        "backend": "postgres",
+        "target_redacted": redact_dsn(dsn),
+        "database": str(row[0]) if row else "",
+        "server_version": str(row[1]) if row else "",
+        "wal_level": str(row[2]) if row else "",
+        "electric_ready": bool(row and str(row[2]) == "logical"),
+        "latency_ms": latency_ms,
+    }
+
+
+_PG_SCHEMA_SQL = """
+CREATE SCHEMA IF NOT EXISTS vitryc_sync;
+
+CREATE TABLE IF NOT EXISTS vitryc_sync.schema_migrations (
+    version integer PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TABLE IF NOT EXISTS vitryc_sync.runs (
+    id text PRIMARY KEY,
+    project_id uuid NOT NULL,
+    name text NOT NULL CHECK (length(name) BETWEEN 1 AND 512),
+    mode text NOT NULL DEFAULT 'recorded',
+    status text NOT NULL CHECK (status IN ('running', 'ok', 'error', 'blocked')),
+    parent_run_id text REFERENCES vitryc_sync.runs(id),
+    forked_from_span_id text,
+    overrides_json jsonb NOT NULL DEFAULT '{}'::jsonb,
+    evidence_status text CHECK (evidence_status IS NULL OR evidence_status IN ('clear', 'unknown', 'violation')),
+    evidence_json jsonb,
+    metadata_json jsonb NOT NULL DEFAULT '{}'::jsonb,
+    decision_json jsonb,
+    started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    finished_at timestamptz,
+    latency_ms double precision NOT NULL DEFAULT 0,
+    input_tokens bigint NOT NULL DEFAULT 0,
+    output_tokens bigint NOT NULL DEFAULT 0
+);
+
+ALTER TABLE vitryc_sync.runs
+    ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'recorded';
+
+CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
+    id text PRIMARY KEY,
+    project_id uuid NOT NULL,
+    run_id text NOT NULL REFERENCES vitryc_sync.runs(id) ON DELETE CASCADE,
+    seq integer NOT NULL CHECK (seq >= 0),
+    parent_id text,
+    name text NOT NULL CHECK (length(name) BETWEEN 1 AND 512),
+    kind text NOT NULL CHECK (kind IN ('agent', 'model', 'tool', 'retrieval', 'evidence', 'custom')),
+    effect text NOT NULL DEFAULT 'read' CHECK (effect IN ('read', 'write', 'external', 'unknown')),
+    status text NOT NULL DEFAULT 'ok' CHECK (status IN ('ok', 'error', 'blocked', 'replayed')),
+    model text,
+    input_json jsonb,
+    output_json jsonb,
+    context_json jsonb,
+    error text,
+    input_tokens bigint NOT NULL DEFAULT 0,
+    output_tokens bigint NOT NULL DEFAULT 0,
+    latency_ms double precision NOT NULL DEFAULT 0,
+    replayed_from_span_id text,
+    overridden boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (run_id, seq)
+);
+
+CREATE INDEX IF NOT EXISTS idx_vitryc_runs_project ON vitryc_sync.runs(project_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vitryc_spans_run ON vitryc_sync.spans(run_id, seq);
+
+INSERT INTO vitryc_sync.schema_migrations(version) VALUES (1), (2) ON CONFLICT DO NOTHING;
+"""
 
 _MIGRATIONS: list[tuple[int, str]] = [
     (
@@ -83,21 +233,96 @@ _MIGRATIONS: list[tuple[int, str]] = [
 ]
 
 
-class ExecutionStore:
-    """Local-first SQLite store for agent execution traces, spans, and forks."""
+_MIGRATE_LOCK = threading.Lock()
 
-    def __init__(self, path: str | Path = ":memory:") -> None:
-        self.path = str(path)
+
+class ExecutionStore:
+    """Unified Postgres-first execution store (with zero-dep ``:memory:``/SQLite fallback).
+
+    Pass a PostgreSQL connection URL (``postgresql://...``) for Docker Postgres 17 +
+    Electric Sync or any managed Postgres (Neon, Supabase, Northflank, RDS), or call
+    ``ExecutionStore.from_env()`` to pick up ``VITRYC_DATABASE_URL`` / ``VITRYC_STUDIO_DSN`` /
+    ``DATABASE_URL`` automatically. Zero-arg ``ExecutionStore()`` defaults to ``":memory:"``
+    so unit tests remain isolated and zero-dependency.
+    """
+
+    @classmethod
+    def from_env(
+        cls,
+        *,
+        fallback: str | Path = ":memory:",
+        project_id: str | None = None,
+    ) -> ExecutionStore:
+        """Open Postgres from VITRYC_DATABASE_URL / VITRYC_STUDIO_DSN / DATABASE_URL, or fallback."""
+        env_dsn = (
+            os.getenv("VITRYC_DATABASE_URL")
+            or os.getenv("VITRYC_STUDIO_DSN")
+            or os.getenv("DATABASE_URL")
+        )
+        target = env_dsn.strip() if env_dsn and env_dsn.strip() else fallback
+        return cls(target, project_id=project_id)
+
+    def __init__(
+        self,
+        path: str | Path = ":memory:",
+        *,
+        project_id: str | None = None,
+    ) -> None:
+        resolved = str(path)
+
+        self.path = resolved
+        self.project_id = _normalize_project_uuid(project_id)
+        self.backend = "postgres" if is_postgres_dsn(resolved) else "sqlite"
         self._memory_conn: sqlite3.Connection | None = None
         self._memory_lock = threading.RLock()  # Threads share the one in-memory connection.
-        if self.path != ":memory:":
+        self._pg_conn: Any = None
+        self._pg_lock = threading.RLock()
+
+        if self.backend == "sqlite" and self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._migrate()
+
+    def safe_target(self) -> str:
+        return redact_dsn(self.path)
+
+    def info(self) -> dict[str, Any]:
+        return {
+            "backend": self.backend,
+            "target_redacted": self.safe_target(),
+            "schema_version": self.schema_version(),
+            "project_id": self.project_id,
+            "run_count": self.count_runs(),
+        }
 
     def close(self) -> None:
         if self._memory_conn is not None:
             self._memory_conn.close()
             self._memory_conn = None
+        if self._pg_conn is not None:
+            try:
+                self._pg_conn.close()
+            finally:
+                self._pg_conn = None
+
+    def _connect_pg(self) -> Any:
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgreSQL driver 'psycopg' is required for postgresql:// stores. "
+                "Run inside Docker (`make up`) or install `vitryc[studio]`."
+            ) from exc
+        if self._pg_conn is None or self._pg_conn.closed:
+            self._pg_conn = psycopg.connect(self.path, row_factory=dict_row, connect_timeout=10)
+        return self._pg_conn
+
+    @contextmanager
+    def _pg_tx(self) -> Iterator[Any]:
+        with self._pg_lock:
+            conn = self._connect_pg()
+            with conn.transaction():
+                yield conn
 
     def _connect(self) -> sqlite3.Connection:
         if self.path == ":memory:":
@@ -108,6 +333,7 @@ class ExecutionStore:
             return self._memory_conn
         conn = sqlite3.connect(self.path, timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 10000")
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = FULL")
         conn.execute("PRAGMA foreign_keys = ON")
@@ -127,7 +353,11 @@ class ExecutionStore:
             conn.close()
 
     def _migrate(self) -> None:
-        with self._tx() as conn:
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                conn.execute(_PG_SCHEMA_SQL)
+            return
+        with _MIGRATE_LOCK, self._tx() as conn:
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS schema_migrations "
                 "(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
@@ -138,21 +368,134 @@ class ExecutionStore:
             }
             for version, sql in _MIGRATIONS:
                 if version not in current:
-                    conn.executescript(sql)
+                    if version == 2:
+                        cols = {r["name"] for r in conn.execute("PRAGMA table_info(runs)").fetchall()}
+                        if "mode" not in cols:
+                            conn.execute(sql.strip())
+                    else:
+                        conn.executescript(sql)
                     conn.execute(
                         "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
                         (version, _utc_now()),
                     )
 
     def schema_version(self) -> int:
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                row = conn.execute(
+                    "SELECT COALESCE(MAX(version), 0) AS v FROM vitryc_sync.schema_migrations"
+                ).fetchone()
+                return int(row["v"]) if row else 0
         with self._tx() as conn:
             row = conn.execute(
                 "SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations"
             ).fetchone()
             return int(row["v"])
 
+    def count_runs(self) -> int:
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                row = conn.execute("SELECT COUNT(*) AS c FROM vitryc_sync.runs").fetchone()
+                return int(row["c"]) if row else 0
+        with self._tx() as conn:
+            row = conn.execute("SELECT COUNT(*) AS c FROM runs").fetchone()
+            return int(row["c"]) if row else 0
+
     def save_run(self, run: RunRecord) -> None:
         ordered_spans = sorted(run.spans, key=lambda s: s.seq)
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO vitryc_sync.runs (
+                        id, project_id, name, mode, status, parent_run_id, forked_from_span_id,
+                        overrides_json, evidence_status, evidence_json, metadata_json,
+                        started_at, finished_at, latency_ms, input_tokens, output_tokens, decision_json
+                    ) VALUES (
+                        %s, %s::uuid, %s, %s, %s, %s, %s,
+                        %s::jsonb, %s, %s::jsonb, %s::jsonb,
+                        %s::timestamptz, %s::timestamptz, %s, %s, %s, %s::jsonb
+                    )
+                    ON CONFLICT (id) DO UPDATE SET
+                        mode = EXCLUDED.mode,
+                        status = EXCLUDED.status,
+                        name = EXCLUDED.name,
+                        evidence_status = EXCLUDED.evidence_status,
+                        evidence_json = EXCLUDED.evidence_json,
+                        metadata_json = EXCLUDED.metadata_json,
+                        finished_at = EXCLUDED.finished_at,
+                        latency_ms = EXCLUDED.latency_ms,
+                        input_tokens = EXCLUDED.input_tokens,
+                        output_tokens = EXCLUDED.output_tokens,
+                        decision_json = EXCLUDED.decision_json
+                    """,
+                    (
+                        run.id,
+                        self.project_id,
+                        run.name,
+                        run.mode,
+                        run.status,
+                        run.parent_run_id,
+                        run.forked_from_span_id,
+                        _canonical(run.overrides),
+                        run.evidence_status,
+                        _json_or_none(run.evidence),
+                        _canonical(run.metadata),
+                        run.started_at,
+                        run.finished_at,
+                        run.latency_ms,
+                        run.input_tokens,
+                        run.output_tokens,
+                        _json_or_none(run.decision),
+                    ),
+                )
+                for span in ordered_spans:
+                    conn.execute(
+                        """
+                        INSERT INTO vitryc_sync.spans (
+                            id, project_id, run_id, seq, parent_id, name, kind, effect, status,
+                            model, input_json, output_json, context_json, error,
+                            input_tokens, output_tokens, latency_ms,
+                            replayed_from_span_id, overridden, created_at
+                        ) VALUES (
+                            %s, %s::uuid, %s, %s, %s, %s, %s, %s, %s,
+                            %s, %s::jsonb, %s::jsonb, %s::jsonb, %s,
+                            %s, %s, %s,
+                            %s, %s, %s::timestamptz
+                        )
+                        ON CONFLICT (id) DO UPDATE SET
+                            seq = EXCLUDED.seq,
+                            status = EXCLUDED.status,
+                            output_json = EXCLUDED.output_json,
+                            error = EXCLUDED.error,
+                            latency_ms = EXCLUDED.latency_ms,
+                            overridden = EXCLUDED.overridden
+                        """,
+                        (
+                            span.id,
+                            self.project_id,
+                            span.run_id,
+                            span.seq,
+                            span.parent_id,
+                            span.name,
+                            span.kind,
+                            span.effect,
+                            span.status,
+                            span.model,
+                            _json_or_none(span.input),
+                            _json_or_none(span.output),
+                            _json_or_none(span.context),
+                            span.error,
+                            span.input_tokens,
+                            span.output_tokens,
+                            span.latency_ms,
+                            span.replayed_from_span_id,
+                            bool(span.overridden),
+                            span.created_at,
+                        ),
+                    )
+            return
+
         with self._tx() as conn:
             conn.execute(
                 """
@@ -227,13 +570,26 @@ class ExecutionStore:
                 )
 
     def get_run(self, run_id: str) -> RunRecord | None:
-        with self._tx() as conn:
-            row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
-            if row is None:
-                return None
-            span_rows = conn.execute(
-                "SELECT * FROM spans WHERE run_id = ? ORDER BY seq ASC", (run_id,)
-            ).fetchall()
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                row = conn.execute(
+                    "SELECT * FROM vitryc_sync.runs WHERE id = %s", (run_id,)
+                ).fetchone()
+                if row is None:
+                    return None
+                span_rows = conn.execute(
+                    "SELECT * FROM vitryc_sync.spans WHERE run_id = %s ORDER BY seq ASC",
+                    (run_id,),
+                ).fetchall()
+        else:
+            with self._tx() as conn:
+                row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+                if row is None:
+                    return None
+                span_rows = conn.execute(
+                    "SELECT * FROM spans WHERE run_id = ? ORDER BY seq ASC", (run_id,)
+                ).fetchall()
+
         spans = [
             SpanRecord(
                 id=s["id"],
@@ -245,65 +601,79 @@ class ExecutionStore:
                 effect=s["effect"],
                 status=s["status"],
                 model=s["model"],
-                input=_from_json(s["input_json"]),
-                output=_from_json(s["output_json"]),
-                context=_from_json(s["context_json"]),
+                input=_decode_json_field(s["input_json"]),
+                output=_decode_json_field(s["output_json"]),
+                context=_decode_json_field(s["context_json"]),
                 error=s["error"],
                 input_tokens=int(s["input_tokens"]),
                 output_tokens=int(s["output_tokens"]),
                 latency_ms=float(s["latency_ms"]),
                 replayed_from_span_id=s["replayed_from_span_id"],
                 overridden=bool(s["overridden"]),
-                created_at=s["created_at"],
+                created_at=_iso_or_none(s["created_at"]) or _utc_now(),
             )
             for s in span_rows
         ]
+        overrides_val = _decode_json_field(row["overrides_json"])
+        metadata_val = _decode_json_field(row["metadata_json"])
         return RunRecord(
             id=row["id"],
             name=row["name"],
-            mode=row["mode"] if "mode" in row.keys() else "recorded",
+            mode=row["mode"] if "mode" in row.keys() and row["mode"] else "recorded",
             status=row["status"],
             parent_run_id=row["parent_run_id"],
             forked_from_span_id=row["forked_from_span_id"],
-            overrides=json.loads(row["overrides_json"]),
+            overrides=overrides_val if isinstance(overrides_val, dict) else {},
             evidence_status=row["evidence_status"],
-            evidence=_from_json(row["evidence_json"]),
-            metadata=json.loads(row["metadata_json"]),
-            started_at=row["started_at"],
-            finished_at=row["finished_at"],
+            evidence=_decode_json_field(row["evidence_json"]),
+            metadata=metadata_val if isinstance(metadata_val, dict) else {},
+            started_at=_iso_or_none(row["started_at"]) or _utc_now(),
+            finished_at=_iso_or_none(row["finished_at"]),
             latency_ms=float(row["latency_ms"]),
             input_tokens=int(row["input_tokens"]),
             output_tokens=int(row["output_tokens"]),
-            decision=_from_json(row["decision_json"]),
+            decision=_decode_json_field(row["decision_json"]),
             spans=spans,
         )
 
     def list_runs(self, limit: int = 100) -> list[dict[str, Any]]:
-        with self._tx() as conn:
-            rows = conn.execute(
-                """
-                SELECT r.*, (SELECT COUNT(*) FROM spans s WHERE s.run_id = r.id) AS span_count
-                FROM runs r
-                ORDER BY r.started_at DESC
-                LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT r.*, (SELECT COUNT(*) FROM vitryc_sync.spans s WHERE s.run_id = r.id) AS span_count
+                    FROM vitryc_sync.runs r
+                    ORDER BY r.started_at DESC
+                    LIMIT %s
+                    """,
+                    (limit,),
+                ).fetchall()
+        else:
+            with self._tx() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT r.*, (SELECT COUNT(*) FROM spans s WHERE s.run_id = r.id) AS span_count
+                    FROM runs r
+                    ORDER BY r.started_at DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
         return [
             {
                 "id": r["id"],
                 "name": r["name"],
-                "mode": r["mode"] if "mode" in r.keys() else "recorded",
+                "mode": r["mode"] if "mode" in r.keys() and r["mode"] else "recorded",
                 "status": r["status"],
                 "parent_run_id": r["parent_run_id"],
                 "forked_from_span_id": r["forked_from_span_id"],
                 "evidence_status": r["evidence_status"],
-                "started_at": r["started_at"],
-                "finished_at": r["finished_at"],
+                "started_at": _iso_or_none(r["started_at"]) or _utc_now(),
+                "finished_at": _iso_or_none(r["finished_at"]),
                 "latency_ms": round(float(r["latency_ms"]), 3),
                 "input_tokens": int(r["input_tokens"]),
                 "output_tokens": int(r["output_tokens"]),
-                "decision": _from_json(r["decision_json"]),
+                "decision": _decode_json_field(r["decision_json"]),
                 "span_count": int(r["span_count"]),
             }
             for r in rows

@@ -175,3 +175,384 @@ print(s.run.id)
     void linkDir;
   }
 });
+
+test("Better Auth local-first mode, organization plugin, vitryc_ API keys, and 20-step autoLocalize", async () => {
+  const work = mkdtempSync(join(tmpdir(), "vitryc-ts-auth-"));
+  symlinkSync(join(REPO, "src/engine"), join(work, "vitryc"));
+  const db = join(work, "traces.sqlite3");
+  const pythonPath = `${work}:${REPO}`;
+
+  // Seed a realistic 20-step production chain (buried stale read at step #8)
+  const seed20 = `
+from pathlib import Path
+from examples import stress_chain
+from vitryc.execution import ExecutionStore
+store = ExecutionStore(Path(${JSON.stringify(db)}))
+print(stress_chain.record(store))
+store.close()
+`;
+  const run20Id = execFileSync("python3", ["-B", "-c", seed20], {
+    env: { ...process.env, PYTHONPATH: pythonPath },
+    encoding: "utf8",
+  }).trim();
+
+  const worker = new PythonEngineWorker({ pythonPath, cwd: REPO });
+  const { server } = createStudioServer({
+    db,
+    worker,
+    localFirst: true,
+    auth: { defaultOrgName: "Vitro Local" },
+  });
+
+  await new Promise<void>((res) => server.listen(0, "127.0.0.1", () => res()));
+  const { port } = server.address() as AddressInfo;
+  const origin = `http://127.0.0.1:${port}`;
+  const gqlUrl = `${origin}/api/projects/demo-proj/graphql`;
+
+  try {
+    // 1. Local-first session bootstrap issues a real Better Auth HttpOnly cookie
+    const bootRes = await fetch(`${origin}/api/auth/local-session`, { method: "POST" });
+    assert.equal(bootRes.status, 200);
+    const bootBody = (await bootRes.json()) as {
+      mode: string;
+      userId: string;
+      organizationId: string;
+      organizationSlug: string;
+    };
+    assert.equal(bootBody.mode, "local-first");
+    assert.ok(bootBody.userId);
+    assert.ok(bootBody.organizationId);
+    const setCookies = bootRes.headers.getSetCookie();
+    assert.ok(setCookies.length > 0, "Expected Better Auth Set-Cookie header");
+    const cookieHeader = setCookies.map((c) => c.split(";")[0]).join("; ");
+
+    // 2. Cookie session authenticates GraphQL viewer & lists default organization
+    const viewerRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query:
+          "{ viewer { authenticated mode localFirst activeOrganizationId organizations { id name slug } } }",
+      }),
+    });
+    assert.equal(viewerRes.status, 200);
+    const viewerJson = (await viewerRes.json()) as {
+      data: {
+        viewer: {
+          authenticated: boolean;
+          mode: string;
+          localFirst: boolean;
+          activeOrganizationId: string;
+          organizations: Array<{ id: string; name: string; slug: string }>;
+        };
+      };
+    };
+    assert.equal(viewerJson.data.viewer.authenticated, true);
+    assert.equal(viewerJson.data.viewer.mode, "session");
+    assert.equal(viewerJson.data.viewer.localFirst, true);
+    assert.ok(viewerJson.data.viewer.organizations.length >= 1);
+
+    // 3. Create & switch Better Auth organization
+    const orgRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation { createOrganization(name: "Vitro Core", slug: "vitro-core") { id name slug role } }`,
+      }),
+    });
+    const orgJson = (await orgRes.json()) as {
+      data: { createOrganization: { id: string; name: string; slug: string } };
+    };
+    assert.equal(orgJson.data.createOrganization.slug, "vitro-core");
+
+    const switchRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation Switch($orgId: ID!) { setActiveOrganization(organizationId: $orgId) { id slug } }`,
+        variables: { orgId: orgJson.data.createOrganization.id },
+      }),
+    });
+    const switchJson = (await switchRes.json()) as {
+      data: { setActiveOrganization: { id: string; slug: string } };
+    };
+    assert.equal(switchJson.data.setActiveOrganization.slug, "vitro-core");
+
+    // 4. Generate vitryc_ API key via Better Auth apiKey plugin, authenticate with it, then revoke it
+    const keyRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation { createApiKey(name: "ci-runner", role: "writer", expiresInDays: 7) { key record { id name prefix enabled role } } }`,
+      }),
+    });
+    const keyJson = (await keyRes.json()) as {
+      data: {
+        createApiKey: {
+          key: string;
+          record: { id: string; name: string; prefix: string; enabled: boolean; role: string };
+        };
+      };
+    };
+    const apiKeySecret = keyJson.data.createApiKey.key;
+    const apiKeyId = keyJson.data.createApiKey.record.id;
+    assert.ok(apiKeySecret.startsWith("vitryc_"), "Expected vitryc_ prefix on API key");
+    assert.equal(keyJson.data.createApiKey.record.role, "writer");
+
+    // Authenticate using x-api-key header (and Bearer vitryc_...)
+    const apiKeyAuthRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKeySecret },
+      body: JSON.stringify({ query: "{ viewer { authenticated mode name role } }" }),
+    });
+    const apiKeyAuthJson = (await apiKeyAuthRes.json()) as {
+      data: { viewer: { authenticated: boolean; mode: string; name: string; role: string } };
+    };
+    assert.equal(apiKeyAuthJson.data.viewer.authenticated, true);
+    assert.equal(apiKeyAuthJson.data.viewer.mode, "api-key");
+    assert.equal(apiKeyAuthJson.data.viewer.role, "writer");
+
+    // Revoke API key and confirm immediate rejection
+    const revokeRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation Revoke($id: ID!) { revokeApiKey(keyId: $id) }`,
+        variables: { id: apiKeyId },
+      }),
+    });
+    const revokeJson = (await revokeRes.json()) as { data: { revokeApiKey: boolean } };
+    assert.equal(revokeJson.data.revokeApiKey, true);
+
+    const revokedAttempt = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKeySecret },
+      body: JSON.stringify({ query: "{ viewer { authenticated } }" }),
+    });
+    assert.equal(revokedAttempt.status, 401);
+
+    // 5. Automated suspect-step ranking & guarded autoLocalize on a 20-step production trace (0 live writes)
+    const suggestRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `query Suggest($id: ID!) { suggestFixes(runId: $id, limit: 3) { seq name score suggestedOverrideJson reasons } }`,
+        variables: { id: run20Id },
+      }),
+    });
+    const suggestJson = (await suggestRes.json()) as {
+      data: {
+        suggestFixes: Array<{
+          seq: number;
+          name: string;
+          score: number;
+          suggestedOverrideJson: string | null;
+        }>;
+      };
+    };
+    assert.equal(suggestJson.data.suggestFixes[0]?.seq, 8);
+    assert.equal(suggestJson.data.suggestFixes[0]?.name, "fetch_canary_error_budget");
+    assert.ok(suggestJson.data.suggestFixes[0]?.suggestedOverrideJson);
+
+    const locRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation AutoLoc($id: ID!) {
+          autoLocalize(runId: $id, maxCandidates: 3) {
+            run_id
+            span_count
+            confirmed { seq name fork_decision fork_evidence replayed_steps blocked_writes resolved }
+          }
+        }`,
+        variables: { id: run20Id },
+      }),
+    });
+    const locJson = (await locRes.json()) as {
+      data: {
+        autoLocalize: {
+          span_count: number;
+          confirmed: {
+            seq: number;
+            name: string;
+            fork_decision: string;
+            fork_evidence: string;
+            replayed_steps: number;
+            blocked_writes: number;
+            resolved: boolean;
+          } | null;
+        };
+      };
+    };
+    assert.equal(locJson.data.autoLocalize.span_count, 20);
+    assert.ok(locJson.data.autoLocalize.confirmed);
+    assert.equal(locJson.data.autoLocalize.confirmed.seq, 8);
+    assert.equal(locJson.data.autoLocalize.confirmed.name, "fetch_canary_error_budget");
+    assert.equal(locJson.data.autoLocalize.confirmed.fork_decision, "rollback");
+    assert.equal(locJson.data.autoLocalize.confirmed.fork_evidence, "clear");
+    assert.equal(locJson.data.autoLocalize.confirmed.replayed_steps, 8);
+    assert.equal(locJson.data.autoLocalize.confirmed.blocked_writes, 0);
+    assert.equal(locJson.data.autoLocalize.confirmed.resolved, true);
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus, and reportCiCheck", async () => {
+  const { createHmac } = await import("node:crypto");
+  const work = mkdtempSync(join(tmpdir(), "vitryc-billing-test-"));
+  const db = join(work, "traces.sqlite3");
+  const webhookSecret = "whsec_test_vitryc_123";
+  const { server } = createStudioServer({
+    db,
+    localFirst: true,
+    billing: { stripeWebhookSecret: webhookSecret },
+    githubApp: { studioUrl: "https://studio.vitryc.dev", webhookSecret: "ghwh_test_vitryc_123" },
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const qRes = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `{
+          viewer { activeOrganizationId }
+          billingPlans { id name priceMonthlyUsd trialDays }
+          billingStatus { organizationId planId status }
+          githubAppStatus { configured studioUrl installUrl }
+        }`,
+      }),
+    });
+    assert.equal(qRes.status, 200);
+    const qJson = (await qRes.json()) as {
+      data: {
+        viewer: { activeOrganizationId: string };
+        billingPlans: Array<{ id: string; priceMonthlyUsd: number; trialDays: number }>;
+        billingStatus: { planId: string };
+        githubAppStatus: { configured: boolean; studioUrl: string };
+      };
+    };
+    assert.equal(qJson.data.billingPlans.length, 3);
+    assert.equal(qJson.data.billingPlans.find((p) => p.id === "team")?.trialDays, 14);
+    assert.equal(qJson.data.billingPlans.find((p) => p.id === "free")?.trialDays, 0);
+    assert.equal(qJson.data.billingStatus.planId, "free");
+    assert.equal(qJson.data.githubAppStatus.studioUrl, "https://studio.vitryc.dev");
+
+    const orgId = qJson.data.viewer.activeOrganizationId;
+    const payload = JSON.stringify({
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          customer: "cus_test_1",
+          subscription: "sub_test_1",
+          payment_status: "no_payment_required",
+          metadata: { organizationId: orgId, planId: "team" },
+        },
+      },
+    });
+    const badWh = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": "t=1,v1=deadbeef" },
+      body: payload,
+    });
+    assert.equal(badWh.status, 400);
+
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = createHmac("sha256", webhookSecret).update(`${ts}.${payload}`, "utf8").digest("hex");
+    const okWh = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": `t=${ts},v1=${sig}` },
+      body: payload,
+    });
+    assert.equal(okWh.status, 200);
+
+    const afterPlan = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ billingStatus { planId status } }" }),
+    });
+    const afterJson = (await afterPlan.json()) as { data: { billingStatus: { planId: string; status: string } } };
+    assert.equal(afterJson.data.billingStatus.planId, "team");
+    assert.equal(afterJson.data.billingStatus.status, "trialing");
+
+    // Verify subscription conversion from trialing -> active via subscription.updated webhook
+    const subActivePayload = JSON.stringify({
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_test_1",
+          customer: "cus_test_1",
+          status: "active",
+        },
+      },
+    });
+    const subSig = createHmac("sha256", webhookSecret).update(`${ts}.${subActivePayload}`, "utf8").digest("hex");
+    const subRes = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": `t=${ts},v1=${subSig}` },
+      body: subActivePayload,
+    });
+    assert.equal(subRes.status, 200);
+    const afterActive = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ billingStatus { planId status } }" }),
+    });
+    const afterActiveJson = (await afterActive.json()) as { data: { billingStatus: { planId: string; status: string } } };
+    assert.equal(afterActiveJson.data.billingStatus.planId, "team");
+    assert.equal(afterActiveJson.data.billingStatus.status, "active");
+
+    const repRes = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `mutation Rep($r: String!) { reportCiCheck(recordJson: $r) { delivered mode title detailsUrl } }`,
+        variables: {
+          r: JSON.stringify({
+            repository: "vitro-dynamics/vitryc",
+            commit: "abc1234",
+            pr: 16,
+            all_passed: true,
+            policies: [{ id: "deploy-guard-v1", description: "Private Postgres", passed: true, live_writes: 0 }],
+          }),
+        },
+      }),
+    });
+    assert.equal(repRes.status, 200);
+    const repJson = (await repRes.json()) as {
+      data: { reportCiCheck: { mode: string; detailsUrl: string; title: string } };
+    };
+    assert.equal(repJson.data.reportCiCheck.mode, "dry-run");
+    assert.equal(repJson.data.reportCiCheck.detailsUrl, "https://studio.vitryc.dev/#/default/devtools");
+    assert.ok(repJson.data.reportCiCheck.title.includes("1/1 policies passed"));
+
+    // Verify GitHub App webhook HMAC-SHA256 (reject bad sig, accept signed ping)
+    const ghBody = JSON.stringify({ zen: "Keep it simple.", repository: { full_name: "vitro-dynamics/vitryc" } });
+    const badGh = await fetch(`${baseUrl}/api/github/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-github-event": "ping", "x-hub-signature-256": "sha256=deadbeef" },
+      body: ghBody,
+    });
+    assert.equal(badGh.status, 401);
+
+    const ghSig = `sha256=${createHmac("sha256", "ghwh_test_vitryc_123").update(ghBody, "utf8").digest("hex")}`;
+    const okGh = await fetch(`${baseUrl}/api/github/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-github-event": "ping", "x-hub-signature-256": ghSig },
+      body: ghBody,
+    });
+    assert.equal(okGh.status, 200);
+    const okGhJson = (await okGh.json()) as { ok: boolean; event: string };
+    assert.equal(okGhJson.ok, true);
+    assert.equal(okGhJson.event, "ping");
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+});

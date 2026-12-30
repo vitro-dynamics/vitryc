@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.runs (
     id text PRIMARY KEY,
     project_id uuid NOT NULL,
     name text NOT NULL CHECK (length(name) BETWEEN 1 AND 512),
+    mode text NOT NULL DEFAULT 'recorded',
     status text NOT NULL CHECK (status IN ('running', 'ok', 'error', 'blocked')),
     parent_run_id text REFERENCES vitryc_sync.runs(id),
     forked_from_span_id text,
