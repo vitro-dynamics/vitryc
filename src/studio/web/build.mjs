@@ -51,7 +51,10 @@ await build({
   logLevel: "warning",
 });
 await copyFile(at("src/index.html"), at("dist/index.html"));
+for (const icon of ["favicon.ico", "icon.svg", "apple-icon.png"]) {
+  await copyFile(at(`src/icons/${icon}`), at(`dist/${icon}`));
+}
 buildNeural(import.meta.dirname);
 const files = (await readdir(at("dist"))).sort().join();
-if (files !== "Neural.html,app.css,app.js,index.html")
+if (files !== "Neural.html,app.css,app.js,apple-icon.png,favicon.ico,icon.svg,index.html")
   throw Error(`Unexpected build output: ${files}`);

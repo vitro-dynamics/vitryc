@@ -58,13 +58,23 @@ TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".png": "image/png",
     ".md": "text/plain; charset=utf-8",
 }
 GUIDES = ("Electric",)
 
 
 def static_files(web: Path, tools: Path) -> dict[str, Path]:
-    mapping = {"/": web / "index.html", "/app.css": web / "app.css", "/app.js": web / "app.js"}
+    mapping = {
+        "/": web / "index.html",
+        "/app.css": web / "app.css",
+        "/app.js": web / "app.js",
+        "/favicon.ico": web / "favicon.ico",
+        "/icon.svg": web / "icon.svg",
+        "/apple-icon.png": web / "apple-icon.png",
+    }
     for font in ("geist", "geist-mono", "doto"):
         mapping[f"/{font}.woff2"] = web.parent / "fonts" / f"{font}.woff2"
     # Only the bundled page is exposed; never serve prompts, captures or local model files.

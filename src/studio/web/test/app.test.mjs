@@ -115,7 +115,7 @@ test("the page has no inline code and loads only the three agreed files", () => 
   assert.doesNotMatch(html, /<style|\sstyle=|\son\w+=|<script(?![^>]*\ssrc=)/);
   assert.deepEqual(
     [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]),
-    ["/app.css", "/app.js"],
+    ["/icon.svg", "/favicon.ico", "/apple-icon.png", "/app.css", "/app.js"],
   );
   const urls = [...file("dist/app.css").matchAll(/url\(([^)]+)\)/g)].map((m) =>
     m[1].replace(/["']/g, ""),

@@ -236,7 +236,10 @@ const CiReportResultType = builder
     fields: (t) => ({
       delivered: t.exposeBoolean("delivered"),
       mode: t.exposeString("mode"),
-      checkRunId: t.int({ nullable: true, resolve: (r) => r.checkRunId ?? null }),
+      checkRunId: t.string({
+        nullable: true,
+        resolve: (r) => (r.checkRunId != null ? String(r.checkRunId) : null),
+      }),
       detailsUrl: t.exposeString("detailsUrl"),
       title: t.exposeString("title"),
     }),
