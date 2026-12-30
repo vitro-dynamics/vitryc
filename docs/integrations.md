@@ -37,17 +37,20 @@ with vitryc.trace("refund-agent", store=store, on_event=sinks) as session:
 
 ## 3. Read-Only MCP Server for Coding Agents
 
-Connect Claude Code, Cursor, or Codex to Vitryc over MCP stdio (`pip install 'vitryc[integrations]'`):
+Connect Claude Code, Cursor, Codex, or T3 Code to Vitryc over MCP stdio (`pip install 'vitryc[integrations]'`):
 
 ```sh
 # Policy & bitemporal verification tools only (list_starters, verify_example, verify_trace)
 vitryc mcp --config vitryc.json
 
-# Unlock local execution inspection (list_runs, inspect_run, diff_runs)
-vitryc mcp --db .vitryc/dev-traces.sqlite3
+# Unlock PostgreSQL 17 execution inspection (list_runs, inspect_run, diff_runs, suggest_fixes)
+VITRYC_STUDIO_DSN="postgresql://user:pass@host:5432/vitryc?sslmode=require" vitryc mcp
+
+# Or pass --db explicitly (Postgres 17 DSN or local file)
+vitryc mcp --db "postgresql://vitryc:vitryc@127.0.0.1:5432/vitryc"
 ```
 
-Every MCP tool is strictly read-only (`readOnlyHint=True`, `openWorldHint=False`).
+Every MCP tool is strictly read-only (`readOnlyHint=True`, `openWorldHint=False`), and database credentials are always stripped before returning metadata to the model.
 
 ---
 

@@ -44,6 +44,8 @@ export interface CiRecordReport {
   policies?: Array<{
     id: string;
     description: string;
+    bad_run_cause?: string;
+    fix_applied?: string;
     passed: boolean;
     live_writes?: number;
     candidate?: string;
@@ -94,8 +96,13 @@ export function renderBrandedCheckSummary(record: CiRecordReport, studioUrl: str
     .map((p) => {
       const step = p.candidate ?? "step";
       const link = `${base}/#/default/devtools?q=${encodeURIComponent(step)}`;
-      const status = p.passed ? "Caught bad run → **Passed with fix**" : "**Blocked — fix needed**";
-      return `| \`${p.id}\` | ${p.description} | ${status} | \`${p.live_writes ?? 0}\` | [Inspect \`${step}\` ↗](${link}) |`;
+      const cause = p.bad_run_cause ?? p.description;
+      const fix = p.passed
+        ? p.fix_applied
+          ? `**Passed:** ${p.fix_applied}`
+          : "Caught bad run → **Passed with fix**"
+        : "**Blocked — fix needed**";
+      return `| \`${p.id}\` | ${cause} | ${fix} | \`${p.live_writes ?? 0}\` | [Inspect \`${step}\` ↗](${link}) |`;
     })
     .join("\n");
 
@@ -106,7 +113,7 @@ export function renderBrandedCheckSummary(record: CiRecordReport, studioUrl: str
     "",
     `[Open in Vitryc Cloud Studio ↗](${detailsUrl}) · [Database & Sync ↗](${base}/#/default/database)`,
     "",
-    "| Policy | Rule Enforced | Result | Live Writes | Drill Down |",
+    "| Policy | What Caused the Bad Run | Verified Fix | Live Writes | Drill Down |",
     "| :--- | :--- | :--- | :---: | :--- |",
     rows,
   ].join("\n");
