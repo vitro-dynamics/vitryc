@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | **Agent** | Prompts, retrieved context, tool args/results, latency, tokens, evidence status | Any instrumented open or closed model |
 | **Model** | Generation parameters, token counts, provider response metadata | Exposed by OpenAI / Anthropic / LangGraph SDKs |
-| **Neural** *(Optional, `lab/neural/`)* | Activations, KV-cache exchange, attention-head interventions, sensitivity sweeps | Local open-weight PyTorch models only — never fabricated for closed APIs |
+| **Neural** *(Optional, `src/neural/`)* | Activations, KV-cache exchange, attention-head interventions, sensitivity sweeps | Local open-weight PyTorch models only — never fabricated for closed APIs |
 
 ---
 
@@ -70,11 +70,11 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 ### How it is checked
 
-- `check_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination. For speed it uses in-process forks, so it checks the rules both modes share, not the separate process.
-- `tests/engine/sdk/test_fork_guard.py` tries 16 ways to write from a fork's own process, plus all of them while the agent is being unpickled and during cleanup, and checks that each one does write when nothing stops it.
-- `check_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
-- `check_guard_removal.py` removes each of 18 guards from a copy of the source and requires the tests to fail.
-- `prove_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
+- `src/engine/sdk/verify_replay_math.py` compares the shipped engine with an independent model on 119,016 forks, including threads, nested forks and captured contexts in combination. For speed it uses in-process forks, so it checks the rules both modes share, not the separate process.
+- `src/engine/sdk/test_fork_guard.py` tries 16 ways to write from a fork's own process, plus all of them while the agent is being unpickled and during cleanup, and checks that each one does write when nothing stops it.
+- `src/studio/verify_replay_live.py` forks through a live Studio, including forks and unrelated writes at the same time.
+- `src/engine/sdk/verify_guard_removal.py` removes each of 18 guards from a copy of the source and requires the tests to fail.
+- `src/engine/sdk/verify_integrity.py` (Z3) checks the rules as written down. It does not import Vitryc, so it says nothing about whether the code follows them.
 
 ---
 

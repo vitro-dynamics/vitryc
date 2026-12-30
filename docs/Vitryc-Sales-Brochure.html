@@ -290,10 +290,10 @@
         <div class="caption">01 / Instrument frontier &amp; open weights + stream logs</div>
         <h3>Capture full payloads, declare side effects, emit structured sinks</h3>
         <p class="small">Wrap tools with <code>@vitryc.tool</code> and instrument OpenAI, Anthropic, Gemini, Ollama/vLLM/HF or LangGraph. Native return objects stay intact while traces save locally and stream to JSONL/stdout or HTTP collectors.</p>
-        <div class="snippet dark"><pre><span class="highlight">vitryc.instrument_openai</span>(client)  # or _anthropic / _gemini / _open_weights
+        <div class="snippet dark"><pre><span class="highlight">vitryc.instrument</span>(client, provider="claude", model="claude-sonnet-4-6")  # openai / gemini / huggingface / qwen
 sinks = <span class="highlight">vitryc.MultiSink</span>([vitryc.JsonlSink("runs.jsonl"), vitryc.HttpLogSink(URL)])
 
-with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, sinks=sinks) as orig:
+with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, on_event=sinks) as orig:
     orig.set_decision(run_agent())</pre></div>
       </section>
       <section class="rule">

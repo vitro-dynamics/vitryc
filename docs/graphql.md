@@ -3,9 +3,10 @@
 Studio exposes all project-scoped reads, mutations, and real-time subscriptions over a single bounded GraphQL endpoint with embedded SDL documentation:
 
 - **Operations (Query, Mutation, Subscription over SSE):** `POST /api/projects/{project-uuid}/graphql`
+- **Modern GraphiQL Explorer (Pothos + GraphQL Yoga TS Server, `src/studio/server/`):** `GET /api/projects/{project-uuid}/graphql` (`Accept: text/html`)
 - **Embedded Documented Schema (SDL):** `GET /api/projects/{project-uuid}/graphql/schema`
 
-Every request requires `Authorization: Bearer <token>` and is role-checked server-side (`owner`, `reviewer`, `writer`, `viewer`).
+Every query, mutation, subscription, and SDL request requires `Authorization: Bearer <token>` (timing-safe verified) and is role-checked server-side (`owner`, `reviewer`, `writer`, `viewer`).
 
 ---
 

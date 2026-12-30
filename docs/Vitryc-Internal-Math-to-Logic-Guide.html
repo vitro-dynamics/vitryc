@@ -590,7 +590,7 @@ HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
     <pre class="code-block"># Inside the extracted Vitryc-Neural-Lab.zip, after its optional setup
 python3 start.py --checkpoint mini=/absolute/path/to/SmolLM2-135M-Instruct</pre>
     <div class="callout"><strong>Limit the claim.</strong> Pin the open checkpoint, task panel, token and intervention. Compare held-out pairs with sham, complement and donor controls. A flip on this panel does not identify a universal mechanism, explain a closed model or certify an agent.</div>
-    <p class="source"><b>REFERENCE</b> <code>docs/outcome-review.md</code> · <code>examples/integrations/outcome_review.py</code> · <code>lab/neural/README.md</code></p>
+    <p class="source"><b>REFERENCE</b> <code>docs/integrations.md</code> · <code>examples/domains/catalog.py</code> · <code>src/neural/README.md</code></p>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
@@ -785,7 +785,7 @@ for row in doc["events"]:
     <h3 class="band">Playback and human review</h3>
     <p><code>playback.py</code> uses {at, known} plus observation times satisfying <code>event.at ≤ at</code> and <code>at &lt; event.seen ≤ known</code>. Recompute each frame. Retain the packet’s SHA-256 pin separately to check the review.</p>
     <div class="callout"><strong>Disposition is separate.</strong> Studio appends the note, frame references and disposition against a packet pin and expected case version. Resolving a case does not change the policy result.</div>
-    <p class="source"><b>REPRODUCE</b> <code>python -B -m lab.verification.assurance</code> · 21 four-node graph shapes plus integer-order checks. The 11 isolated mutations include a removed orphan guard. Also see <code>tests/engine/sdk/test_playback_sdk.py</code>.</p>
+    <p class="source"><b>REPRODUCE</b> <code>python -B -m src.engine.rules.verify_policy_numeric</code> · 21 four-node graph shapes plus integer-order checks. Also see <code>src/engine/sdk/test_playback_sdk.py</code>.</p>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
@@ -853,7 +853,7 @@ python -B -m unittest tests.studio.test_wal_prevention</pre>
     <div class="grid-2">
       <div class="card">
         <div class="card-eyebrow">Development · make up</div>
-        <h3>PostgreSQL 16 + Electric</h3>
+        <h3>PostgreSQL 17 + Electric</h3>
         <p>Postgres holds projects, reviews and revisions. The client polls Studio, which requests a project-scoped Electric Shape snapshot of <code>studio_sync.revisions</code> with SQL fallback.</p>
         <p>Runs and spans stay in <strong>SQLite</strong>, even in Docker. The client has no live trace subscription. Configuration does not prove sync health.</p>
       </div>
@@ -877,7 +877,7 @@ make self-host-token   # private terminal only; open http://127.0.0.1:8129
 make pilot-example     # fictional push passes, PR fails; refresh DevTools
 make self-host-stop    # keep volume; make self-host reopens it</pre>
     <div class="callout"><strong>Private evaluation.</strong> Builds need package and image access. Keep the service on loopback. Do not run <code>make up</code> on the same port. Do not share owner tokens, publish traces or remove the volume. A source ZIP has no Git HEAD for the runbook on page 13.</div>
-    <p class="source"><b>TRACE</b> <code>docs/self-host.md</code> · <code>src/studio/ci_review.py</code> · <code>tests/studio/test_local_studio_e2e.py</code> · <code>tests/studio/test_electric_proxy.py</code>.</p>
+    <p class="source"><b>TRACE</b> <code>docs/quickstart.md</code> · <code>src/studio/ci_review.py</code> · <code>src/studio/test_local_studio_e2e.py</code> · <code>src/studio/test_electric_proxy.py</code>.</p>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>

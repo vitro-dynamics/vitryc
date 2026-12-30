@@ -80,7 +80,7 @@ def issue_refund(amount_cents: int) -> dict:
 
 # 3. Record locally, fork with writes fail-closed, isolate cause
 store = vitryc.ExecutionStore(".vitryc/traces.sqlite3")
-with vitryc.trace("refund-agent", store=store, sinks=sinks) as run:
+with vitryc.trace("refund-agent", store=store, on_event=sinks) as run:
     run.set_decision(run_agent())
 
 fork = vitryc.fork_run(store, run.run.id, from_span="fetch_policy", overrides={"fetch_policy": {"output": {"ceiling_cents": 5000}}})
