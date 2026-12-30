@@ -170,6 +170,37 @@ class LocalStudioE2ETests(unittest.TestCase):
                     server.shutdown()
                     worker.join()
 
+    def test_ci_observation_matches_only_the_nominated_revision_and_attempt(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from src.studio.ci_review import record
+        from src.studio.api.record_review import ReviewDirectory
+        from vitryc import GitHubRun
+        from vitryc.execution import ExecutionStore
+
+        selector = GitHubRun("fictional/shop", "a" * 40, 15, 7342, 2, 1767225700)
+        payload = dict(repository={"full_name": selector.repository}, head_sha=selector.head,
+                       workflow_id=15, id=7342, run_attempt=2, created_at="2026-01-01T00:00:00Z",
+                       status="completed", conclusion="success")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for change, expected in [
+                ({}, "supported"), ({"conclusion": "failure"}, "contradicted"),
+                ({"head_sha": "b" * 40}, "unavailable"), ({"run_attempt": 1}, "unavailable"),
+                ({"conclusion": "cancelled"}, "missing_field"),
+            ]:
+                with self.subTest(change=change):
+                    report = record(root, selector, dict(payload, **change))
+                    self.assertEqual(report["reason"], expected)
+                    runs = ExecutionStore(root / "runs.sqlite3")
+                    try:
+                        run = runs.get_run(report["recording"])
+                        verified = ReviewDirectory(root / "reviews").lookup(run)
+                        self.assertEqual(verified["reason"], expected)
+                        self.assertEqual(verified["verdict"], "passed" if expected == "supported" else "unknown")
+                    finally:
+                        runs.close()
+
     def test_record_review_uses_host_files_not_recorded_finding(self) -> None:
         from examples.integrations.outcome_review import check
         from src.studio.api.experiments import Experiments

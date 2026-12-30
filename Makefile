@@ -17,6 +17,9 @@ help:
 	@echo 'make neural-lab     Export the offline experiment canvas and optional Python runner'
 	@echo 'make build          Build the local Python + Studio Docker images'
 	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
+	@echo 'make self-host      Start a private, empty, single-node SQLite Studio on loopback'
+	@echo 'make self-host-stop Stop that instance and retain its data'
+	@echo 'make verify-head    Read one Vitryc CI attempt for HEAD (RUN_ID=... ATTEMPT=...)'
 	@echo 'make down           Stop all containers'
 	@echo 'make logs           Tail Studio, Postgres, and Electric logs (shows owner token)'
 	@echo 'make studio-sqlite  Run Studio standalone in Docker using SQLite (no Postgres/Electric)'
@@ -47,6 +50,31 @@ try:
 	  'env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL python -B registry_agent.py; \
 	   exec python -B -m src.studio --config /vitryc/vitryc.json start --port 8130 \
 	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
+
+PRIVATE := docker compose -f compose.private.yaml
+.PHONY: self-host self-host-token self-host-stop verify-head
+
+self-host:
+	$(PRIVATE) up -d --build --wait
+	@echo 'Open http://127.0.0.1:8129 and use make self-host-token in a private terminal.'
+
+self-host-token:
+	@test -t 1 || { echo "Use an interactive private terminal." >&2; exit 2; }
+	@$(PRIVATE) exec -T studio python -c 'from pathlib import Path; from src.studio.api.app import Profile; print(Profile.load(Path("/data/workspace")).token)'
+
+self-host-stop:
+	$(PRIVATE) down
+
+# Only the host uses GitHub credentials. Forward selected workflow metadata, never logs.
+verify-head:
+	@set -eu; for n in "$${RUN_ID:?Set RUN_ID}" "$${ATTEMPT:?Set ATTEMPT}"; do \
+	  case "$$n" in *[!0-9]*|0*) echo 'Expected positive run and attempt numbers' >&2; exit 2;; esac; \
+	done; head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api "repos/vitro-dynamics/vitryc/actions/runs/$$RUN_ID/attempts/$$ATTEMPT" \
+	  --jq '{repository: {full_name: .repository.full_name}, id, workflow_id, run_attempt, head_sha, created_at, status, conclusion}'); \
+	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
+	  --repository vitro-dynamics/vitryc --workflow 471240882 --head "$$head" \
+	  --run-id "$$RUN_ID" --attempt "$$ATTEMPT"
 
 build:
 	docker compose build studio python

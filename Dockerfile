@@ -60,11 +60,13 @@ ENV HOME=/data \
     VITRYC_STUDIO_BIND=0.0.0.0
 RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
     && chmod 700 /data \
-    && mkdir -p /data/.local/share/vitryc-studio /data/.vitryc \
+    && mkdir -p /data/.local/share/vitryc-studio /data/.vitryc /data/reviews \
     && chown -R vitryc:vitryc /data
-COPY --from=web --chmod=u=rwX,go=rX /web/dist/ /vitryc/src/studio/web/dist/
-COPY --chmod=0644 vitryc.json ./
-COPY --chmod=0644 examples/registry_agent.py examples/registry_agent.py
+COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
+COPY vitryc.json ./
+COPY examples/registry_agent.py examples/registry_agent.py
+# Private checkouts may have 0700/0600 modes. Normalize only packaged code and assets.
+RUN chmod -R u=rwX,go=rX src examples vitryc.json
 USER 10001:10001
 STOPSIGNAL SIGINT
 EXPOSE 8129

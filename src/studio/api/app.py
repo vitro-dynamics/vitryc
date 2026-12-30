@@ -192,8 +192,11 @@ def serve(
         )
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
-        print("Keep this terminal private. Paste this owner token into Studio:")
-        print(profile.token)
+        if os.getenv("VITRYC_HIDE_OWNER_TOKEN") == "1":
+            print("Owner token omitted. Retrieve it privately from the installation profile.")
+        else:
+            print("Keep this terminal private. Paste this owner token into Studio:")
+            print(profile.token)
         print("Ctrl+C stops the server.", flush=True)
         try:
             host.serve_forever(poll_interval=0.25)
@@ -221,6 +224,8 @@ def parser() -> argparse.ArgumentParser:
         )
         if name == "start":
             cmd.add_argument("--port", type=int)
+            cmd.add_argument("--no-demo", action="store_true",
+                             help="Never seed sample cases or runs on this start, including restarts")
             cmd.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
                              help="Trusted agent in this directory; requires --db and an isolated owner profile")
             cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
@@ -267,7 +272,7 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
         )
         exec_store = ExecutionStore(db_path)
         try:
-            if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty:
+            if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty and not args.no_demo:
                 from examples import registry_agent
                 from vitryc.execution import RUNNERS
 
@@ -280,7 +285,8 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
             exec_store.close()
     elif args.command == "doctor":
         print(
-            f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s), PostgreSQL revision",
+            f"Build {BUILD}: {len(assets())} assets, {len(projects)} project(s),"
+            f" {'PostgreSQL' if profile.external else 'SQLite'} revision",
             store.revision(token, project)["revision"],
         )
     else:
@@ -381,7 +387,8 @@ def main(argv: list[str] | None = None) -> int:
                 profile = initialize(
                     temp,
                     initial,
-                    demo=settings.studio.seed_examples and not args.empty,
+                    demo=settings.studio.seed_examples and not args.empty
+                    and not getattr(args, "no_demo", False),
                     external=external,
                 )
         with connect(root, external=external, settings=settings) as store:

@@ -72,8 +72,8 @@ Before expanding access:
 
 ## Distribution options, not a licensing decision
 
-- **Evaluate first:** local SDK, rule checks, import, replay and Studio review in one private download. Determine which review task someone repeats without assistance.
-- **Possible community edition:** SDK, local review, portable verifier and standard adapters, subject to rights-holder approval, third-party notice review, support capacity and an explicit license.
+- **Evaluate first:** use [the single-node private pilot](self-host.md) on an authorized checkout. Check one nominated CI attempt against the exact commit and review the result in Studio. Keep the existing merge policy.
+- **Proposed self-hostable edition:** SDK, CLI, Studio, local storage, replay, evidence verification, receipts and standard adapters. Keep local verification functional without a hosted account. Consider Apache-2.0 for this code after rights-holder approval, dependency and notice review, contribution terms and a support policy. No license is granted by this proposal.
 - **Potential paid work:** managed operations, organization-wide identity, retention controls, deployment support and custom integrations. Validate demand and operating costs first. These are proposals, not included enterprise features.
 
 Do not publish this source, reserve public package names, or promise compliance, time savings, tenant isolation or payment authorization on the basis of this build.

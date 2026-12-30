@@ -33,7 +33,15 @@ Run **`make try`** to investigate a broken release agent in Studio.
 
 ---
 
-## Quickstart (Docker-First Local Python + Electric Sync)
+## Private self-hosting
+
+From an authorized checkout, run `make self-host` and then `make self-host-token`
+in a private terminal. Open `http://127.0.0.1:8129`. This starts an empty,
+persistent SQLite Studio without a Vitryc account or cloud service. [Review a real
+CI run, restart or use an SSH tunnel](docs/self-host.md). This private alpha is
+not yet licensed for public redistribution.
+
+## Development quickstart (Docker, Python and Electric Sync)
 
 All local Python execution, Vitryc Studio, Postgres 16, and [electric.ax](https://electric.ax/) run inside native multi-arch Docker containers (Apple Silicon `arm64` + `x86_64`) — no host Python venv required.
 
