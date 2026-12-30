@@ -17,6 +17,17 @@ from lab.neural.snapshots import catalog
 
 
 class NeuralLab(unittest.TestCase):
+    def test_neural_lab_modules_import_cleanly(self) -> None:
+        import lab.neural.calibration
+        import lab.neural.protocol
+        import lab.neural.replay
+        import lab.neural.server
+
+        self.assertTrue(callable(lab.neural.server.serve))
+        self.assertTrue(callable(lab.neural.protocol.validate))
+        self.assertTrue(callable(lab.neural.replay.replay))
+        self.assertTrue(callable(lab.neural.calibration.calibrate))
+
     def test_known_wiring_and_checkpoint_inventory(self):
         self.assertTrue(calibrate()["passed"])
         study = read(DEFAULT.with_name("example.json"))
