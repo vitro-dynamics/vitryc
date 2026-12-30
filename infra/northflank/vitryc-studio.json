@@ -1,6 +1,6 @@
 {
   "name": "vitryc-studio",
-  "description": "Vitryc Studio web and API service (hosted team mode with VITRYC_LOCAL_MODE=0). Builds root Dockerfile from main.",
+  "description": "Vitryc Studio web and API service (hosted team mode). Builds root Dockerfile from main.",
   "billing": { "deploymentPlan": "nf-compute-50", "buildPlan": "nf-compute-400-16" },
   "deployment": { "instances": 1, "docker": { "configType": "default" } },
   "ports": [{ "name": "http", "internalPort": 8129, "public": true, "protocol": "HTTP" }],

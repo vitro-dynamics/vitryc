@@ -8,7 +8,9 @@ import type { IncomingMessage } from "node:http";
 import SchemaBuilder from "@pothos/core";
 import { printSchema } from "graphql";
 import type { ApiKeySummary, AuthIdentity, OrgSummary, StudioAuth } from "./auth.ts";
+import type { BillingPlan, OrgBillingState, PlanId, StudioBilling } from "./billing.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
+import type { GitHubAppClient, GitHubAppStatus } from "./github_app.ts";
 import type { EngineComparison, EngineRun, EngineSpan, PythonEngineWorker } from "./worker.ts";
 
 export interface StudioContext {
@@ -18,6 +20,8 @@ export interface StudioContext {
   worker: PythonEngineWorker;
   events: ProjectEventBus;
   auth: StudioAuth;
+  billing: StudioBilling;
+  githubApp: GitHubAppClient;
   identity: AuthIdentity;
   req: IncomingMessage;
 }
@@ -172,6 +176,68 @@ const DatabaseStatusType = builder
       syncedTables: t.exposeStringList("syncedTables"),
       authBackend: t.exposeString("authBackend"),
       preferred: t.exposeBoolean("preferred"),
+    }),
+  });
+
+const BillingPlanType = builder.objectRef<BillingPlan>("BillingPlan").implement({
+  description: "Vitryc subscription plan tier.",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name"),
+    priceMonthlyUsd: t.exposeInt("priceMonthlyUsd"),
+    monthlyRunLimit: t.exposeInt("monthlyRunLimit"),
+    retentionDays: t.exposeInt("retentionDays"),
+    features: t.exposeStringList("features"),
+  }),
+});
+
+const OrgBillingStateType = builder.objectRef<OrgBillingState>("OrgBillingState").implement({
+  description: "Active billing plan and Stripe status for the current organization.",
+  fields: (t) => ({
+    organizationId: t.exposeID("organizationId"),
+    planId: t.exposeString("planId"),
+    status: t.exposeString("status"),
+    stripeConfigured: t.exposeBoolean("stripeConfigured"),
+    updatedAt: t.exposeString("updatedAt"),
+  }),
+});
+
+const CheckoutSessionType = builder
+  .objectRef<{ url: string; sessionId: string }>("CheckoutSession")
+  .implement({
+    description: "Stripe Checkout URL for upgrading an organization plan.",
+    fields: (t) => ({
+      url: t.exposeString("url"),
+      sessionId: t.exposeString("sessionId"),
+    }),
+  });
+
+const GitHubAppStatusType = builder.objectRef<GitHubAppStatus>("GitHubAppStatus").implement({
+  description: "Status of the branded vitryc[bot] GitHub App integration.",
+  fields: (t) => ({
+    configured: t.exposeBoolean("configured"),
+    appId: t.exposeString("appId", { nullable: true }),
+    studioUrl: t.exposeString("studioUrl"),
+    installUrl: t.exposeString("installUrl"),
+  }),
+});
+
+const CiReportResultType = builder
+  .objectRef<{
+    delivered: boolean;
+    mode: string;
+    checkRunId?: number;
+    detailsUrl: string;
+    title: string;
+  }>("CiReportResult")
+  .implement({
+    description: "Result of publishing a branded vitryc[bot] GitHub Check Run & PR comment.",
+    fields: (t) => ({
+      delivered: t.exposeBoolean("delivered"),
+      mode: t.exposeString("mode"),
+      checkRunId: t.int({ nullable: true, resolve: (r) => r.checkRunId ?? null }),
+      detailsUrl: t.exposeString("detailsUrl"),
+      title: t.exposeString("title"),
     }),
   });
 
@@ -385,6 +451,22 @@ builder.queryType({
       description: "Active Better Auth API keys for this viewer/organization.",
       resolve: (_root, _args, ctx) => ctx.auth.listApiKeys(ctx.req, ctx.identity),
     }),
+    billingPlans: t.field({
+      type: [BillingPlanType],
+      description: "Available Vitryc pricing tiers (Free Local, Team Cloud, Enterprise VPC).",
+      resolve: (_root, _args, ctx) => ctx.billing.listPlans(),
+    }),
+    billingStatus: t.field({
+      type: OrgBillingStateType,
+      description: "Active plan & Stripe status for the current organization.",
+      resolve: (_root, _args, ctx) =>
+        ctx.billing.getOrgBilling(ctx.identity.organizationId ?? ctx.project),
+    }),
+    githubAppStatus: t.field({
+      type: GitHubAppStatusType,
+      description: "Branded vitryc[bot] GitHub App configuration status and install URL.",
+      resolve: (_root, _args, ctx) => ctx.githubApp.status(),
+    }),
     suggestFixes: t.field({
       type: [FixSuggestionType],
       description: "Rank suspect upstream spans and propose concrete overrides for a trace.",
@@ -533,6 +615,55 @@ builder.mutationType({
         keyId: t.arg.id({ required: true }),
       },
       resolve: (_root, args, ctx) => ctx.auth.revokeApiKey(ctx.req, ctx.identity, String(args.keyId)),
+    }),
+    createCheckoutSession: t.field({
+      type: CheckoutSessionType,
+      description: "Create a Stripe Checkout session to upgrade the active organization.",
+      args: {
+        planId: t.arg.string({ required: true }),
+        successUrl: t.arg.string({ required: true }),
+        cancelUrl: t.arg.string({ required: true }),
+      },
+      resolve: (_root, args, ctx) => {
+        if (args.planId !== "team" && args.planId !== "enterprise") {
+          throw new Error("planId must be 'team' or 'enterprise'");
+        }
+        return ctx.billing.createCheckoutSession({
+          organizationId: ctx.identity.organizationId ?? ctx.project,
+          organizationSlug: ctx.identity.organizationSlug,
+          email: ctx.identity.email,
+          planId: args.planId as PlanId,
+          successUrl: args.successUrl,
+          cancelUrl: args.cancelUrl,
+        });
+      },
+    }),
+    createBillingPortalUrl: t.field({
+      type: "String",
+      description: "Create a Stripe Customer Portal URL to manage subscriptions and invoices.",
+      args: {
+        returnUrl: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const res = await ctx.billing.createBillingPortalSession({
+          organizationId: ctx.identity.organizationId ?? ctx.project,
+          returnUrl: args.returnUrl,
+        });
+        return res.url;
+      },
+    }),
+    reportCiCheck: t.field({
+      type: CiReportResultType,
+      description: "Report a Vitryc CI verification record over GraphQL to publish a branded vitryc[bot] GitHub Check Run & PR comment.",
+      args: {
+        recordJson: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const parsed = JSON.parse(args.recordJson) as import("./github_app.ts").CiRecordReport;
+        const result = await ctx.githubApp.reportCheck(parsed);
+        ctx.events.publish(ctx.project, "ci.reported");
+        return result;
+      },
     }),
     testDatabaseConnection: t.field({
       type: DatabaseProbeResultType,

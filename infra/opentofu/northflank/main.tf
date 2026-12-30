@@ -52,8 +52,8 @@ resource "terraform_data" "northflank_postgres" {
     project               = terraform_data.northflank_project.output.name
     name                  = local.postgres_spec.name
     version               = local.postgres_spec.version
-    externally_accessible = local.postgres_spec.deployment.external.externallyAccessible
-    tls_enabled           = local.postgres_spec.deployment.external.tlsEnabled
+    externally_accessible = local.postgres_spec.spec.externalAccessEnabled
+    tls_enabled           = local.postgres_spec.spec.tlsEnabled
     storage_mb            = local.postgres_spec.billing.storage
   }
 

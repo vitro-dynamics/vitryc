@@ -1,7 +1,7 @@
 {
   "name": "vitryc-runner",
   "description": "Internal-only Vitryc isolated runner service for 20-step counterfactual replays and stress chains. No public ingress.",
-  "billing": { "deploymentPlan": "nf-compute-100", "buildPlan": "nf-compute-400-16" },
+  "billing": { "deploymentPlan": "nf-compute-50", "buildPlan": "nf-compute-400-16" },
   "deployment": { "instances": 1, "docker": { "configType": "default" } },
   "ports": [{ "name": "graphql", "internalPort": 8129, "public": false, "protocol": "HTTP" }],
   "runtimeEnvironment": {

@@ -56,15 +56,16 @@ def summarize_northflank_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     env = manifest.get("runtimeEnvironment") or {}
     deployment = manifest.get("deployment") or {}
     ports = manifest.get("ports") or []
-    external = deployment.get("external") or {}
+    external = deployment.get("external") or manifest.get("spec") or {}
     billing = manifest.get("billing") or {}
+    ext_access = external.get("externallyAccessible") is True or external.get("externalAccessEnabled") is True
     return {
         "name": str(manifest.get("name") or "unknown"),
-        "instances": int(deployment.get("instances", 0)),
+        "instances": int(deployment.get("instances", billing.get("replicas", 0))),
         "public_ports": sum(1 for p in ports if isinstance(p, dict) and p.get("public") is True),
         "local_mode": str(env.get("VITRYC_LOCAL_MODE", "")) or "unset",
         "hide_owner_token": str(env.get("VITRYC_HIDE_OWNER_TOKEN", "")) or "unset",
-        "externally_accessible": "yes" if external.get("externallyAccessible") is True else "no",
+        "externally_accessible": "yes" if ext_access else "no",
         "tls_enabled": "yes" if external.get("tlsEnabled") is True else "no",
         "storage_mb": int(billing.get("storage", 0)),
     }

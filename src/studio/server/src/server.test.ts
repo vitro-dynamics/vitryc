@@ -398,3 +398,110 @@ store.close()
     rmSync(work, { recursive: true, force: true });
   }
 });
+
+test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus, and reportCiCheck", async () => {
+  const { createHmac } = await import("node:crypto");
+  const work = mkdtempSync(join(tmpdir(), "vitryc-billing-test-"));
+  const db = join(work, "traces.sqlite3");
+  const webhookSecret = "whsec_test_vitryc_123";
+  const { server } = createStudioServer({
+    db,
+    localFirst: true,
+    billing: { stripeWebhookSecret: webhookSecret },
+    githubApp: { studioUrl: "https://studio.vitryc.dev" },
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const qRes = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `{
+          viewer { activeOrganizationId }
+          billingPlans { id name priceMonthlyUsd }
+          billingStatus { organizationId planId status }
+          githubAppStatus { configured studioUrl installUrl }
+        }`,
+      }),
+    });
+    assert.equal(qRes.status, 200);
+    const qJson = (await qRes.json()) as {
+      data: {
+        viewer: { activeOrganizationId: string };
+        billingPlans: Array<{ id: string; priceMonthlyUsd: number }>;
+        billingStatus: { planId: string };
+        githubAppStatus: { configured: boolean; studioUrl: string };
+      };
+    };
+    assert.equal(qJson.data.billingPlans.length, 3);
+    assert.equal(qJson.data.billingStatus.planId, "free");
+    assert.equal(qJson.data.githubAppStatus.studioUrl, "https://studio.vitryc.dev");
+
+    const orgId = qJson.data.viewer.activeOrganizationId;
+    const payload = JSON.stringify({
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          customer: "cus_test_1",
+          subscription: "sub_test_1",
+          metadata: { organizationId: orgId, planId: "team" },
+        },
+      },
+    });
+    const badWh = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": "t=1,v1=deadbeef" },
+      body: payload,
+    });
+    assert.equal(badWh.status, 400);
+
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = createHmac("sha256", webhookSecret).update(`${ts}.${payload}`, "utf8").digest("hex");
+    const okWh = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": `t=${ts},v1=${sig}` },
+      body: payload,
+    });
+    assert.equal(okWh.status, 200);
+
+    const afterPlan = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ billingStatus { planId status } }" }),
+    });
+    const afterJson = (await afterPlan.json()) as { data: { billingStatus: { planId: string } } };
+    assert.equal(afterJson.data.billingStatus.planId, "team");
+
+    const repRes = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `mutation Rep($r: String!) { reportCiCheck(recordJson: $r) { delivered mode title detailsUrl } }`,
+        variables: {
+          r: JSON.stringify({
+            repository: "vitro-dynamics/vitryc",
+            commit: "abc1234",
+            pr: 16,
+            all_passed: true,
+            policies: [{ id: "deploy-guard-v1", description: "Private Postgres", passed: true, live_writes: 0 }],
+          }),
+        },
+      }),
+    });
+    assert.equal(repRes.status, 200);
+    const repJson = (await repRes.json()) as {
+      data: { reportCiCheck: { mode: string; detailsUrl: string; title: string } };
+    };
+    assert.equal(repJson.data.reportCiCheck.mode, "dry-run");
+    assert.equal(repJson.data.reportCiCheck.detailsUrl, "https://studio.vitryc.dev/#/default/devtools");
+    assert.ok(repJson.data.reportCiCheck.title.includes("1/1 policies passed"));
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+});

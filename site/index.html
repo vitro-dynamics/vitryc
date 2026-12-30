@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vitryc — Fork the run. Change one read. Test the fix.</title>
+  <meta name="description" content="Local-first debugger and deterministic policy guard for AI agents that take real actions. Zero live writes on replay. Postgres 17 + Electric Sync." />
+  <style>
+    :root {
+      --bg: #0e0e0e;
+      --surface: #161614;
+      --surface-2: #1f1e1b;
+      --border: #2c2a26;
+      --ink: #f5f3ee;
+      --muted: #a8a397;
+      --signal: #ff4f00;
+      --forest: #145438;
+      --slate: #066796;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header {
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(14, 14, 14, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.04em; }
+    .brand-dot { width: 10px; height: 10px; background: var(--signal); display: inline-block; }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--signal); border-color: var(--signal); color: #0e0e0e; }
+    .btn:hover { filter: brightness(1.08); }
+    .hero { padding: 80px 0 56px; border-bottom: 1px solid var(--border); }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--signal);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(36px, 5vw, 60px);
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      margin: 0 0 20px;
+      max-width: 16ch;
+    }
+    .lede { font-size: 19px; color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
+    .proof-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .proof-strip strong { color: var(--ink); }
+    section { padding: 64px 0; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 64ch; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active { border-color: var(--signal); color: var(--ink); }
+    pre {
+      margin: 0;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: #eae6dc;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.featured { border-color: var(--signal); }
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--signal);
+    }
+    .price { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; }
+    .price span { font-size: 14px; color: var(--muted); font-weight: 400; }
+    ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+    li { margin-bottom: 8px; }
+    video { width: 100%; border: 1px solid var(--border); background: #000; }
+    footer { padding: 40px 0; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="#" class="brand"><span class="brand-dot"></span>VITRYC</a>
+      <nav class="nav-links">
+        <a href="#quickstart">Quickstart</a>
+        <a href="#demos">Videos</a>
+        <a href="#pricing">Pricing</a>
+        <a href="https://github.com/vitro-dynamics/vitryc" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn primary" href="https://github.com/apps/vitryc/installations/new" target="_blank" rel="noopener">Install GitHub App</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Vitro Dynamics · Local-First Agent Debugger &amp; Policy Guard</div>
+        <h1>Fork the run. Change one read. Test the fix.</h1>
+        <p class="lede">
+          Stop guessing why an AI agent wired the wrong amount or promoted a broken release.
+          Vitryc guards live writes with type-safe rules, replays failed runs with <strong>0 live writes</strong>,
+          and connects straight into your Datadog, OpenTelemetry, or Langfuse logs.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="#quickstart">Start in 2 Minutes</a>
+          <a class="btn" href="https://github.com/apps/vitryc/installations/new" target="_blank" rel="noopener">Install Vitryc GitHub App</a>
+          <a class="btn" href="#pricing">See Cloud &amp; VPC Pricing</a>
+        </div>
+        <div class="proof-strip">
+          <span><strong>0</strong> live writes during replay</span>
+          <span><strong>3.5–6 ms</strong> warm GraphQL reads</span>
+          <span><strong>Postgres 17</strong> + Electric Sync</span>
+          <span><strong>Python</strong> &amp; <strong>TypeScript / Vercel AI SDK</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <section id="quickstart">
+      <div class="wrap">
+        <h2>Drop in 1 line. Zero framework lock-in.</h2>
+        <p class="sub">
+          Use your existing TypeScript interfaces or Python TypedDicts for compile-time autocomplete and fail-closed safety.
+          Start in shadow mode (<code>alert</code>), return structured refusals to the LLM (<code>deny</code>), or hard-block (<code>block</code>).
+        </p>
+        <div class="tabs" role="tablist">
+          <button class="tab active" onclick="showTab('ts', this)">TypeScript + Vercel AI SDK</button>
+          <button class="tab" onclick="showTab('py', this)">Python (TypedDict)</button>
+          <button class="tab" onclick="showTab('docker', this)">Local Studio (Docker)</button>
+          <button class="tab" onclick="showTab('gha', this)">GitHub Action</button>
+        </div>
+        <pre id="code-ts"><code>npm i @vitryc/sdk
+
+import { policy, wrap } from "@vitryc/sdk";
+
+interface WireFacts {
+  amount_cents: number;
+  kyc_status: "verified" | "pending";
+  currency: "USD" | "EUR";
+}
+
+const wirePolicy = policy&lt;WireFacts&gt;({
+  amount_cents: { max: 500_000 },
+  kyc_status: "verified",
+  currency: ["USD", "EUR"],
+});
+
+const tools = wrap(rawVercelTools, {
+  read: ["get_*"],
+  write: ["send_wire"],
+  policy: wirePolicy,
+  enforce: "deny", // returns structured refusal to LLM; 0 live writes!
+  context: () =&gt; ({ environment: "production" }),
+});</code></pre>
+        <pre id="code-py" style="display:none"><code>pip install vitryc
+
+from typing import Literal, TypedDict
+import vitryc
+
+class WireFacts(TypedDict):
+    amount_cents: int
+    kyc_status: Literal["verified", "pending"]
+    currency: Literal["USD", "EUR"]
+
+wire_policy = vitryc.policy_for(
+    WireFacts,
+    amount_cents={"max": 500_000},
+    kyc_status="verified",
+    currency=["USD", "EUR"],
+)
+
+agent = vitryc.wrap(
+    agent,
+    read=["get_*"],
+    write=["send_wire"],
+    policy=wire_policy,
+    enforce="deny",
+    sinks=[vitryc.DatadogLogSink(api_key, only_alerts=True)],
+)</code></pre>
+        <pre id="code-docker" style="display:none"><code># Boots Postgres 17 + Electric Sync + Better Auth + Pothos GraphQL Studio
+git clone https://github.com/vitro-dynamics/vitryc.git
+cd vitryc
+make up
+# Opens http://127.0.0.1:8129 straight into DevTools (zero token copy-paste)</code></pre>
+        <pre id="code-gha" style="display:none"><code># .github/workflows/vitryc.yml
+- uses: vitro-dynamics/vitryc@v1
+  with:
+    studio-url: https://studio.vitryc.dev
+    api-key: ${{ secrets.VITRYC_API_KEY }}
+    plan-json: /tmp/tfplan.json # optional OpenTofu/Terraform guard</code></pre>
+      </div>
+    </section>
+
+    <section id="demos">
+      <div class="wrap">
+        <h2>See Vitryc in action</h2>
+        <p class="sub">Real traces, zero live writes, plain-English diffs.</p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="tag">01 · Overview</div>
+            <h3>Product Overview</h3>
+            <video controls preload="metadata" src="../docs/Vitryc-Product-Overview.mp4"></video>
+          </div>
+          <div class="card">
+            <div class="tag">02 · Fork &amp; Replay</div>
+            <h3>Fork the Run</h3>
+            <video controls preload="metadata" src="../docs/Vitryc-Fork-the-run.mp4"></video>
+          </div>
+          <div class="card">
+            <div class="tag">03 · Studio</div>
+            <h3>Studio Walkthrough</h3>
+            <video controls preload="metadata" src="../docs/Vitryc-Studio-Walkthrough.mp4"></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="wrap">
+        <h2>Simple pricing built for teams</h2>
+        <p class="sub">Start free locally in Docker with Postgres 17. Upgrade when your team wants hosted Cloud Studio, branded GitHub App PR checks, and org RBAC.</p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="tag">Open Source</div>
+            <h3>Local &amp; OSS</h3>
+            <div class="price">$0 <span>/ forever</span></div>
+            <ul>
+              <li>Unlimited local Docker Postgres 17 + Electric Studio</li>
+              <li>Python &amp; TypeScript SDKs + Vercel AI middleware</li>
+              <li>Type-safe policies, 0-write replay &amp; auto-localize</li>
+              <li>Datadog, OpenTelemetry &amp; Langfuse log sinks</li>
+            </ul>
+            <a class="btn" href="#quickstart">Run `make up`</a>
+          </div>
+          <div class="card featured">
+            <div class="tag">Most Popular</div>
+            <h3>Team Cloud</h3>
+            <div class="price">$299 <span>/ month</span></div>
+            <ul>
+              <li>Hosted Postgres 17 + Electric live sync on Northflank</li>
+              <li>Branded <code>vitryc[bot]</code> GitHub App Check Runs + PR links</li>
+              <li>Better Auth organizations, RBAC &amp; <code>vitryc_</code> API keys</li>
+              <li>50,000 runs &amp; guarded forks / month · 90-day retention</li>
+            </ul>
+            <a class="btn primary" href="https://github.com/vitro-dynamics/vitryc#quick-start" target="_blank" rel="noopener">Start Team Trial</a>
+          </div>
+          <div class="card">
+            <div class="tag">Regulated &amp; High Scale</div>
+            <h3>Enterprise VPC</h3>
+            <div class="price">$1,999 <span>/ month</span></div>
+            <ul>
+              <li>Private VPC deployment (Northflank / AWS / GCP + OpenTofu)</li>
+              <li>SSO/SAML, custom compliance policy packs &amp; audit exports</li>
+              <li>Dedicated isolated fork runners &amp; 365-day retention</li>
+              <li>Direct engineering Slack channel &amp; SLA</li>
+            </ul>
+            <a class="btn" href="mailto:founders@vitrodynamics.com?subject=Vitryc%20Enterprise%20VPC">Contact Founders</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span><strong>VITRYC</strong> by Vitro Dynamics Limited</span>
+    <span>Apache-2.0 · Local-first Postgres 17 + Electric Sync · GraphQL-first</span>
+  </footer>
+
+  <script>
+    function showTab(id, el) {
+      for (const name of ['ts', 'py', 'docker', 'gha']) {
+        document.getElementById('code-' + name).style.display = name === id ? 'block' : 'none';
+      }
+      for (const btn of document.querySelectorAll('.tab')) btn.classList.remove('active');
+      el.classList.add('active');
+    }
+  </script>
+</body>
+</html>

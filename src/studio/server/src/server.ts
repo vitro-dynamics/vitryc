@@ -11,9 +11,33 @@ import {
   type AuthConfig,
   type StudioAuth,
 } from "./auth.ts";
+import { createStudioBilling, type BillingConfig, type StudioBilling } from "./billing.ts";
 import { ProjectEventBus } from "./events.ts";
+import {
+  createGitHubAppClient,
+  type GitHubAppClient,
+  type GitHubAppConfig,
+} from "./github_app.ts";
 import { schema, schemaSdl, type StudioContext } from "./schema.ts";
 import { PythonEngineWorker } from "./worker.ts";
+
+function readRequestBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
 
 export interface StudioServerOptions {
   db: string;
@@ -25,6 +49,10 @@ export interface StudioServerOptions {
   localFirst?: boolean;
   /** Better Auth storage & cookie configuration. */
   auth?: AuthConfig;
+  /** Stripe billing configuration (optional). */
+  billing?: BillingConfig;
+  /** Branded vitryc[bot] GitHub App configuration (optional). */
+  githubApp?: GitHubAppConfig;
   /** Optional upstream Studio backend (e.g. http://studio:8129 in Docker) for unified gateway mode. */
   upstreamOrigin?: string | null;
 }
@@ -90,6 +118,8 @@ export function createStudioServer(opts: StudioServerOptions): {
   events: ProjectEventBus;
   worker: PythonEngineWorker;
   auth: StudioAuth;
+  billing: StudioBilling;
+  githubApp: GitHubAppClient;
 } {
   const worker = opts.worker ?? new PythonEngineWorker();
   const events = opts.events ?? new ProjectEventBus();
@@ -105,6 +135,12 @@ export function createStudioServer(opts: StudioServerOptions): {
     legacyToken: opts.token,
     localFirst,
   });
+  const billing = createStudioBilling({
+    databaseUrl: opts.billing?.databaseUrl ?? opts.auth?.databaseUrl ?? null,
+    authDbPath: opts.billing?.authDbPath ?? opts.auth?.authDbPath ?? ":memory:",
+    ...opts.billing,
+  });
+  const githubApp = createGitHubAppClient(opts.githubApp);
 
   const yoga = createYoga<StudioContext>({
     schema,
@@ -124,6 +160,21 @@ export function createStudioServer(opts: StudioServerOptions): {
       }
 
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
+
+      // Stripe Webhook endpoint (HMAC-SHA256 verified, updates org plan in Postgres; raw POST required by Stripe)
+      if (url.pathname === "/api/billing/webhook" && req.method === "POST") {
+        const rawBody = await readRequestBody(req);
+        try {
+          const sig = typeof req.headers["stripe-signature"] === "string" ? req.headers["stripe-signature"] : undefined;
+          const result = await billing.handleWebhook(rawBody, sig);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Webhook rejected" }));
+        }
+        return;
+      }
 
       // Zero-friction local-first session bootstrap (loopback only when localFirst is enabled).
       if (url.pathname === "/api/auth/local-session" && (req.method === "POST" || req.method === "GET")) {
@@ -173,6 +224,8 @@ export function createStudioServer(opts: StudioServerOptions): {
           worker,
           events,
           auth,
+          billing,
+          githubApp,
           identity,
           req,
         });
@@ -243,6 +296,8 @@ export function createStudioServer(opts: StudioServerOptions): {
         worker,
         events,
         auth,
+        billing,
+        githubApp,
         identity,
         req,
       });
@@ -257,7 +312,8 @@ export function createStudioServer(opts: StudioServerOptions): {
   server.on("close", () => {
     worker.close();
     void auth.close();
+    void billing.close();
   });
 
-  return { server, events, worker, auth };
+  return { server, events, worker, auth, billing, githubApp };
 }

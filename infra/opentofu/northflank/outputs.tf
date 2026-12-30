@@ -4,7 +4,7 @@ output "deployment_summary" {
     project                = var.project_name
     region                 = var.region
     environment            = var.environment
-    postgres_private       = !local.postgres_spec.deployment.external.externallyAccessible
+    postgres_private       = !local.postgres_spec.spec.externalAccessEnabled
     studio_instances       = var.studio_instances
     runner_instances       = var.runner_instances
     studio_local_mode      = local.studio_env.VITRYC_LOCAL_MODE
