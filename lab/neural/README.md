@@ -76,6 +76,30 @@ Copy `lab/neural/payments.json` to a private location. Replace `contrast` and th
 
 The capture requires distinct conversations ≤512 tokens and a **single changed token** within each pair, equal earlier tokens and masks, a shared position after left padding in each split, and a nonempty suffix. `check` validates the JSON only; token alignment is checked after loading the tokenizer. By default the tested site is the middle fifth of decoder blocks, from floor(2L/5) inclusive to floor(3L/5) exclusive, not a search over all sites. This normalized site is a hypothesis; different models need not use equivalent circuits.
 
+## Measure a residual exchange against external records
+
+**Source checkout only.** `python -m lab.neural.registry` is an offline instrument pilot, separate from Canvas and the packaged runner. It uses the SDK's real SQLite execution store. It does not call a hosted API, generate text, rank models or decide whether to deploy. Use a little-endian CPU, the pinned dependencies above and fresh directories. The log contains raw vectors.
+
+Place the original bytes of [IANA HTTP status codes](https://www.iana.org/assignments/http-status-codes/http-status-codes-1.csv) in `data/http.csv` and the [Census state table](https://www2.census.gov/geo/docs/reference/state.txt) in `data/state.txt`. The pilot kit includes those exact files. If the current download no longer matches `registry.SOURCES`, obtain the archived snapshot; changing a pin creates a different study. Inspect and save the plan **before** inference.
+
+```sh
+python -m lab.neural.registry data plan > plan.json
+# smol, tiny, small, four or fourteen. Supply only that pin's verified files.
+python -m lab.neural.registry data run four /models/four 1 four-1
+python -m lab.neural.registry data run four /models/four 2 four-2
+python -m lab.neural.registry data audit four four-1 four-2
+# Optional independent arithmetic check using the pinned weights:
+python -m lab.neural.registry data audit four four-1 four-2 --checkpoint /models/four
+```
+
+The discovery split uses HTTP 200–203. The held-out split uses the first four state codes. Each record has matching and mismatching claims (one token apart), a withheld control and four paired interventions. The letter meanings alternate by record. Each split is one batch of 44 observations. The 88 observations are **eight base records**, not independent samples. The wrapper records every start and outcome, token IDs, masks, the residual vector before and after editing and the final token vector (base64 BF16 bytes). For withheld records the measured position is the last token. Interpretation of the three restricted FP32 scores is derived from the plan, not a model's self-assessment. Times are per batch, not additive per row.
+
+At the midpoint of the decoder, write each side's residual at the changed position into the other side. Test identity, the complementary positions and the full exchange in the same batch. A selective pair requires correct native answers, both site answers reversed and both complement answers preserved. All four pairs in **both** splits must pass. No post-hoc site search. The withheld verdict is reported separately; a tie is not a correct answer. Invalid logs, differing repeats or failed identity/full controls are not scored. `baseline_incomplete` means at least one native pair was wrong, not that the site is irrelevant. A pass only establishes a local intervention effect on this panel, not a unique pathway or a repaired model.
+
+A site swap in one direction and a complement swap in the reverse direction construct the same hybrid. Their equality is a wiring check, not independent evidence. The withheld records use true claims and a fixed C label, so even perfect withholding can reflect a constant-letter preference.
+
+The optional check recomputes the three dot products from the recorded final vector and the checkpoint's output rows using double-precision summation. If the original winning margin exceeds twice the largest absolute difference for a row, the measured discrepancy cannot reverse that winner. This tests readout arithmetic, not the origin of the saved activation. Keep a separately pinned copy of the kit and rerun on independently obtained weights to check origin.
+
 ## Archived research
 
 The historical layer sweeps and twelve-domain training experiment depended on private reports and study code archived at repository commit `2e9737a`. They are not included in the current kit. The former `domains` command pointed to those removed modules. Do not present archived results as fresh measurements.
