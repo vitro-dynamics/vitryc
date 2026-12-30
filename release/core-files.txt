@@ -138,4 +138,5 @@ src/engine/use_cases/payment-review.json
 src/engine/use_cases/publish.json
 src/engine/use_cases/refund-dispute.json
 src/engine/use_cases/report-scope.json
+src/engine/worker.py
 src/engine/workspace.py

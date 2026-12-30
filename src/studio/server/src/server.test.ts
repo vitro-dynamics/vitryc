@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { createStudioServer } from "./server.ts";
+import { PythonEngineWorker } from "./worker.ts";
+
+const REPO = resolve(import.meta.dirname, "../../../..");
+
+test("Pothos + GraphQL Yoga serves SDL, executes Python forkRun, and pushes GraphQL-SSE subscriptions", async () => {
+  const work = mkdtempSync(join(tmpdir(), "vitryc-ts-gql-"));
+  const linkDir = join(work, "py");
+  symlinkSync(join(REPO, "src/engine"), join(work, "vitryc"));
+  const db = join(work, "traces.sqlite3");
+  const pythonPath = `${work}:${REPO}`;
+
+  // Seed one recorded run using the real zero-dep Python SDK
+  const seedScript = `
+import vitryc
+store = vitryc.ExecutionStore(${JSON.stringify(db)})
+@vitryc.tool(kind="retrieval", effect="read")
+def read_policy(): return {"ceiling": 20}
+@vitryc.tool(kind="tool", effect="write")
+def issue_refund(amt): return {"refunded": amt}
+with vitryc.trace("demo-ts", store=store) as s:
+    read_policy()
+    s.set_decision("rejected")
+print(s.run.id)
+`;
+  const origId = execFileSync("python3", ["-B", "-c", seedScript], {
+    env: { ...process.env, PYTHONPATH: pythonPath },
+    encoding: "utf8",
+  }).trim();
+
+  const token = "test-owner-token";
+  const worker = new PythonEngineWorker({ pythonPath, cwd: REPO });
+  const { server } = createStudioServer({ db, token, worker, electricOrigin: "http://127.0.0.1:3000" });
+
+  await new Promise<void>((res) => server.listen(0, "127.0.0.1", () => res()));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}/api/projects/demo-proj/graphql`;
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+
+  try {
+    // 1. Auth guard rejects missing token, GET ?query bypass, and invalid project slugs
+    const unauth = await fetch(base, { method: "POST", body: JSON.stringify({ query: "{ runs { id } }" }) });
+    assert.equal(unauth.status, 401);
+    assert.equal(unauth.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(unauth.headers.get("x-frame-options"), "DENY");
+
+    const getBypass = await fetch(`${base}?query=%7Bruns%7Bid%7D%7D`, {
+      headers: { Accept: "text/html" },
+    });
+    assert.equal(getBypass.status, 401);
+
+    const badSlug = await fetch(`http://127.0.0.1:${port}/api/projects/..%2Fsecret/graphql`, {
+      headers,
+    });
+    assert.equal(badSlug.status, 400);
+
+    // 1b. Modern GraphiQL Explorer loads cleanly on GET with Accept: text/html
+    const explorerRes = await fetch(base, { headers: { Accept: "text/html" } });
+    assert.equal(explorerRes.status, 200);
+    const explorerHtml = await explorerRes.text();
+    assert.match(explorerHtml, /Vitryc GraphQL Explorer/);
+
+    // 2. Embedded SDL docs served cleanly from Pothos schema
+    const sdlRes = await fetch(`${base}/schema`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(sdlRes.status, 200);
+    const sdl = await sdlRes.text();
+    assert.match(sdl, /type Subscription/);
+    assert.match(sdl, /projectEvents: ProjectEvent!/);
+    assert.match(sdl, /forkRun\(/);
+
+    // 3. Query runs + electricStatus via GraphQL
+    const qRes = await fetch(base, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        query: "{ electricStatus { enabled tables } runs { id name mode span_count } }",
+      }),
+    });
+    const qJson = (await qRes.json()) as { data: { electricStatus: { enabled: boolean }; runs: { id: string }[] } };
+    assert.equal(qJson.data.electricStatus.enabled, true);
+    assert.equal(qJson.data.runs.length, 1);
+    assert.equal(qJson.data.runs[0]?.id, origId);
+
+    // 4. Open real GraphQL-over-SSE Subscription BEFORE triggering forkRun
+    const subCtrl = new AbortController();
+    const subRes = await fetch(base, {
+      method: "POST",
+      headers: { ...headers, Accept: "text/event-stream" },
+      body: JSON.stringify({ query: "subscription { projectEvents { revision type project } }" }),
+      signal: subCtrl.signal,
+    });
+    assert.equal(subRes.status, 200);
+    assert.match(subRes.headers.get("content-type") ?? "", /text\/event-stream/);
+    assert.ok(subRes.body);
+
+    const reader = subRes.body.getReader();
+    const decoder = new TextDecoder();
+    const events: { revision: number; type: string; project: string }[] = [];
+
+    const readUntil = async (count: number) => {
+      let buf = "";
+      while (events.length < count) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let sep = buf.indexOf("\n\n");
+        while (sep !== -1) {
+          const block = buf.slice(0, sep);
+          buf = buf.slice(sep + 2);
+          for (const line of block.split("\n")) {
+            if (line.startsWith("data:")) {
+              const parsed = JSON.parse(line.slice(5).trim()) as {
+                data?: { projectEvents?: { revision: number; type: string; project: string } };
+              };
+              if (parsed.data?.projectEvents) events.push(parsed.data.projectEvents);
+            }
+          }
+          sep = buf.indexOf("\n\n");
+        }
+      }
+    };
+
+    await readUntil(1);
+    assert.equal(events[0]?.type, "connected");
+    assert.equal(events[0]?.project, "demo-proj");
+
+    // 5. Execute Mutation.forkRun -> executes Python worker & pushes SSE event immediately!
+    const nextEventPromise = readUntil(2);
+    const mRes = await fetch(base, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        query: `mutation Fork($id: ID!, $in: ForkRunInput!) {
+          forkRun(runId: $id, input: $in) {
+            run { id parent_run_id mode }
+            comparison { replayed_steps diverged_steps }
+          }
+        }`,
+        variables: {
+          id: origId,
+          in: { fromSpan: "read_policy", overridesJson: JSON.stringify({ read_policy: { output: { ceiling: 50 } } }) },
+        },
+      }),
+    });
+    const mJson = (await mRes.json()) as {
+      data: { forkRun: { run: { id: string; parent_run_id: string; mode: string } } };
+    };
+    assert.equal(mJson.data.forkRun.run.parent_run_id, origId);
+
+    await nextEventPromise;
+    assert.equal(events[1]?.type, "run.forked");
+    assert.equal(events[1]?.revision, 1);
+
+    subCtrl.abort();
+    reader.releaseLock();
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+    void linkDir;
+  }
+});

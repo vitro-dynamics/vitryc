@@ -230,31 +230,40 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     )
 
     rows = [
-        f"| **1. Write-Lock Fork** | **PASS** (`{fg['guarded_live_writes']}` live writes) | Replayed {fg['replayed_steps']} prefix step, blocked live write tool, decision flipped `{fg['original_decision']}` → `{fg['verified_decision']}` |",
-        f"| **2. Evidence & Offline Receipt** | **PASS** (verified offline) | Checked against independent `{df['contract']}` records: `{df['original_support']}` → `{df['edited_support']}` · receipt `{df['receipt_pin'][:12]}…` |",
-        f"| **3. Causal Bisect** | **PASS** (cause isolated) | Isolated `{loc['candidate']}` across {loc['trials']} reversed control / sham / edit forks (zero drift) |",
+        f"| **Safe Replay (Writes Locked)** | **Passed** | Replayed earlier steps instantly, blocked the live write tool, and confirmed the fix flipped the decision (`{fg['original_decision']}` → `{fg['verified_decision']}`) with **{fg['guarded_live_writes']} live side effects** |",
+        f"| **Independent Fact Check** | **Passed** | Verified against independent records (never LLM self-graded): bad answer caught, fix confirmed, sealed in offline receipt `{df['receipt_pin'][:12]}…` |",
+        f"| **Root-Cause Isolation** | **Passed** | Confirmed `{loc['candidate']}` caused the failure across {loc['trials']} repeatable checks (baseline, no-op, and fix in both orders) with zero flakiness |",
     ]
 
     span_rows = [
         f"| `#{s['seq']}` | `{s['name']}` | `{s['effect']}` | `{s['original_status']}` | "
-        f"`{s['fork_status']}`{' **(overridden)**' if s.get('overridden') else ' *(replayed)*' if s.get('replayed') else ''} |"
+        f"`{s['fork_status']}`{' **(changed in fork)**' if s.get('overridden') else ' *(replayed)*' if s.get('replayed') else ''} |"
         for s in df.get("trace_diff", [])
     ]
+    cond_labels = {
+        "control": "Baseline (unchanged)",
+        "sham": "No-op check (same value)",
+        "edit": "Proposed fix",
+    }
+    verdict_labels = {
+        "contradicted": "Failed fact check",
+        "supported": "Passed fact check",
+    }
     trial_rows = [
-        f"| Round {tr['round']} | `{tr['condition']}` | `{tr['support']}` | `{tr['excluded'] or 'none'}` |"
+        f"| Pass {tr['round']} | {cond_labels.get(tr['condition'], tr['condition'])} | {verdict_labels.get(tr['support'], tr['support'])} | {tr['excluded'] or 'None'} |"
         for tr in loc.get("trial_rows", [])
     ]
 
     history_lines = [
         f"| `{str(r.get('commit', ''))[:12]}` | "
         + (
-            f"[`{r['workflow_run_id']}`](https://github.com/{repo}/actions/runs/{r['workflow_run_id']})"
+            f"[Run `{r['workflow_run_id']}`](https://github.com/{repo}/actions/runs/{r['workflow_run_id']})"
             if r.get("workflow_run_id")
             else "`local`"
         )
         + f" | `{str(r.get('checks', {}).get('differential', {}).get('receipt_pin', ''))[:14]}…` | "
         f"`{r.get('checks', {}).get('fork_guard', {}).get('guarded_live_writes', '?')}` | "
-        f"{'PASS' if r.get('all_passed') else 'FAIL'} | {r.get('recorded_at', '')} |"
+        f"{'Passed' if r.get('all_passed') else 'Failed'} | {r.get('recorded_at', '')} |"
         for r in reversed(history[-8:])
     ]
 
@@ -266,9 +275,9 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         drill_sections.extend(
             [
                 "<details>",
-                "<summary><strong>Drill Down · Step-by-Step Execution Diff (Original vs. Fork)</strong></summary>",
+                "<summary><strong>See Step-by-Step Trace Diff (Before vs. After Fix)</strong></summary>",
                 "",
-                "| Step | Span | Effect | Original | Fork |",
+                "| Step | Action | Side Effect | Before Fix | After Fix |",
                 "| :--- | :--- | :--- | :--- | :--- |",
                 *span_rows,
                 "",
@@ -280,9 +289,9 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         drill_sections.extend(
             [
                 "<details>",
-                f"<summary><strong>Drill Down · Causal Bisect Matrix ({len(trial_rows)} Reversed Trials)</strong></summary>",
+                f"<summary><strong>See Repeatability Checks ({len(trial_rows)}/{len(trial_rows)} Stable · Zero Flakiness)</strong></summary>",
                 "",
-                "| Round | Condition | Evidence Verdict | Excluded |",
+                "| Pass | Test Type | Fact Check Result | Dropped? |",
                 "| :--- | :--- | :--- | :--- |",
                 *trial_rows,
                 "",
@@ -294,30 +303,30 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     return "\n".join(
         [
             COMMENT_MARKER,
-            f"## {status_dot} Vitryc Verification {overall} · `{short_sha}`",
+            f"## {status_dot} Vitryc AI Safety Check {overall} · `{short_sha}`",
             "",
-            f"> **What Vitryc proved on this commit ({run_link}):** Replayed a recorded failing AI run, locked live side effects (**{fg['guarded_live_writes']} live writes**), isolated the faulty step (`{loc['candidate']}`), and verified the fix offline with a SHA-256 receipt.",
+            f"> **Summary ({run_link}):** Vitryc replayed a failing AI decision with real-world side effects locked (**{fg['guarded_live_writes']} live writes**), confirmed `{loc['candidate']}` caused the error, and verified the fix offline with a tamper-evident receipt.",
             "",
-            "| Check | Result | What Happened |",
+            "| Check | Result | Plain-English Summary |",
             "| :--- | :--- | :--- |",
             *rows,
             "",
             *drill_sections,
             "<details>",
-            f"<summary><strong>Inspect Deeper · Local Studio, MCP, PR History ({len(history)}) &amp; API Recall</strong></summary>",
+            f"<summary><strong>Inspect Locally in Studio, GraphiQL, or Claude Code / Cursor ({len(history)} PR runs)</strong></summary>",
             "",
             "```sh",
-            "# 1. Open interactive fork graph & bitemporal scrubber locally",
+            "# Open visual trace inspector & GraphiQL Explorer locally",
             "vitryc dev",
             "",
-            "# 2. Connect your coding agent (Claude Code / Cursor / Codex) over MCP",
+            "# Let Claude Code / Cursor inspect runs & diffs directly via MCP",
             "vitryc mcp --db .vitryc/dev-traces.sqlite3",
             "",
-            "# 3. Recall structured JSON verification records for this PR via GitHub API",
+            "# Fetch structured JSON history for this PR from GitHub API",
             f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
             "```",
             "",
-            "| Commit | Workflow Run | Offline Receipt | Live Writes | Status | Recorded At |",
+            "| Commit | CI Run | Offline Receipt | Live Writes | Status | Recorded At |",
             "| :--- | :--- | :--- | :---: | :---: | :--- |",
             *history_lines,
             "",

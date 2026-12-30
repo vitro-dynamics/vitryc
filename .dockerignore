@@ -28,3 +28,4 @@
 **/*.pyc
 src/studio/web/node_modules
 src/studio/web/dist
+src/studio/server/node_modules
