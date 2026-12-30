@@ -57,13 +57,11 @@ python -m lab.neural audit lab01 --require-exchange
 Use a fresh Python environment. Tested on Linux with Python 3.13.18, PyTorch 2.8.0+cpu, Transformers 4.57.3 and safetensors 0.8.0. Install from an approved source; select the CPU or accelerator build appropriate to your machine. Dependency installation and acquiring a checkpoint are separate from offline execution. The model owner must confirm license, revision and file integrity. Use a full local Hugging Face directory with tokenizer, chat template, config and dense safetensors. Do not supply an API key or a Hub ID in place of the local directory.
 
 ```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r lab/neural/requirements.txt
+poetry install --extras neural
+# or: python -m pip install -e ".[neural]"
 # Example: replace this path with the actual verified local snapshot.
-python -m lab.neural run /models/Qwen3-0.6B run01 --model Qwen/Qwen3-0.6B --revision c1899de289a04d12100db370d81485cdf75e47ca
-python -m lab.neural audit run01
+python -m src.neural run /models/Qwen3-0.6B run01 --model Qwen/Qwen3-0.6B --revision c1899de289a04d12100db370d81485cdf75e47ca
+python -m src.neural audit run01
 ```
 
 Obtain the example separately from [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) or use your own compatible checkpoint and accurate metadata. Labels are operator supplied, not cryptographic attestations. Defaults: CPU, five threads, bfloat16. `--threads 2` reduces CPU contention. `--device cuda` is optional and unverified in this release. Model memory alone is roughly two bytes per parameter plus cache, runtime and activations. Start with a small checkpoint, not a 14B download. Check local capacity and keep captures on private storage.

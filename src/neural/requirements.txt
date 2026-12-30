@@ -1,4 +1,0 @@
-# Optional for local capture only. Install the correct CPU/CUDA build of torch first.
-torch==2.10.0
-transformers==5.25.0
-safetensors==0.8.0

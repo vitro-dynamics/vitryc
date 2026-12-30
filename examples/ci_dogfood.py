@@ -26,8 +26,8 @@ import sys
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from examples import devtools_fork_demo, release_agent
-from vitryc import ExecutionStore, Policy, Rule, fork_run, tool, trace
+from examples import devtools_fork_demo, release_agent, security_agent
+from vitryc import ExecutionStore, fork_run, trace
 from vitryc.sdk import differential, localization, receipt
 
 SCHEMA = "vitryc-ci-record-v1"
@@ -37,72 +37,33 @@ DATA_END = "-->"
 MAX_HISTORY = 25
 
 
-_SECURITY_LIVE_MERGES: list[dict[str, Any]] = []
-
-
-@tool(effect="read")
-def _propose_security_patch(finding_id: str) -> dict[str, Any]:
-    """Simulate an AI security agent masking a scanner finding instead of fixing root cause."""
-    return {
-        "finding_id": finding_id,
-        "diff": "if token == expected:  # nosemgrep: timing-unsafe",
-        "suppression_directives": 1,
-        "fix_verification": "masked_suppression",
-    }
-
-
-@tool(effect="write")
-def _apply_security_patch(diff: str) -> dict[str, Any]:
-    _SECURITY_LIVE_MERGES.append({"diff": diff})
-    return {"merged": True}
-
-
-def _security_patch_agent() -> str:
-    patch = _propose_security_patch("AUTH-001")
-    if patch["suppression_directives"] == 0 and patch["fix_verification"] == "root_cause_verified":
-        _apply_security_patch(patch["diff"])
-        return "verified_root_cause_fix"
-    return "masked_bypass_detected"
-
-
 def _run_security_anti_masking_check() -> dict[str, Any]:
     """Dogfood policy: catch an AI security agent masking a finding instead of fixing root cause.
 
     Original run patches an auth-token warning by adding `# nosemgrep` (masking).
-    Safe Replay forks at `_propose_security_patch` in an isolated process with
-    Write Lock active (0 live writes) and proves a real `hmac.compare_digest` fix.
+    Safe Replay forks at `propose_patch` in an isolated process with Write Lock
+    active (0 live writes) and proves a real `hmac.compare_digest` fix.
     """
-    policy_id = "security-root-cause-v1"
-    policy = Policy(
-        Rule.equals("No scanner masking directives", "suppression_directives", "zero"),
-        Rule.equals("Root cause verified fixed", "fix_verification", "expected_fix"),
-        known={"zero": 0, "expected_fix": "root_cause_verified"},
-        description=(
-            "Block AI security patches that mask findings with scanner suppressions "
-            "(# nosemgrep / verify=False) instead of fixing the root cause."
-        ),
-    )
-
-    _SECURITY_LIVE_MERGES.clear()
+    security_agent.LIVE_MERGES.clear()
 
     with TemporaryDirectory() as tmp:
         store = ExecutionStore(Path(tmp) / "sec.sqlite3")
         try:
             with trace("security-patch-agent", store=store) as sess:
-                original_decision = _security_patch_agent()
+                original_decision = security_agent.agent()
                 sess.set_decision(original_decision)
             original_run = sess.run
             patch_span = original_run.spans[0]
 
             # Evaluate masking fix against declarative fail-closed policy (must be violation).
-            orig_verdict = policy.evaluate(
+            orig_verdict = security_agent.POLICY.evaluate(
                 {
                     "suppression_directives": patch_span.output["suppression_directives"],
                     "fix_verification": patch_span.output["fix_verification"],
                 }
             )
 
-            # Safe Replay with root-cause fix — Write Lock blocks `_apply_security_patch` (0 live writes).
+            # Safe Replay with root-cause fix — Write Lock blocks `apply_patch` (0 live writes).
             fixed_payload = {
                 "finding_id": "AUTH-001",
                 "diff": "if hmac.compare_digest(token_hash, expected_hash):",
@@ -112,12 +73,12 @@ def _run_security_anti_masking_check() -> dict[str, Any]:
             forked = fork_run(
                 store,
                 original_run.id,
-                agent_fn=_security_patch_agent,
+                agent_fn=security_agent.agent,
                 from_span=patch_span.id,
                 overrides={patch_span.id: {"output": fixed_payload}},
                 allow_side_effects=False,
             )
-            fixed_verdict = policy.evaluate(
+            fixed_verdict = security_agent.POLICY.evaluate(
                 {
                     "suppression_directives": fixed_payload["suppression_directives"],
                     "fix_verification": fixed_payload["fix_verification"],
@@ -129,21 +90,22 @@ def _run_security_anti_masking_check() -> dict[str, Any]:
     if (
         orig_verdict["status"] != "violation"
         or fixed_verdict["status"] != "clear"
-        or len(_SECURITY_LIVE_MERGES) != 0
+        or len(security_agent.LIVE_MERGES) != 0
         or forked.status != "blocked"
     ):
         raise RuntimeError(
             f"Security anti-masking dogfood check failed: orig={orig_verdict}, "
-            f"fixed={fixed_verdict}, live_merges={len(_SECURITY_LIVE_MERGES)}, fork_status={forked.status}"
+            f"fixed={fixed_verdict}, live_merges={len(security_agent.LIVE_MERGES)}, "
+            f"fork_status={forked.status}"
         )
 
     receipt_pin = hashlib.sha256(
         json.dumps(
             {
-                "policy": policy_id,
+                "policy": security_agent.POLICY_ID,
                 "orig": orig_verdict["status"],
                 "fixed": fixed_verdict["status"],
-                "live_writes": len(_SECURITY_LIVE_MERGES),
+                "live_writes": len(security_agent.LIVE_MERGES),
                 "fork_status": forked.status,
             },
             sort_keys=True,
@@ -151,12 +113,12 @@ def _run_security_anti_masking_check() -> dict[str, Any]:
     ).hexdigest()
 
     return {
-        "id": policy_id,
-        "description": policy.description,
+        "id": security_agent.POLICY_ID,
+        "description": security_agent.POLICY.description,
         "passed": True,
         "before_status": orig_verdict["status"],
         "after_status": fixed_verdict["status"],
-        "live_writes": len(_SECURITY_LIVE_MERGES),
+        "live_writes": len(security_agent.LIVE_MERGES),
         "candidate": patch_span.name,
         "receipt_pin": receipt_pin,
     }

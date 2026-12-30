@@ -30,7 +30,6 @@ FILES = (
     "payments.json",
     "inputs.json",
     "open-98.json",
-    "requirements.txt",
     "README.md",
 )
 
