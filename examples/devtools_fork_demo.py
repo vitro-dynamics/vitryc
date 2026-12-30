@@ -1,7 +1,7 @@
 """End-to-end Vitryc Agent DevTools demo: Capture → Fork & Replay → Guardrail → Diff.
 
 Run:
-    .venv/bin/python -m examples.devtools_fork_demo
+    make py CMD="-m examples.devtools_fork_demo"
 """
 
 from __future__ import annotations

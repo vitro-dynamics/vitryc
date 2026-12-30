@@ -108,11 +108,11 @@ submit(
             </p>
             {([
               ["GraphQL over HTTP", "POST JSON to this project with a bearer token. See docs/graphql.md for queries, uploads and access rules.", graphql],
-              ["MCP", "Read-only tools over stdio. Run make setup-integrations first, then point your client at this command.", ".venv/bin/vitryc mcp --config vitryc.json"],
-              ["LangChain & LangGraph", "Run make setup-integrations first. Import the resulting file as a captured run.", ".venv/bin/python -m examples.integrations.langchain_graph --config vitryc.json > capture.json"],
+              ["MCP", "Read-only tools over stdio inside the Vitryc Python container. Point your MCP client at this command.", "docker compose run --rm --no-deps -T python vitryc mcp --config vitryc.json"],
+              ["LangChain & LangGraph", "Run the containerized LangGraph example and import the resulting file as a captured run.", 'make py CMD="-m examples.integrations.langchain_graph --config vitryc.json" > capture.json'],
               ["Self-hosted CI example", "In the private Studio stack, add a fictional push and PR pair. Open DevTools and refresh to investigate it. No GitHub login required.", "make pilot-example"],
-              ["GitHub Actions", "After make setup-core, check a workflow-run export against the independently selected attempt in your settings.", ".venv/bin/vitryc check-actions examples/evidence/actions-run.json --config vitryc.json"],
-              ["Generic JSON", "Map records to evidence. Import the resulting file as a policy playback.", ".venv/bin/vitryc check-json examples/evidence/events.json --config vitryc.json --studio > playback.json"],
+              ["GitHub Actions", "Check a workflow-run export inside Docker against the independently selected attempt in your settings.", 'make py CMD="-m vitryc.commands.cli check-actions examples/evidence/actions-run.json --config vitryc.json"'],
+              ["Generic JSON", "Map records to evidence inside Docker. Import the resulting file as a policy playback.", 'make py CMD="-m vitryc.commands.cli check-json examples/evidence/events.json --config vitryc.json --studio" > playback.json'],
             ] as const).map(([name, help, command]) => (
               <details key={name} className="fold">
                 <summary>{name}</summary>

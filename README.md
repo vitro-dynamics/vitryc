@@ -32,18 +32,12 @@ Vitryc is a local-first counterfactual debugger and verification platform for AI
 
 ## First investigation
 
-### Docker (zero host venv)
+Local Python, Studio, PostgreSQL 17, and Electric SQL all run in Docker (no host Python or `.venv` required):
 
 ```sh
 make try              # Guided release-check demo in Docker on http://127.0.0.1:8130
 make up               # Full PostgreSQL 17 + Electric SQL + Studio stack on http://127.0.0.1:8129
-```
-
-Or from a local checkout with Python 3.10+ and Node 24:
-
-```sh
-make setup
-.venv/bin/vitryc dev --port 0
+make studio-sqlite    # Standalone SQLite Studio in Docker (no Postgres/Electric)
 ```
 
 Open the printed local URL and keep the owner token private. In **DevTools → release-check**, the agent recommends `promote` because it read the first entry in the registry history while the later entry disagrees:
@@ -86,37 +80,37 @@ const { diff } = await fork(run, () => runAgent(), {
 
 ### Python (zero runtime dependencies · `import vitryc`)
 
-Run `make setup-core` (or `make py CMD="..."` in Docker). This example uses the importable offline agent, a disposable store, and the default write guard:
+Run inside the local Python container (`make py` / `make shell`, zero host venv):
 
 ```sh
-.venv/bin/python - <<'PY'
+make py CMD='-c "
 from contextlib import closing
 import vitryc
 from examples.devtools_fork_demo import agent
 
 with closing(vitryc.ExecutionStore()) as store:
-    with vitryc.trace("refund", store=store) as original:
+    with vitryc.trace(\"refund\", store=store) as original:
         original.set_decision(agent())
     fork = vitryc.fork_run(
-        store, original.run.id, agent_fn=agent, from_span="retrieve_policy",
-        overrides={"retrieve_policy": {"output": {"excerpt": "Approve up to 5000 cents."}}},
+        store, original.run.id, agent_fn=agent, from_span=\"retrieve_policy\",
+        overrides={\"retrieve_policy\": {\"output\": {\"excerpt\": \"Approve up to 5000 cents.\"}}},
     )
     print(original.run.decision, fork.spans[-1].name, fork.status)
-    assert fork.status == "blocked" and fork.spans[-1].name == "issue_refund"
-PY
+    assert fork.status == \"blocked\" and fork.spans[-1].name == \"issue_refund\"
+"'
 ```
 
-The agent tried to invoke the write tool and the default guard blocked it. `python -m examples.devtools_fork_demo` also exercises an explicit mock response, and `vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")` instruments live Python clients with structured `JsonlSink` / `HttpLogSink` streaming. See [`src/sdk/`](src/sdk/) and [docs/integrations.md](docs/integrations.md).
+The agent tried to invoke the write tool and the default guard blocked it. `make demo` also exercises an explicit mock response, and `vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")` instruments live Python clients with structured `JsonlSink` / `HttpLogSink` streaming. See [`src/sdk/`](src/sdk/) and [docs/integrations.md](docs/integrations.md).
 
 ---
 
 ## Choose a workflow
 
 ```sh
-.venv/bin/python -m examples.investigate .vitryc/investigations
-.venv/bin/python -m examples.domains.canary_replay --out .vitryc/canary
-.venv/bin/python -m examples.domains.canary_replay --check .vitryc/canary
-.venv/bin/python -m examples.domains.run_all
+make py CMD="-m examples.investigate .vitryc/investigations"
+make py CMD="-m examples.domains.canary_replay --out .vitryc/canary"
+make py CMD="-m examples.domains.canary_replay --check .vitryc/canary"
+make py CMD="-m examples.domains.run_all"
 ```
 
 Use fresh output folders. `examples.investigate` records original, unchanged, edited, and freshly corrected recommendations, verifies the wrapped write separately, and saves replayable evidence and SHA-256 receipts. `examples.domains.run_all` runs all 10 industry domain fixtures (Healthcare, Finance, DevOps, Legal, E-Commerce, Payments, Software Release, Logistics, Supply Chain, Governance). All examples are synthetic.

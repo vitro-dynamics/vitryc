@@ -33,12 +33,8 @@ help:
 	@echo 'make verify-replay  Check Fork & Replay against its model and a live Studio in Docker'
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
 	@echo 'make try            Investigate an editable agent in Docker with Postgres + Electric'
-	@echo 'make try-native     Optional host Python + SQLite version'
-	@echo 'make setup          Optional native Studio with SQLite (Python 3.12, Node 24 + npm)'
-	@echo 'make setup-core     Native SDK and CLI only'
-	@echo 'make setup-integrations  Add optional MCP and LangChain connectors'
-	@echo 'make web            Install and build the Studio web client only'
-	@echo 'make verify-studio  Exercise the built client, local API and recovery after make setup'
+	@echo 'make verify-studio  Exercise Studio API, DevTools journey, and recovery drills in Docker'
+	@echo 'make web            Build the Studio web client locally (optional)'
 
 
 # Docker owns Python, npm, the review profile and trace storage. Only the
@@ -147,19 +143,13 @@ test-web:
 
 test: test-core test-neural test-studio test-web
 
-# Native developer path. The Docker targets above don't need a host venv.
-PYTHON ?= python3
-.PHONY: setup setup-core setup-integrations web try-native verify-studio pilot-example pilot-ai
+# Additional Docker verification, private pilot, and web build helpers.
+.PHONY: web verify-studio pilot-example pilot-ai
 
 pilot-ai:
-	@HF_HUB_OFFLINE=1 .venv/bin/python -B -m examples.integrations.self_host_ai --checkpoint "$${CHECKPOINT:?Set CHECKPOINT to a local chat model directory}"
-
-setup-core:
-	$(PYTHON) -m venv .venv
-	.venv/bin/python -m pip install -e .
-
-setup-integrations: setup
-	.venv/bin/python -m pip install -e '.[integrations]'
+	@docker compose run --rm --no-deps \
+	  --volume "$${CHECKPOINT:?Set CHECKPOINT to a local chat model directory}:/checkpoint:ro" \
+	  -e HF_HUB_OFFLINE=1 python -B -m examples.integrations.self_host_ai --checkpoint /checkpoint
 
 # A contradiction is the expected outcome for this intentionally failing fixture.
 pilot-example:
@@ -170,21 +160,8 @@ pilot-example:
 	  test "$$rc" -eq 1 && printf '%s\n' "$$report" | grep -q '"reason": "contradicted"'
 
 verify-studio:
-	.venv/bin/python -B -m src.studio.devtools_journey
-	.venv/bin/python -B -m unittest src.studio.test_recovery_drill src.engine.integrations.test_outcome_review src.studio.test_wal_prevention
-
-setup: web
-	$(PYTHON) -m venv .venv
-	.venv/bin/python -m pip install -e '.[studio,dev]'
-	@echo 'Run .venv/bin/vitryc studio from this checkout.'
+	$(PY_RUN) -B -m src.studio.devtools_journey
+	$(PY_RUN) -B -m unittest src.studio.test_recovery_drill src.engine.integrations.test_outcome_review src.studio.test_wal_prevention
 
 web:
 	cd src/studio/web && npm ci --no-audit --no-fund && npm run build
-
-# Each investigation gets its own module and database. Never overwrite a source edit.
-try-native: setup
-	@set -e; mkdir -p .vitryc; folder=$$(mktemp -d .vitryc/release.XXXXXXXX); \
-	cp examples/registry_agent.py "$$folder"; \
-	echo "Editable agent: $$folder/registry_agent.py"; \
-	exec .venv/bin/python -B -m src.studio start --port 0 \
-	  --db "$$folder/runs.sqlite3" --release-demo "$$folder"

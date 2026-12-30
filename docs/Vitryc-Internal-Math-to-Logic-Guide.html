@@ -366,7 +366,7 @@
       </tbody>
     </table></div>
     <div class="callout"><strong>Private evaluation.</strong> Use approved, minimal data. No check here authorizes a release or replaces human review.</div>
-    <p class="source"><b>0.29.0a1</b> From a reviewed checkout: <code>make setup</code>, then <code>. .venv/bin/activate</code>. See <code>docs/readiness.md</code>.</p>
+    <p class="source"><b>0.29.0a1</b> From a reviewed checkout with Docker Compose: <code>make try</code> or <code>make up</code>. See <code>docs/quickstart.md</code>.</p>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
@@ -486,7 +486,7 @@ vitryc studio --db runs.sqlite3 --runner refund=refund:run</pre>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
     </div>
-    <p class="lead">After <code>make setup</code>, run <code>.venv/bin/vitryc dev --port 0</code>. Open the printed local URL and select <strong>DevTools → release-check</strong>. Keep the token private. Docker alternative: <code>make try</code> on port 8130.</p>
+    <p class="lead">Run <code>make try</code> (Docker Compose, port 8130) or <code>make up</code> (port 8129). Open the printed local URL and select <strong>DevTools → release-check</strong>. Keep the token private.</p>
     <h3 class="band">Hold the recording fixed. Change only what the reviewer knows.</h3>
     <p>The agent recommends <strong>promote</strong>. The host asks whether the published build matches the reviewed build. Keep event time at 20 and change <strong>Known by</strong>. Separate registry and CI records determine support. Moving the clock does not call the agent.</p>
     <div class="table-wrap"><table>
@@ -590,7 +590,7 @@ work=$(mktemp -d)
 HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
   --output "$work" --checkpoint "$LOCAL_CHAT_CHECKPOINT"</pre>
     <p>Compare the model spans in <code>runs.sqlite3</code> with <code>reviews/&lt;run_id&gt;/</code>. Only the two requested labels count. Inspect raw outputs to distinguish an explicit abstention from malformed text. These are three paired tests of missing information, not six independent accuracy measurements.</p>
-    <p><strong>Private Studio instead:</strong> with the private service running and dependencies in <code>.venv</code>, run <code>make pilot-ai CHECKPOINT="$LOCAL_CHAT_CHECKPOINT"</code>. The host runs inference; the container exchanges prompts and answers, not weights. Refresh DevTools and inspect <code>local.chat</code>.</p>
+    <p><strong>Private Studio instead:</strong> with the private service running, run <code>make pilot-ai CHECKPOINT="$LOCAL_CHAT_CHECKPOINT"</code>. The checkpoint mounts read-only into the local container; Studio exchanges prompts and answers, not weights. Refresh DevTools and inspect <code>local.chat</code>.</p>
     <h3 class="band">Neural Lab · a separate question about internal activations</h3>
     <p><strong>Studio → Neural Lab</strong> opens on recorded Results, separate from Studio traces. Inspect both studies on <a href="#neural">page 14</a>. Quick test and Playground are teaching simulations. For a new measurement, build the kit with <code>make neural-lab</code>, extract it and install the optional inference dependencies.</p>
     <pre class="code-block"># Inside the extracted Vitryc-Neural-Lab.zip, after its optional setup
@@ -876,8 +876,8 @@ python -B -m unittest src.studio.test_wal_prevention</pre>
     <p>Configure <code>VITRYC_REVIEW_SIGNERS</code> and <code>VITRYC_REVIEW_WITNESS</code> for dual signatures. Supply <code>snapshot.json.sig</code>, <code>witness.json</code> and <code>witness.json.sig</code>. Separately, trusted-local <code>VITRYC_REVIEW_PANEL</code> recomputes plan and trials at startup, ignores the saved assessment and links by run ID and matching receipt. Restart after changing a panel.</p>
     <p><strong>Bind a custom experiment.</strong> Register the runner. In the host, bind the subject and contract with <code>trace(..., metadata={"question": question.binding()})</code> using <code>vitryc.sdk.differential.Question</code>. Set <code>VITRYC_EXPERIMENT_FILE</code> to the trusted server config from <code>docs/experiments.md</code>, separate from the agent. A binding is an assertion, not authentication.</p>
     <h3 class="band">Choose the installation that matches the task</h3>
-    <p><strong>Core only.</strong> Install the reviewed SDK wheel in a clean virtual environment or run <code>make setup-core</code> in the source checkout. The wheel gives you the Python SDK and CLI, not Studio, the example tree, Git history, neural dependencies or model weights.</p>
-    <p><strong>Native Studio.</strong> From source with Python 3.12, venv, Node 24 and npm, run <code>make setup</code> then <code>. .venv/bin/activate</code>. This builds the web client and installs Studio including GraphQL. Use <code>make setup-integrations</code> for optional connectors. A metadata-only capture is not a runnable agent.</p>
+    <p><strong>Core container.</strong> Run any SDK or CLI command directly inside Docker with <code>make py CMD="..."</code> or open <code>make shell</code>, with zero host Python installation required.</p>
+    <p><strong>Full Docker Studio.</strong> Run <code>make try</code> (guided release-check on port 8130), <code>make up</code> (PostgreSQL 17 + Electric SQL + Studio on port 8129), or <code>make studio-sqlite</code> (standalone SQLite Studio in Docker). A metadata-only capture is not a runnable agent.</p>
     <pre class="code-block">make self-host         # alternative: Docker Compose v2, source kit or checkout
 make self-host-token   # private terminal only; open http://127.0.0.1:8129
 make pilot-example     # fictional push passes, PR fails; refresh DevTools

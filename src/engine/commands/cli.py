@@ -71,7 +71,7 @@ def _neural(args):
         )
         return 2
     if args.checkpoint and not all(packages.values()):
-        print("Missing checkpoint dependencies. Install extras with `pip install -e '.[neural]'`.", file=sys.stderr)
+        print("Missing checkpoint dependencies. Run in Docker (`make neural-lab`) or install extras with `poetry install --extras neural`.", file=sys.stderr)
         return 2
     command = [
         sys.executable,
@@ -219,11 +219,11 @@ def main(*, workbench=None):
         if not (root / "src/studio/api/app.py").is_file() or (
             Path(__file__).resolve().parent != root / "src/engine/commands"
         ):
-            parser.error("Studio needs the Vitryc source checkout. Run make setup there.")
+            parser.error("Studio needs the Vitryc source checkout. Run `make up` or `make try` with Docker.")
         from importlib.util import find_spec
 
         if find_spec("graphql") is None:
-            parser.error("Studio dependencies missing. Run make setup in the checkout.")
+            parser.error("Studio dependencies missing. Run inside Docker with `make up` or `make try`.")
         sys.path.insert(0, str(root))
         from src.studio.api import app as studio_app
 
