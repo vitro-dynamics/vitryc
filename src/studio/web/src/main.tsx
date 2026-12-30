@@ -1,7 +1,9 @@
 import { Component, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { RouterProvider } from "@tanstack/react-router";
 import { Api, ApiError, tour } from "./client/api";
 import { useTheme, type Theme } from "./workspace/hooks";
+import { createStudioRouter } from "./workspace/router";
 import { Session } from "./workspace/session";
 import { showTools, OfflineTools } from "./connect/tools";
 import { Icon, Logo, Notice } from "./shared/ui";
@@ -39,6 +41,9 @@ function Login({
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const deepLink = window.location.hash.startsWith("#/")
+    ? window.location.hash
+    : "";
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = token.trim();
@@ -105,6 +110,12 @@ function Login({
         <form onSubmit={(event) => void submit(event)} noValidate>
           <h2>Open your workspace</h2>
           <p>Paste an access token to sign in.</p>
+          {deepLink && !notice && !error && (
+            <Notice>
+              Shared link preserved — signing in opens directly to{" "}
+              <code>{deepLink}</code>.
+            </Notice>
+          )}
           {notice && !error && <Notice>{notice}</Notice>}
           <label htmlFor="token">Access token</label>
           <input
@@ -217,8 +228,10 @@ function App() {
   );
 }
 
+const router = createStudioRouter(App);
+
 createRoot(document.getElementById("root")!).render(
   <Boundary>
-    <App />
+    <RouterProvider router={router} />
   </Boundary>,
 );

@@ -2,17 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
 import { Button } from "../components/ui/button";
-import { Empty, Icon, Load, Notice } from "../shared/ui";
+import { Empty, Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
-import { href, useResource, useRoute } from "../workspace/hooks";
+import {
+  href,
+  useResource,
+  useRoute,
+  useStudioNavigate,
+  type ForkMode,
+} from "../workspace/hooks";
 import { ExecutionMap, Inspector, Outcome } from "./trace";
 import { DepthBridge, DiagnosticSummary } from "./depth";
+import { StepTelemetryChart } from "./charts";
 import { Recheck } from "./recheck";
 import { Experiments } from "./experiments";
 import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
 
 export function DevToolsView({ agent }: { agent: string | undefined }) {
-  const { api, project } = useWorkspace();
+  const { api, project, notify } = useWorkspace();
   const route = useRoute();
   const [showSchema, setShowSchema] = useState(false);
   const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
@@ -52,6 +59,11 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               {sync.data.enabled ? "Electric configured" : "Electric off"}
             </span>
           )}
+          <ShareLinkButton
+            onCopied={() =>
+              notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
+            }
+          />
           <Button onClick={() => setShowSchema(!showSchema)}>
             <Icon name="connect" />
             {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
@@ -126,8 +138,8 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
 
 function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void }) {
   const { api, can, project } = useWorkspace();
-  const [selected, select] = useState<number | null>(null);
-  const [editing, edit] = useState(false);
+  const route = useRoute();
+  const navigate = useStudioNavigate();
   const [busy, setBusy] = useState(false);
   const parentId = run.parent_run_id;
   const comparison = useResource(run.id, parentId ? 0 : null, async () => {
@@ -136,7 +148,30 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
   });
   const { parent, diff } = comparison.data ?? {};
   const forkPoint = parent?.spans.find((s) => s.id === run.forked_from_span_id);
-  const seq = selected ?? forkPoint?.seq ?? run.spans[0]?.seq;
+  const urlStep = route.search.step;
+  const validUrlStep =
+    urlStep !== undefined &&
+    (run.spans.some((s) => s.seq === urlStep) ||
+      Boolean(parent?.spans.some((s) => s.seq === urlStep)));
+  const seq = (validUrlStep ? urlStep : undefined) ?? forkPoint?.seq ?? run.spans[0]?.seq;
+  const editing = route.search.fork === "1";
+  const select = (next: number) => {
+    navigate.patchSearch(
+      (prev) => ({ ...prev, step: next, fork: undefined, mode: undefined }),
+      { replace: true },
+    );
+  };
+  const edit = (open: boolean, stepOverride?: number) => {
+    navigate.patchSearch(
+      (prev) => ({
+        ...prev,
+        step: stepOverride ?? prev.step ?? seq,
+        fork: open ? "1" : undefined,
+        ...(open ? {} : { mode: undefined }),
+      }),
+      { replace: true },
+    );
+  };
   const span = run.spans.find((s) => s.seq === seq);
   const before = parent?.spans.find((s) => s.seq === seq);
   const changed = diff?.steps.find((s) => s.seq === seq)?.changed_fields ?? [];
@@ -166,7 +201,6 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             refresh={refresh}
             inspect={(next) => {
               select(next);
-              edit(false);
               document.querySelector<HTMLElement>(".inspector-box")?.focus();
             }}
           />
@@ -178,13 +212,27 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
           diff={diff}
           canEdit={can.review}
           onSelectStep={(next) => {
-            edit(false);
             select(next);
             document.querySelector<HTMLElement>(".inspector-box")?.focus();
           }}
           onStartFork={(next) => {
+            edit(true, next);
+            document.querySelector<HTMLElement>(".inspector-box")?.focus();
+          }}
+        />
+        <StepTelemetryChart
+          run={run}
+          parent={parent}
+          metric={route.search.metric ?? "latency"}
+          selectedSeq={seq}
+          onMetricChange={(next) =>
+            navigate.patchSearch(
+              (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
+              { replace: true },
+            )
+          }
+          onSelectStep={(next) => {
             select(next);
-            edit(true);
             document.querySelector<HTMLElement>(".inspector-box")?.focus();
           }}
         />
@@ -194,7 +242,7 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             <Notice>
               In the release exercise, compare the two records in <code>registry_history</code>{" "}
               with the build the agent chose.{" "}
-              <button className="button" disabled={busy} onClick={() => { edit(false); select(1); }}>
+              <button className="button" disabled={busy} onClick={() => select(1)}>
                 Inspect published_build
               </button>
             </Notice>
@@ -222,7 +270,6 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
         seq={seq}
         busy={busy}
         choose={(next) => {
-          if (next !== seq) edit(false);
           select(next);
         }}
       />
@@ -237,8 +284,7 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
                 className="button primary"
                 disabled={busy}
                 onClick={() => {
-                  select(span.seq);
-                  edit(true);
+                  edit(true, span.seq);
                 }}
               >
                 <Icon name="devtools" /> Fork from {span.name}
@@ -279,7 +325,14 @@ function ForkEditor({
   refresh: () => void;
 }) {
   const { api, project, notify } = useWorkspace();
-  const [mode, setMode] = useState("output");
+  const route = useRoute();
+  const navigate = useStudioNavigate();
+  const mode: ForkMode = route.search.mode ?? "output";
+  const setMode = (next: ForkMode) =>
+    navigate.patchSearch(
+      (prev) => ({ ...prev, mode: next === "output" ? undefined : next }),
+      { replace: true },
+    );
   const [output, setOutput] = useState(JSON.stringify(span.output, null, 2));
   const [swapModel, setSwapModel] = useState(span.model ?? "claude-sonnet-4-6");
   const [advanced, setAdvanced] = useState("{}");
@@ -329,7 +382,7 @@ function ForkEditor({
       if (!active.current) return;
       refresh();
       notify(`Created ${result.mode} branch from ${span.name}#${span.seq}.`);
-      window.location.hash = href(project.id, "devtools", String(result.id));
+      navigate.go(project.id, "devtools", String(result.id));
     } catch (cause) {
       setError(
         cause instanceof ApiError && cause.refused
@@ -384,7 +437,7 @@ function ForkEditor({
         id="fork-mode"
         value={mode}
         onChange={(e) => {
-          setMode(e.target.value);
+          setMode(e.target.value as ForkMode);
           setError("");
           setAllow(false);
         }}

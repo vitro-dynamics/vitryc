@@ -61,7 +61,7 @@ export function DiagnosticSummary({
   const isFork = Boolean(parent);
   const whatHappened = isFork
     ? `Safe replay produced "${decisionText}" (${diff?.replayed_steps ?? 0} step replayed from cache, ${blocked.length} live write blocked — 0 unintended side effects).`
-    : `Recorded run decided "${decisionText}" across ${run.spans.length} steps (${writes.length} write boundary${writes.length === 1 ? "" : " boundaries"}).`;
+    : `Recorded run decided "${decisionText}" across ${run.spans.length} steps (${writes.length} ${writes.length === 1 ? "write boundary" : "write boundaries"}).`;
 
   const causeText = overridden
     ? `Step #${overridden.seq} (${overridden.name}) was patched in this replay${diff && diff.summary.decision.original !== diff.summary.decision.experiment ? `, flipping the decision from ${JSON.stringify(diff.summary.decision.original)} to ${JSON.stringify(diff.summary.decision.experiment)}` : ""}.`

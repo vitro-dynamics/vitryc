@@ -71,7 +71,7 @@ def _neural(args):
         )
         return 2
     if args.checkpoint and not all(packages.values()):
-        print("Missing checkpoint dependencies. See src/neural/requirements.txt.", file=sys.stderr)
+        print("Missing checkpoint dependencies. Install extras with `poetry install --extras neural` or `pip install -e '.[neural]'`.", file=sys.stderr)
         return 2
     command = [
         sys.executable,

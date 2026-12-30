@@ -6,8 +6,16 @@ import { CaseView } from "../review/case";
 import { DevToolsView } from "../devtools/devtools";
 import { ConnectView } from "../connect/connect";
 import type { Drafts } from "../review/drafts";
-import { everything, needsAttention, type Filter } from "../shared/format";
-import { href, useResource, useRoute, type View } from "./hooks";
+import { needsAttention, type Filter } from "../shared/format";
+import {
+  filterToSearch,
+  href,
+  searchToFilter,
+  useResource,
+  useRoute,
+  useStudioNavigate,
+  type View,
+} from "./hooks";
 import { ImportView } from "../connect/intake";
 import { showTools, OfflineTools } from "../connect/tools";
 import { access, type Me, type Project } from "../client/types";
@@ -34,10 +42,31 @@ export function Shell({
   onRefused: () => void;
 }) {
   const route = useRoute();
+  const navigate = useStudioNavigate();
   const can = access(project.role);
   const api = useMemo(() => root.project(project.id), [root, project.id]);
   const { revision, link, sync } = useRevision(api, can.read, onRefused);
-  const [filter, setFilter] = useState<Filter>(everything);
+  const filter = useMemo<Filter>(
+    () => searchToFilter(route.search),
+    [route.search],
+  );
+  const setFilter = (next: Filter) => {
+    const search = filterToSearch(next);
+    if (route.view === "cases" && route.project === project.id) {
+      navigate.patchSearch(
+        (prev) => ({
+          ...prev,
+          kind: search.kind,
+          status: search.status,
+          disposition: search.disposition,
+          q: search.q,
+        }),
+        { replace: true },
+      );
+    } else {
+      navigate.go(project.id, "cases", "", search);
+    }
+  };
   const [menu, setMenu] = useState(false);
   const main = useRef<HTMLElement>(null);
   const overview = useResource(project.id, revision, api.overview);
@@ -118,7 +147,6 @@ export function Shell({
         }
         onClick={() => {
           setMenu(false);
-          if (to === "cases") setFilter(everything);
         }}
       >
         <Icon name={icon} />
@@ -160,7 +188,7 @@ export function Shell({
               id="project"
               value={project.id}
               onChange={(event) => {
-                window.location.hash = href(event.target.value, "overview");
+                navigate.go(event.target.value, "overview");
               }}
             >
               {organizations.map((name) => (

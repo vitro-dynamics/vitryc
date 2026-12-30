@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CaseRows } from "./cases";
+import { OverviewVerdictChart } from "./charts";
 import {
   day,
   download,
@@ -8,7 +9,7 @@ import {
   plural,
   type Filter,
 } from "../shared/format";
-import { href } from "../workspace/hooks";
+import { filterToSearch, href } from "../workspace/hooks";
 import type { Activity, Item, Status } from "../client/types";
 import { Empty, Icon, Load, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
@@ -53,7 +54,7 @@ function Split({
   parts: [Status, string][];
   kind: Item["kind"];
 }) {
-  const { project, setFilter } = useWorkspace();
+  const { project } = useWorkspace();
   const mine = items.filter((item) => item.kind === kind);
   const counts = parts.map(
     ([status, label]) =>
@@ -77,8 +78,12 @@ function Split({
         {counts.map(([status, label, n]) => (
           <li key={status}>
             <a
-              href={href(project.id, "cases")}
-              onClick={() => setFilter({ ...everything, kind, status })}
+              href={href(
+                project.id,
+                "cases",
+                "",
+                filterToSearch({ ...everything, kind, status }),
+              )}
             >
               <i className={`dot ${status}`} aria-hidden="true" />
               {label}
@@ -179,7 +184,7 @@ function Guide({ item }: { item: Item }) {
 }
 
 export function OverviewView() {
-  const { overview, activity, project, can, setFilter } = useWorkspace();
+  const { overview, activity, project, can } = useWorkspace();
   return (
     <>
       <div className="head">
@@ -243,8 +248,12 @@ export function OverviewView() {
                   <a
                     key={label}
                     className={index === 0 && value ? "tile hot" : "tile"}
-                    href={href(project.id, "cases")}
-                    onClick={() => setFilter({ ...everything, ...preset })}
+                    href={href(
+                      project.id,
+                      "cases",
+                      "",
+                      filterToSearch({ ...everything, ...preset }),
+                    )}
                   >
                     <span className="mono">{label}</span>
                     <strong>{value}</strong>
@@ -259,10 +268,12 @@ export function OverviewView() {
                       <h2>Needs attention</h2>
                       <a
                         className="more"
-                        href={href(project.id, "cases")}
-                        onClick={() =>
-                          setFilter({ ...everything, status: "attention" })
-                        }
+                        href={href(
+                          project.id,
+                          "cases",
+                          "",
+                          filterToSearch({ ...everything, status: "attention" }),
+                        )}
                       >
                         {attention.length > 6
                           ? `View all ${attention.length}`
@@ -278,6 +289,7 @@ export function OverviewView() {
                       </Empty>
                     )}
                   </section>
+                  <OverviewVerdictChart items={items} />
                   <div className="halves">
                     <Split
                       title="Policy findings"

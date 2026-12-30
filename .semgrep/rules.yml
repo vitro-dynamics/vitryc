@@ -1,0 +1,148 @@
+# Vitryc Anti-Masking & Root-Cause Security Rules (Semgrep)
+#
+# Prevents AI coding agents (and humans under pressure) from "fixing" security
+# or reliability bugs by masking the symptom instead of repairing root cause:
+#   1. Scanner suppressions (# nosemgrep, # nosec, trivy:ignore, @ts-ignore)
+#   2. Fail-open exception swallowing (except Exception: pass / return True)
+#   3. TLS certificate verification bypasses (verify=False, rejectUnauthorized: false)
+#   4. Shell injection & dynamic code execution (shell=True, eval, exec)
+#   5. Non-constant-time token/secret comparisons (== / === on auth secrets)
+#   6. Weakening Vitryc's own Write Lock default (allow_side_effects=True)
+
+rules:
+  - id: vitryc-no-scanner-suppression-masking
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Do not mask scanner or type findings with inline suppression directives
+      (nosemgrep, nosec, trivy:ignore, @ts-ignore, @ts-nocheck). Fix the root
+      cause instead so CI proves the vulnerability is truly resolved.
+    pattern-regex: '(?i)(#\s*nosemgrep|#\s*nosec|trivy:ignore|@ts-ignore|@ts-nocheck|eslint-disable.*security)'
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/**/test_*.py
+        - /src/**/verify_*.py
+        - /src/**/test/**
+        - /src/studio/web/dist/**
+
+  - id: vitryc-no-silent-except-pass
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Fail-open exception masking detected (`except Exception: pass` or returning
+      True on error). Handle the specific exception explicitly or fail closed.
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except Exception:
+              pass
+      - pattern: |
+          try:
+              ...
+          except Exception as $E:
+              pass
+      - pattern: |
+          try:
+              ...
+          except Exception:
+              return True
+      - pattern: |
+          try:
+              ...
+          except Exception as $E:
+              return True
+    paths:
+      include:
+        - /src/engine/
+      exclude:
+        - /src/**/test_*.py
+        - /src/**/verify_*.py
+
+  - id: vitryc-no-tls-verification-bypass-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Disabling TLS verification masks certificate/trust issues instead of
+      fixing root cause. Configure a proper CA bundle instead of verify=False
+      or ssl.CERT_NONE.
+    pattern-either:
+      - pattern: $FN(..., verify=False, ...)
+      - pattern: $CTX.verify_mode = ssl.CERT_NONE
+      - pattern: ssl._create_unverified_context(...)
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/**/test_*.py
+
+  - id: vitryc-no-tls-verification-bypass-ts
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Disabling TLS certificate validation (`rejectUnauthorized: false` or
+      `NODE_TLS_REJECT_UNAUTHORIZED=0`) masks trust errors. Fix the root CA setup.
+    pattern-either:
+      - pattern: "{ ..., rejectUnauthorized: false, ... }"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/**/test/**
+        - /src/studio/web/dist/**
+
+  - id: vitryc-no-shell-true-or-eval-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Avoid `shell=True`, `eval()`, and `exec()` in production engine/studio code.
+      Use argument lists and safe parsers instead.
+    pattern-either:
+      - pattern: subprocess.$FN(..., shell=True, ...)
+      - pattern: eval(...)
+      - pattern: exec(...)
+    paths:
+      include:
+        - /src/engine/
+        - /src/studio/
+      exclude:
+        - /src/**/test_*.py
+        - /src/**/verify_*.py
+
+  - id: vitryc-no-timing-unsafe-token-compare-ts
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Compare bearer tokens and secrets using `crypto.timingSafeEqual` (over
+      fixed-length digests) rather than `===` / `!==`.
+    patterns:
+      - pattern-either:
+          - pattern: $TOKEN === $EXPECTED
+          - pattern: $TOKEN !== $EXPECTED
+      - metavariable-regex:
+          metavariable: $TOKEN
+          regex: (?i).*(token|secret|apiKey|password).*
+      - metavariable-regex:
+          metavariable: $EXPECTED
+          regex: (?i).*(token|secret|apiKey|password|expected).*
+    paths:
+      include:
+        - /src/studio/server/src/
+      exclude:
+        - /src/studio/server/test/**
+
+  - id: vitryc-no-unsafe-fork-side-effect-default
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Vitryc's Write Lock invariant requires `allow_side_effects` to default to
+      `False` (fail-closed). Never change the default to `True`.
+    pattern: |
+      def $FN(..., allow_side_effects: $T = True, ...):
+          ...
+    paths:
+      include:
+        - /src/

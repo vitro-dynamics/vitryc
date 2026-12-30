@@ -15,7 +15,6 @@
 !src/studio/web/test/**
 !examples/**
 !src/neural/*.py
-!src/neural/requirements.txt
 !src/neural/README.md
 !src/neural/inputs.json
 !src/neural/open-98.json

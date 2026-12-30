@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { initial, type Draft } from "./drafts";
 import {
   duration,
@@ -8,12 +8,13 @@ import {
   statusLabel,
   total,
 } from "../shared/format";
-import { href, useResource } from "../workspace/hooks";
+import { href, useResource, useRoute, useStudioNavigate } from "../workspace/hooks";
 import { EvidenceChain, SpanChain } from "./chain";
+import { DiscreteClockChart } from "./charts";
 import { Notes } from "./notes";
 import { Timeline } from "./timeline";
 import type { Capture, Detail, Evidence, Frame, Playback } from "../client/types";
-import { Badge, Decision, Empty, Icon, Load, Pin, Time } from "../shared/ui";
+import { Badge, Decision, Empty, Icon, Load, Pin, ShareLinkButton, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 
 export function CaseView({ id }: { id: string }) {
@@ -54,14 +55,26 @@ export function CaseView({ id }: { id: string }) {
 }
 
 function CaseDetail({ detail }: { detail: Detail }) {
-  const { drafts, project } = useWorkspace();
+  const { drafts, project, notify } = useWorkspace();
+  const route = useRoute();
+  const navigate = useStudioNavigate();
   const { item, payload, pin } = detail;
   const key = `${project.id}/${item.id}`;
   const stored = useSyncExternalStore(
     drafts.subscribe,
     useCallback(() => drafts.get(key), [drafts, key]),
   );
-  const draft = stored ?? initial(detail);
+  const baseDraft = stored ?? initial(detail);
+  const draft: Draft =
+    payload.format === "vitryc-playback-1" &&
+    !stored &&
+    (route.search.before !== undefined || route.search.after !== undefined)
+      ? {
+          ...baseDraft,
+          before: route.search.before ?? baseDraft.before,
+          after: route.search.after ?? baseDraft.after,
+        }
+      : baseDraft;
   return (
     <>
       <div className="head">
@@ -77,6 +90,13 @@ function CaseDetail({ detail }: { detail: Detail }) {
             </span>
           </p>
         </div>
+        <div className="actions">
+          <ShareLinkButton
+            onCopied={() =>
+              notify("Shareable case link copied (cutoffs & view encoded in URL).")
+            }
+          />
+        </div>
       </div>
       <div className="columns case">
         <div>
@@ -85,9 +105,13 @@ function CaseDetail({ detail }: { detail: Detail }) {
               key={item.id}
               view={payload}
               draft={draft}
-              select={(before, after) =>
-                drafts.edit(key, detail, { before, after })
-              }
+              select={(before, after) => {
+                drafts.edit(key, detail, { before, after });
+                navigate.patchSearch(
+                  (prev) => ({ ...prev, before, after }),
+                  { replace: true },
+                );
+              }}
             />
           ) : (
             <CaptureDetail key={item.id} run={payload} />
@@ -224,6 +248,16 @@ function PlaybackDetail({
             choose(to > a ? a : Math.max(0, to - 1), to);
           }}
         />
+        <DiscreteClockChart
+          view={view}
+          before={before.known}
+          after={after.known}
+          locked={locked}
+          onPick={(known) => {
+            const to = find(known);
+            choose(to > a ? a : Math.max(0, to - 1), to);
+          }}
+        />
         <div className="pair">
           {(
             [
@@ -264,7 +298,14 @@ function PlaybackDetail({
 }
 
 function Diff({ before, after }: { before: Frame; after: Frame }) {
-  const [changedOnly, setChangedOnly] = useState(false);
+  const route = useRoute();
+  const navigate = useStudioNavigate();
+  const changedOnly = route.search.changed === "1";
+  const setChangedOnly = (next: boolean) =>
+    navigate.patchSearch(
+      (prev) => ({ ...prev, changed: next ? "1" : undefined }),
+      { replace: true },
+    );
   const older = new Map(before.events.map((e) => [e.id, e]));
   const newer = new Map(after.events.map((e) => [e.id, e]));
   const rows = [...new Set([...newer.keys(), ...older.keys()])].map((id) => {
@@ -391,7 +432,14 @@ const Checks = ({ frame }: { frame: Frame }) => (
 );
 
 function CaptureDetail({ run }: { run: Capture }) {
-  const [sorted, setSorted] = useState(false);
+  const route = useRoute();
+  const navigate = useStudioNavigate();
+  const sorted = route.search.sort === "slowest";
+  const setSorted = (next: boolean) =>
+    navigate.patchSearch(
+      (prev) => ({ ...prev, sort: next ? "slowest" : undefined }),
+      { replace: true },
+    );
   const input = total(run.spans.map((s) => s.input_tokens));
   const output = total(run.spans.map((s) => s.output_tokens));
   const failed = run.spans.filter((s) => s.status === "error").length;

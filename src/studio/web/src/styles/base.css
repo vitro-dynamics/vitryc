@@ -58,6 +58,12 @@
   --input: var(--edge);
   --ring: var(--focus);
   --radius: 0px;
+  /* Vitro shadcn chart palette (zero neon green) */
+  --chart-1: #ff4f00;
+  --chart-2: #0e0e0e;
+  --chart-3: #145438;
+  --chart-4: #066796;
+  --chart-5: #8a8a81;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -80,6 +86,11 @@
   --bad: #ff9a6b;
   --bad-fill: #3a1a0c;
   --fresh: #2a1a12;
+  --chart-1: #ff6a26;
+  --chart-2: #f4f3ec;
+  --chart-3: #8fd6ae;
+  --chart-4: #6cc3ee;
+  --chart-5: #77766d;
 }
 * {
   box-sizing: border-box;
