@@ -47,8 +47,28 @@ try {
       : readFileSync(process.argv[2], "utf8"),
   );
   if (!url) {
+    assert.equal(id("resultsPage").hidden, false);
+    assert.equal(id("quick").hidden, true);
+    assert.equal(id("resultsTab").getAttribute("aria-pressed"), "true");
+    assert.equal(id("quickTab").closest("nav").getAttribute("aria-label"), "Simulations");
+    id("quickTab").click();
     assert.equal(id("quick").hidden, false);
     assert.equal(id("workbench").hidden, true);
+    assert.equal(id("q-swap").dataset.slot, "button");
+    assert.equal(id("quickTab").getAttribute("aria-pressed"), "true");
+    assert.match(document.querySelector(".rail .brand").textContent, /VITRYC.*Neural Lab/);
+    const menu = document.querySelector(".topbar .opener");
+    menu.click();
+    assert.equal(menu.getAttribute("aria-expanded"), "true");
+    assert.equal(id("lab-stage").inert, true);
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(menu.getAttribute("aria-expanded"), "false");
+    assert.equal(id("lab-stage").inert, false);
+    menu.click();
+    id("resultsTab").click();
+    assert.equal(menu.getAttribute("aria-expanded"), "false");
+    assert.equal(id("lab-location").textContent, "Validation results");
+    id("quickTab").click();
     assert.equal(id("q-right").textContent, "Review");
     id("q-swap").click();
     assert.equal(id("q-left").textContent, "Review");
@@ -75,6 +95,11 @@ try {
     assert.equal((await saved()).nodes[0].config.cue, "gift");
   }
   assert.equal(id("canvasPage").hidden, false);
+  assert.equal(document.documentElement.dataset.theme, "light");
+  id("themeToggle").click();
+  assert.equal(document.documentElement.dataset.theme, "dark");
+  id("themeToggle").click();
+  assert.equal(document.documentElement.dataset.theme, "light");
   assert.equal(document.querySelectorAll("#graph .g-node").length, 5);
   assert.equal(document.querySelectorAll("#graph .g-cut").length, 4);
   id("prompts").click();
@@ -138,6 +163,20 @@ try {
       "baseline_errors",
     );
     assert.match(id("branchResults").textContent, /replicated exchange/);
+    assert.equal(id("resultsPage").hidden, false);
+    assert.equal(id("runCount").textContent, "1");
+    assert.equal(
+      document.querySelector(".branch .source").textContent,
+      "Simulation",
+    );
+    // Recorded reference results stay separate from the current simulated job.
+    assert.equal(id("branchResults").querySelectorAll(".validated").length, 0);
+    assert.equal(id("branchResults").querySelectorAll(".measure").length, 4);
+    assert.equal(document.querySelectorAll(".recorded-panels .validated").length, 1);
+    assert.match(
+      document.querySelectorAll(".verdict")[1].textContent,
+      /Baseline only/,
+    );
     const comparison = document.querySelector(".comparison");
     assert.match(comparison.textContent, /Shared model/);
     assert.equal(comparison.querySelectorAll("tr").length, 5);
@@ -148,6 +187,7 @@ try {
     assert.deepEqual(study.discovery, result.result.branches[0].rows.discovery);
     if (!url && process.argv[4])
       writeFileSync(process.argv[4] + ".study", JSON.stringify(study));
+    id("canvasTab").click();
     id("undoGraph").click();
     id("undoGraph").click();
     node("model-1").click();
@@ -158,6 +198,17 @@ try {
       id("fields").querySelector("button").click();
       const real = await run(2);
       assert.equal(real.result.branches[0].site, "blocks-3-3");
+      assert.equal(
+        document.querySelector(".branch .source").textContent,
+        "Open weights",
+      );
+      assert.equal(
+        document.querySelector(".verdict").textContent,
+        real.result.branches[0].evaluations["evaluation-5"] ===
+          "replicated_exchange"
+          ? "Validated · replicated exchange"
+          : "Inconclusive",
+      );
       console.log(
         JSON.stringify({
           id: real.id,

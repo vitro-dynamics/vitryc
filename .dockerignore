@@ -20,6 +20,9 @@
 !src/neural/open-98.json
 !src/neural/example.json
 !src/neural/payments.json
+!src/neural/reference-95.json
+!src/neural/records/reference/**
+!src/neural/records/transfer/**
 !src/neural/web/**
 !release/**
 **/__pycache__

@@ -197,6 +197,8 @@ def serve(
         else:
             print("Keep this terminal private. Paste this owner token into Studio:")
             print(profile.token)
+        if runners is not None:
+            print(f"GraphQL: {host.url}/api/projects/{profile.project}/graphql (owner token required)")
         print("Ctrl+C stops the server.", flush=True)
         try:
             host.serve_forever(poll_interval=0.25)
@@ -226,8 +228,11 @@ def parser() -> argparse.ArgumentParser:
             cmd.add_argument("--port", type=int)
             cmd.add_argument("--no-demo", action="store_true",
                              help="Never seed sample cases or runs on this start, including restarts")
-            cmd.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
-                             help="Trusted agent in this directory; requires --db and an isolated owner profile")
+            runner = cmd.add_mutually_exclusive_group()
+            runner.add_argument("--runner", metavar="NAME=MODULE:FUNCTION",
+                                help="Trusted agent in this directory; requires --db and an isolated owner profile")
+            runner.add_argument("--release-demo", type=Path, metavar="DIRECTORY",
+                                help="Seed an empty --db and run guarded forks using a trusted registry_agent.py copy")
             cmd.add_argument("--db", type=Path, help="Local SQLite execution database path")
     commands.add_parser("doctor", help="Check installed assets, owner and project revision")
     commands.add_parser("demo", help="Add the synthetic examples idempotently")
@@ -323,17 +328,21 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "start" and args.port is None:
             args.port = settings.studio.port
-        if args.command == "start" and args.runner is not None:
+        if args.command == "start" and (args.runner is not None or args.release_demo is not None):
             external = bool(os.getenv("VITRYC_STUDIO_DSN"))
             container = os.getenv("VITRYC_RUNNER_CONTAINER") == "1" and external
-            if os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1") != "127.0.0.1" and not container:
-                p.error("--runner only supports loopback outside the Docker stack")
             if args.external and not external:
                 p.error("Set VITRYC_STUDIO_DSN for Postgres")
-            if not args.db or not args.db.is_file():
+            if os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1") != "127.0.0.1" and not container:
+                p.error("Local runners only support loopback outside the Docker stack")
+            if args.release_demo is not None:
+                if not args.db or args.empty or args.no_demo or os.getenv("VITRYC_EXPERIMENT_FILE"):
+                    p.error("--release-demo needs --db and the default demo settings")
+                args.runner = "release-check=registry_agent:run"
+            elif not args.db or not args.db.is_file():
                 p.error("--runner requires --db pointing to an existing local trace database")
             try:
-                runners = local_runners(args.runner)
+                runners = local_runners(args.runner, directory=args.release_demo)
             except ValueError as exc:
                 p.error(str(exc))
             assets()
@@ -363,6 +372,20 @@ def main(argv: list[str] | None = None) -> int:
                     print("Temporary review profile; only the execution database persists.", file=sys.stderr)
                 executions = ExecutionStore(args.db)
                 resources.callback(executions.close)
+                if args.release_demo is not None:
+                    if not executions.list_runs(limit=1):
+                        # Only the packaged fixture runs here. Edits load in the guarded child.
+                        from examples import registry_agent
+
+                        registry_agent.record(executions)
+                        run = executions.list_runs(limit=1)[0]
+                        print(f"Recorded release-check: {run['decision']} ({run['evidence_status']}).")
+                        print("DevTools → release-check → Inspect published_build → Fork from published_build.")
+                        print('Replace the output with "build-99" (include quotes) → Run Fork & Compare.')
+                        print("Expected: hold (clear). Save history[0] → history[-1] in the editable agent.")
+                        print("Choose Recheck current agent to confirm the fix without the override.")
+                    else:
+                        print("Reopened existing traces. Use a new --db for a fresh release-check.")
                 serve(store, profile, args.port, executions=executions, runners=runners)
             return 0
         root = (args.home or Path(settings.studio.home)).expanduser().absolute()

@@ -131,18 +131,18 @@ def run_checks(
     pr_number: int | None = None,
     workflow_run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Execute Vitryc's fork-guard, differential receipt, anti-masking security, and 6/6 proof checks."""
-    # 1) Guarded Fork & Replay (blocked write + mocked verified approval)
+    """Execute Vitryc's fork-guard, differential receipt, anti-masking security, and repeatability checks."""
+    # 1) Guarded Fork & Replay (blocked write + mocked approval)
     fork_result = devtools_fork_demo.run_demo()
     if (
         fork_result["original_decision"] != "rejected"
         or fork_result["refund_step_in_blocked_fork"] != "blocked"
         or fork_result["blocked_fork_status"] != "blocked"
-        or fork_result["verified_fork_decision"] != "approved"
+        or fork_result["mocked_fork_decision"] != "approved"
     ):
         raise RuntimeError(f"Fork guard verification failed: {fork_result}")
 
-    # 2) Differential verification + Zero-egress offline receipt + 6/6 Root-Cause Proof
+    # 2) Differential verification + offline receipt + controlled trial comparison
     with TemporaryDirectory() as tmp:
         store = ExecutionStore(Path(tmp) / "ci.sqlite3")
         try:
@@ -253,7 +253,7 @@ def run_checks(
             "fork_guard": {
                 "original_decision": fork_result["original_decision"],
                 "blocked_status": fork_result["blocked_fork_status"],
-                "verified_decision": fork_result["verified_fork_decision"],
+                "verified_decision": fork_result["mocked_fork_decision"],
                 "replayed_steps": fork_result["replayed_steps"],
                 "diverged_steps": fork_result["diverged_steps"],
                 "guarded_live_writes": 0,
@@ -380,7 +380,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     status_badge = _badge("VITRYC", "VERIFIED" if passed else "ACTION REQUIRED", "145438" if passed else "932E00")
     lock_badge = _badge("WRITE LOCK", f"{total_live_writes} LIVE WRITES", "FF4F00" if total_live_writes == 0 else "932E00")
     policy_badge = _badge("POLICIES", f"{passed_count}/{total_policies} PASSED", "145438" if passed else "932E00")
-    proof_badge = _badge("ROOT CAUSE", f"{loc['trials']}/{loc['trials']} STABLE", "066796")
+    proof_badge = _badge("REPEATABILITY", f"{loc['trials']}/{loc['trials']} STABLE", "066796")
     sec_badge = _badge("ANTI--MASKING", "SEMGREP + TRIVY", "145438")
 
     def _outcome_cell(p: dict[str, Any]) -> str:
@@ -401,11 +401,11 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         else ""
     )
 
-    # Exact 3-act proof cadence matching the Vitryc marketing film
+    # Describe only what the synthetic exercises measured.
     proof_rows = [
-        f"| **01 · Write Lock & Safe Replay** | **{overall}** | Cached upstream reads replayed in `0 ms`; live write tools locked fail-closed (**{fg['guarded_live_writes']} real side effects**); decision flipped `{fg['original_decision']}` → `{fg['verified_decision']}`. |",
-        f"| **02 · Independent Fact Check** | **{overall}** | Verified against independent records & declarative fail-closed rules (never LLM self-grading). Sealed with offline SHA-256 receipt `{df['receipt_pin'][:12]}…`. |",
-        f"| **03 · Root-Cause Proof ({loc['trials']}/{loc['trials']})** | **{overall}** | Tested unchanged baseline, no-op sham, and proposed fix on `{loc['candidate']}` in both directions — **{loc['trials']}/{loc['trials']} stable** (proving real cause, not masking or model luck). |",
+        f"| **01 · Write Lock & Safe Replay** | **{overall}** | Matching reads reused; wrapped refund blocked in the guarded fork (**{fg['guarded_live_writes']} live refunds**); with an explicit mock `{fg['original_decision']}` → `{fg['verified_decision']}`. |",
+        f"| **02 · Independent Fact Check** | **{overall}** | Checked the release recommendation against a separate synthetic registry record. Recomputed receipt SHA-256 `{df['receipt_pin'][:12]}…`. |",
+        f"| **03 · Controlled comparison** | **{overall}** | Tested unchanged baseline, no-op sham, and proposed edit on `{loc['candidate']}` in both orders — **{loc['trials']}/{loc['trials']} stable** (an experimental lead, not proof of a unique cause). |",
     ]
 
     kind_labels = {
@@ -422,7 +422,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         if step.get("overridden"):
             return "**Patched with fix**"
         if step.get("replayed"):
-            return "Replayed from cache (0 ms)"
+            return "Reused recorded result"
         if step.get("original_status") == "none" and step.get("fork_status") == "ok":
             return "**Triggered**"
         status = str(step.get("fork_status", ""))
@@ -484,7 +484,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
                 "<details>",
                 f"<summary><strong>All {len(trial_rows)} repeatability trials ({len(trial_rows)}/{len(trial_rows)} stable)</strong></summary>",
                 "",
-                "Each fix runs against the unchanged baseline, a no-op sham, and the proposed patch in forward and reverse order so prompt order or model luck cannot fake a passing check.",
+                "This scripted agent runs the unchanged baseline, a no-op sham and a proposed edit in forward and reverse order. Agreement tests repeatability here, not behavior across models.",
                 "",
                 "| Pass | Scenario | Fact Check |",
                 "| :--- | :--- | :--- |",
@@ -499,7 +499,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     callout = (
         [
             "> [!TIP]",
-            f"> **Next Steps:** Ready to merge — **{passed_count}/{total_policies} policies** passed with **{total_live_writes} live writes**.",
+            f"> **Next Steps:** Check the remaining CI and review requirements — **{passed_count}/{total_policies} policies** passed with **{total_live_writes} live writes**.",
             "> Inspect locally with `vitryc dev` (Studio + shareable URLs + GraphiQL) or connect Claude Code / Cursor via `vitryc mcp --db .vitryc/dev-traces.sqlite3`.",
         ]
         if passed
@@ -518,7 +518,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "",
             f"{status_badge} {lock_badge} {policy_badge} {proof_badge} {sec_badge}",
             "",
-            "> **Record once. Lock live writes. Prove fixes against real facts.**  ",
+            "> **Replay recorded reads. Guard wrapped writes. Check decisions against fixture records.**  ",
             f"> Commit `{short_sha}` · {run_link} · **{passed_count}/{total_policies} {policy_word}** · Offline Receipt `{df['receipt_pin'][:12]}…`",
             "",
             "### Policies Tested",
@@ -532,7 +532,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "",
             "### How This PR Was Proven",
             "",
-            "| Stage | Status | Proof |",
+            "| Stage | Status | Observations |",
             "| :--- | :---: | :--- |",
             *proof_rows,
             "",
@@ -564,7 +564,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "</details>",
             "",
             "---",
-            "<sub><strong>VITRYC</strong> by Vitro Dynamics Limited · Local-first · Zero prompt egress · Frontier APIs + Open-Weight Neural Lab</sub>",
+            "<sub><strong>VITRYC</strong> by Vitro Dynamics Limited · Local-first · Frontier APIs + Open-Weight Neural Lab</sub>",
             f"{DATA_START} {compact_json} {DATA_END}",
             "",
         ]

@@ -59,22 +59,54 @@ export function DiagnosticSummary({
       : run.decisionJson ?? "No decision recorded";
 
   const isFork = Boolean(parent);
+  const evStatus = run.evidence_status;
+  const evBad = evStatus === "violation" || evStatus === "contradicted";
+  const evGood = evStatus === "clear" || evStatus === "supported";
+  const expectedDecision =
+    run.evidence && typeof run.evidence.expected_decision === "string"
+      ? run.evidence.expected_decision
+      : null;
+  const review = run.recordReview && run.recordReview.state === "recomputed" ? run.recordReview : null;
+
+  const badgeVariant: "clear" | "violation" | "unknown" = evBad
+    ? "violation"
+    : blocked.length > 0 || evGood
+      ? "clear"
+      : "unknown";
+  const badgeLabel = evBad
+    ? `Evidence ${evStatus}`
+    : blocked.length > 0
+      ? "Write lock verified · 0 live writes"
+      : evGood
+        ? isFork
+          ? `Safe replay · ${evStatus}`
+          : `Evidence ${evStatus}`
+        : isFork
+          ? "Safe replay"
+          : "Recorded trace";
+
   const whatHappened = isFork
-    ? `Safe replay produced "${decisionText}" (${diff?.replayed_steps ?? 0} step replayed from cache, ${blocked.length} live write blocked — 0 unintended side effects).`
-    : `Recorded run decided "${decisionText}" across ${run.spans.length} steps (${writes.length} ${writes.length === 1 ? "write boundary" : "write boundaries"}).`;
+    ? `Safe replay produced "${decisionText}"${evStatus ? ` (evidence: ${evStatus})` : ""} — ${diff?.replayed_steps ?? 0} step replayed, ${blocked.length} live write blocked.`
+    : evBad
+      ? `Recorded run decided "${decisionText}", but independent evidence flagged ${evStatus}${expectedDecision ? ` (expected "${expectedDecision}")` : ""}.`
+      : `Recorded run decided "${decisionText}" across ${run.spans.length} steps (${writes.length} ${writes.length === 1 ? "write boundary" : "write boundaries"}${evStatus ? `, evidence: ${evStatus}` : ""}).`;
 
   const causeText = overridden
-    ? `Step #${overridden.seq} (${overridden.name}) was patched in this replay${diff && diff.summary.decision.original !== diff.summary.decision.experiment ? `, flipping the decision from ${JSON.stringify(diff.summary.decision.original)} to ${JSON.stringify(diff.summary.decision.experiment)}` : ""}.`
+    ? `Step #${overridden.seq} (${overridden.name}) was patched in this replay${diff && diff.summary.decision.original !== diff.summary.decision.experiment ? `, flipping the decision from ${JSON.stringify(diff.summary.decision.original)} to ${JSON.stringify(diff.summary.decision.experiment)}` : ""}${diff && diff.summary.evidence.original !== diff.summary.evidence.experiment ? ` and evidence from ${String(diff.summary.evidence.original)} to ${String(diff.summary.evidence.experiment)}` : ""}.`
     : blocked[0]
       ? `Write lock stopped step #${blocked[0].seq} (${blocked[0].name}) before any real side effect could execute.`
-      : candidate
-        ? `Start by inspecting step #${candidate.seq} (${candidate.name}) — upstream reads and model inputs are the most common source of wrong decisions.`
-        : "Record at least one instrumented step to isolate root cause.";
+      : review && (review.verdict === "violation" || review.reason === "contradicted")
+        ? `Record check (${review.source}): "${review.field}" was ${review.fact ?? "missing"}, contradicting claim ${review.claim}.`
+        : candidate
+          ? `Inspect step #${candidate.seq} (${candidate.name}) — upstream reads and model inputs are the primary place to test a counterfactual override.`
+          : "Record at least one instrumented step to investigate a decision.";
 
   const fixText = isFork
-    ? "If the new decision passes your fact check, run Root-Cause Check (6/6) to prove stability, apply the fix to your agent code, and re-verify."
+    ? evGood
+      ? "This override clears the evidence check. Apply the fix in your agent code, then run Recheck current agent (no override) to confirm the fix holds."
+      : "If the new decision resolves the issue, run Causal Bisect to check repeatability, apply the fix in code, and recheck without overrides."
     : candidate
-      ? `Patch step #${candidate.seq} (${candidate.name}) with a corrected output or swap models in Safe Replay (writes stay locked at 0 live writes).`
+      ? `Patch step #${candidate.seq} (${candidate.name}) with a corrected output or swap models in Safe Replay (wrapped writes stay blocked at 0 live writes).`
       : "Wrap tools with @vitryc.tool(effect='read' | 'write') and re-record.";
 
   return (
@@ -84,9 +116,7 @@ export function DiagnosticSummary({
           <span className="diag-kicker mono">PLAIN-ENGLISH DIAGNOSIS</span>
           <h3>What happened, cause &amp; how to fix</h3>
         </div>
-        <UiBadge variant={blocked.length > 0 || run.status === "ok" ? "clear" : "unknown"}>
-          {blocked.length > 0 ? "Write lock verified · 0 live writes" : isFork ? "Safe replay" : "Recorded trace"}
-        </UiBadge>
+        <UiBadge variant={badgeVariant}>{badgeLabel}</UiBadge>
       </CardHeader>
       <CardContent className="diag-grid">
         <div className="diag-col">
@@ -141,9 +171,9 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
         <span className="depth-summary-actions">
           <a
             className="button small"
-            href="/Neural.html"
+            href="/tools/Neural.html"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
           >
             <Icon name="neural" /> Neural Lab
@@ -156,7 +186,7 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
           <div>
             <strong>Tools &amp; Write Lock</strong>
             <p className="minor">
-              Replay reads in 0 ms and lock {writeCount} write boundary{writeCount === 1 ? "" : " boundaries"} fail-closed.
+              Reuse matching reads and guard {writeCount} write boundary{writeCount === 1 ? "" : " boundaries"} by default.
             </p>
           </div>
           <span className="pill ok mono">Active</span>
@@ -194,7 +224,7 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
                 : "Closed frontier APIs hide internal tensors (never faked). Use Qwen3, Llama 3, or DeepSeek to patch weights, logits, and activations."}
             </p>
           </div>
-          <a className="button small" href="/Neural.html" target="_blank" rel="noreferrer">
+          <a className="button small" href="/tools/Neural.html" target="_blank" rel="noopener noreferrer">
             <Icon name="neural" /> Open
           </a>
         </div>

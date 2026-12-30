@@ -1,27 +1,34 @@
 # Vitryc Quickstart & Self-Hosting
 
-Run Vitryc locally with zero cloud account, zero prompt egress, and zero core Python dependencies.
+The local demos need no cloud account. The Python core has no runtime dependencies. Hosted model calls, external tools and configured collectors can send data off-device.
 
 ---
 
-## 1. One-Command Instant Studio (`vitryc dev`)
+## 1. Docker-First Local Studio (No Host Python or `.venv` Required)
 
-From the checkout with Studio dependencies installed (`make setup`):
+All local Python, Studio, PostgreSQL 17, and Electric SQL services run inside Docker:
 
 ```sh
-vitryc dev
+make try              # Guided editable release-check exercise on http://127.0.0.1:8130
+make up               # Full PostgreSQL 17 + Electric SQL + Studio stack on http://127.0.0.1:8129
+make studio-sqlite    # Standalone SQLite Studio in Docker (no Postgres/Electric)
 ```
 
-This seeds a local SQLite trace store with the guided `release-check` agent, registers its runner, prints your Studio URL (`http://127.0.0.1:8129`), GraphQL endpoint, and copy-paste MCP command (`vitryc mcp --db ...`), and launches DevTools immediately.
+Open the local URL printed by the command and keep the owner token private. With an empty store, `make try` seeds the guided `release-check` agent and mounts an editable copy read-only into the container. [Fork and recheck the stale registry read](../README.md#first-investigation).
 
-## 2. Docker Compose Stacks (No Host Python/Node Required)
+For the refund investigation in the films, run `make studio-sqlite` (or `make up`) and open **DevTools → refund-investigation-agent**. The walkthrough and field guide also show **Neural Lab → Results**, including the failed transfer controls (saved checkpoint measurements; **Simulations** does not run a model). See [the current guide](../src/neural/README.md).
+
+## 2. Docker Compose Commands
 
 | Command | Stack | Best For |
 | :--- | :--- | :--- |
 | `make try` | Editable `release-check` agent + Studio (`:8130`) | First 60-second hands-on walkthrough |
 | `make up` | **PostgreSQL 17** (`wal_level=logical`) + **Electric SQL** + **Studio** (`:8129`) | Full reactive sync & team VPC deployment |
+| `make studio-sqlite` | Standalone SQLite Studio in Docker (`:8129`) | Local Studio without Postgres/Electric |
 | `make self-host` | Hardened, non-root single-node SQLite Studio (`:8129`) | Private single-machine evaluation |
-| `make logs` | Tail Studio logs and view the local owner token | Grabbing your bearer token |
+| `make py CMD="..."` | Run any Python module or `vitryc` CLI command in Docker | Running scripts, workflows, and checks without host Python |
+| `make shell` | Interactive bash shell inside the Python container | Ad-hoc container debugging |
+| `make logs` | Tail the development stack logs | Viewing owner token & startup logs |
 | `make self-host-token` | Print the owner token in a private terminal | Single-node `make self-host` auth |
 | `make down` | Stop all containers | Clean teardown |
 
@@ -35,7 +42,7 @@ Operator-owned settings live in `vitryc.json` (or `VITRYC_CONFIG`):
 Validate your config without printing secrets:
 
 ```sh
-vitryc config --config vitryc.json
+make config           # or: make py CMD="-m vitryc.commands.cli config --config vitryc.json"
 ```
 
 ## 4. PostgreSQL 17 + Electric SQL Sync

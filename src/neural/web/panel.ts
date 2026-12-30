@@ -104,6 +104,11 @@ function initDesigner() {
       make: () => original,
     },
     {
+      name: "Reference 95",
+      note: "30 pairs · historical Qwen3-14B test",
+      make: () => parse(studyPanels.reference),
+    },
+    {
       name: "Blank",
       note: "Write your own prompts",
       make: () => ({
@@ -567,13 +572,23 @@ function initDesigner() {
     const b = add(el("d-presets"), "button", "");
     add(b, "strong", start.name);
     add(b, "small", start.note);
-    b.onclick = () =>
+    b.onclick = () => {
+      if (start.name === "Reference 95") select("d-model").value = "fourteen";
       replace(
         start.make(),
         start.name + " loaded. Undo brings your last setup back.",
       );
+    };
   }
   for (const [value, label] of models) option("d-model", value, label);
+  for (const [key, index] of [["transfer", 1], ["reference", 2]] as const) {
+    button("inspect-" + key).onclick = () => {
+      select("d-model").value = "fourteen";
+      button("prompts").click();
+      replace(starts[index]!.make(), "Recorded panel loaded. Undo restores your previous prompts.");
+      button("prompts").focus();
+    };
+  }
   const format =
     "Reply with one letter: A if supported, B if contradicted, C if unavailable.\nRecord: …\nProposed response: …";
   input("left").placeholder = format;

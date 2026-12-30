@@ -170,7 +170,7 @@ export function StepTelemetryChart({
                     return "Patched override · click bar to inspect";
                   }
                   if (row.replayed) {
-                    return "Replayed from cassette · 0 ms live I/O";
+                    return "Reused recorded result · no live call";
                   }
                   return `Effect: ${String(row.effect)} · Status: ${String(row.status)}`;
                 }}
@@ -217,7 +217,7 @@ export function StepTelemetryChart({
           hasParent
             ? [
                 { label: "Original", color: "var(--chart-2)" },
-                { label: "Replayed (0 ms)", color: "var(--chart-4)" },
+                { label: "Replayed", color: "var(--chart-4)" },
                 { label: "Patched override", color: "var(--chart-1)" },
                 { label: "Recomputed", color: "var(--chart-3)" },
                 { label: "Write locked", color: "var(--bad)" },

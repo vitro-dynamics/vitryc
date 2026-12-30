@@ -1,26 +1,39 @@
 // The page is also distributed as a single offline file. Nothing loads at runtime.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { transformSync } from "esbuild";
+import { buildSync, transformSync } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as icons from "lucide-react";
 
+// Compile Studio's shadcn shell for static rendering only. No React runtime
+// or external script is shipped in the standalone HTML.
+function renderShell(root, records) {
+  const outfile = join(root, "dist/neural-shell.cjs");
+  buildSync({
+    entryPoints: [join(root, "src/neural/shell.tsx")],
+    outfile,
+    bundle: true,
+    packages: "external",
+    platform: "node",
+    jsx: "automatic",
+    target: "es2022",
+  });
+  try {
+    const { Shell } = createRequire(import.meta.url)(outfile);
+    return renderToStaticMarkup(createElement(Shell, { records }));
+  } finally {
+    unlinkSync(outfile);
+  }
+}
+
 const names = {
-  quickTab: "Zap",
-  "q-reset": "RotateCcw",
-  "q-new": "Dices",
-  "q-swap": "ArrowLeftRight",
-  "q-lab": "Workflow",
-  canvasTab: "Workflow",
-  playground: "FlaskConical",
-  prompts: "TextCursorInput",
   addNode: "Plus",
   arrange: "LayoutGrid",
   undoGraph: "Undo2",
   openGraph: "FolderOpen",
   saveGraph: "Save",
-  runGraph: "Play",
   deleteNode: "Trash2",
   compareBranch: "GitBranchPlus",
   restoreGraph: "History",
@@ -61,7 +74,14 @@ export function buildNeural(root) {
   const source = (file) => readFileSync(join(lab, "web", file), "utf8");
   const read = (file) => readFileSync(join(root, file), "utf8");
   const parts = ["quick", "bench", "panel", "graph", "canvas"];
-  let html = source("index.html");
+  const json = (...path) => JSON.parse(readFileSync(join(lab, ...path), "utf8"));
+  // These summaries are replayed from the checked-in logits in CI, not live inference.
+  const records = ["reference", "transfer"].map((key) => {
+    const report = json("records", key, "summary.json");
+    const site = report.localization.sites["blocks-16-23"];
+    return { key, outcome: report.outcome, site, log: report.log_sha256 };
+  });
+  let html = source("index.html").replace("LAB_SHELL", () => renderShell(root, records));
   for (const part of parts.filter((p) => p !== "graph"))
     html = html.replace(part.toUpperCase() + "_BODY", () =>
       source(part + ".html"),
@@ -96,11 +116,13 @@ export function buildNeural(root) {
     "<body>",
     () => `<body><div hidden>${bank}<pre>${notices}</pre></div>`,
   );
-  const css = ["style", ...parts]
-    .map((p) => source(p + ".css"))
+  const css = [
+    ...["base", "shell", "responsive"].map((p) => read("src/styles/" + p + ".css")),
+    ...["style", ...parts].map((p) => source(p + ".css")),
+  ]
     .join("\n")
     .replace(
-      /url\(([\w-]+\.woff2)\)/g,
+      /url\(\/?([\w-]+\.woff2)\)/g,
       (_, font) =>
         "url(data:font/woff2;base64," +
         readFileSync(join(root, "fonts", font)).toString("base64") +
@@ -115,7 +137,7 @@ export function buildNeural(root) {
     format: "iife",
     minify: true,
   }).code;
-  const panel = JSON.parse(readFileSync(join(lab, "payments.json"), "utf8"));
+  const panel = { transfer: json("payments.json"), reference: json("reference-95.json") };
   html = html
     .replace("/*STYLE*/", () => css)
     .replace("DATA_HERE", () =>

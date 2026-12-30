@@ -28,6 +28,13 @@ FILES = (
     "snapshots.py",
     "example.json",
     "payments.json",
+    "reference-95.json",
+    # Only the two published synthetic-input reference captures, never user runs.
+    *(
+        f"records/{case}/{file}"
+        for case in ("reference", "transfer")
+        for file in ("run.json", "attempts.jsonl", "study.json", "summary.json")
+    ),
     "inputs.json",
     "open-98.json",
     "README.md",
@@ -70,6 +77,14 @@ def package():
             ("check",),
             ("models",),
             ("calibrate",),
+            (
+                "audit",
+                "src/neural/records/reference",
+                "--panel",
+                "src/neural/reference-95.json",
+                "--require-exchange",
+            ),
+            ("audit", "src/neural/records/transfer"),
             ("score", "src/neural/example.json", "example"),
         ):
             subprocess.run(

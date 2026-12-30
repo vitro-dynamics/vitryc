@@ -44,6 +44,81 @@ def _http(
         return exc.code, exc.read(), dict(exc.headers.items())
 
 
+class ReleaseDemoTests(unittest.TestCase):
+    def test_dev_seeds_bound_recording_and_reloads_edited_copy(self):
+        import io
+        import sys
+        from vitryc.commands import cli
+        from src.studio.api import app
+
+        def inspect(server, **kwargs):
+            self.assertEqual(server.server_address[0], "127.0.0.1")
+            self.assertEqual(server.runner_owner[0], server.experiments.project)
+            store = server.executions
+            row, = store.list_runs()
+            root = store.get_run(row["id"])
+            self.assertEqual(root.metadata["question"], server.experiments.question.binding())
+            self.assertEqual((root.decision, root.evidence_status), ("promote", "violation"))
+            request = {"from_span": "published_build", "overrides": {}}
+            with self.assertRaisesRegex(ValueError, "guarded"):
+                fork_stored_run(store, root.id, {**request, "allow_side_effects": True}, runners=server.runners)
+            agent, = folder.glob("release.*/registry_agent.py")
+            agent.write_text(agent.read_text().replace("history[0]", "history[-1]"))
+            trial = fork_stored_run(store, root.id, request, runners=server.runners)["run"]
+            self.assertEqual((trial["mode"], trial["decision"], trial["evidence_status"]),
+                             ("reexecution", "hold", "clear"))
+            self.assertEqual(store.get_run(root.id).decision, "promote")
+
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            args = ["vitryc", "dev", "--port", "0", "--db", str(folder / "fresh.sqlite3")]
+            with (
+                patch.dict(os.environ, {"VITRYC_STUDIO_BIND": "127.0.0.1", "VITRYC_STUDIO_DSN": "",
+                                        "VITRYC_EXPERIMENT_FILE": "", "VITRYC_HIDE_OWNER_TOKEN": "1"}),
+                patch.object(sys, "argv", args), patch.object(sys, "path", sys.path.copy()),
+                patch.object(sys, "stdout", new_callable=io.StringIO) as output,
+                patch.object(os, "umask"), patch.object(app, "assets", return_value={}),
+                patch.object(Server, "serve_forever", inspect),
+            ):
+                self.assertEqual(cli.main(), 0)
+                self.assertIn('"build-99"', output.getvalue())
+                self.assertNotIn("127.0.0.1:0", output.getvalue())
+
+    def test_container_demo_uses_external_runner_profile(self):
+        from contextlib import nullcontext
+        from src.studio.api import app
+
+        env = {"VITRYC_STUDIO_BIND": "0.0.0.0", "VITRYC_STUDIO_DSN": "test-postgres",
+               "VITRYC_RUNNER_CONTAINER": "1", "VITRYC_EXPERIMENT_FILE": ""}
+        with (
+            TemporaryDirectory() as tmp, patch.dict(os.environ, env), patch.object(os, "umask"),
+            patch.object(app, "connect", return_value=nullcontext(LocalStore(":memory:"))) as connect,
+            patch.object(app, "assets", return_value={}), patch.object(app, "serve") as serve,
+        ):
+            root = Path(tmp)
+            agent = Path(__file__).resolve().parents[2] / "examples"
+            self.assertEqual(app.main([
+                "--home", str(root), "start", "--external", "--release-demo", str(agent),
+                "--db", str(root / "fresh.sqlite3"),
+            ]), 0)
+            self.assertTrue(connect.call_args.kwargs["external"])
+            self.assertEqual(serve.call_args.args[1], app.Profile.load(root / "runner"))
+            self.assertEqual(serve.call_args.kwargs["runners"].names(), ["release-check"])
+
+    def test_container_flag_without_postgres_does_not_enable_remote_runner(self):
+        import io
+        from src.studio.api import app
+
+        with (
+            patch.dict(os.environ, {"VITRYC_STUDIO_BIND": "0.0.0.0", "VITRYC_STUDIO_DSN": "",
+                                    "VITRYC_RUNNER_CONTAINER": "1"}),
+            patch.object(os, "umask"), patch("sys.stderr", new_callable=io.StringIO) as error,
+            self.assertRaises(SystemExit),
+        ):
+            app.main(["start", "--release-demo", "examples", "--db", "new.sqlite3"])
+        self.assertIn("loopback", error.getvalue())
+
+
 class LocalStudioE2ETests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

@@ -43,7 +43,7 @@
   .closer {
     margin-left: auto;
   }
-  .rail nav a,
+  .rail nav :is(a, button),
   .queue a,
   .tools a {
     min-height: 40px;

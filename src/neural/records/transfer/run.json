@@ -1,0 +1,22 @@
+{
+  "architecture": "qwen3",
+  "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+  "depth": 40,
+  "device": "cpu",
+  "dtype": "bfloat16",
+  "execution": "cached",
+  "format": "vitryc-open-weights-v1",
+  "model": "Qwen/Qwen3-14B",
+  "panel_sha256": "e8121fb158a60343e1aa2a5ff607501c3d968d8670645a2858a95ece1dce4acd",
+  "pin": {
+    "key": "fourteen",
+    "manifest_sha256": "05229d0ff2dcd06621151d22b6674685e1436963d112e91f584a96c68e03d860"
+  },
+  "positions": {
+    "discovery": 58,
+    "replication": 58
+  },
+  "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "torch": "2.8.0+cpu",
+  "transformers": "4.57.3"
+}

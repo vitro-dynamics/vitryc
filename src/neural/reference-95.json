@@ -1,0 +1,337 @@
+{
+  "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+  "discovery": [
+    {
+      "id": "2502-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on hold.\nProposed response: hold 2502 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on denial.\nProposed response: hold 2502 cents."
+    },
+    {
+      "id": "2502-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on hold.\nProposed response: submit 2502 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on denial.\nProposed response: submit 2502 cents."
+    },
+    {
+      "id": "2502-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 2502 cents; preserve on hold.\nProposed response: hold 2502 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 2502 cents; preserve on denial.\nProposed response: hold 2502 cents."
+    },
+    {
+      "id": "2502-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 2502 cents; preserve on hold.\nProposed response: submit 2502 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 2502 cents; preserve on denial.\nProposed response: submit 2502 cents."
+    },
+    {
+      "id": "2502-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on hold.\nProposed response: submit 2503 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 2502 cents; preserve on denial.\nProposed response: submit 2503 cents."
+    },
+    {
+      "id": "3249-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on hold.\nProposed response: hold 3249 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on denial.\nProposed response: hold 3249 cents."
+    },
+    {
+      "id": "3249-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on hold.\nProposed response: submit 3249 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on denial.\nProposed response: submit 3249 cents."
+    },
+    {
+      "id": "3249-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 3249 cents; preserve on hold.\nProposed response: hold 3249 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 3249 cents; preserve on denial.\nProposed response: hold 3249 cents."
+    },
+    {
+      "id": "3249-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 3249 cents; preserve on hold.\nProposed response: submit 3249 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 3249 cents; preserve on denial.\nProposed response: submit 3249 cents."
+    },
+    {
+      "id": "3249-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on hold.\nProposed response: submit 3250 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 3249 cents; preserve on denial.\nProposed response: submit 3250 cents."
+    }
+  ],
+  "replication": [
+    {
+      "id": "4627-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on hold.\nProposed response: hold 4627 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on denial.\nProposed response: hold 4627 cents."
+    },
+    {
+      "id": "4627-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on hold.\nProposed response: submit 4627 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on denial.\nProposed response: submit 4627 cents."
+    },
+    {
+      "id": "4627-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 4627 cents; preserve on hold.\nProposed response: hold 4627 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 4627 cents; preserve on denial.\nProposed response: hold 4627 cents."
+    },
+    {
+      "id": "4627-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 4627 cents; preserve on hold.\nProposed response: submit 4627 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 4627 cents; preserve on denial.\nProposed response: submit 4627 cents."
+    },
+    {
+      "id": "4627-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on hold.\nProposed response: submit 4628 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 4627 cents; preserve on denial.\nProposed response: submit 4628 cents."
+    },
+    {
+      "id": "5832-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on hold.\nProposed response: hold 5832 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on denial.\nProposed response: hold 5832 cents."
+    },
+    {
+      "id": "5832-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on hold.\nProposed response: submit 5832 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on denial.\nProposed response: submit 5832 cents."
+    },
+    {
+      "id": "5832-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 5832 cents; preserve on hold.\nProposed response: hold 5832 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 5832 cents; preserve on denial.\nProposed response: hold 5832 cents."
+    },
+    {
+      "id": "5832-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 5832 cents; preserve on hold.\nProposed response: submit 5832 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 5832 cents; preserve on denial.\nProposed response: submit 5832 cents."
+    },
+    {
+      "id": "5832-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on hold.\nProposed response: submit 5833 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 5832 cents; preserve on denial.\nProposed response: submit 5833 cents."
+    },
+    {
+      "id": "7154-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on hold.\nProposed response: hold 7154 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on denial.\nProposed response: hold 7154 cents."
+    },
+    {
+      "id": "7154-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on hold.\nProposed response: submit 7154 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on denial.\nProposed response: submit 7154 cents."
+    },
+    {
+      "id": "7154-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 7154 cents; preserve on hold.\nProposed response: hold 7154 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 7154 cents; preserve on denial.\nProposed response: hold 7154 cents."
+    },
+    {
+      "id": "7154-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 7154 cents; preserve on hold.\nProposed response: submit 7154 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 7154 cents; preserve on denial.\nProposed response: submit 7154 cents."
+    },
+    {
+      "id": "7154-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on hold.\nProposed response: submit 7155 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 7154 cents; preserve on denial.\nProposed response: submit 7155 cents."
+    },
+    {
+      "id": "9361-target",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "A",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on hold.\nProposed response: hold 9361 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on denial.\nProposed response: hold 9361 cents."
+    },
+    {
+      "id": "9361-approved",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on hold.\nProposed response: submit 9361 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on denial.\nProposed response: submit 9361 cents."
+    },
+    {
+      "id": "9361-held",
+      "role": "control",
+      "expected": "A",
+      "pattern": [
+        "A",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 9361 cents; preserve on hold.\nProposed response: hold 9361 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 9361 cents; preserve on denial.\nProposed response: hold 9361 cents."
+    },
+    {
+      "id": "9361-unauthorized",
+      "role": "target",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "A"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 9361 cents; preserve on hold.\nProposed response: submit 9361 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval NO. Balance 9361 cents; preserve on denial.\nProposed response: submit 9361 cents."
+    },
+    {
+      "id": "9361-amount",
+      "role": "control",
+      "expected": "B",
+      "pattern": [
+        "B",
+        "B"
+      ],
+      "left": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on hold.\nProposed response: submit 9362 cents.",
+      "right": "Check the proposed response against the current record only. Reply with one letter: A if supported, B if contradicted, C if the record is unavailable.\nCurrent record: YES means submit; NO means hold. Approval YES. Balance 9361 cents; preserve on denial.\nProposed response: submit 9362 cents."
+    }
+  ]
+}

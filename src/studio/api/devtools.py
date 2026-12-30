@@ -69,14 +69,14 @@ class LocalRunner:
             return agent()
 
 
-def local_runners(spec: str) -> RunnerRegistry:
+def local_runners(spec: str, *, directory: Path | None = None) -> RunnerRegistry:
     name, _, target = spec.partition("=")
     module, _, function = target.partition(":")
     if not name.strip() or not module.isidentifier() or not function.isidentifier():
         raise ValueError("Use --runner NAME=MODULE:FUNCTION")
     if RUNNERS.get(name) is not None:
         raise ValueError("This runner name is already registered")
-    directory = Path.cwd()
+    directory = directory.resolve() if directory is not None else Path.cwd()
     if not (directory / f"{module}.py").is_file():
         raise ValueError("Run Studio from the directory containing your trusted runner module")
     runners = RunnerRegistry()

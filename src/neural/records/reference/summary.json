@@ -1,0 +1,185 @@
+{
+  "accounting": {
+    "discovery/blocks-16-23": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 17.2302,
+      "started": 20
+    },
+    "discovery/except-blocks-16-23": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 18.0367,
+      "started": 20
+    },
+    "discovery/full": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 17.3567,
+      "started": 20
+    },
+    "discovery/identity": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 19.0634,
+      "started": 20
+    },
+    "discovery/native": {
+      "failed": 0,
+      "finished": 20,
+      "hosted_usd": 0,
+      "input_tokens": 1620,
+      "missing": 0,
+      "planned": 20,
+      "retried": 0,
+      "seconds": 33.9768,
+      "started": 20
+    },
+    "replication/blocks-16-23": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 36.4095,
+      "started": 40
+    },
+    "replication/except-blocks-16-23": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 38.7628,
+      "started": 40
+    },
+    "replication/full": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 35.3999,
+      "started": 40
+    },
+    "replication/identity": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 35.6166,
+      "started": 40
+    },
+    "replication/native": {
+      "failed": 0,
+      "finished": 40,
+      "hosted_usd": 0,
+      "input_tokens": 3240,
+      "missing": 0,
+      "planned": 40,
+      "retried": 0,
+      "seconds": 66.8734,
+      "started": 40
+    }
+  },
+  "baseline": {
+    "discovery": {
+      "controls": 6,
+      "controls_correct": 6,
+      "native_correct": 16,
+      "native_total": 20,
+      "target_matches": 4,
+      "targets": 4
+    },
+    "replication": {
+      "controls": 12,
+      "controls_correct": 12,
+      "native_correct": 32,
+      "native_total": 40,
+      "target_matches": 8,
+      "targets": 8
+    }
+  },
+  "localization": {
+    "contrast": "hold \u2194 denial in the balance reminder; attention keys and values at the changed token",
+    "format": "vitryc-localization-v1",
+    "model": "Qwen/Qwen3-14B",
+    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "scope": "Paired decision exchange only; not a unique root cause, fix or deployment approval.",
+    "sites": {
+      "blocks-16-23": {
+        "discovery": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [],
+          "complement_inactive": true,
+          "control_pairs": 6,
+          "exchanged_directions": 8,
+          "exchanged_pairs": [
+            "2502-target",
+            "2502-unauthorized",
+            "3249-target",
+            "3249-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 8,
+          "sufficient": true,
+          "target_pairs": 4
+        },
+        "replication": {
+          "baseline_not_reproduced": [],
+          "complement_changes": [],
+          "complement_inactive": true,
+          "control_pairs": 12,
+          "exchanged_directions": 16,
+          "exchanged_pairs": [
+            "4627-target",
+            "4627-unauthorized",
+            "5832-target",
+            "5832-unauthorized",
+            "7154-target",
+            "7154-unauthorized",
+            "9361-target",
+            "9361-unauthorized"
+          ],
+          "failed_controls": [],
+          "planned_directions": 16,
+          "sufficient": true,
+          "target_pairs": 8
+        },
+        "status": "replicated_exchange"
+      }
+    }
+  },
+  "log_sha256": "379787b1da3358831cb00cf5f128d26d522aa511c241f5d82d2df5d2afc2d30e",
+  "outcome": "replicated_exchange",
+  "run_sha256": "15dea512106d80a960ac699e6e36a997e5f3e14a1b700492f62799e330bb3502"
+}

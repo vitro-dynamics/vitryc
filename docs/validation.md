@@ -80,7 +80,7 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
 
 ## Validation Session Protocol (5+ Independent Agent Developers)
 
-1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + a clean checkout. Use Docker Compose with `make up` or `make try` (editable exercise; [private runner instructions](../README.md#reopen-a-local-agent)). The SDK alone does not include the Studio UI. Record setup minutes and every blocker without intervening.
+1. **Setup (Unassisted):** Give the participant a real broken multi-step agent (or one of their own failing runs) + a clean checkout. Use Docker Compose with `make up` or `make try` (editable exercise; [private runner instructions](../README.md#first-investigation)). The SDK alone does not include the Studio UI. Record setup minutes and every blocker without intervening.
 2. **Task:**
    - Open the recorded failure in **Vitryc Studio → DevTools**.
    - Identify which step caused the bad decision (bad retrieval, stale policy, wrong tool output, or model error).
@@ -95,6 +95,18 @@ A fork stores new steps unredacted unless you pass `redact` to `fork_run` or the
    - **Voluntary repeat usage** within 7 days on their own agent project
 
 Use two unfamiliar matched tasks per participant, reversing tool and task order across participants. Use their existing debugger, not an artificially weak baseline. Set the time limit, answer key, missing-evidence case and regression checks before starting. Record failed attempts, setup costs, help and false diagnoses; do not drop incomplete pairs to claim a speed win. The scripted refund example teaches the UI, not policy comprehension or diagnostic performance.
+
+## Three-team matched pilot
+
+This is a plan, **not a measured speedup**. First observe three unfamiliar developers getting from a clean checkout to a useful fork. Record time, help and blockers. Don't recruit the same people as new users in the following study.
+
+1. In an approved, private workspace run `make py CMD="-m examples.evaluation.pilot prepare pilot.json"`. Use aliases only. Keep the re-identification key, source records and scoring key outside the repo. Do not commit the filled file.
+2. Recruit three teams with two engineers each. Take ten consecutive closed, redacted incidents per team, mapping them in order to A-01 … C-10. Include missing evidence. Freeze the incident list, permitted tools, cutoffs, identical time limit in seconds, regression tests, answer key and rule for sustained weekly use **before** sessions. If the sample has no missing-data cases the gate remains unmet.
+3. Each case goes to two independent reviewers, one per workflow. The plan alternates assignments so each reviewer uses both workflows five times, never seeing a case twice. No sharing answers. Existing means the team's real baseline, including logs, debugger and SQL. Use trusted code, test doubles for writes and no production accounts.
+4. Record setup time and unassisted first fork for each reviewer. Record elapsed seconds to a verified decision and fix, completion, accuracy, unsupported clearances, missed regressions and live effects for **both** arms. An independent reviewer scores against the frozen key, including appropriate abstention. A failed or abandoned attempt counts as incorrect and incurs the full time limit. Report help, first diagnosis and reproduction times in session notes. Record weekly integration only after the observation period.
+5. Run `make py CMD="-m examples.evaluation.pilot score pilot.json"`. Exit 2 rejects missing data or changed assignments; 1 means criteria unmet; 0 means the recorded criteria passed. The comparison is the reduction in pooled median seconds relative to the baseline, with setup reported separately. It is descriptive, not a confidence interval or a claim about other customers.
+
+Require five of six unassisted first forks, two weekly teams, at least 25% lower median time, no accuracy loss, no unsupported clearances or missed regressions in Vitryc, and no live side effects in either arm. Passing does not authorize a release or replace independent review of the underlying observations.
 
 ## Exit Gate Before Hosted Commercial Rollout
 

@@ -1,8 +1,9 @@
 type Split = "discovery" | "replication";
 const letters = ["A", "B", "C"];
-const defaultPanel: unknown = JSON.parse(
+const studyPanels: { transfer: unknown; reference: unknown } = JSON.parse(
   document.getElementById("panel-data")!.textContent!,
 );
+const defaultPanel = studyPanels.transfer;
 const el = (id: string) => document.getElementById(id)!;
 const select = (id: string) => el(id) as HTMLSelectElement;
 const button = (id: string) => el(id) as HTMLButtonElement;
@@ -60,49 +61,117 @@ const tabs = {
   canvasTab: [
     "canvasPage",
     "Experiment canvas",
-    "Read from the bottom up. Select a node to inspect it. Connect ports, compare block ranges and run both panels.",
+    "Select a node to edit it. Run the graph to test both discovery and replication.",
   ],
   playground: [
     "bench",
-    "Synthetic network",
-    "Adjust a channel and rerun the experiment. A control failure rules out a selective result.",
+    "Playground",
+    "Simulation · Adjust the network and test whether a single channel moves the answers without affecting controls.",
   ],
   prompts: [
     "designer",
-    "Matched pairs",
-    "Design target and control pairs. Send a snapshot to Canvas or export the panel for a local checkpoint.",
+    "Prompt designer",
+    "Write matched prompts, then send the pairs to Canvas or export them for a local checkpoint.",
+  ],
+  resultsTab: [
+    "resultsPage",
+    "Validation results",
+    "Compare both panels for each intervention. Results apply only to the tested pairs and model.",
   ],
 } as const;
+const menuOpener = document.querySelector<HTMLButtonElement>(".opener")!;
+const closer = document.querySelector<HTMLButtonElement>(".closer")!;
+const shade = document.querySelector<HTMLButtonElement>(".shade")!;
+const themeToggle = document.getElementById("themeToggle") as HTMLButtonElement | null;
+function applyTheme(theme: "light" | "dark") {
+  document.documentElement.dataset.theme = theme;
+  if (!themeToggle) return;
+  const next = theme === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", `Use ${next} theme`);
+  themeToggle.setAttribute("title", `Use ${next} theme`);
+}
+{
+  let saved: "light" | "dark" = "light";
+  try {
+    if (localStorage.getItem("vitryc-theme") === "dark") saved = "dark";
+  } catch {
+    // Offline or sandboxed storage.
+  }
+  applyTheme(saved);
+}
+if (themeToggle) {
+  themeToggle.onclick = () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem("vitryc-theme", next);
+    } catch {
+      // Offline or sandboxed storage.
+    }
+  };
+}
+function menu(open: boolean) {
+  el("lab-shell").classList.toggle("open", open);
+  menuOpener.setAttribute("aria-expanded", String(open));
+  el("lab-stage").inert = open;
+  if (open) closer.focus();
+  else menuOpener.focus();
+}
+menuOpener.onclick = () => menu(true);
+closer.onclick = shade.onclick = () => menu(false);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && el("lab-shell").classList.contains("open")) menu(false);
+});
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 900 && el("lab-shell").classList.contains("open")) menu(false);
+});
+function locationChanged(tab: string) {
+  set("lab-location", tab);
+  document.title = tab + " · Vitryc Neural Lab";
+  if (el("lab-shell").classList.contains("open")) {
+    menu(false);
+    el("main").focus({ preventScroll: true });
+  }
+  window.scrollTo(0, 0);
+}
 function openTab(tab: keyof typeof tabs) {
   for (const [id, [page]] of Object.entries(tabs)) {
     el(page).hidden = tab !== id;
     button(id).setAttribute("aria-pressed", String(tab === id));
   }
+  showQuick(false);
+  button("runGraph").hidden = tab !== "canvasTab";
   set("mode", tabs[tab][1]);
+  locationChanged(tabs[tab][1]);
   set("intro", tabs[tab][2]);
   set("feedback", "");
   if (tab === "canvasTab") canvasLab.refresh();
 }
 for (const tab of Object.keys(tabs) as (keyof typeof tabs)[])
-  button(tab).onclick = () => openTab(tab);
+  button(tab).onclick = () => {
+    if (tab === "canvasTab") {
+      if (freshDemo && !el("quick").hidden)
+        canvasLab.loadRefund(quickSettings());
+      freshDemo = false;
+      set("q-lab-label", "Return to Canvas");
+    }
+    openTab(tab);
+  };
 
 function showQuick(on: boolean) {
   el("quick").hidden = !on;
-  el("quickTab").hidden = on;
+  if (on) locationChanged("Quick test");
+  button("quickTab").setAttribute("aria-pressed", String(on));
   el("workbench").hidden = on;
+  if (on)
+    for (const id of Object.keys(tabs))
+      button(id).setAttribute("aria-pressed", "false");
 }
-let returning = false;
-button("quickTab").onclick = () => {
-  returning = true;
-  showQuick(true);
-  button("q-lab").lastChild!.textContent = "Return to lab";
-  button("q-swap").focus();
+let freshDemo = location.hostname !== "127.0.0.1" || location.pathname !== "/";
+if (!freshDemo) set("q-lab-label", "Return to Canvas");
+button("quickTab").onclick = () => showQuick(true);
+button("goCanvas").onclick = button("q-lab").onclick = () => {
+  button("canvasTab").click();
+  el("main").focus({ preventScroll: true });
 };
-button("q-lab").onclick = () => {
-  showQuick(false);
-  openTab("canvasTab");
-  if (!returning) canvasLab.loadRefund(quickSettings());
-  button("canvasTab").focus();
-};
-showQuick(location.hostname !== "127.0.0.1" || location.pathname !== "/");
-openTab("canvasTab");
+openTab(freshDemo ? "resultsTab" : "canvasTab");

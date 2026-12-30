@@ -20,7 +20,8 @@ def prefix_cache(cache, stop, depth):
     import torch
 
     cache.crop(stop)
-    entries = cache.to_legacy_cache()
+    # DynamicCache exposes layer tensors in both Transformers 4.57 and 5.x.
+    entries = tuple((layer.keys, layer.values) for layer in cache.layers)
     if len(entries) != depth:
         raise ValueError("Unexpected layer count")
     for pair in entries:
@@ -36,7 +37,7 @@ def full_pass_cache(entries, indices):
     from transformers import DynamicCache
 
     class PairedCache(DynamicCache):
-        def update(self, key_states, value_states, layer_idx, cache_kwargs=None):
+        def update(self, key_states, value_states, layer_idx, *args, **kwargs):
             native = entries[layer_idx]
             # Clamp the recipient too: an earlier patch can affect that token's own
             # hidden state. Only K/V at explicitly selected layers should change.
@@ -48,7 +49,7 @@ def full_pass_cache(entries, indices):
                 y = states.clone()
                 y[:, :, original.shape[2] - 1] = token
                 patched.append(y)
-            return super().update(*patched, layer_idx, cache_kwargs)
+            return super().update(*patched, layer_idx, *args, **kwargs)
 
     return PairedCache()
 

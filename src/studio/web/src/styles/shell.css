@@ -77,7 +77,7 @@
 .rail nav {
   padding: 10px 8px;
 }
-.rail nav a,
+.rail nav :is(a, button),
 .queue a {
   display: flex;
   align-items: center;
@@ -85,17 +85,18 @@
   text-decoration: none;
   color: var(--body);
 }
-.rail nav a {
+.rail nav :is(a, button) {
   min-height: 34px;
   padding: 6px 8px;
   font-weight: 500;
 }
-.rail nav a:hover,
+.rail nav :is(a, button):hover,
 .queue a:hover {
   color: var(--ink);
   background: var(--well);
 }
 .rail nav [aria-current],
+.rail nav [aria-pressed="true"],
 .queue [aria-current] {
   color: var(--ink);
   background: var(--sheet);
