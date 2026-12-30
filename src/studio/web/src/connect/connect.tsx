@@ -35,6 +35,7 @@ import { BetterAuthPanel } from "./auth_panel";
 import { BillingPanel } from "./billing_panel";
 import { Members } from "./members";
 import { OPEN_WEIGHT_PRESETS, useOpenWeightModel } from "./models";
+import { TeamManagementPanel } from "./team_panel";
 import { OfflineTools, showTools } from "./tools";
 
 export function ConnectView() {
@@ -514,6 +515,7 @@ jobs:
         {/* TAB 5: Team, Project Access & Reference */}
         <TabsContent value="access" className="connect-pane">
           <div className="connect-single">
+            <TeamManagementPanel />
             {project.role === "owner" && <Members />}
             <section className="panel">
               <header>

@@ -48,9 +48,14 @@ function Login({
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sso, setSso] = useState<{ google: boolean; github: boolean }>({
+  const [sso, setSso] = useState<{
+    google: boolean;
+    github: boolean;
+    microsoft: boolean;
+  }>({
     google: false,
     github: false,
+    microsoft: false,
   });
   const deepLink = window.location.hash.startsWith("#/")
     ? window.location.hash
@@ -61,18 +66,30 @@ function Login({
     let alive = true;
     fetch("/api/auth/providers", { headers: { Accept: "application/json" } })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { google?: boolean; github?: boolean } | null) => {
-        if (alive && data) {
-          setSso({ google: Boolean(data.google), github: Boolean(data.github) });
-        }
-      })
+      .then(
+        (
+          data: {
+            google?: boolean;
+            github?: boolean;
+            microsoft?: boolean;
+          } | null,
+        ) => {
+          if (alive && data) {
+            setSso({
+              google: Boolean(data.google),
+              github: Boolean(data.github),
+              microsoft: Boolean(data.microsoft),
+            });
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
 
-  const startSocialSso = async (provider: "google" | "github") => {
+  const startSocialSso = async (provider: "google" | "github" | "microsoft") => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -224,7 +241,7 @@ function Login({
               ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
               : "Sign in with your Vitryc Cloud account."}
           </p>
-          {(sso.google || sso.github) && (
+          {(sso.google || sso.github || sso.microsoft) && (
             <div className="sso-block">
               {sso.google && (
                 <button
@@ -244,6 +261,16 @@ function Login({
                   onClick={() => void startSocialSso("github")}
                 >
                   Continue with GitHub
+                </button>
+              )}
+              {sso.microsoft && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("microsoft")}
+                >
+                  Continue with Microsoft (Azure Entra)
                 </button>
               )}
               <p className="sso-divider">

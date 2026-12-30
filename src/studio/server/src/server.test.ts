@@ -621,6 +621,69 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     });
     assert.equal(ovRes.status, 200);
 
+    // Verify SSO provider discovery endpoint (Google, GitHub, Microsoft/Azure)
+    const providersRes = await fetch(`${baseUrl}/api/auth/providers`);
+    assert.equal(providersRes.status, 200);
+    const providersJson = (await providersRes.json()) as {
+      google: boolean;
+      github: boolean;
+      microsoft: boolean;
+    };
+    assert.equal(typeof providersJson.google, "boolean");
+    assert.equal(typeof providersJson.github, "boolean");
+    assert.equal(typeof providersJson.microsoft, "boolean");
+
+    // Verify Better Auth Organization Team Management (list members, invite, revoke)
+    const teamBefore = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "{ organizationTeam { organizationId members { email role } invitations { id } } }",
+        }),
+      })
+    ).json()) as {
+      data: {
+        organizationTeam: {
+          organizationId: string;
+          members: Array<{ email: string; role: string }>;
+          invitations: Array<{ id: string }>;
+        };
+      };
+    };
+    assert.equal(teamBefore.data.organizationTeam.members.length, 1);
+    assert.equal(teamBefore.data.organizationTeam.members[0]?.email, "maya@acme.ai");
+
+    const invited = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query:
+            'mutation { inviteOrganizationMember(email: "teammate@acme.ai", role: "admin") { id email role inviteUrl } }',
+        }),
+      })
+    ).json()) as {
+      data: {
+        inviteOrganizationMember: { id: string; email: string; role: string; inviteUrl: string };
+      };
+    };
+    assert.equal(invited.data.inviteOrganizationMember.email, "teammate@acme.ai");
+    assert.equal(invited.data.inviteOrganizationMember.role, "admin");
+    assert.ok(invited.data.inviteOrganizationMember.inviteUrl.includes("invite="));
+
+    const revoked = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "mutation($id: ID!) { cancelOrganizationInvitation(invitationId: $id) }",
+          variables: { id: invited.data.inviteOrganizationMember.id },
+        }),
+      })
+    ).json()) as { data: { cancelOrganizationInvitation: boolean } };
+    assert.equal(revoked.data.cancelOrganizationInvitation, true);
+
     // Seed a sample run in Org A and verify strict tenant isolation against a second Org B signup
     const seedRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
       method: "POST",
