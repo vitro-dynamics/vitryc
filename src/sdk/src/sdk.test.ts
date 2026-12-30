@@ -549,3 +549,36 @@ test("enforce: 'deny', unspoofable context, onDeny HITL hook, configure(), and c
   assert.equal(liveWires, 0);
   assert.equal((hitl as unknown as { approvalTicket: string }).approvalTicket, "HITL-99");
 });
+
+test("typed policy<TFacts>() enforces field names, literal unions, and per-type operators at compile time", () => {
+  interface WireFacts {
+    amount_cents: number;
+    daily_cap: number;
+    kyc_status: "verified" | "pending" | "rejected";
+    currency: "USD" | "EUR" | "GBP";
+    daily_wires: number[];
+    scopes: Array<"read" | "write" | "admin">;
+  }
+
+  const wirePolicy = policy<WireFacts>({
+    amount_cents: { max: 500_000, min: 100, leField: "daily_cap" },
+    kyc_status: "verified",
+    currency: ["USD", "EUR"],
+    daily_wires: { totalMax: 1_000_000 },
+    scopes: { subsetOf: ["read", "write"] },
+  });
+
+  const valid: WireFacts = {
+    amount_cents: 250_000,
+    daily_cap: 500_000,
+    kyc_status: "verified",
+    currency: "USD",
+    daily_wires: [100_000, 200_000],
+    scopes: ["read"],
+  };
+  assert.equal(wirePolicy.evaluate(valid).status, "clear");
+  assert.equal(wirePolicy.evaluate({ ...valid, amount_cents: 600_000 }).status, "violation");
+
+  const vip = wirePolicy.override({ amount_cents: { max: 2_500_000 } }).drop("scopes");
+  assert.equal(vip.evaluate({ ...valid, amount_cents: 1_500_000 }).status, "clear");
+});

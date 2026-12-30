@@ -146,10 +146,76 @@ export type FieldConstraint = string | number | string[] | FieldConstraintObject
 
 export type PolicyShorthand = Record<string, FieldConstraint>;
 
-export interface CompiledPolicy extends PolicySpec {
-  evaluate: (facts: Record<string, unknown>, opts?: { strict?: boolean }) => EvaluatedPolicyVerdict;
-  override: (overrides: PolicyShorthand, opts?: { description?: string }) => CompiledPolicy;
-  drop: (...fieldNames: string[]) => CompiledPolicy;
+/** Extract keys of `T` whose values match `V`. */
+type KeysOfType<T, V> = {
+  [K in keyof T & string]: NonNullable<T[K]> extends V ? K : never;
+}[keyof T & string];
+
+/** Field-aware constraint type: narrows allowed operators & literal values by field type! */
+export type TypedFieldConstraint<TValue, TFacts> =
+  NonNullable<TValue> extends number
+    ?
+        | number
+        | {
+            max?: number;
+            min?: number;
+            lt?: number;
+            eq?: number;
+            not?: number;
+            eqField?: KeysOfType<TFacts, number>;
+            neField?: KeysOfType<TFacts, number>;
+            leField?: KeysOfType<TFacts, number>;
+            ltField?: KeysOfType<TFacts, number>;
+            geField?: KeysOfType<TFacts, number>;
+            description?: string;
+          }
+    : NonNullable<TValue> extends string
+      ?
+          | NonNullable<TValue>
+          | Array<NonNullable<TValue>>
+          | {
+              eq?: NonNullable<TValue>;
+              not?: NonNullable<TValue>;
+              in?: Array<NonNullable<TValue>>;
+              eqField?: KeysOfType<TFacts, string>;
+              neField?: KeysOfType<TFacts, string>;
+              description?: string;
+            }
+      : NonNullable<TValue> extends ReadonlyArray<number>
+        ? {
+            totalMax?: number;
+            description?: string;
+          }
+        : NonNullable<TValue> extends ReadonlyArray<infer U extends string>
+          ? {
+              subsetOf?: U[];
+              subsetField?: KeysOfType<TFacts, ReadonlyArray<string>>;
+              description?: string;
+            }
+          : FieldConstraint;
+
+/**
+ * Type-safe policy shorthand keyed by your own TypeScript interface `TFacts`.
+ *
+ * Gives IDE autocomplete on field names, string literal unions (e.g. `"verified" | "pending"`),
+ * and valid operators per field type (numeric `max`/`min` vs string `in` vs array `totalMax`).
+ */
+export type TypedPolicyShorthand<TFacts> = string extends keyof TFacts
+  ? PolicyShorthand
+  : { [K in keyof TFacts & string]?: TypedFieldConstraint<TFacts[K], TFacts> };
+
+export type PolicyKey<TFacts> = string extends keyof TFacts ? string : keyof TFacts & string;
+
+export interface CompiledPolicy<TFacts = Record<string, unknown>> extends PolicySpec {
+  evaluate: (
+    facts: Partial<TFacts> | Record<string, unknown>,
+    opts?: { strict?: boolean },
+  ) => EvaluatedPolicyVerdict;
+  override: (
+    overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
+    opts?: { description?: string },
+  ) => CompiledPolicy<TFacts>;
+  drop: (...fieldNames: Array<PolicyKey<NoInfer<TFacts>>>) => CompiledPolicy<TFacts>;
 }
 
 function ruleTargetsAny(tuple: RuleTuple, fields: Set<string>): boolean {
@@ -280,17 +346,17 @@ function evalOperator(op: RuleOperator, a: unknown, b: unknown): boolean {
 /**
  * Compile a fail-closed 3-valued Vitryc policy (`clear` | `violation` | `unknown`).
  *
- * Accepts shorthand field dicts (`{ amount_cents: { max: 500_000 }, kyc_status: "verified" }`),
- * inline rules (`Rule.max`, `Rule.mustEqual`, `Rule.allowed`), or field-to-field rules with `known`.
- * Ready to pass directly to `wrap(tools, { policy })`.
+ * Pass a TypeScript interface `<TFacts>` for full IDE autocomplete on field names,
+ * literal union values, and per-type operators (`policy<WireFacts>({ ... })`), or
+ * omit `<TFacts>` for quick untyped usage.
  */
-export function definePolicy(
+export function definePolicy<TFacts = Record<string, unknown>>(
   rulesOrSpec:
     | RuleInput[]
-    | PolicyShorthand
+    | TypedPolicyShorthand<NoInfer<TFacts>>
     | { rules: RuleInput[]; known?: Record<string, KnownValue>; description?: string },
   opts?: { known?: Record<string, KnownValue>; description?: string },
-): CompiledPolicy {
+): CompiledPolicy<TFacts> {
   const isSpecWithRules =
     !Array.isArray(rulesOrSpec) &&
     typeof rulesOrSpec === "object" &&
@@ -337,8 +403,11 @@ export function definePolicy(
     description: compiledDesc,
     rules: tuples,
     known,
-    override(overrides: PolicyShorthand, overrideOpts?: { description?: string }): CompiledPolicy {
-      const targetFields = new Set(Object.keys(overrides));
+    override(
+      overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
+      overrideOpts?: { description?: string },
+    ): CompiledPolicy<TFacts> {
+      const targetFields = new Set(Object.keys(overrides as Record<string, unknown>));
       const kept = tuples.filter((t) => !ruleTargetsAny(t, targetFields));
       const keptFields = new Set<string>();
       for (const [, , l, r] of kept) {
@@ -349,13 +418,13 @@ export function definePolicy(
       for (const [k, v] of Object.entries(known)) {
         if (keptFields.has(k)) keptKnown[k] = v;
       }
-      return definePolicy([...kept, ...compileShorthand(overrides)], {
+      return definePolicy<TFacts>([...kept, ...compileShorthand(overrides as PolicyShorthand)], {
         known: keptKnown,
         description: overrideOpts?.description ?? compiledDesc,
       });
     },
-    drop(...fieldNames: string[]): CompiledPolicy {
-      const dropSet = new Set(fieldNames);
+    drop(...fieldNames: Array<PolicyKey<NoInfer<TFacts>>>): CompiledPolicy<TFacts> {
+      const dropSet = new Set<string>(fieldNames);
       const kept = tuples.filter((t) => !ruleTargetsAny(t, dropSet));
       if (!kept.length) throw new Error("drop() cannot remove every rule from a policy");
       const keptFields = new Set<string>();
@@ -367,9 +436,12 @@ export function definePolicy(
       for (const [k, v] of Object.entries(known)) {
         if (keptFields.has(k)) keptKnown[k] = v;
       }
-      return definePolicy(kept, { known: keptKnown, description: compiledDesc });
+      return definePolicy<TFacts>(kept, { known: keptKnown, description: compiledDesc });
     },
-    evaluate(facts: Record<string, unknown>, evalOpts?: { strict?: boolean }): EvaluatedPolicyVerdict {
+    evaluate(
+      facts: Partial<TFacts> | Record<string, unknown>,
+      evalOpts?: { strict?: boolean },
+    ): EvaluatedPolicyVerdict {
       if (evalOpts?.strict) {
         for (const key of Object.keys(facts)) {
           if (!referenced.has(key)) throw new Error(`Only include fields referenced by the policy (unexpected: ${key})`);

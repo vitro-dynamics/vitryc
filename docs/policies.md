@@ -4,7 +4,62 @@ This guide explains **exactly how policies are evaluated at runtime**, how to **
 
 ---
 
-## 1. Exact Runtime Execution Model (What Runs & In What Order)
+## 1. Use Your Type System First (Zero Typos, Full IDE Autocomplete)
+
+Instead of guessing field strings by hand, bind your policy directly to the **TypeScript interface** or **Python `TypedDict` / `@dataclass`** your app already uses:
+
+### TypeScript (`policy<TFacts>({ ... })`)
+
+```ts
+import { policy } from "@vitryc/sdk";
+
+interface WireFacts {
+  amount_cents: number;
+  daily_cap: number;
+  kyc_status: "verified" | "pending" | "rejected";
+  currency: "USD" | "EUR" | "GBP";
+  daily_wires: number[];
+}
+
+const wirePolicy = policy<WireFacts>({
+  amount_cents: { max: 500_000, leField: "daily_cap" }, // numeric ops only; leField autocompletes numeric keys
+  kyc_status: "verified",                                // autocompletes "verified" | "pending" | "rejected"
+  currency: ["USD", "EUR"],                              // autocompletes "USD" | "EUR" | "GBP"
+  daily_wires: { totalMax: 1_000_000 },                  // totalMax only allowed on number[]
+});
+
+// .override() and .drop() stay 100% typed to WireFacts too!
+const vip = wirePolicy.override({ amount_cents: { max: 2_500_000 } }).drop("currency");
+```
+
+### Python (`vitryc.policy_for(Schema, ...)`)
+
+```python
+from typing import Literal, TypedDict
+import vitryc
+
+class WireFacts(TypedDict):
+    amount_cents: int
+    daily_cap: int
+    kyc_status: Literal["verified", "pending", "rejected"]
+    currency: Literal["USD", "EUR", "GBP"]
+    daily_wires: list[int]
+
+# Validates every field name, Literal value, and operator type immediately at startup!
+wire_policy = vitryc.policy_for(
+    WireFacts,
+    amount_cents={"max": 500_000, "le_field": "daily_cap"},
+    kyc_status="verified",
+    currency=["USD", "EUR"],
+    daily_wires={"total_max": 1_000_000},
+)
+# Typos (`kyc_stauts=...`), bad Literals (`kyc_status="verifed"`), or type mismatches
+# (`amount_cents="500000"`) fail fast immediately — including on `.override()` and `.drop()`.
+```
+
+---
+
+## 2. Exact Runtime Execution Model (What Runs & In What Order)
 
 When you wrap a tool with `vitryc.wrap(..., policy=..., enforce=...)`, Vitryc intercepts **every non-`read` tool call** (`write`, `external`, `unknown`) **before the tool executes**:
 

@@ -7,7 +7,8 @@ policy, dependency graph, and provider intervention boundary eagerly at build ti
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+import types
+from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
 from vitryc.rules import contracts as _contracts
 from vitryc.rules.policy import evaluate as _evaluate_policy
@@ -193,12 +194,14 @@ class Policy:
     rules: tuple[Rule, ...]
     known: dict[str, Any] = field(default_factory=dict)
     description: str = ""
+    schema: type[Any] | None = field(default=None, repr=False, compare=False)
 
     def __init__(
         self,
         *rules: Rule,
         known: dict[str, Any] | None = None,
         description: str = "",
+        schema: type[Any] | None = None,
     ) -> None:
         if not rules:
             raise ValueError("Policy requires at least one Rule")
@@ -225,6 +228,7 @@ class Policy:
             "description",
             description or "; ".join(r.description for r in normalized),
         )
+        object.__setattr__(self, "schema", schema)
 
     @classmethod
     def from_dict(cls, spec: dict[str, Any]) -> Policy:
@@ -269,6 +273,7 @@ class Policy:
 
         Any existing rule targeting a field listed in ``field_overrides`` is replaced cleanly
         so teams can layer per-environment or per-tier overrides without copy-pasting policies.
+        If this policy was created via ``policy_for(Schema, ...)``, overrides are also schema-checked.
         """
         override_fields = set(field_overrides.keys())
         kept = [r for r in self.rules if not _rule_targets_any(r, override_fields)]
@@ -276,21 +281,41 @@ class Policy:
         kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
         added: list[Rule] = list(extra_rules)
         if field_overrides:
+            if self.schema is not None:
+                _validate_spec_against_schema(self.schema, field_overrides)
             added.extend(_compile_field_spec(field_overrides))
         all_rules = [*kept, *added]
         if not all_rules:
             raise ValueError("Policy.override resulted in an empty policy")
-        return Policy(*all_rules, known=kept_known, description=description or self.description)
+        return Policy(
+            *all_rules,
+            known=kept_known,
+            description=description or self.description,
+            schema=self.schema,
+        )
 
     def drop(self, *field_names: str, description: str = "") -> Policy:
         """Return a new Policy with all rules referencing ``field_names`` removed."""
+        if self.schema is not None:
+            hints = _schema_hints(self.schema)
+            unknown = [f for f in field_names if f not in hints]
+            if unknown:
+                raise ValueError(
+                    f"Unknown field(s) {unknown} for schema {self.schema.__name__} "
+                    f"(valid fields: {', '.join(sorted(hints))})"
+                )
         drop_set = set(field_names)
         kept = [r for r in self.rules if not _rule_targets_any(r, drop_set)]
         if not kept:
             raise ValueError("Policy.drop cannot remove every rule from a Policy")
         kept_fields = {r.left for r in kept} | {r.right for r in kept}
         kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
-        return Policy(*kept, known=kept_known, description=description or self.description)
+        return Policy(
+            *kept,
+            known=kept_known,
+            description=description or self.description,
+            schema=self.schema,
+        )
 
     def referenced_fields(self) -> set[str]:
         """Return every fact field name referenced by this policy's rules."""
@@ -404,6 +429,155 @@ def _compile_field_spec(spec: dict[str, Any]) -> list[Rule]:
             )
         rules.append(Rule.must_equal(field_name, cond))
     return rules
+
+
+def _schema_hints(schema: type[Any]) -> dict[str, Any]:
+    """Resolve field annotations from a TypedDict, dataclass, or Pydantic model."""
+    try:
+        hints = get_type_hints(schema)
+    except Exception:
+        hints = dict(getattr(schema, "__annotations__", {}) or {})
+    if not hints:
+        raise TypeError(
+            f"policy_for() expected a TypedDict, dataclass, or annotated class with fields, got {schema!r}"
+        )
+    return hints
+
+
+def _unwrap_optional(tp: Any) -> Any:
+    origin = get_origin(tp)
+    if origin in (Union, getattr(types, "UnionType", Union)):
+        non_none = [a for a in get_args(tp) if a is not type(None)]
+        if len(non_none) == 1:
+            return non_none[0]
+    return tp
+
+
+def _describe_field_type(tp: Any) -> tuple[str, tuple[Any, ...] | None]:
+    """Classify a Python type annotation into Vitryc's 4 kernel types + optional Literal choices."""
+    tp = _unwrap_optional(tp)
+    origin = get_origin(tp)
+    if origin is Literal:
+        choices = get_args(tp)
+        if choices and all(isinstance(c, str) for c in choices):
+            return "identifier", choices
+        if choices and all(type(c) is int for c in choices):
+            return "number", choices
+        return "any", choices
+    if tp is int:
+        return "number", None
+    if tp is str:
+        return "identifier", None
+    if origin in (list, tuple):
+        args = get_args(tp)
+        if args:
+            elem_kind, elem_choices = _describe_field_type(args[0])
+            if elem_kind == "number":
+                return "amounts", elem_choices
+            if elem_kind == "identifier":
+                return "identifiers", elem_choices
+    return "any", None
+
+
+def _check_literal_choice(field_name: str, val: Any, choices: tuple[Any, ...] | None) -> None:
+    if choices is not None and val not in choices:
+        raise ValueError(
+            f"Invalid value {val!r} for field {field_name!r}; allowed values: {list(choices)!r}"
+        )
+
+
+def _validate_spec_against_schema(schema: type[Any], spec: dict[str, Any]) -> None:
+    """Fail-fast validation of field names, Literal values, and operator types against a Python schema."""
+    hints = _schema_hints(schema)
+    valid_list = ", ".join(sorted(hints))
+    for field_name, cond in spec.items():
+        if field_name not in hints:
+            raise ValueError(
+                f"Unknown field {field_name!r} for schema {schema.__name__} (valid fields: {valid_list})"
+            )
+        kind, choices = _describe_field_type(hints[field_name])
+        if isinstance(cond, Rule):
+            continue
+        if isinstance(cond, (list, tuple)):
+            if kind not in ("identifier", "any"):
+                raise TypeError(
+                    f"Allowlist constraint on {field_name!r} requires a str/Literal field, got {kind}"
+                )
+            for item in cond:
+                if not isinstance(item, str):
+                    raise TypeError(f"Allowlist entries for {field_name!r} must be str, got {type(item).__name__}")
+                _check_literal_choice(field_name, item, choices)
+            continue
+        if isinstance(cond, dict):
+            for op_key, val in cond.items():
+                if op_key == "description":
+                    continue
+                if op_key in ("max", "min", "lt"):
+                    if kind not in ("number", "any"):
+                        raise TypeError(
+                            f"Numeric operator {op_key!r} is invalid for {field_name!r} (schema type: {kind})"
+                        )
+                elif op_key == "total_max":
+                    if kind not in ("amounts", "any"):
+                        raise TypeError(
+                            f"'total_max' requires list[int] field, but {field_name!r} is {kind}"
+                        )
+                elif op_key in ("in", "allowed", "one_of"):
+                    if kind not in ("identifier", "any"):
+                        raise TypeError(
+                            f"Operator {op_key!r} requires str/Literal field, but {field_name!r} is {kind}"
+                        )
+                    for item in val:
+                        _check_literal_choice(field_name, item, choices)
+                elif op_key in ("subset", "subset_of", "all_within"):
+                    if kind not in ("identifiers", "any"):
+                        raise TypeError(
+                            f"Operator {op_key!r} requires list[str] field, but {field_name!r} is {kind}"
+                        )
+                    for item in val:
+                        _check_literal_choice(field_name, item, choices)
+                elif op_key in ("eq", "equals", "not", "ne", "not_equals"):
+                    if kind == "number" and type(val) is not int:
+                        raise TypeError(f"Field {field_name!r} expects int, got {type(val).__name__}")
+                    if kind == "identifier" and not isinstance(val, str):
+                        raise TypeError(f"Field {field_name!r} expects str, got {type(val).__name__}")
+                    _check_literal_choice(field_name, val, choices)
+                elif op_key.endswith("_field"):
+                    target_field = str(val)
+                    if target_field not in hints:
+                        raise ValueError(
+                            f"Unknown comparison field {target_field!r} in {field_name}.{op_key} "
+                            f"for schema {schema.__name__} (valid fields: {valid_list})"
+                        )
+                    target_kind, _ = _describe_field_type(hints[target_field])
+                    if kind != "any" and target_kind != "any" and kind != target_kind:
+                        raise TypeError(
+                            f"Cannot compare {field_name!r} ({kind}) with {target_field!r} ({target_kind})"
+                        )
+            continue
+        if kind == "number" and type(cond) is not int:
+            raise TypeError(f"Field {field_name!r} expects int, got {type(cond).__name__}")
+        if kind == "identifier" and not isinstance(cond, str):
+            raise TypeError(f"Field {field_name!r} expects str, got {type(cond).__name__}")
+        _check_literal_choice(field_name, cond, choices)
+
+
+def policy_for(
+    schema: type[Any],
+    *,
+    description: str = "",
+    **field_checks: Any,
+) -> Policy:
+    """Build a schema-validated ``Policy`` backed by a Python ``TypedDict``, ``@dataclass``, or Pydantic model.
+
+    Catches typos in field names, invalid ``Literal[...]`` values, and numeric/string/list
+    operator mismatches immediately at definition time — and keeps validating on ``.override()`` and ``.drop()``.
+    """
+    if not field_checks:
+        raise ValueError("policy_for() requires at least one field check")
+    _validate_spec_against_schema(schema, field_checks)
+    compiled = _compile_field_spec(field_checks)
+    return Policy(*compiled, description=description, schema=schema)
 
 
 def policy(

@@ -36,12 +36,15 @@ export {
   type KnownValue,
   type OpenWeightProvider,
   type PolicyCheckResult,
+  type PolicyKey,
   type PolicyShorthand,
   type PolicySpec,
   type RequirementSpec,
   type RuleInput,
   type RuleOperator,
   type RuleTuple,
+  type TypedFieldConstraint,
+  type TypedPolicyShorthand,
 } from "./rules.ts";
 
 export type StepKind = "model" | "tool" | "retrieval" | "agent";

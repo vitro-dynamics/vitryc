@@ -34,7 +34,7 @@ from vitryc.journal.archive import VersionConflict
 from vitryc.observation.claims import verify_field
 from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
-from vitryc.rules.builder import Contract, Intervention, Policy, Rule, policies, policy
+from vitryc.rules.builder import Contract, Intervention, Policy, Rule, policies, policy, policy_for
 from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.localization import causal_bisect
 from vitryc.sdk.scorecard import score_answers
@@ -104,6 +104,7 @@ __all__ = [
     "Rule",
     "Policy",
     "policy",
+    "policy_for",
     "policies",
     "Contract",
     "Intervention",

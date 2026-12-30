@@ -1,9 +1,11 @@
 """Tests for Vitryc fluent Rule, Policy, Contract, and Intervention builders."""
 
+from dataclasses import dataclass
+from typing import Literal, TypedDict
 import unittest
 
 import vitryc
-from vitryc import Contract, Intervention, Policy, Rule
+from vitryc import Contract, Intervention, Policy, Rule, policy_for
 
 
 class RuleAndInterventionBuilderTests(unittest.TestCase):
@@ -191,3 +193,63 @@ class RuleAndInterventionBuilderTests(unittest.TestCase):
             ref.evaluate({"refund_cents": 4000, "charged_cents": 5000, "daily_refunds": [10_000, 20_000]})["status"],
             "clear",
         )
+
+    def test_schema_backed_policy_for_catches_typos_literals_and_type_mismatches_eagerly(self) -> None:
+        class WireFacts(TypedDict):
+            amount_cents: int
+            daily_cap: int
+            kyc_status: Literal["verified", "pending", "rejected"]
+            currency: Literal["USD", "EUR", "GBP"]
+            daily_wires: list[int]
+            scopes: list[Literal["read", "write", "admin"]]
+
+        @dataclass
+        class DeployFacts:
+            error_rate_bps: int
+            target_env: Literal["staging", "prod"]
+
+        wire = policy_for(
+            WireFacts,
+            amount_cents={"max": 500_000, "le_field": "daily_cap"},
+            kyc_status="verified",
+            currency=["USD", "EUR"],
+            daily_wires={"total_max": 1_000_000},
+            scopes={"subset_of": ["read", "write"]},
+        )
+        ok = {
+            "amount_cents": 200_000,
+            "daily_cap": 400_000,
+            "kyc_status": "verified",
+            "currency": "USD",
+            "daily_wires": [100_000, 200_000],
+            "scopes": ["read"],
+        }
+        self.assertEqual(wire.evaluate(ok)["status"], "clear")
+
+        # Valid override & drop keep schema validation active
+        vip = wire.override(amount_cents={"max": 2_000_000}).drop("scopes")
+        self.assertEqual(vip.evaluate({**ok, "amount_cents": 1_500_000, "daily_cap": 2_000_000})["status"], "clear")
+
+        # Dataclass schema works identically
+        dep = policy_for(DeployFacts, error_rate_bps={"max": 10}, target_env="prod")
+        self.assertEqual(dep.evaluate({"error_rate_bps": 5, "target_env": "prod"})["status"], "clear")
+
+        # Typos, invalid Literal choices, and wrong operator types fail immediately at definition time
+        with self.assertRaises(ValueError):
+            policy_for(WireFacts, kyc_stauts="verified")
+        with self.assertRaises(ValueError):
+            policy_for(WireFacts, kyc_status="verifed")
+        with self.assertRaises(ValueError):
+            policy_for(WireFacts, currency=["USD", "BTC"])
+        with self.assertRaises(TypeError):
+            policy_for(WireFacts, amount_cents="500000")
+        with self.assertRaises(TypeError):
+            policy_for(WireFacts, kyc_status={"max": 10})
+        with self.assertRaises(TypeError):
+            policy_for(WireFacts, amount_cents={"total_max": 100})
+        with self.assertRaises(TypeError):
+            policy_for(WireFacts, amount_cents={"le_field": "kyc_status"})
+        with self.assertRaises(ValueError):
+            wire.override(kyc_stauts="verified")
+        with self.assertRaises(ValueError):
+            wire.drop("nonexistent_field")
