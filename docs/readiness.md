@@ -2,6 +2,34 @@
 
 **Private alpha.** Use for local, synthetic evaluation. No public release, automatic enforcement or enterprise rollout. The test plan and examples are included so an independent reviewer can reproduce the claims rather than rely on a screenshot.
 
+## Product status · private evaluation
+
+Green here means a named, reproducible behavior works within its stated scope.
+It does not mean a production release, an autonomous gate or general AI correctness.
+
+| Capability | Status and evidence | What still needs a separate check |
+| --- | --- | --- |
+| Observe and reproduce | **Green, local.** Capture spans, compare a stored prefix and recheck receipts with independent inputs. | A replay is not authentication of the original execution. |
+| Compare a proposed answer with a record | **Green, typed claims.** [Run the stock example](claim-review.md). Guard source, subject, revision, effective time and knowledge time before evaluating one supported operator. | Arbitrary prose and compound conclusions do not fit one field comparison. |
+| Signed snapshot and review receipt | **Green, offline.** Verify a detached source signature, then recompute from trusted inputs; reject a changed receipt. | A principal can still sign bad data. Live freshness, issuer provisioning and challenge consumption require a separate deployment policy. |
+| Controlled agent experiments | **Green, local fixtures.** [Compare models or screen upstream edits](experiments.md). Recorded runner failures stay visible. | Test against approved real providers and production-shaped traces before using provider-specific findings. |
+| Neural localization | **Limited.** Repeated single-token residual exchanges, sham, complement and donor controls on pinned open checkpoints. [Bring another registry](../lab/neural/README.md#run-the-same-intervention-on-your-own-two-registries). | A signal on one panel does not establish a general cause; some checkpoints cannot answer the native comparisons. |
+| Production rollout | **Not cleared.** Local builds and fixture checks are necessary, not sufficient. | See the deployment and independent-user gates below. |
+
+The [boundary replay](../lab/neural/README.md#recheck-the-boundary-observations-with-the-product)
+covers 768 previously measured proposals. The host withheld 576 for ineligible
+evidence. Among 192 eligible, the claim check supported 102, contradicted 41 and
+kept 49 abstentions distinct. That is regression coverage of one known equality
+task with simulated status changes, not accuracy on 768 independent incidents.
+
+On a second fixed panel (IANA IP protocols 0–3 and PubChem elements 5–8), all
+440 intervention measurements repeated exactly in a fresh process. Independent
+reprojection agreed on all 440 restricted A/B/C winners. Qwen3-14B met the
+selective exchange criterion on 8/8 pairs but abstained correctly on 0/8 missing
+records. Qwen3-4B met it on 4/8. SmolLM2-360M, TinyLlama-1.1B and Qwen3-0.6B
+had no pairs with both baseline decisions correct. This supports the measurement
+workflow, not general fault localization or model repair.
+
 ## Audit findings and disposition
 
 | Area | Finding | Change or remaining gate |
