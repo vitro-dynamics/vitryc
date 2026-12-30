@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from vitryc import GitHubRun
-from vitryc.adapters import _int, document
+from vitryc.adapters import _id, _int, document
 from vitryc.execution import ExecutionStore, trace
 from vitryc.sdk.claims import FORMAT, review_claim
 
@@ -32,30 +32,53 @@ def pair_observation(repository: str, head: str, workflow: int, known: int, payl
         raise ValueError("Expected a workflow run listing")
     rows = payload["workflow_runs"]
     count = _int(payload.get("total_count"))
-    if count != len(rows):
-        return dict(coverage="incomplete_listing", attempts=[])
-    if count != 2:
-        return dict(coverage="missing_run" if count < 2 else "ambiguous_runs", attempts=[])
-    by_event = {}
-    ids = set()
+    attempts = []
+    mismatch = False
     for row in rows:
-        if not isinstance(row, dict):
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("repository"), dict)
+            or "conclusion" not in row
+        ):
             raise ValueError("Invalid workflow run")
-        event = row.get("event")
-        run_id, attempt = _int(row.get("id")), _int(row.get("run_attempt"))
-        if event not in EVENTS or event in by_event or run_id in ids:
-            return dict(coverage="ambiguous_runs", attempts=[])
-        selector = GitHubRun(repository, head, workflow, run_id, attempt, known)
-        observation = selector.normalize(row)["events"]
-        if not observation:
-            return dict(coverage="identity_mismatch", attempts=[])
-        result = observation[0]["facts"].get("result")
-        by_event[event] = dict(event=event, run_id=run_id, attempt=attempt, result=result)
-        ids.add(run_id)
-    attempts = [by_event[event] for event in EVENTS]
-    if any(not row["result"] for row in attempts):
-        return dict(coverage="unresolved_run", attempts=attempts)
-    return dict(coverage="complete", attempts=attempts)
+        event = _id(row.get("event"))
+        if row["conclusion"] is not None:
+            _id(row["conclusion"])
+        # Validate the entire row even if it is out of scope or the listing is incomplete.
+        run = GitHubRun(
+            row["repository"].get("full_name"),
+            row.get("head_sha"),
+            row.get("workflow_id"),
+            row.get("id"),
+            row.get("run_attempt"),
+            known,
+        )
+        result = run.normalize(row)["events"][0]["facts"].get("result")
+        if (run.repository, run.head, run.workflow) != (repository, head, workflow):
+            mismatch = True
+        elif event in EVENTS:
+            attempts.append(
+                dict(event=event, run_id=run.run_id, attempt=run.attempt, result=result)
+            )
+
+    attempts.sort(key=lambda row: EVENTS.index(row["event"]))
+    if mismatch:
+        coverage = "identity_mismatch"
+    elif count != len(rows):
+        coverage = "incomplete_listing"
+    elif (
+        len(attempts) != count
+        or len({r["event"] for r in attempts}) != count
+        or len({r["run_id"] for r in attempts}) != count
+    ):
+        coverage = "ambiguous_runs"
+    elif count < len(EVENTS):
+        coverage = "missing_run"
+    elif any(not row["result"] for row in attempts):
+        coverage = "unresolved_run"
+    else:
+        coverage = "complete"
+    return dict(coverage=coverage, attempts=attempts)
 
 
 def record_pair(
@@ -72,11 +95,13 @@ def record_pair(
     coverage = observed["coverage"]
     if proposal not in ("passed", "failed", "unknown"):
         raise ValueError("Expected passed, failed or unknown")
-    fields = dict(observed)
-    if coverage == "complete":
-        fields["successful_events"] = [
-            row["event"] for row in observed["attempts"] if row["result"] == "success"
-        ]
+    fields = None
+    if coverage in ("complete", "unresolved_run"):
+        fields = dict(observed)
+        if coverage == "complete":
+            fields["successful_events"] = [
+                row["event"] for row in observed["attempts"] if row["result"] == "success"
+            ]
     return _record(
         root,
         dict(repository=repository, head=head, workflow=workflow),
@@ -149,6 +174,7 @@ def _record(root, selection, now, *, name, source, observation, fields, question
         recording=session.run.id,
         observation=observation,
         proposal=review["proposal"],
+        binding=review["binding"],
         reason=review["reason"],
         reference=review["reference"],
         verdict=review["verdict"],

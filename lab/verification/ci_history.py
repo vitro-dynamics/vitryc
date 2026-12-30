@@ -38,15 +38,20 @@ def _baseline(rows):
         sql.execute("""CREATE VIEW outcomes AS SELECT *, CASE
             WHEN status='completed' AND result='success' THEN 'supported'
             WHEN status='completed' AND result='failure' THEN 'contradicted'
-            ELSE 'withheld' END AS finding FROM runs""")
+            ELSE 'missing_field' END AS finding FROM runs""")
         single = dict(sql.execute("SELECT id, finding FROM outcomes"))
-        pairs = dict(
-            sql.execute("""SELECT head, CASE
-            WHEN count(*) != 2 OR sum(event='push') != 1 OR sum(event='pull_request') != 1
-                 OR sum(finding='withheld') > 0 THEN 'withheld'
-            WHEN sum(finding='contradicted') > 0 THEN 'contradicted'
-            ELSE 'supported' END FROM outcomes GROUP BY head""")
-        )
+        pairs = {}
+        for head, coverage, failures in sql.execute("""SELECT head, CASE
+            WHEN sum(event NOT IN ('push','pull_request')) > 0 OR count(DISTINCT event) < count(*)
+                THEN 'ambiguous_runs'
+            WHEN count(*) < 2 THEN 'missing_run'
+            WHEN sum(finding='missing_field') > 0 THEN 'unresolved_run'
+            ELSE 'complete' END, sum(finding='contradicted') FROM outcomes GROUP BY head"""):
+            if coverage == "complete":
+                reason = "contradicted" if failures else "supported"
+            else:
+                reason = "missing_field" if coverage == "unresolved_run" else "unavailable"
+            pairs[head] = (reason, coverage)
     return single, pairs
 
 
@@ -80,6 +85,8 @@ def compare_jobs(rows, folder):
             job["status"] != "completed" or job["conclusion"] not in ("success", "failure")
             for job in jobs
         ):
+            if row["status"] == "completed" and row["conclusion"] in ("success", "failure"):
+                raise ValueError("Unresolved job cannot corroborate a decisive workflow conclusion")
             counts["unresolved"] += 1
             continue
         failed = sorted(job["name"] for job in jobs if job["conclusion"] == "failure")
@@ -124,25 +131,26 @@ def replay(listing, revisions, *, known):
             selector = GitHubRun(
                 REPOSITORY, row["head_sha"], WORKFLOW, row["id"], row["run_attempt"], known
             )
-            checks.append(("attempts", record(root, selector, row), single[row["id"]]))
+            checks.append(("attempts", record(root, selector, row), single[row["id"]], None))
         for head, group in sorted(groups.items()):
             batch = dict(total_count=len(group), workflow_runs=group)
-            checks.append(
-                ("pairs", record_pair(root, REPOSITORY, head, WORKFLOW, known, batch), pairs[head])
-            )
-            if pairs[head] != "withheld":
+            reason, coverage = pairs[head]
+            pair = record_pair(root, REPOSITORY, head, WORKFLOW, known, batch)
+            checks.append(("pairs", pair, reason, coverage))
+            if coverage == "complete":
                 # Deliberate negative control, not another naturally occurring observation.
                 wrong = ("0" if head[0] != "0" else "1") + head[1:]
                 checks.append(
                     (
                         "wrong_revision",
                         record_pair(root, REPOSITORY, wrong, WORKFLOW, known, batch),
-                        "withheld",
+                        "unavailable",
+                        "identity_mismatch",
                     )
                 )
         reviews = ReviewDirectory(root / "reviews")
         with closing(ExecutionStore(root / "runs.sqlite3")) as db:
-            for kind, actual, expected in checks:
+            for kind, actual, expected, coverage in checks:
                 result = reviews.lookup(db.get_run(actual["recording"]))
                 if (
                     not result
@@ -150,12 +158,21 @@ def replay(listing, revisions, *, known):
                     or result["reason"] != actual["reason"]
                 ):
                     raise ValueError("Receipt did not reproduce")
-                reason = result["reason"]
-                finding = reason if reason in ("supported", "contradicted") else "withheld"
-                if finding != expected or result["verdict"] != (
-                    "passed" if expected == "supported" else "unknown"
+                binding = "unavailable" if expected == "unavailable" else "eligible"
+                reference = {"supported": "passed", "contradicted": "failed"}.get(
+                    expected, "unknown"
+                )
+                if (
+                    result["reason"] != expected
+                    or json.loads(result["canonical"])["binding"] != binding
+                    or actual["binding"] != binding
+                    or result["coverage"] != coverage
+                    or actual["observation"].get("coverage") != coverage
+                    or result["reference"] != reference
+                    or result["verdict"] != ("passed" if expected == "supported" else "unknown")
                 ):
                     raise ValueError(f"{kind} disagreed with comparator on {actual['head']}")
+                finding = expected if expected in ("supported", "contradicted") else "withheld"
                 counts[kind][finding] += 1
     return dict(
         repository=REPOSITORY,

@@ -171,8 +171,8 @@ class LocalStudioE2ETests(unittest.TestCase):
                     worker.join()
 
     def test_ci_pair_requires_both_events_and_one_unambiguous_completed_result_each(self):
-        from pathlib import Path
-        from tempfile import TemporaryDirectory
+        from contextlib import closing
+        from src.studio.api.record_review import ReviewDirectory
         from src.studio.ci_review import record_pair
 
         head = "a" * 40
@@ -190,21 +190,98 @@ class LocalStudioE2ETests(unittest.TestCase):
             self.assertEqual(check(failed)["reason"], "contradicted")
             self.assertEqual(check(failed, "failed")["verdict"], "failed")
             self.assertEqual(check(failed, "unknown")["reason"], "abstained")
-            for rows, coverage in [
-                ([push], "missing_run"),
-                ([push, pr, dict(pr, id=4)], "ambiguous_runs"),
-                ([push, dict(pr, id=2)], "ambiguous_runs"),
-                ([push, dict(pr, event="push")], "ambiguous_runs"),
-                ([push, dict(pr, head_sha="b" * 40)], "identity_mismatch"),
-                ([push, dict(pr, workflow_id=99)], "identity_mismatch"),
-                ([push, dict(pr, status="in_progress")], "unresolved_run"),
-                ([push, dict(pr, conclusion="cancelled")], "unresolved_run"),
+            root = Path(tmp)
+            reviews = ReviewDirectory(root / "reviews")
+            wrong = dict(pr, head_sha="b" * 40)
+            for rows, total, coverage in [
+                ([], 0, "missing_run"),
+                ([push], 1, "missing_run"),
+                ([push, pr], 3, "incomplete_listing"),
+                ([push, pr, dict(pr, id=4)], 3, "ambiguous_runs"),
+                ([push, dict(pr, id=2)], 2, "ambiguous_runs"),
+                ([push, dict(pr, event="push")], 2, "ambiguous_runs"),
+                ([dict(push, event="schedule")], 1, "ambiguous_runs"),
+                ([push, dict(pr, event="schedule")], 2, "ambiguous_runs"),
+                ([wrong], 1, "identity_mismatch"),
+                ([push, wrong], 2, "identity_mismatch"),
+                ([push, push, wrong], 3, "identity_mismatch"),
+                ([push, dict(pr, workflow_id=99)], 2, "identity_mismatch"),
+                ([push, dict(pr, status="in_progress")], 2, "unresolved_run"),
+                ([push, dict(pr, conclusion="cancelled")], 2, "unresolved_run"),
             ]:
-                with self.subTest(coverage=coverage):
-                    result = check(rows)
+                with self.subTest(coverage=coverage, total=total):
+                    result = check(rows, total=total)
                     self.assertEqual(result["observation"]["coverage"], coverage)
                     self.assertEqual((result["reference"], result["verdict"]), ("unknown", "unknown"))
-            self.assertEqual(check([push, pr], total=3)["observation"]["coverage"], "incomplete_listing")
+                    with closing(ExecutionStore(root / "runs.sqlite3")) as db:
+                        run = db.get_run(result["recording"])
+                    verified = reviews.lookup(run)
+                    self.assertEqual(verified["coverage"], coverage)
+                    self.assertIsNone(verified["fact"])
+                    binding = json.loads(verified["canonical"])["binding"]
+                    if coverage == "unresolved_run":
+                        self.assertEqual((binding, verified["reason"]), ("eligible", "missing_field"))
+                    else:
+                        self.assertEqual((binding, verified["reason"]), ("unavailable", "unavailable"))
+                        snapshot = json.loads((root / "reviews" / run.id / "snapshot.json").read_text())
+                        self.assertIsNone(snapshot["record"])
+                        self.assertEqual(snapshot["fields"], {})
+                        for fake in ("complete", "unresolved_run", "arbitrary detail"):
+                            run.spans[0].output["coverage"] = fake
+                            altered = reviews.lookup(run)
+                            self.assertIsNone(altered["coverage"])
+                            self.assertEqual(altered["verdict"], "unknown")
+
+            lone = check([dict(push, conclusion="failure", extra="not retained")])
+            with closing(ExecutionStore(root / "runs.sqlite3")) as db:
+                output = db.get_run(lone["recording"]).spans[0].output
+            self.assertEqual(output["attempts"], [dict(event="push", run_id=2, attempt=1, result="failure")])
+            self.assertEqual(check([wrong])["observation"]["attempts"], [])
+            for rows in ([None], [dict(push, event=None)], [push, push, {}],
+                         [wrong, dict(pr, status=[])], [dict(wrong, created_at="bad")],
+                         [dict(pr, conclusion={})]):
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    check(rows, total=4)
+
+    def test_ci_history_rejects_wrong_control_binding_or_coverage_even_when_withheld(self):
+        from lab.verification import ci_history as history
+
+        head = "a" * 40
+        push = dict(repository={"full_name": history.REPOSITORY}, id=2, workflow_id=history.WORKFLOW,
+                    head_sha=head, created_at="2026-01-01T00:00:00Z", event="push",
+                    run_attempt=1, status="completed", conclusion="success")
+        listing = dict(total_count=2, workflow_runs=[push, dict(push, event="pull_request", id=3)])
+        lookup = history.ReviewDirectory.lookup
+
+        def changed(directory, run):
+            result = lookup(directory, run)
+            if result["revision"] != head:
+                if drift == "coverage":
+                    result["coverage"] = "missing_run"
+                else:
+                    result["canonical"] = json.dumps(dict(json.loads(result["canonical"]), binding="eligible"))
+            return result
+
+        with patch.object(history.ReviewDirectory, "lookup", changed):
+            for drift in ("binding", "coverage"):
+                with self.subTest(drift=drift), self.assertRaisesRegex(ValueError, "wrong_revision"):
+                    history.replay(listing, {head}, known=1767225700)
+
+    def test_ci_history_rejects_decisive_workflows_with_unresolved_jobs(self):
+        from lab.verification.ci_history import compare_jobs
+
+        run = dict(id=7, run_attempt=1, head_sha="a" * 40, status="completed")
+        product = dict(run_id=7, run_attempt=1, head_sha=run["head_sha"], id=1, name="product",
+                       status="completed", conclusion="success")
+        images = dict(product, id=2, name="images", status="in_progress", conclusion=None)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "7-1.json").write_text(json.dumps(dict(total_count=2, jobs=[product, images])))
+            for conclusion in ("success", "failure"):
+                with self.subTest(conclusion=conclusion), self.assertRaisesRegex(ValueError, "Unresolved job"):
+                    compare_jobs([dict(run, conclusion=conclusion)], root)
+            pending = dict(run, status="in_progress", conclusion=None)
+            self.assertEqual(compare_jobs([pending], root)["unresolved"], 1)
 
     def test_ci_observation_matches_only_the_nominated_revision_and_attempt(self):
         from pathlib import Path

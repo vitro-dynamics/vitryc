@@ -154,17 +154,28 @@ class ReviewDirectory:
                 result["origin"] == "trusted-local"
                 and request["field"] == "successful_events"
                 and request["expected"]["source"].endswith(":push+pull_request")
-                and fields.get("coverage")
-                in (
+            ):
+                if result["binding"] == "eligible" and fields.get("coverage") in (
                     "complete",
                     "unresolved_run",
-                    "incomplete_listing",
-                    "missing_run",
-                    "ambiguous_runs",
-                    "identity_mismatch",
-                )
-            ):
-                coverage = fields["coverage"]
+                ):
+                    coverage = fields["coverage"]
+                elif result["binding"] == "unavailable" and len(run.spans) == 1:
+                    # Trace-only diagnostics: never a reviewed fact or evidence of completeness.
+                    span = run.spans[0]
+                    if (
+                        span.name == "GitHub Actions observation"
+                        and span.effect == "read"
+                        and isinstance(span.output, dict)
+                        and span.output.get("coverage")
+                        in (
+                            "incomplete_listing",
+                            "missing_run",
+                            "ambiguous_runs",
+                            "identity_mismatch",
+                        )
+                    ):
+                        coverage = span.output["coverage"]
             prevention = None
             if run.id in self.panel:
                 receipt, prevention = self.panel[run.id]
