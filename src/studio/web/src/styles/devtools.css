@@ -63,6 +63,26 @@
 .fork-box .minor { margin: 0; }
 .fork-box .fork-opt-in { color: var(--bad); display: flex; gap: 8px; align-items: center; }
 .fork-box textarea { resize: vertical; }
+.experiment-lab { padding: 16px; margin-bottom: 18px; border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.experiment-lab fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.experiment-lab .clocks, .experiment-actions, .experiment-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.experiment-lab label { display: grid; gap: 5px; font: 500 12px var(--sans); min-width: 0; }
+.experiment-lab input:not([type="checkbox"]), .experiment-lab select { padding: 8px; border: 1px solid var(--edge); font: 13px var(--code); background: var(--raise); color: var(--ink); min-width: 0; max-width: 100%; }
+.experiment-lab .clocks input { width: 100px; }
+.experiment-lab button[aria-pressed="true"] { background: var(--fresh); color: var(--accent); border-color: var(--accent); }
+.experiment-lab .pill.supported { color: var(--good); background: var(--good-fill); }
+.experiment-lab .pill.contradicted { color: var(--bad); background: var(--bad-fill); }
+.experiment-lab .trial-scroll { overflow: auto; max-height: 330px; margin: 12px 0; }
+.experiment-lab table { min-width: 475px; }
+.experiment-lab thead { position: sticky; top: 0; background: var(--sheet); }
+.experiment-lab small { display: block; font: 11px/1.5 var(--code); color: var(--dim); }
+.experiment-lab a { color: var(--focus); text-decoration: underline; }
+.experiment-lab .excluded, .series-note { background: var(--wait-fill); color: var(--wait); }
+.experiment-form, .series-note, .receipt-pin { padding: 12px; margin-top: 10px; font-size: 13px; }
+.experiment-form { background: var(--well); }
+.experiment-form > label { flex: 1 1 150px; }
+.experiment-form .model-choice { display: flex; align-self: center; align-items: center; }
+.experiment-form > p { flex-basis: 100%; margin: 0 !important; }
 @container (max-width: 850px) {
   .devtools-grid { grid-template-columns: minmax(0, 1fr); }
   .runs-list ul { display: grid; grid-auto-flow: column; grid-auto-columns: min(85%, 248px); }

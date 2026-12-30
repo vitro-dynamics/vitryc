@@ -16,7 +16,7 @@
 
 ## Validation checklist
 
-From a clean checkout, run `make setup` and `.venv/bin/python -B -m tests.studio.runner_journey`. Follow the [native Studio instructions](../README.md#reopen-a-local-agent) independently. Docker checks (`make test demo`) require a Docker-enabled host. Optional neural tests skip without PyTorch/NumPy.
+From a clean checkout, run `make try` on a Docker-enabled host. Exercise the [controlled experiment workflow](experiments.md), then run `make test demo`. For the optional native fallback, run `make setup` and `.venv/bin/python -B -m tests.studio.runner_journey`. Optional neural tests skip without PyTorch/NumPy.
 
 Before expanding access:
 

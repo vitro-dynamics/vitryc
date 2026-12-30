@@ -48,7 +48,43 @@ type Query {
     run(id: ID!): ExecutionRun!
     """Side-by-side comparison between an original run and a forked experiment."""
     compareRuns(original: ID!, experiment: ID!): RunComparison!
+    """Null unless the recording matches a question configured by the operator."""
+    differential(runId: ID!, branches: [ID!]! = [], at: Int, known: Int): Differential
+    """Recompute with independent local records. Never executes the agent."""
+    verifyReceipt(canonical: String!, pin: String!, at: Int!, known: Int!): VerifiedReceipt!
 }
+
+type ExperimentQuestion {
+    subject: String!, contract: String!, positive: String!, negative: String!, at: Int!, known: Int!
+}
+type ReferenceFinding { status: String!, contract_pin: String!, target: String!, failed: [String!]!, missing: [String!]! }
+type ChangeAxes { decision: Boolean, support: Boolean, path: Boolean }
+type ExperimentRun {
+    run: ID!, decision: String, support: String!, measured: Boolean!, status: String!
+    replayed: Int!, changed: ChangeAxes
+}
+type Differential {
+    question: ExperimentQuestion!, reference: ReferenceFinding!, runs: [ExperimentRun!]!
+    models: [String!]!, runnable: Boolean!
+}
+type ModelTrial {
+    run: ID!, round: Int!, requested: String!, reported: String, control: Boolean!, excluded: String
+}
+type ModelMatrix {
+    stopped: Boolean!, planned: Int!, trials: [ModelTrial!]!, comparison: TrialComparison!
+}
+type TrialComparison { runs: [ExperimentRun!]! }
+input CandidateEdit { spanId: ID!, outputJson: String! }
+type ScreeningTrial { round: Int!, condition: String!, run: ID!, excluded: String }
+type ScreenedCandidate {
+    span: ID!, seq: Int!, name: String!, status: String!, reason: String, trials: [ScreeningTrial!]!
+}
+type Localization {
+    status: String!, reason: String, candidates: [ScreenedCandidate!]!, comparison: TrialComparison!
+}
+type PortableReceipt { canonical: String!, pin: String! }
+type ReceiptObservation { run: ID!, decision: String, support: String! }
+type VerifiedReceipt { reference_status: String!, observations: [ReceiptObservation!]! }
 
 """Project-level summary of cases and current monotonic revision."""
 type Overview {
@@ -194,6 +230,11 @@ type Mutation {
     manageMember(input: MemberMutationInput!): MemberMutationResult!
     """Fork a recorded agent run from a step with cassette replay and write-tool guardrails (reviewer or owner)."""
     forkRun(runId: ID!, input: ForkRunInput!): ForkRunResult!
+    """Bounded control-first requests against the server's model allowlist."""
+    modelMatrix(runId: ID!, spanId: ID!, models: [String!]!, repeats: Int! = 2, at: Int!, known: Int!): ModelMatrix!
+    """Two reversed rounds of control, same-value sham and candidate edit."""
+    localize(runId: ID!, candidates: [CandidateEdit!]!, at: Int!, known: Int!): Localization!
+    issueReceipt(runId: ID!, branches: [ID!]!, at: Int!, known: Int!): PortableReceipt!
 }
 
 """Immutable storage receipt returned after ingestion."""
@@ -275,6 +316,9 @@ _MUTATION_ROLES: dict[str, set[str]] = {
     "submitReview": {"owner", "reviewer"},
     "manageMember": {"owner"},
     "forkRun": {"owner", "reviewer"},
+    "modelMatrix": {"owner", "reviewer"},
+    "localize": {"owner", "reviewer"},
+    "issueReceipt": {"owner", "reviewer"},
 }
 
 

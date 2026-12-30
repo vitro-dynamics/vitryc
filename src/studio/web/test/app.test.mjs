@@ -555,7 +555,7 @@ test("connect gives a ready Python example and links the offline tools", async (
 test("devtools inspects executions, opens embedded GraphQL docs, and forks with diff", async () => {
   await login();
   go("devtools");
-  await see("Inspect, Fork & Verify");
+  await see("Controlled experiments");
   await see("Electric Sync: Enabled");
   await see("refund-agent");
   await see("db_lookup");

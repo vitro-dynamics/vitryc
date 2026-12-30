@@ -5,16 +5,23 @@ import { useWorkspace } from "../workspace/context";
 import { href, useResource, useRoute } from "../workspace/hooks";
 import { ExecutionMap, Inspector, Outcome } from "./trace";
 import { Recheck } from "./recheck";
+import { Experiments } from "./experiments";
 import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
 
-export function DevToolsView() {
+export function DevToolsView({ agent }: { agent: string | undefined }) {
   const { api, project } = useWorkspace();
   const route = useRoute();
   const [showSchema, setShowSchema] = useState(false);
   const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
   const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
-  const id = route.id || runs.data?.[0]?.id || "";
+  // Appending trial runs must not navigate away from an unlinked recording.
+  const first = runs.data?.find((item) => item.mode === "recorded" && item.name === agent);
+  const [initial, setInitial] = useState("");
+  const id = route.id || initial || first?.id || runs.data?.[0]?.id || "";
+  useEffect(() => {
+    if (!initial && !route.id && id) setInitial(id);
+  }, [initial, route.id, id]);
   const detail = useResource(
     `${project.id}/${id}`,
     id ? 0 : null,
@@ -26,9 +33,9 @@ export function DevToolsView() {
       <header className="devtools-head">
         <div>
           <p className="label">Agent DevTools</p>
-          <h1>Inspect, Fork &amp; Verify</h1>
+          <h1>Controlled experiments</h1>
           <p className="minor">
-            Select a call, change one value and compare the recorded outcomes.
+            Test a change against controls. Compare the decision, independent support and call path.
           </p>
         </div>
         <div className="devtools-actions">
@@ -139,6 +146,16 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             </a>
           )}
         </div>
+        {(parent ?? run).mode === "recorded" && (
+          <Experiments
+            root={parent ?? run}
+            branch={parent ? run.id : undefined}
+            busy={busy}
+            setBusy={setBusy}
+            refresh={refresh}
+            inspect={(next) => { select(next); edit(false); }}
+          />
+        )}
         <Outcome run={run} diff={diff} />
         {run.name === "release-check" && run.mode === "recorded" &&
           run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (

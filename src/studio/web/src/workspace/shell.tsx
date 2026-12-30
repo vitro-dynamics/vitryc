@@ -57,9 +57,9 @@ export function Shell({
   const view: View =
     route.project === project.id && allowed[route.view]
       ? route.view
-      : can.read
-        ? "overview"
-        : "import";
+      : allowed.devtools && me.experiment?.project === project.id
+        ? "devtools"
+        : can.read ? "overview" : "import";
   const title = {
     overview: "Overview",
     devtools: "DevTools",
@@ -289,7 +289,10 @@ export function Shell({
             ) : view === "overview" ? (
               <OverviewView />
             ) : view === "devtools" ? (
-              <DevToolsView />
+              <DevToolsView
+                key={project.id}
+                agent={me.experiment?.project === project.id ? me.experiment.agent : undefined}
+              />
             ) : view === "cases" ? (
               <CasesView />
             ) : view === "case" ? (

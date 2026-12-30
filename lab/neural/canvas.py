@@ -17,6 +17,7 @@ INPUTS = {
     "intervention": {"model", "prompts", "controls"},
     "evaluation": {"intervention"},
 }
+CHECKPOINT_TIMEOUT = 1800
 
 
 def _unit(value):
@@ -177,13 +178,17 @@ def _checkpoint(pin, path, folder, cfg, panel):
     if cfg["window"] is not None:
         args.extend(["--window", *map(str, cfg["window"])])
     with (folder / "runner.log").open("x") as log:
-        status = subprocess.run(
-            args,
-            cwd=Path(__file__).resolve().parents[2],
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        ).returncode
+        try:
+            status = subprocess.run(
+                args,
+                cwd=Path(__file__).resolve().parents[2],
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                timeout=CHECKPOINT_TIMEOUT,
+            ).returncode
+        except subprocess.TimeoutExpired:
+            raise ValueError("Model run timed out. Check the private runner.log.") from None
     if status:
         raise ValueError(
             "Model run failed. Check the private runner.log for checkpoint, token or replay errors."

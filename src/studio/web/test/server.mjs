@@ -219,6 +219,7 @@ export class Server {
     if (part === "graphql" && post) {
       const q = body?.query ?? "";
       const vars = body?.variables ?? {};
+      if (q.includes("differential(")) return [200, { data: { differential: null } }];
       if (q.includes("electricStatus")) {
         return [200, { data: { electricStatus: { enabled: true, origin: "http://127.0.0.1:3000", tables: ["runs", "spans"] } } }];
       }

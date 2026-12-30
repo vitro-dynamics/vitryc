@@ -43,8 +43,9 @@ class Receipts(TestCase):
         ]:
             with self.assertRaises(ValueError):
                 self.check(data, pin=sha256(data).hexdigest())
-        with self.assertRaises(ValueError):
-            self.check(self.data, pin="0" * 64)
+        for bad_pin in ("0" * 64, "é" * 64, None, 123):
+            with self.assertRaises(ValueError):
+                self.check(self.data, pin=bad_pin)
 
     def test_simulation_rejected_and_free_text_not_exported(self):
         with self.assertRaises(ValueError):

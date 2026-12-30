@@ -1,8 +1,55 @@
 # Controlled agent experiments
 
-Run the examples at the repository root after `python -m pip install -e .`.
-They use authored fixtures, no credentials or network. They check the tool,
-not whether people debug faster or a language model improved.
+## Studio · start with one recording
+
+Run `make try` with Docker Compose. Use the private URL and token in the terminal.
+The release fixture uses local scripted responses, not a live provider. The model
+matrix tests the experiment machinery, not whether a particular model is better.
+**Neural Lab** remains an independent offline research view, not an activation
+trace of a hosted model.
+
+**API:** send one operation per authenticated POST to
+`/api/projects/{id}/graphql`. The Studio schema viewer lists the complete types.
+
+| Operation | Purpose |
+| --- | --- |
+| Query `differential(runId, branches, at, known)` | Compare a recorded root and up to 24 direct forks. Null if not bound. Use `changed { decision support path }`; null is not “unchanged”. |
+| Mutation `localize(runId, candidates, at, known)` | Supply 1–4 distinct upstream span IDs and replacement `outputJson` strings. Studio tests one candidate at a time. Two orders, six forks per candidate at most. |
+| Mutation `modelMatrix(runId, spanId, models, repeats, at, known)` | One exact model step; up to eight allowed alternatives and five rounds. Studio uses two rounds. A failed control invalidates every row. |
+| Mutation `issueReceipt(runId, branches, at, known)` | Canonical support receipt plus detached SHA-256. Only complete runs. No prompts, agent code or full trace. IDs, decision labels and cutoffs are included. |
+| Query `verifyReceipt(canonical, pin, at, known)` | Recompute against independently configured local evidence, not the agent's labels. No execution lookup required. |
+
+Mutation access is restricted to owners and reviewers. Read access excludes upload-only
+writers. Calls are synchronous; one controlled series per server. If a request times
+out, inspect the executions before retrying. Individual runs persist; the grouped
+table is session-local. Changing clocks recomputes support, **not** localization
+or model trials. Export is a support calculation, not a certification of controls,
+causation, provenance or safety.
+
+### Bring a different instrumented agent
+
+The operator owns the records and contract; they are **not** supplied by a
+GraphQL caller. Set `VITRYC_EXPERIMENT_FILE` in the Studio process to a trusted
+local JSON file with this shape:
+
+```json
+{"agent":"release-check","starter":"publish","positive":"promote","negative":"hold",
+ "at":20,"known":30,"models":["fixture/hold","fixture/review"]}
+```
+
+Use a built-in starter name or a relative path to a trusted starter JSON with
+one contract and a trace (see `src/engine/use_cases/publish.json`). In Docker,
+mount the config and evidence read-only. Keep them separate from the editable
+agent module. Bind the recording to that subject and contract using the metadata
+below, register its matching zero-argument runner as in the [README](../README.md#reopen-a-local-agent),
+and pass the model by keyword on a top-level leaf read. Use isolated test
+credentials: unwrapped Python and provider calls may run. Keep the same question
+and trust material on an offline verifier. No UI input selects an import or file
+path on the server.
+
+For the headless examples below use `make py CMD="-m examples.differential --known 21"`
+or an optional native install. These examples use **ship** instead of Studio's
+**promote**; both are positive labels for the same proposition.
 
 ## 8 · Did a different answer get better support?
 

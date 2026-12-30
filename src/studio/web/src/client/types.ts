@@ -56,6 +56,7 @@ const preferences = shape({
   requestTimeoutMs: count,
 });
 export const isMe = shape({
+  experiment: optional(shape({ project: text, agent: text })),
   actor: text,
   projects: list(project),
   settings: preferences,

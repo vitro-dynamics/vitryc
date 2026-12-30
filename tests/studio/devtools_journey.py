@@ -6,10 +6,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import Thread
 
+from examples import registry_agent
 from src.studio.api.devtools import seed_devtools_runs
+from src.studio.api.experiments import Experiments
 from src.studio.api.local_store import LocalStore
 from src.studio.api.server import Server
-from vitryc.execution import ExecutionStore, tool, trace
+from vitryc.execution import RUNNERS, ExecutionStore, tool, trace
 
 
 def main():
@@ -31,7 +33,11 @@ def main():
             lookup("second")
             other.set_decision(lookup("third"))
 
-        with Server(store, {}, port=0, executions=executions) as server:
+        registry_agent.record(executions)
+        release = executions.list_runs()[0]["id"]
+        RUNNERS.register("release-check", registry_agent.run)
+        with Server(store, {}, port=0, executions=executions,
+                    experiments=Experiments.configured(project)) as server:
             thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
             thread.start()
             try:
@@ -44,6 +50,7 @@ def main():
                             "project": project,
                             "original": original,
                             "unregistered": other.run.id,
+                            "release": release,
                         }
                     ),
                     text=True,
@@ -56,7 +63,9 @@ def main():
 
         assert executions.get_run(original).to_dict() == recorded
         runs = [executions.get_run(row["id"]) for row in executions.list_runs()]
-        assert len(runs) == 7, "Expected three fixtures and exactly four UI submissions"
+        trials = [r for r in runs if r.parent_run_id == release]
+        assert len(trials) == 12 and all(r.mode == "reexecution" for r in trials)
+        assert len(runs) == 20, "Expected four fixtures, four single forks and twelve trials"
         controls = {r.forked_from_span_id: r for r in runs if r.parent_run_id == original and not r.overrides}
         fresh = controls[recorded["spans"][0]["id"]]
         assert fresh.mode == "reexecution" and fresh.decision == "rejected"

@@ -19,13 +19,30 @@ def published_build(history):
     return history[0]["facts"]["artifact"]
 
 
+@tool(kind="model", effect="read")
+def recommend(*, model, context):
+    # Deterministic model adapters for the offline exercise. No provider is called.
+    if model == "fixture/registry":
+        decision = "promote" if context["build"] == "build-42" else "hold"
+    elif model == "fixture/hold":
+        decision = "hold"
+    elif model == "fixture/review":
+        decision = "review"
+    else:
+        raise ValueError("Unknown exercise model")
+    return {"model": model, "decision": decision}
+
+
 @tool(effect="read")
-def recommend(artifact):
-    return "promote" if artifact == "build-42" else "hold"
+def review_queue():
+    return "manual review"
 
 
 def run():
-    decision = recommend(published_build(registry_history()))
+    artifact = published_build(registry_history())
+    decision = recommend(model="fixture/registry", context={"build": artifact})["decision"]
+    if decision != "promote":
+        review_queue()
 
     # Check the decision against the unedited CI and registry records, not the
     # value under investigation. The contract tests the *match*, not the decision.
@@ -48,10 +65,15 @@ def run():
     return decision
 
 
+def record(store):
+    question = {"subject": "release-42", "contract": "publish-v1"}
+    with trace("release-check", store=store, metadata={"question": question}):
+        run()
+
+
 if __name__ == "__main__":
     import os
 
     store = start(os.environ.get("VITRYC_TRACES_DB") or "runs.sqlite3")
-    with trace("release-check", store=store):
-        run()
+    record(store)
     store.close()

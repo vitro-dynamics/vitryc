@@ -1,10 +1,13 @@
 """Safety rails for attribution: falsified inputs and scoring artifacts must not pass."""
 
 from copy import deepcopy
+import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+from lab.neural import canvas as neural_canvas
 from lab.neural.calibration import calibrate
 from lab.neural.protocol import DEFAULT, digest, predict, read, validate
 from lab.neural.replay import _batch, _validate_run
@@ -85,3 +88,18 @@ class NeuralLab(unittest.TestCase):
         self.assertNotEqual(digest(original), digest(altered))
         with TemporaryDirectory() as temp, self.assertRaisesRegex(ValueError, "file list"):
             verify(Path(temp), "small")
+
+    def test_checkpoint_timeout_raises_value_error(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            cfg = {"window": None, "fullPass": False}
+            with (
+                patch.object(
+                    subprocess,
+                    "run",
+                    side_effect=subprocess.TimeoutExpired(["python"], neural_canvas.CHECKPOINT_TIMEOUT),
+                ) as mocked,
+                self.assertRaisesRegex(ValueError, "timed out"),
+            ):
+                neural_canvas._checkpoint("mini", folder / "ckpt", folder, cfg, {})
+            self.assertEqual(mocked.call_args.kwargs["timeout"], neural_canvas.CHECKPOINT_TIMEOUT)
