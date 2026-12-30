@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from vitryc.commands.cli import main
-from vitryc.sdk.claims import FORMAT, review_claim, review_signed
+from vitryc.sdk.claims import FORMAT, review_claim, review_corroborated, review_signed
 
 
 class ClaimReview(unittest.TestCase):
@@ -126,6 +126,67 @@ class ClaimReview(unittest.TestCase):
             self.assertEqual(cli("--trusted-local", "--check", str(saved)), (status, text))
         saved.write_text("{}")
         self.assertEqual(cli("--trusted-local", "--check", str(saved))[0], 2)
+
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH required")
+    def test_two_sources_require_distinct_verified_keys_and_matching_eligible_facts(self):
+        allowed = self.root / "allowed"
+        keys = [self.root / name for name in ("warehouse", "counter")]
+        for key in keys:
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True)
+
+        def signed(name, key, stock, **changes):
+            record = dict(self.record, ref=dict(self.record["ref"], source=name), **changes)
+            data = self.root / (name + ".json")
+            sig = data.with_suffix(".json.sig")
+            sig.unlink(missing_ok=True)
+            data.write_text(json.dumps(dict(self.snapshot, record=record, fields={"stock": stock})))
+            subprocess.run(
+                ["ssh-keygen", "-q", "-Y", "sign", "-f", key, "-n", FORMAT, data], check=True
+            )
+            return data.read_bytes(), sig
+
+        primary, sig = signed("warehouse", keys[0], 8)
+
+        def check(stock=8, key=keys[1], saved=None, **changes):
+            allowed.write_text(
+                "warehouse "
+                + keys[0].with_suffix(".pub").read_text()
+                + "counter "
+                + key.with_suffix(".pub").read_text()
+            )
+            other, other_sig = signed("counter", key, stock, **changes)
+            return review_corroborated(
+                self.request,
+                primary,
+                signature=sig,
+                witness_source="counter",
+                witness=other,
+                witness_signature=other_sig,
+                allowed_signers=allowed,
+                check=saved,
+            )
+
+        matched = check()
+        self.assertEqual((matched["corroboration"], matched["reason"]), ("matched", "contradicted"))
+        saved = json.dumps(matched).encode()
+        self.assertEqual(check(saved=saved), matched)
+        for stock in (7, 12):  # same threshold result or opposite; both disagree on the fact
+            conflict = check(stock)
+            self.assertEqual(
+                (conflict["reason"], conflict["reference"], conflict["verdict"]),
+                ("evidence_conflict", "unknown", "unknown"),
+            )
+        with self.assertRaises(ValueError):
+            check(7, saved=saved)
+        with self.assertRaisesRegex(ValueError, "different signing key"):
+            check(key=keys[0])
+        self.request["proposal"] = "hold"
+        self.assertEqual(check()["verdict"], "hold")
+        stale = check(valid_until=20)
+        self.assertEqual(
+            (stale["reason"], stale["verdict"], stale["witness_reason"]),
+            ("evidence_incomplete", "unknown", "stale"),
+        )
 
     @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH required")
     def test_verify_signed_source_bytes_before_comparing(self):

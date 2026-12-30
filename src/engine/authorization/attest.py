@@ -36,7 +36,7 @@ def register(sub):
     cmd.add_argument("--base", help="Required independent base SHA for @coding")
 
 
-def check_signature(raw, signature, allowed_signers, signer, namespace):
+def check_signature(raw, signature, allowed_signers, signer, namespace, *, identify_key=False):
     """Verify precisely the bytes the caller parses, under a purpose-specific namespace."""
     try:
         result = subprocess.run(
@@ -54,7 +54,7 @@ def check_signature(raw, signature, allowed_signers, signer, namespace):
                 str(signature.resolve()),
             ],
             input=raw,
-            stdout=subprocess.DEVNULL,
+            stdout=subprocess.PIPE if identify_key else subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=10,
         )
@@ -62,6 +62,16 @@ def check_signature(raw, signature, allowed_signers, signer, namespace):
         raise ValueError("Signature verification timed out") from None
     if result.returncode:
         raise ValueError("Reviewer signature not accepted")
+    if identify_key:
+        # Only the optional two-source policy needs key identity. Trust the
+        # verified key reported by OpenSSH, not key names from the records.
+        prefix = f'Good "{namespace}" signature for {signer} with ED25519 key '
+        match = re.fullmatch(
+            re.escape(prefix.encode()) + rb"(SHA256:[A-Za-z0-9+/]{43})", result.stdout.strip()
+        )
+        if not match:
+            raise ValueError("Expected an identifiable plain Ed25519 signing key")
+        return match[1].decode("ascii")
 
 
 def verify(args):

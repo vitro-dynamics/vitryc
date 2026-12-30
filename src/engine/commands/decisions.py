@@ -22,6 +22,9 @@ def register(add):
     )
     origin.add_argument("--signature", type=Path, help="Source's detached OpenSSH signature")
     review.add_argument("--allowed-signers", type=Path)
+    review.add_argument("--witness-source", help="Require a second, distinct source principal")
+    review.add_argument("--witness", type=Path, help="Second source snapshot of the same record")
+    review.add_argument("--witness-signature", type=Path, help="Second source's detached signature")
     review.add_argument("--check", type=Path, help="Recompute and compare a saved receipt")
     record = add(
         "signed-record", help="Retrieve a historical witnessed decision, not a new clearance"
@@ -151,6 +154,15 @@ def _review_claim(args):
     request = adapters.document(read(args.request).decode("utf8"))
     raw = read(args.snapshot)
     check = read(args.check) if args.check else None
+    witness = (args.witness_source, args.witness, args.witness_signature)
+    if any(item is not None for item in witness):
+        if not all(witness) or not args.signature:
+            raise ValueError("Witness review requires both signatures, source and witness snapshot")
+        return claims.review_corroborated(
+            request, raw, signature=args.signature, allowed_signers=args.allowed_signers,
+            witness_source=args.witness_source, witness=read(args.witness),
+            witness_signature=args.witness_signature, check=check,
+        )
     if args.signature:
         return claims.review_signed(
             request,

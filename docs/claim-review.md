@@ -63,4 +63,42 @@ vitryc review-claim "$q" "$s" --signature "$s.sig" --allowed-signers "$TRUSTED_S
 
 In Python, use `review_signed(question, raw_bytes, signature=signature_path, allowed_signers=trust_path, check=saved_signed_receipt)` from `vitryc.sdk.claims`. Omit `check` to issue a new receipt. Verification never falls back to local trust. A source signature authenticates its statement, not the source's honesty, completeness, or current freshness. Historical replay does not grant live clearance. For multiple issuers, independent watermarks and a fresh challenge, see `vitryc signed-gate --help`.
 
+## Require two signed sources
+
+If an upstream record can be wrong, require a second, separately collected
+observation. The host picks both source principals, not the agent or the files.
+Use the same subject, immutable revision, field, units, event time and knowledge
+cutoff. Each source signs its own snapshot with its own `record.ref.source`.
+Provision both principals in the operator's allowed-signers file with distinct
+plain Ed25519 keys. This stricter mode requires OpenSSH to report the verified
+SHA-256 key fingerprint; it fails closed if key identity is unavailable.
+
+```sh
+vitryc review-claim "$q" "$s" --signature "$s.sig" --allowed-signers "$TRUSTED_SIGNERS" \
+  --witness-source inventory-counter --witness "$w" --witness-signature "$w.sig"
+```
+
+- `matched`: both records are eligible and the selected field values match
+  exactly (including array order). Now compare the proposal with that value.
+  Both sources may agree that the proposal is wrong.
+- `evidence_conflict`: values differ, even if both would clear the same
+  threshold. `evidence_incomplete`: at least one record or field is unusable.
+  Both return exit 3 with unknown reference and verdict.
+- Invalid signatures, missing required files, reused signer keys or a changed
+  saved receipt are errors (exit 2). There is no single-source fallback.
+  Use the same inputs with `--check` to recompute the two-source receipt.
+
+The SDK equivalent is `vitryc.sdk.claims.review_corroborated`. In Studio set
+`VITRYC_REVIEW_WITNESS` to the second principal alongside `VITRYC_REVIEW_SIGNERS`
+and `VITRYC_REVIEW_DIR`. Include `witness.json`, `witness.json.sig` and the
+two-source `review.json` per run. Signed review and trusted-local prevention
+panels are separate modes.
+
+**What this does not establish:** two keys can be controlled by one person.
+Two systems can copy the same false input. Independent collection and the
+authority of each source remain operator responsibilities. This is not a vote,
+a live freshness guarantee or authorization to act.
+
+## Receipt scope
+
 A receipt includes labels, cutoffs, reasons, verification mode and digests of the parsed question and snapshot. It excludes the raw field values. Digests can still reveal guesses about low-entropy data. Retain original inputs and evidence of the observed proposal separately. `--check` recomputes the whole receipt from supplied inputs; it does not prove who ran the agent or authenticate an entirely replaced set of inputs.

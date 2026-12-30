@@ -62,14 +62,72 @@ def review_signed(
 ) -> dict:
     """Verify the exact source bytes under the expected source principal at the requested cut."""
     request = deepcopy(request)
+    snapshot, _ = _signed(request, raw, signature, allowed_signers)
+    return _review(request, snapshot, "signed", check)
+
+
+def _signed(request, raw, signature, allowed_signers, *, identify_key=False):
     if type(request) is not dict or type(raw) is not bytes or not 0 < len(raw) <= LIMIT:
         raise ValueError("Expected a request and 1–1048576 source bytes")
     principal = _reference(request.get("expected")).source
     if not re.fullmatch("[A-Za-z0-9_.@+-]{1,120}", principal):
         raise ValueError("Expected an explicit source principal")
-    check_signature(raw, signature, allowed_signers, principal, FORMAT)
-    snapshot = document(raw.decode("utf8"))
-    return _review(request, snapshot, "signed", check)
+    key = check_signature(
+        raw, signature, allowed_signers, principal, FORMAT, identify_key=identify_key
+    )
+    return document(raw.decode("utf8")), key
+
+
+def review_corroborated(
+    request: dict,
+    raw: bytes,
+    *,
+    signature: Path,
+    witness_source: str,
+    witness: bytes,
+    witness_signature: Path,
+    allowed_signers: Path,
+    check: bytes | None = None,
+) -> dict:
+    """Require matching eligible facts from two host-selected signed sources.
+
+    Distinct keys are necessary, not proof of independent data collection.
+    Same subject, revision, field, clocks and question; only the issuer differs.
+    """
+    request = deepcopy(request)
+    primary, key = _signed(request, raw, signature, allowed_signers, identify_key=True)
+    if _id(witness_source) == request["expected"]["source"]:
+        raise ValueError("A witness must be a different source")
+    second = dict(request, expected=dict(request["expected"], source=witness_source))
+    other, witness_key = _signed(
+        second, witness, witness_signature, allowed_signers, identify_key=True
+    )
+    if key == witness_key:
+        raise ValueError("A witness must use a different signing key")
+    a = _review(request, primary, "signed", None)
+    b = _review(second, other, "signed", None)
+    if UNKNOWN in (a["reference"], b["reference"]):
+        state = "incomplete"
+    elif primary["fields"][request["field"]] != other["fields"][request["field"]]:
+        # Two different quantities may support the same threshold decision.
+        state = "conflict"
+    else:
+        state = "matched"
+    receipt = dict(
+        a,
+        format="vitryc-corroborated-review-v1",
+        origin="two-signed",
+        corroboration=state,
+        source_key=key,
+        witness_key=witness_key,
+        witness_source=witness_source,
+        witness_snapshot_pin=b["snapshot_pin"],
+        primary_reason=a["reason"],
+        witness_reason=b["reason"],
+    )
+    if state != "matched":
+        receipt.update(reason=f"evidence_{state}", reference=UNKNOWN, verdict=UNKNOWN)
+    return _checked(receipt, check)
 
 
 def _review(request, snapshot, origin, check):
@@ -121,6 +179,10 @@ def _review(request, snapshot, origin, check):
         reason=reason,
         verdict=proposal if reason == "supported" else UNKNOWN,
     )
+    return _checked(receipt, check)
+
+
+def _checked(receipt, check):
     if check is not None:
         if type(check) is not bytes or not 0 < len(check) <= LIMIT:
             raise ValueError("Expected a saved review of at most 1 MiB")
