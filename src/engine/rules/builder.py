@@ -239,6 +239,59 @@ class Policy:
             description=str(spec.get("description") or ""),
         )
 
+    @classmethod
+    def from_spec(cls, spec: dict[str, Any], *, description: str = "") -> Policy:
+        """Build a Policy from a plain shorthand dict of field rules.
+
+        Examples::
+
+            Policy.from_spec({
+                "amount_cents": {"max": 500_000, "min": 100},
+                "kyc_status": "verified",          # bare scalar -> must_equal
+                "currency": ["USD", "EUR"],        # bare list   -> allowed
+                "country": {"not": "NK"},          # inequality
+                "daily_wires": {"total_max": 1_000_000},
+                "deploy_sha": {"eq_field": "registry_latest_sha"},
+            })
+        """
+        if not spec:
+            raise ValueError("Policy spec requires at least one field check")
+        compiled_rules = _compile_field_spec(spec)
+        return cls(*compiled_rules, description=description)
+
+    def override(
+        self,
+        *extra_rules: Rule,
+        description: str = "",
+        **field_overrides: Any,
+    ) -> Policy:
+        """Return a new Policy overriding specific fields (or appending extra ``Rule`` checks).
+
+        Any existing rule targeting a field listed in ``field_overrides`` is replaced cleanly
+        so teams can layer per-environment or per-tier overrides without copy-pasting policies.
+        """
+        override_fields = set(field_overrides.keys())
+        kept = [r for r in self.rules if not _rule_targets_any(r, override_fields)]
+        kept_fields = {r.left for r in kept} | {r.right for r in kept}
+        kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
+        added: list[Rule] = list(extra_rules)
+        if field_overrides:
+            added.extend(_compile_field_spec(field_overrides))
+        all_rules = [*kept, *added]
+        if not all_rules:
+            raise ValueError("Policy.override resulted in an empty policy")
+        return Policy(*all_rules, known=kept_known, description=description or self.description)
+
+    def drop(self, *field_names: str, description: str = "") -> Policy:
+        """Return a new Policy with all rules referencing ``field_names`` removed."""
+        drop_set = set(field_names)
+        kept = [r for r in self.rules if not _rule_targets_any(r, drop_set)]
+        if not kept:
+            raise ValueError("Policy.drop cannot remove every rule from a Policy")
+        kept_fields = {r.left for r in kept} | {r.right for r in kept}
+        kept_known = {k: v for k, v in self.known.items() if k in kept_fields}
+        return Policy(*kept, known=kept_known, description=description or self.description)
+
     def referenced_fields(self) -> set[str]:
         """Return every fact field name referenced by this policy's rules."""
         return {r.left for r in self.rules} | {r.right for r in self.rules}
@@ -266,6 +319,210 @@ class Policy:
             ref = self.referenced_fields()
             scoped = {k: v for k, v in evidence.items() if k in ref}
         return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **scoped})
+
+
+def _rule_targets_any(rule: Rule, fields: set[str]) -> bool:
+    return (
+        (not rule.left.startswith("__lit_") and rule.left in fields)
+        or (not rule.right.startswith("__lit_") and rule.right in fields)
+    )
+
+
+def _compile_field_spec(spec: dict[str, Any]) -> list[Rule]:
+    """Compile concise dict/kwarg shorthand into deterministic ``Rule`` objects."""
+    rules: list[Rule] = []
+    for field_name, cond in spec.items():
+        if not isinstance(field_name, str) or not field_name.strip():
+            raise ValueError(f"Policy field name must be a non-empty string, got {field_name!r}")
+        if isinstance(cond, Rule):
+            rules.append(cond)
+            continue
+        if isinstance(cond, (list, tuple)):
+            rules.append(Rule.allowed(field_name, list(cond)))
+            continue
+        if isinstance(cond, dict):
+            desc = str(cond.get("description") or "")
+            ops = {k: v for k, v in cond.items() if k != "description"}
+            if not ops:
+                raise ValueError(f"Empty constraint dict for field {field_name!r}")
+            for op_key, val in ops.items():
+                if op_key == "max":
+                    rules.append(Rule.max(field_name, val, description=desc))
+                elif op_key == "min":
+                    rules.append(Rule.min(field_name, val, description=desc))
+                elif op_key == "lt":
+                    if type(val) is not int or val < 0:
+                        raise ValueError(f"lt requires a nonnegative integer, got {val!r}")
+                    rules.append(
+                        Rule(
+                            desc or f"{field_name} < {val}",
+                            "lt",
+                            field_name,
+                            f"__lit_{field_name}_lt",
+                            _literal=val,
+                        )
+                    )
+                elif op_key in ("eq", "equals"):
+                    rules.append(Rule.must_equal(field_name, val, description=desc))
+                elif op_key in ("not", "ne", "not_equals"):
+                    rules.append(Rule.must_not_equal(field_name, val, description=desc))
+                elif op_key in ("in", "allowed", "one_of"):
+                    rules.append(Rule.allowed(field_name, list(val), description=desc))
+                elif op_key in ("subset", "subset_of", "all_within"):
+                    rules.append(
+                        Rule(
+                            desc or f"{field_name} subset of {list(val)!r}",
+                            "subset",
+                            field_name,
+                            f"__lit_{field_name}_subset",
+                            _literal=list(val),
+                        )
+                    )
+                elif op_key == "total_max":
+                    rules.append(Rule.total_max(field_name, val, description=desc))
+                elif op_key == "eq_field":
+                    rules.append(Rule.eq(desc or f"{field_name} == {val}", field_name, str(val)))
+                elif op_key == "ne_field":
+                    rules.append(Rule.ne(desc or f"{field_name} != {val}", field_name, str(val)))
+                elif op_key == "le_field":
+                    rules.append(Rule.le(desc or f"{field_name} <= {val}", field_name, str(val)))
+                elif op_key == "lt_field":
+                    rules.append(Rule.lt(desc or f"{field_name} < {val}", field_name, str(val)))
+                elif op_key == "ge_field":
+                    rules.append(Rule.at_least(desc or f"{field_name} >= {val}", field_name, str(val)))
+                elif op_key == "subset_field":
+                    rules.append(Rule.subset(desc or f"{field_name} subset of {val}", field_name, str(val)))
+                else:
+                    raise ValueError(
+                        f"Unsupported policy constraint {op_key!r} for field {field_name!r}. "
+                        "Use max, min, lt, eq, not, in, subset_of, total_max, or *_field."
+                    )
+            continue
+        if isinstance(cond, bool):
+            raise ValueError(
+                f"Use explicit string values like 'yes'/'no' or 'verified' instead of bool for {field_name!r}"
+            )
+        rules.append(Rule.must_equal(field_name, cond))
+    return rules
+
+
+def policy(
+    *rules: Rule,
+    description: str = "",
+    known: dict[str, Any] | None = None,
+    **field_checks: Any,
+) -> Policy:
+    """Dead-simple policy builder accepting kwargs, ``Rule`` objects, or both.
+
+    Examples::
+
+        # Level 1 — 1-line shorthand
+        wire = vitryc.policy(
+            amount_cents={"max": 500_000},
+            kyc_status="verified",
+            currency=["USD", "EUR"],
+        )
+
+        # Level 2 — combine shorthand + custom Rule + overrides
+        vip_wire = wire.override(amount_cents={"max": 2_500_000})
+    """
+    compiled: list[Rule] = list(rules)
+    if field_checks:
+        compiled.extend(_compile_field_spec(field_checks))
+    return Policy(*compiled, known=known, description=description)
+
+
+class _PolicyPresets:
+    """Ready-to-use starter policies with 1-line kwarg overrides for common agent actions."""
+
+    @staticmethod
+    def payments(
+        *,
+        max_amount_cents: int = 500_000,
+        currencies: list[str] | tuple[str, ...] = ("USD", "EUR"),
+        require_kyc: bool = True,
+        max_daily_cents: int | None = None,
+        description: str = "Payment / wire release guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "amount_cents": {"max": max_amount_cents, "description": f"Amount <= {max_amount_cents} cents"},
+            "currency": {"in": list(currencies), "description": f"Currency in {list(currencies)}"},
+        }
+        if require_kyc:
+            spec["kyc_status"] = {"eq": "verified", "description": "Account KYC verified"}
+        if max_daily_cents is not None:
+            spec["daily_wires"] = {
+                "total_max": max_daily_cents,
+                "description": f"Daily total <= {max_daily_cents} cents",
+            }
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def deploy(
+        *,
+        max_error_rate_bps: int = 10,
+        min_sample_requests: int = 1_000,
+        max_traffic_pct: int = 25,
+        require_global_telemetry: bool = True,
+        allowed_envs: list[str] | tuple[str, ...] = ("staging", "canary", "prod"),
+        description: str = "Canary & production rollout guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "error_rate_bps": {"max": max_error_rate_bps, "description": f"Error rate <= {max_error_rate_bps} bps"},
+            "sample_requests": {"min": min_sample_requests, "description": f"At least {min_sample_requests} requests"},
+            "step_traffic_pct": {"max": max_traffic_pct, "description": f"Traffic step <= {max_traffic_pct}%"},
+            "target_env": {"in": list(allowed_envs), "description": f"Environment in {list(allowed_envs)}"},
+        }
+        if require_global_telemetry:
+            spec["telemetry_scope"] = {"eq": "global", "description": "Global telemetry required"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def iac(
+        *,
+        allow_destructive: bool = False,
+        max_resources_changed: int = 15,
+        require_private_db: bool = True,
+        require_hosted_auth: bool = True,
+        allowed_envs: list[str] | tuple[str, ...] = ("staging", "production"),
+        description: str = "OpenTofu / Terraform deployment guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "resources_changed": {"max": max_resources_changed, "description": f"Blast radius <= {max_resources_changed} resources"},
+            "environment": {"in": list(allowed_envs), "description": f"Environment in {list(allowed_envs)}"},
+        }
+        if not allow_destructive:
+            spec["destructive_changes"] = {"eq": 0, "description": "Zero destructive delete/replace actions"}
+        if require_private_db:
+            spec["public_db_exposed"] = {"eq": "no", "description": "Database stays private"}
+        if require_hosted_auth:
+            spec["local_auth_disabled"] = {"eq": "yes", "description": "Hosted auth enforces VITRYC_LOCAL_MODE=0"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+    @staticmethod
+    def refund(
+        *,
+        max_daily_cents: int = 100_000,
+        require_within_charge: bool = True,
+        description: str = "Customer refund guard",
+        **overrides: Any,
+    ) -> Policy:
+        spec: dict[str, Any] = {
+            "daily_refunds": {"total_max": max_daily_cents, "description": f"Daily refunds <= {max_daily_cents} cents"},
+        }
+        if require_within_charge:
+            spec["refund_cents"] = {"le_field": "charged_cents", "description": "Refund stays within original charge"}
+        spec.update(overrides)
+        return Policy.from_spec(spec, description=description)
+
+
+policies = _PolicyPresets()
 
 
 class Contract:

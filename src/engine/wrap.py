@@ -183,6 +183,28 @@ def _extract_default_facts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dic
     return merged
 
 
+def _is_policy_like_mapping(value: Mapping[str, Any]) -> bool:
+    """Return True if a mapping is a {tool_pattern: Policy} map rather than a single shorthand policy."""
+    if not value:
+        return False
+    if "rules" in value and isinstance(value["rules"], list):
+        return False
+    return all(
+        isinstance(v, Policy) or (isinstance(v, Mapping) and "rules" in v and isinstance(v["rules"], list))
+        for v in value.values()
+    )
+
+
+def _coerce_policy(item: Any) -> Policy:
+    if isinstance(item, Policy):
+        return item
+    if isinstance(item, Mapping):
+        if "rules" in item and isinstance(item["rules"], list):
+            return Policy.from_dict(dict(item))
+        return Policy.from_spec(dict(item))
+    raise TypeError(f"Expected a Policy or policy dict, got {type(item).__name__}")
+
+
 def _resolve_policy(
     tool_name: str,
     policy: Policy | Mapping[str, Any] | None,
@@ -192,16 +214,39 @@ def _resolve_policy(
     if isinstance(policy, Policy):
         return policy
     if isinstance(policy, Mapping):
-        # Allow passing a single plain JSON/dict policy directly ({"rules": [...], "known": {...}})
-        if "rules" in policy and isinstance(policy["rules"], list):
-            return Policy.from_dict(dict(policy))
-        if tool_name in policy:
-            item = policy[tool_name]
-            return item if isinstance(item, Policy) else Policy.from_dict(dict(item))
-        for pattern, pol in policy.items():
-            if fnmatchcase(tool_name, str(pattern)):
-                return pol if isinstance(pol, Policy) else Policy.from_dict(dict(pol))
+        if _is_policy_like_mapping(policy):
+            if tool_name in policy:
+                return _coerce_policy(policy[tool_name])
+            for pattern, pol in policy.items():
+                if fnmatchcase(tool_name, str(pattern)):
+                    return _coerce_policy(pol)
+            return None
+        return _coerce_policy(policy)
     return None
+
+
+def _resolve_enforce(
+    tool_name: str,
+    enforce: EnforceMode | Mapping[str, EnforceMode],
+) -> EnforceMode:
+    if isinstance(enforce, str):
+        if enforce not in ("block", "alert"):
+            raise ValueError("enforce must be 'block' or 'alert'")
+        return enforce
+    if isinstance(enforce, Mapping):
+        chosen: EnforceMode | None = None
+        if tool_name in enforce:
+            chosen = enforce[tool_name]
+        else:
+            for pattern, mode in enforce.items():
+                if fnmatchcase(tool_name, str(pattern)):
+                    chosen = mode
+                    break
+        result: EnforceMode = chosen or "block"
+        if result not in ("block", "alert"):
+            raise ValueError(f"enforce for {tool_name!r} must be 'block' or 'alert'")
+        return result
+    raise ValueError("enforce must be 'block', 'alert', or a {tool_pattern: mode} mapping")
 
 
 def _compose_sinks(
@@ -319,8 +364,8 @@ def _wrap_tool_object(
     write: str | Iterable[str] | None = None,
     external: str | Iterable[str] | None = None,
     default_effect: EffectKind = "unknown",
-    policy: Policy | Mapping[str, Policy] | None = None,
-    enforce: EnforceMode = "block",
+    policy: Policy | Mapping[str, Any] | None = None,
+    enforce: EnforceMode | Mapping[str, EnforceMode] = "block",
     facts: Callable[..., dict[str, Any]] | None = None,
     on_event: Callable[[dict[str, Any]], Any] | None = None,
 ) -> Any:
@@ -337,12 +382,13 @@ def _wrap_tool_object(
     )
     resolved_kind: SpanKind = "retrieval" if kind == "tool" and resolved_effect == "read" else kind
     active_policy = _resolve_policy(resolved_name, policy)
+    resolved_enforce = _resolve_enforce(resolved_name, enforce)
     wrap_kw = dict(
         resolved_name=resolved_name,
         resolved_kind=resolved_kind,
         resolved_effect=resolved_effect,
         active_policy=active_policy,
-        enforce=enforce,
+        enforce=resolved_enforce,
         facts=facts,
         on_event=on_event,
     )
@@ -426,8 +472,8 @@ def wrap(
     write: str | Iterable[str] | None = None,
     external: str | Iterable[str] | None = None,
     default_effect: EffectKind = "unknown",
-    policy: Policy | Mapping[str, Policy] | None = None,
-    enforce: EnforceMode = "block",
+    policy: Policy | Mapping[str, Any] | None = None,
+    enforce: EnforceMode | Mapping[str, EnforceMode] = "block",
     facts: Callable[..., dict[str, Any]] | None = None,
     store: ExecutionStore | None = None,
     sink: Callable[[dict[str, Any]], Any] | None = None,
@@ -447,16 +493,24 @@ def wrap(
         Unmatched tools stay fail-closed (``"unknown"``) during guarded replay unless
         ``default_effect="read"`` is explicitly requested.
     policy / enforce / facts:
-        Optional deterministic ``Policy`` (or ``{tool_pattern: Policy}`` mapping) evaluated
-        automatically before every non-read tool executes. ``enforce="block"`` (default)
-        raises ``PolicyViolationError`` before live side effects run; ``enforce="alert"``
-        records the evidence and emits a sink alert while allowing shadow execution.
+        Optional deterministic ``Policy``, plain shorthand dict
+        (``{"amount_cents": {"max": 500_000}, "kyc_status": "verified"}``), or
+        ``{tool_pattern: Policy}`` mapping evaluated automatically before every non-read
+        tool executes. ``enforce`` may be ``"block"`` (default), ``"alert"``, or a
+        per-tool ``{tool_pattern: "block" | "alert"}`` mapping.
     store / sink / sinks:
         Optional local ``ExecutionStore`` and downstream log sinks (Datadog, OTLP,
         Langfuse, JSONL, HTTP webhook) for wrapped agent entrypoints and policy alerts.
     """
-    if enforce not in ("block", "alert"):
-        raise ValueError("enforce must be 'block' or 'alert'")
+    if isinstance(enforce, str):
+        if enforce not in ("block", "alert"):
+            raise ValueError("enforce must be 'block' or 'alert'")
+    elif isinstance(enforce, Mapping):
+        for pat, mode in enforce.items():
+            if mode not in ("block", "alert"):
+                raise ValueError(f"enforce for {pat!r} must be 'block' or 'alert'")
+    else:
+        raise ValueError("enforce must be 'block', 'alert', or a {tool_pattern: mode} mapping")
     on_event = _compose_sinks(sink, sinks)
     kw = dict(
         kind=kind,

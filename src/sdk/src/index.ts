@@ -18,19 +18,25 @@ import {
 } from "./providers.ts";
 
 export { MODEL_CATALOG, type InstrumentConfig, type ModelFor, type ProviderId };
+import { definePolicy, type PolicyShorthand } from "./rules.ts";
 export {
   Rule,
   defineContract,
   defineIntervention,
   definePolicy,
+  policies,
+  policy,
   type CompiledPolicy,
   type ContractSpec,
   type EvaluatedPolicyVerdict,
+  type FieldConstraint,
+  type FieldConstraintObject,
   type InlineRule,
   type InterventionSpec,
   type KnownValue,
   type OpenWeightProvider,
   type PolicyCheckResult,
+  type PolicyShorthand,
   type PolicySpec,
   type RequirementSpec,
   type RuleInput,
@@ -621,10 +627,10 @@ export interface WrapOptions {
   external?: string | string[];
   /** Fail-closed default: unmatched tools default to "write" (blocked in fork replay) unless overridden. */
   defaultEffect?: SideEffect;
-  /** Optional deterministic policy evaluated before every non-read tool runs. */
-  policy?: PolicyLike | Record<string, PolicyLike>;
-  /** "block" (default) throws PolicyViolationError before write executes; "alert" emits event only. */
-  enforce?: EnforceMode;
+  /** Optional deterministic policy (CompiledPolicy, shorthand dict, or { toolPattern: Policy }). */
+  policy?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>;
+  /** "block" (default), "alert", or per-tool { toolPattern: "block" | "alert" }. */
+  enforce?: EnforceMode | Record<string, EnforceMode>;
   /** Optional fact extractor; defaults to merging upstream read outputs + object tool args. */
   facts?: (...args: unknown[]) => Record<string, unknown>;
   /** Optional sink callback receiving policy verdicts and alerts. */
@@ -650,15 +656,34 @@ function resolveTsEffect(name: string, opts: WrapOptions = {}): SideEffect {
   return opts.defaultEffect ?? "write";
 }
 
-function resolveTsPolicy(name: string, policy?: PolicyLike | Record<string, PolicyLike>): PolicyLike | undefined {
-  if (!policy) return undefined;
-  if (typeof (policy as PolicyLike).evaluate === "function") return policy as PolicyLike;
-  const map = policy as Record<string, PolicyLike>;
+function resolveTsPolicy(
+  name: string,
+  pol?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>,
+): PolicyLike | undefined {
+  if (!pol) return undefined;
+  if (typeof (pol as PolicyLike).evaluate === "function") return pol as PolicyLike;
+  const entries = Object.entries(pol);
+  if (!entries.length) return undefined;
+  const isToolMap = entries.every(([, v]) => v && typeof (v as PolicyLike).evaluate === "function");
+  if (!isToolMap) {
+    return definePolicy(pol as PolicyShorthand);
+  }
+  const map = pol as Record<string, PolicyLike>;
   if (map[name]) return map[name];
-  for (const [pat, pol] of Object.entries(map)) {
-    if (matchGlob(name, pat)) return pol;
+  for (const [pat, item] of Object.entries(map)) {
+    if (matchGlob(name, pat)) return item;
   }
   return undefined;
+}
+
+function resolveTsEnforce(name: string, enforce?: EnforceMode | Record<string, EnforceMode>): EnforceMode {
+  if (!enforce) return "block";
+  if (typeof enforce === "string") return enforce;
+  if (enforce[name]) return enforce[name]!;
+  for (const [pat, mode] of Object.entries(enforce)) {
+    if (matchGlob(name, pat)) return mode;
+  }
+  return "block";
 }
 
 function extractTsFacts(args: unknown[]): Record<string, unknown> {
@@ -688,7 +713,7 @@ function executeWithPolicy<T>(
 ): Promise<T> | T {
   const activePolicy = effect === "read" ? undefined : resolveTsPolicy(name, opts.policy);
   if (activePolicy) {
-    const enforce = opts.enforce ?? "block";
+    const enforce = resolveTsEnforce(name, opts.enforce);
     const facts = opts.facts ? opts.facts(...args) : extractTsFacts(args);
     const verdict = activePolicy.evaluate(facts);
     opts.onEvent?.({

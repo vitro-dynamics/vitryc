@@ -124,8 +124,124 @@ export interface EvaluatedPolicyVerdict {
   missing: string[];
 }
 
+export interface FieldConstraintObject {
+  max?: number;
+  min?: number;
+  lt?: number;
+  eq?: string | number;
+  not?: string | number;
+  in?: string[];
+  subsetOf?: string[];
+  totalMax?: number;
+  eqField?: string;
+  neField?: string;
+  leField?: string;
+  ltField?: string;
+  geField?: string;
+  subsetField?: string;
+  description?: string;
+}
+
+export type FieldConstraint = string | number | string[] | FieldConstraintObject;
+
+export type PolicyShorthand = Record<string, FieldConstraint>;
+
 export interface CompiledPolicy extends PolicySpec {
   evaluate: (facts: Record<string, unknown>, opts?: { strict?: boolean }) => EvaluatedPolicyVerdict;
+  override: (overrides: PolicyShorthand, opts?: { description?: string }) => CompiledPolicy;
+  drop: (...fieldNames: string[]) => CompiledPolicy;
+}
+
+function ruleTargetsAny(tuple: RuleTuple, fields: Set<string>): boolean {
+  const [, , left, right] = tuple;
+  return (!left.startsWith("__lit_") && fields.has(left)) || (!right.startsWith("__lit_") && fields.has(right));
+}
+
+function compileShorthand(spec: PolicyShorthand): RuleInput[] {
+  const entries = Object.entries(spec);
+  if (!entries.length) throw new Error("Policy spec requires at least one field check");
+  const out: RuleInput[] = [];
+  for (const [field, cond] of entries) {
+    if (Array.isArray(cond)) {
+      out.push(Rule.allowed(field, cond));
+      continue;
+    }
+    if (typeof cond === "string" || typeof cond === "number") {
+      out.push(Rule.mustEqual(field, cond));
+      continue;
+    }
+    if (cond && typeof cond === "object") {
+      const desc = cond.description;
+      let added = 0;
+      if (cond.max !== undefined) {
+        out.push(Rule.max(field, cond.max, desc));
+        added++;
+      }
+      if (cond.min !== undefined) {
+        out.push(Rule.min(field, cond.min, desc));
+        added++;
+      }
+      if (cond.lt !== undefined) {
+        if (!isNonNegativeInt(cond.lt)) throw new Error(`lt requires a nonnegative integer, got ${String(cond.lt)}`);
+        const key = `__lit_${field}_lt`;
+        out.push({ tuple: [desc ?? `${field} < ${cond.lt}`, "lt", field, key], literalKey: key, literalValue: cond.lt });
+        added++;
+      }
+      if (cond.eq !== undefined) {
+        out.push(Rule.mustEqual(field, cond.eq, desc));
+        added++;
+      }
+      if (cond.not !== undefined) {
+        out.push(Rule.mustNotEqual(field, cond.not, desc));
+        added++;
+      }
+      if (cond.in !== undefined) {
+        out.push(Rule.allowed(field, cond.in, desc));
+        added++;
+      }
+      if (cond.subsetOf !== undefined) {
+        const key = `__lit_${field}_subset`;
+        out.push({
+          tuple: [desc ?? `${field} subset of [${cond.subsetOf.join(", ")}]`, "subset", field, key],
+          literalKey: key,
+          literalValue: [...cond.subsetOf],
+        });
+        added++;
+      }
+      if (cond.totalMax !== undefined) {
+        out.push(Rule.totalMax(field, cond.totalMax, desc));
+        added++;
+      }
+      if (cond.eqField !== undefined) {
+        out.push(Rule.eq(desc ?? `${field} == ${cond.eqField}`, field, cond.eqField));
+        added++;
+      }
+      if (cond.neField !== undefined) {
+        out.push(Rule.ne(desc ?? `${field} != ${cond.neField}`, field, cond.neField));
+        added++;
+      }
+      if (cond.leField !== undefined) {
+        out.push(Rule.le(desc ?? `${field} <= ${cond.leField}`, field, cond.leField));
+        added++;
+      }
+      if (cond.ltField !== undefined) {
+        out.push(Rule.lt(desc ?? `${field} < ${cond.ltField}`, field, cond.ltField));
+        added++;
+      }
+      if (cond.geField !== undefined) {
+        out.push(Rule.atLeast(desc ?? `${field} >= ${cond.geField}`, field, cond.geField));
+        added++;
+      }
+      if (cond.subsetField !== undefined) {
+        out.push(Rule.subset(desc ?? `${field} subset of ${cond.subsetField}`, field, cond.subsetField));
+        added++;
+      }
+      if (added === 0) throw new Error(`Empty or unsupported constraint for field "${field}"`);
+      continue;
+    }
+    throw new Error(`Unsupported constraint value for field "${field}"`);
+  }
+  return out;
 }
 
 const SCALAR = new Set(["number", "identifier"]);
@@ -164,18 +280,36 @@ function evalOperator(op: RuleOperator, a: unknown, b: unknown): boolean {
 /**
  * Compile a fail-closed 3-valued Vitryc policy (`clear` | `violation` | `unknown`).
  *
- * Accepts either inline rules (`Rule.max`, `Rule.mustEqual`, `Rule.allowed`) or
- * field-to-field rules with `known`. Ready to pass directly to `wrap(tools, { policy })`.
+ * Accepts shorthand field dicts (`{ amount_cents: { max: 500_000 }, kyc_status: "verified" }`),
+ * inline rules (`Rule.max`, `Rule.mustEqual`, `Rule.allowed`), or field-to-field rules with `known`.
+ * Ready to pass directly to `wrap(tools, { policy })`.
  */
 export function definePolicy(
-  rulesOrSpec: RuleInput[] | { rules: RuleInput[]; known?: Record<string, KnownValue>; description?: string },
+  rulesOrSpec:
+    | RuleInput[]
+    | PolicyShorthand
+    | { rules: RuleInput[]; known?: Record<string, KnownValue>; description?: string },
   opts?: { known?: Record<string, KnownValue>; description?: string },
 ): CompiledPolicy {
-  const rawRules = Array.isArray(rulesOrSpec) ? rulesOrSpec : rulesOrSpec.rules;
+  const isSpecWithRules =
+    !Array.isArray(rulesOrSpec) &&
+    typeof rulesOrSpec === "object" &&
+    rulesOrSpec !== null &&
+    "rules" in rulesOrSpec &&
+    Array.isArray((rulesOrSpec as { rules?: unknown }).rules);
+
+  const rawRules: RuleInput[] = Array.isArray(rulesOrSpec)
+    ? rulesOrSpec
+    : isSpecWithRules
+      ? (rulesOrSpec as { rules: RuleInput[] }).rules
+      : compileShorthand(rulesOrSpec as PolicyShorthand);
+
   const known: Record<string, KnownValue> = {
-    ...(Array.isArray(rulesOrSpec) ? opts?.known : rulesOrSpec.known),
+    ...(isSpecWithRules ? (rulesOrSpec as { known?: Record<string, KnownValue> }).known : opts?.known),
   };
-  const description = Array.isArray(rulesOrSpec) ? opts?.description : rulesOrSpec.description;
+  const description = isSpecWithRules
+    ? (rulesOrSpec as { description?: string }).description
+    : opts?.description;
   if (!rawRules.length) throw new Error("definePolicy requires at least one Rule");
 
   const tuples: RuleTuple[] = rawRules.map((item, idx) => {
@@ -197,10 +331,44 @@ export function definePolicy(
     referenced.add(right);
   }
 
+  const compiledDesc = description ?? tuples.map((t) => t[0]).join("; ");
+
   return {
-    description: description ?? tuples.map((t) => t[0]).join("; "),
+    description: compiledDesc,
     rules: tuples,
     known,
+    override(overrides: PolicyShorthand, overrideOpts?: { description?: string }): CompiledPolicy {
+      const targetFields = new Set(Object.keys(overrides));
+      const kept = tuples.filter((t) => !ruleTargetsAny(t, targetFields));
+      const keptFields = new Set<string>();
+      for (const [, , l, r] of kept) {
+        keptFields.add(l);
+        keptFields.add(r);
+      }
+      const keptKnown: Record<string, KnownValue> = {};
+      for (const [k, v] of Object.entries(known)) {
+        if (keptFields.has(k)) keptKnown[k] = v;
+      }
+      return definePolicy([...kept, ...compileShorthand(overrides)], {
+        known: keptKnown,
+        description: overrideOpts?.description ?? compiledDesc,
+      });
+    },
+    drop(...fieldNames: string[]): CompiledPolicy {
+      const dropSet = new Set(fieldNames);
+      const kept = tuples.filter((t) => !ruleTargetsAny(t, dropSet));
+      if (!kept.length) throw new Error("drop() cannot remove every rule from a policy");
+      const keptFields = new Set<string>();
+      for (const [, , l, r] of kept) {
+        keptFields.add(l);
+        keptFields.add(r);
+      }
+      const keptKnown: Record<string, KnownValue> = {};
+      for (const [k, v] of Object.entries(known)) {
+        if (keptFields.has(k)) keptKnown[k] = v;
+      }
+      return definePolicy(kept, { known: keptKnown, description: compiledDesc });
+    },
     evaluate(facts: Record<string, unknown>, evalOpts?: { strict?: boolean }): EvaluatedPolicyVerdict {
       if (evalOpts?.strict) {
         for (const key of Object.keys(facts)) {
@@ -245,6 +413,73 @@ export function definePolicy(
     },
   };
 }
+
+/** Concise alias for `definePolicy` supporting 1-line shorthand dicts. */
+export const policy = definePolicy;
+
+/** Starter domain policies with 1-line overrides for common action-taking agents. */
+export const policies = {
+  payments(opts?: {
+    maxAmountCents?: number;
+    currencies?: string[];
+    requireKyc?: boolean;
+    maxDailyCents?: number;
+    overrides?: PolicyShorthand;
+  }): CompiledPolicy {
+    const spec: PolicyShorthand = {
+      amount_cents: { max: opts?.maxAmountCents ?? 500_000, description: `Amount <= ${opts?.maxAmountCents ?? 500_000} cents` },
+      currency: { in: opts?.currencies ?? ["USD", "EUR"], description: "Allowed currency" },
+    };
+    if (opts?.requireKyc !== false) spec.kyc_status = { eq: "verified", description: "Account KYC verified" };
+    if (opts?.maxDailyCents !== undefined) spec.daily_wires = { totalMax: opts.maxDailyCents };
+    return definePolicy({ ...spec, ...(opts?.overrides ?? {}) }, { description: "Payment / wire release guard" });
+  },
+  deploy(opts?: {
+    maxErrorRateBps?: number;
+    minSampleRequests?: number;
+    maxTrafficPct?: number;
+    requireGlobalTelemetry?: boolean;
+    allowedEnvs?: string[];
+    overrides?: PolicyShorthand;
+  }): CompiledPolicy {
+    const spec: PolicyShorthand = {
+      error_rate_bps: { max: opts?.maxErrorRateBps ?? 10 },
+      sample_requests: { min: opts?.minSampleRequests ?? 1_000 },
+      step_traffic_pct: { max: opts?.maxTrafficPct ?? 25 },
+      target_env: { in: opts?.allowedEnvs ?? ["staging", "canary", "prod"] },
+    };
+    if (opts?.requireGlobalTelemetry !== false) spec.telemetry_scope = "global";
+    return definePolicy({ ...spec, ...(opts?.overrides ?? {}) }, { description: "Canary & production rollout guard" });
+  },
+  iac(opts?: {
+    allowDestructive?: boolean;
+    maxResourcesChanged?: number;
+    requirePrivateDb?: boolean;
+    requireHostedAuth?: boolean;
+    allowedEnvs?: string[];
+    overrides?: PolicyShorthand;
+  }): CompiledPolicy {
+    const spec: PolicyShorthand = {
+      resources_changed: { max: opts?.maxResourcesChanged ?? 15 },
+      environment: { in: opts?.allowedEnvs ?? ["staging", "production"] },
+    };
+    if (!opts?.allowDestructive) spec.destructive_changes = 0;
+    if (opts?.requirePrivateDb !== false) spec.public_db_exposed = "no";
+    if (opts?.requireHostedAuth !== false) spec.local_auth_disabled = "yes";
+    return definePolicy({ ...spec, ...(opts?.overrides ?? {}) }, { description: "OpenTofu / Terraform deployment guard" });
+  },
+  refund(opts?: {
+    maxDailyCents?: number;
+    requireWithinCharge?: boolean;
+    overrides?: PolicyShorthand;
+  }): CompiledPolicy {
+    const spec: PolicyShorthand = {
+      daily_refunds: { totalMax: opts?.maxDailyCents ?? 100_000 },
+    };
+    if (opts?.requireWithinCharge !== false) spec.refund_cents = { leField: "charged_cents" };
+    return definePolicy({ ...spec, ...(opts?.overrides ?? {}) }, { description: "Customer refund guard" });
+  },
+} as const;
 
 export interface RequirementSpec {
   agent: string;

@@ -8,60 +8,78 @@ Vitryc separates **what an agent is allowed to do** from **how the agent thinks*
 
 ---
 
-## 1. Three Simple Ways to Write a Policy
+## 1. Progressive Policy Authoring (Simple Default → Power-Dev Overrides)
 
-All three compile to the exact same verified policy kernel (`contract-v1`). Use integer units for numbers (cents, basis points, counts) and nonblank strings for identifiers.
+All levels compile into the exact same verified 3-valued policy kernel (`contract-v1`). Use integer units for numbers (cents, basis points, counts) and nonblank strings for identifiers.
 
-### Option A — Inline rules (simplest, zero boilerplate)
+### Level 1 — 1-Line Shorthand Dict or Starter Presets (90% of teams)
+
+You don’t even need to import `Rule` or `Policy`. Pass a plain dict straight to `vitryc.wrap(...)`:
 
 ```python
-from vitryc import Policy, Rule
+import vitryc
 
-wire_policy = Policy(
-    Rule.max("amount_cents", 500_000),              # <= $5,000
-    Rule.must_equal("kyc_status", "verified"),      # KYC passed
-    Rule.allowed("currency", ["USD", "EUR"]),       # allowlist
+agent = vitryc.wrap(
+    agent,
+    read=["get_*", "fetch_*"],
+    write=["send_wire"],
+    policy={
+        "amount_cents": {"max": 500_000},        # <= $5,000
+        "kyc_status": "verified",                # bare value = must equal
+        "currency": ["USD", "EUR"],              # bare list  = allowlist
+        "daily_wires": {"total_max": 1_000_000}, # cumulative sum cap
+    },
 )
 ```
 
-TypeScript (`@vitryc/sdk`):
+Or start from a built-in domain preset and override just what differs:
 
-```ts
-import { Rule, definePolicy } from "@vitryc/sdk";
-
-const wirePolicy = definePolicy([
-  Rule.max("amount_cents", 500_000),
-  Rule.mustEqual("kyc_status", "verified"),
-  Rule.allowed("currency", ["USD", "EUR"]),
-]);
+```python
+wire_policy = vitryc.policies.payments(max_amount_cents=1_000_000, currencies=["USD", "EUR", "GBP"])
+deploy_policy = vitryc.policies.deploy(max_error_rate_bps=15)
+iac_policy = vitryc.policies.iac(max_resources_changed=20, allow_destructive=False)
+refund_policy = vitryc.policies.refund(max_daily_cents=100_000)
 ```
 
-Available inline helpers: `Rule.max`, `Rule.min`, `Rule.must_equal` (`mustEqual`), `Rule.must_not_equal` (`mustNotEqual`), `Rule.allowed`, `Rule.total_max` (`totalMax`).
+### Level 2 — Layer Overrides (`.override()` / `.drop()`) & Explicit `Rule.*`
 
-### Option B — Compare two live facts (or named thresholds in `known`)
+Override one threshold for VIPs, staging, or a specific org without copy-pasting the base policy:
 
-Use this when the threshold itself comes from another tool call (like a customer's tier limit) or when you want named constants:
+```python
+vip_wire = wire_policy.override(amount_cents={"max": 2_500_000}, dual_approval="yes")
+staging_deploy = deploy_policy.override(error_rate_bps={"max": 50}).drop("telemetry_scope")
+```
+
+Same API in TypeScript (`@vitryc/sdk`):
+
+```ts
+import { policies, policy, wrap } from "@vitryc/sdk";
+
+const base = policy({ amount_cents: { max: 500_000 }, kyc_status: "verified", currency: ["USD", "EUR"] });
+const vip = base.override({ amount_cents: { max: 2_500_000 }, dual_approval: "yes" });
+const deployGuard = policies.deploy({ maxErrorRateBps: 15 });
+
+const tools = wrap(rawVercelTools, {
+  read: ["get_*"],
+  write: ["send_wire", "promote_*"],
+  policy: { send_wire: vip, "promote_*": deployGuard },
+  enforce: { send_wire: "block", "promote_*": "alert" }, // per-tool override!
+});
+```
+
+### Level 3 — Power-Dev Granularity (Custom Descriptions, Field-to-Field Rules, JSON Config, `facts=`)
+
+Use explicit `Policy(Rule.*)` when you want custom human descriptions for 2 a.m. alerts, dynamic field-to-field comparisons (`le_field`, `eq_field`), custom `facts=lambda ...` extractors, or Git/DB-stored JSON via `Policy.from_dict(...)`:
 
 ```python
 from vitryc import Policy, Rule
 
 refund_policy = Policy(
     Rule.le("Refund within customer charge", "refund_cents", "charged_cents"),
-    Rule.total_at_most("Daily refunds under cap", "daily_refunds", "daily_cap"),
-    known={"daily_cap": 100_000},
+    Rule.total_max("daily_refunds", 100_000, description="Daily refunds under $1,000"),
 )
-```
 
-All 7 closed operators: `eq` (`equals`), `ne` (`not_equals`), `le` (`at_most` / `at_least`), `lt` (`below` / `above`), `sum_le` (`total_at_most`), `in` (`member_of` / `one_of`), `subset` (`all_within`).
-
-### Option C — Plain JSON / dict policy (config-driven)
-
-Store rules in Git, Postgres, or a feature flag and load them directly:
-
-```python
-from vitryc import Policy
-
-wire_policy = Policy.from_dict({
+from_json = Policy.from_dict({
     "description": "Wire release guard",
     "rules": [
         ["Within $5k limit", "le", "amount_cents", "daily_limit"],
@@ -70,6 +88,8 @@ wire_policy = Policy.from_dict({
     "known": {"daily_limit": 500_000, "required_kyc": "verified"},
 })
 ```
+
+All 7 closed operators: `eq`, `ne`, `le`, `lt`, `sum_le`, `in`, `subset`.
 
 ---
 

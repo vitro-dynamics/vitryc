@@ -11,6 +11,8 @@ import {
   defineTool,
   fork,
   instrument,
+  policies,
+  policy,
   trace,
   vitrycMiddleware,
   wrap,
@@ -414,4 +416,60 @@ test("definePolicy() compiles inline rules in 3-valued fail-closed mode and wire
     assert.equal(out.wired, 250_000);
   });
   assert.equal(wires, 1);
+});
+
+test("shorthand policy(), presets (policies.*), .override()/.drop(), and per-tool enforce in wrap()", async () => {
+  // Level 1: plain shorthand dict with zero Rule imports
+  const base = policy({
+    amount_cents: { max: 500_000 },
+    kyc_status: "verified",
+    currency: ["USD", "EUR"],
+  });
+  assert.equal(base.evaluate({ amount_cents: 400_000, kyc_status: "verified", currency: "USD" }).status, "clear");
+
+  // Level 2: power-dev override + drop
+  const vip = base.override({ amount_cents: { max: 2_500_000 }, dual_approval: "yes" }).drop("currency");
+  assert.equal(vip.evaluate({ amount_cents: 1_500_000, kyc_status: "verified", dual_approval: "yes" }).status, "clear");
+
+  // Presets with 1-line overrides
+  const dep = policies.deploy({ maxErrorRateBps: 15 });
+  assert.equal(
+    dep.evaluate({
+      error_rate_bps: 12,
+      sample_requests: 2000,
+      step_traffic_pct: 20,
+      target_env: "prod",
+      telemetry_scope: "global",
+    }).status,
+    "clear",
+  );
+
+  // Shorthand policy dict + per-tool enforce overrides directly in wrap()
+  const executed: string[] = [];
+  const tools = wrap(
+    {
+      send_wire: {
+        execute: async (p: { amount_cents: number; kyc_status: string }) => {
+          executed.push(`wire:${p.amount_cents}`);
+          return p;
+        },
+      },
+      promote_canary: {
+        execute: async (p: { amount_cents: number; kyc_status: string }) => {
+          executed.push(`promote:${p.amount_cents}`);
+          return p;
+        },
+      },
+    },
+    {
+      write: ["send_*", "promote_*"],
+      policy: { amount_cents: { max: 500_000 }, kyc_status: "verified" },
+      enforce: { send_wire: "block", "promote_*": "alert" },
+    },
+  );
+  await trace("ts-shorthand-per-tool", async () => {
+    await assert.rejects(() => tools.send_wire.execute({ amount_cents: 900_000, kyc_status: "verified" }));
+    await tools.promote_canary.execute({ amount_cents: 900_000, kyc_status: "verified" });
+  });
+  assert.deepEqual(executed, ["promote:900000"]);
 });

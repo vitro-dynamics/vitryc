@@ -470,6 +470,36 @@ class WrapAndLogSinksTest(unittest.TestCase):
             with closing(ExecutionStore(db_path)) as store:
                 self.assertEqual(len(store.list_runs(limit=100)), 50)
 
+    def test_wrap_accepts_shorthand_policy_dict_and_per_tool_enforce_overrides(self) -> None:
+        writes: list[str] = []
+        events: list[dict[str, Any]] = []
+
+        def send_wire(*, amount_cents: int, kyc_status: str) -> dict[str, Any]:
+            writes.append(f"wire:{amount_cents}")
+            return {"wired": amount_cents}
+
+        def promote_canary(*, amount_cents: int, kyc_status: str) -> dict[str, Any]:
+            writes.append(f"promote:{amount_cents}")
+            return {"promoted": True}
+
+        # Zero Rule/Policy imports needed: plain dict shorthand + per-tool enforce override!
+        tools = wrap(
+            {"send_wire": send_wire, "promote_canary": promote_canary},
+            write=["send_*", "promote_*"],
+            policy={"amount_cents": {"max": 500_000}, "kyc_status": "verified"},
+            enforce={"send_wire": "block", "promote_*": "alert"},
+            sink=events.append,
+        )
+        with trace("shorthand-per-tool"):
+            # send_wire is blocked on violation
+            with self.assertRaises(PolicyViolationError):
+                tools["send_wire"](amount_cents=900_000, kyc_status="verified")
+            # promote_canary runs in shadow alert mode without raising
+            tools["promote_canary"](amount_cents=900_000, kyc_status="verified")
+
+        self.assertEqual(writes, ["promote:900000"])
+        self.assertTrue(any(e.get("name") == "promote_canary" and e.get("enforce") == "alert" for e in events))
+
 
 if __name__ == "__main__":
     unittest.main()

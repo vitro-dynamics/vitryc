@@ -122,3 +122,72 @@ class RuleAndInterventionBuilderTests(unittest.TestCase):
             Rule.min("amount_cents", True)  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             Rule.total_max("wires", -10)
+
+    def test_shorthand_policy_presets_and_power_dev_overrides(self) -> None:
+        # Level 1: 1-line shorthand dict / kwargs
+        wire = vitryc.policy(
+            amount_cents={"max": 500_000, "min": 100},
+            kyc_status="verified",
+            currency=["USD", "EUR"],
+            country={"not": "NK"},
+            daily_wires={"total_max": 1_000_000},
+        )
+        ok = {
+            "amount_cents": 250_000,
+            "kyc_status": "verified",
+            "currency": "USD",
+            "country": "US",
+            "daily_wires": [200_000, 300_000],
+        }
+        self.assertEqual(wire.evaluate(ok)["status"], "clear")
+        self.assertEqual(wire.evaluate({**ok, "amount_cents": 750_000})["status"], "violation")
+
+        # Power-dev override: raise limit for VIP tier + add dual approval without rewriting base rules
+        vip = wire.override(amount_cents={"max": 2_500_000}, dual_approval="yes")
+        self.assertEqual(vip.evaluate({**ok, "amount_cents": 1_200_000, "dual_approval": "yes"})["status"], "clear")
+        self.assertEqual(vip.evaluate({**ok, "amount_cents": 1_200_000})["status"], "unknown")
+
+        # Relax one check cleanly with .drop()
+        relaxed = vip.drop("country")
+        self.assertEqual(
+            relaxed.evaluate({**ok, "amount_cents": 1_200_000, "dual_approval": "yes", "country": "NK"})["status"],
+            "clear",
+        )
+
+        # Starter domain presets with 1-line overrides
+        pay = vitryc.policies.payments(max_amount_cents=1_000_000, currencies=["USD", "GBP"])
+        self.assertEqual(
+            pay.evaluate({"amount_cents": 900_000, "currency": "GBP", "kyc_status": "verified"})["status"],
+            "clear",
+        )
+        dep = vitryc.policies.deploy(max_error_rate_bps=15)
+        self.assertEqual(
+            dep.evaluate(
+                {
+                    "error_rate_bps": 12,
+                    "sample_requests": 2000,
+                    "step_traffic_pct": 20,
+                    "target_env": "canary",
+                    "telemetry_scope": "global",
+                }
+            )["status"],
+            "clear",
+        )
+        iac = vitryc.policies.iac(max_resources_changed=20)
+        self.assertEqual(
+            iac.evaluate(
+                {
+                    "destructive_changes": 0,
+                    "resources_changed": 18,
+                    "public_db_exposed": "no",
+                    "local_auth_disabled": "yes",
+                    "environment": "production",
+                }
+            )["status"],
+            "clear",
+        )
+        ref = vitryc.policies.refund(max_daily_cents=50_000)
+        self.assertEqual(
+            ref.evaluate({"refund_cents": 4000, "charged_cents": 5000, "daily_refunds": [10_000, 20_000]})["status"],
+            "clear",
+        )
