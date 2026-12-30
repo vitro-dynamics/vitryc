@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from lab.verification.wal_prevention import main, plan, sql_baseline, trials
 from src.studio.api.record_review import ReviewDirectory
@@ -15,6 +16,22 @@ from vitryc.sdk.claims import review_claim
 
 
 class WalPreventionTests(unittest.TestCase):
+    def test_invalid_plan_is_not_an_incomplete_experiment(self):
+        self.assertEqual(assess_prevention(plan(), [])["status"], "inconclusive")
+        for invalid in (
+            dict(op="bad"),
+            dict(known=-1),
+            dict(claim=False),
+            dict(negative="unknown"),
+        ):
+            spec = plan()
+            spec["cases"]["clean"]["question"].update(invalid)
+            with self.assertRaises(ValueError):
+                assess_prevention(spec, [])
+        with patch.dict("os.environ", VITRYC_REVIEW_DIR=".", VITRYC_REVIEW_PANEL="", clear=True):
+            with self.assertRaisesRegex(ValueError, "non-empty review panel"):
+                ReviewDirectory.configured()
+
     def test_studio_rechecks_exported_trials_instead_of_reading_the_summary(self):
         with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
             root = Path(tmp) / "new"

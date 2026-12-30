@@ -7,7 +7,7 @@ import re
 
 from vitryc.adapters import _fields, _id
 from vitryc.rules.gate import _digest
-from vitryc.sdk.claims import review_claim
+from vitryc.sdk.claims import FORMAT, review_claim
 
 ARMS = ("baseline", "sham", "change", "revert")
 
@@ -16,6 +16,14 @@ def _pin(value):
     if not re.fullmatch("[0-9a-f]{64}", _id(value)):
         raise ValueError("Expected a SHA-256 pin")
     return value
+
+
+def _question(case, run):
+    question = dict(case["question"])
+    question["expected"] = dict(
+        source=question.pop("source"), subject=run, revision=case["input_pin"]
+    )
+    return question
 
 
 def assess_prevention(plan: dict, trials: list[dict]) -> dict:
@@ -46,6 +54,11 @@ def assess_prevention(plan: dict, trials: list[dict]) -> dict:
         )
         if q["proposal"] != q["positive"]:
             raise ValueError("Test a fixed assertion of success")
+        # Validate the plan even when this case has no observations yet.
+        review_claim(
+            _question(case, "planned"),
+            dict(format=FORMAT, known=q["known"], record=None, fields={}),
+        )
     if not 2 <= affected < len(cases) or len(revisions) != len(cases):
         raise ValueError("Require distinct workloads, two affected cases and a clean control")
     if not isinstance(trials, list) or len(trials) > 4 * len(cases):
@@ -73,10 +86,7 @@ def assess_prevention(plan: dict, trials: list[dict]) -> dict:
             new if arm == "change" else old
         ):
             raise ValueError("Workload or treatment changed")
-        question = dict(case["question"])
-        question["expected"] = dict(
-            source=question.pop("source"), subject=run, revision=case["input_pin"]
-        )
+        question = _question(case, run)
         if _digest(question) != _digest(row["request"]):
             raise ValueError("Run or planned question mismatch")
         receipt = review_claim(question, row["snapshot"], check=json.dumps(row["receipt"]).encode())

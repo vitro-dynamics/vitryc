@@ -183,6 +183,11 @@ class ClaimReview(unittest.TestCase):
         self.request["proposal"] = "hold"
         self.assertEqual(check()["verdict"], "hold")
         stale = check(valid_until=20)
+        self.assertEqual(matched["binding"], "eligible")
+        self.assertEqual(stale["binding"], "incomplete")
+        self.assertEqual(
+            (stale["primary_binding"], stale["witness_binding"]), ("eligible", "stale")
+        )
         self.assertEqual(
             (stale["reason"], stale["verdict"], stale["witness_reason"]),
             ("evidence_incomplete", "unknown", "stale"),

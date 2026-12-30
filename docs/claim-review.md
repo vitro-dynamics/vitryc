@@ -88,6 +88,10 @@ vitryc review-claim "$q" "$s" --signature "$s.sig" --allowed-signers "$TRUSTED_S
   saved receipt are errors (exit 2). There is no single-source fallback.
   Use the same inputs with `--check` to recompute the two-source receipt.
 
+The combined `binding` is eligible only if both records are eligible; the
+receipt includes `primary_binding` and `witness_binding`. Eligibility alone
+does not imply agreement, support or permission.
+
 The SDK equivalent is `vitryc.sdk.claims.review_corroborated`. In Studio set
 `VITRYC_REVIEW_WITNESS` to the second principal alongside `VITRYC_REVIEW_SIGNERS`
 and `VITRYC_REVIEW_DIR`. Include `witness.json`, `witness.json.sig` and the

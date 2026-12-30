@@ -73,6 +73,8 @@ class ReviewDirectory:
             raise ValueError("Configure both the review directory and allowed signers")
         witness = os.getenv("VITRYC_REVIEW_WITNESS")
         panel = os.getenv("VITRYC_REVIEW_PANEL")
+        if panel is not None and not panel.strip():
+            raise ValueError("Expected a non-empty review panel directory")
         if (witness is not None or panel is not None) and not root:
             raise ValueError("A witness or panel requires a configured review directory")
         return (
