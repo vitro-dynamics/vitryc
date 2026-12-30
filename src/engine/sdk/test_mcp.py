@@ -93,8 +93,24 @@ class ToolTests(unittest.TestCase):
             self.assertEqual(diff["summary"]["decision"]["original"], "wrote:stale")
             self.assertEqual(diff["summary"]["decision"]["experiment"], "hold")
 
+            suggestions = mcp._suggest_fixes(db, orig.run.id, limit=3)
+            self.assertEqual(suggestions["run_id"], orig.run.id)
+            self.assertGreaterEqual(len(suggestions["suggestions"]), 1)
+            self.assertEqual(suggestions["suggestions"][0]["name"], "read_flag")
+
+            # Verify Postgres DSN masking never leaks passwords in MCP payloads
+            masked = mcp._safe_db_label("postgresql://admin:supersecret@db.internal:5432/vitryc?sslmode=require")
+            self.assertEqual(masked, "postgresql://db.internal:5432/vitryc")
+            self.assertNotIn("supersecret", masked)
+
+            with patch.dict(os.environ, {"VITRYC_STUDIO_DSN": "postgresql://u:p@localhost:5432/vitryc"}, clear=False):
+                resolved = mcp._resolve_db_target(None)
+                self.assertEqual(resolved, "postgresql://u:p@localhost:5432/vitryc")
+
             with self.assertRaises(ValueError):
                 mcp._list_runs(db, limit=0)
+            with self.assertRaises(ValueError):
+                mcp._suggest_fixes(db, orig.run.id, limit=0)
             with self.assertRaises(KeyError):
                 mcp._inspect_run(db, "missing-run-id")
 

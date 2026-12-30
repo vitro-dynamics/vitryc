@@ -75,7 +75,7 @@ jobs:
           npm test
       - name: Run end-to-end Studio DevTools journey
         run: python -B -m src.studio.devtools_journey
-      - name: Record Vitryc verification data on PR comment (API-recallable)
+      - name: Report branded check to Vitryc GitHub App or fallback PR comment
         if: >-
           github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
@@ -83,10 +83,33 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           VITRYC_STUDIO_URL: ${{ vars.VITRYC_STUDIO_URL }}
+          VITRYC_API_KEY: ${{ secrets.VITRYC_API_KEY }}
         run: |
           set -eu
-          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" > /tmp/pr-comments.json
-          comment_id=$(python -B -c '
+          delivered_via_app="false"
+          if [ -n "${VITRYC_STUDIO_URL:-}" ] && [ -n "${VITRYC_API_KEY:-}" ]; then
+            delivered_via_app=$(python -B -c '
+          import json, os, urllib.request
+          record = open("/tmp/vitryc-ci-record.json", encoding="utf-8").read()
+          payload = json.dumps({
+              "query": "mutation Report($r: String!) { reportCiCheck(recordJson: $r) { delivered mode title detailsUrl } }",
+              "variables": {"r": record},
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              os.environ["VITRYC_STUDIO_URL"].rstrip("/") + "/api/auth/graphql",
+              data=payload,
+              headers={"Content-Type": "application/json", "x-api-key": os.environ["VITRYC_API_KEY"]},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+              res = (data.get("data") or {}).get("reportCiCheck") or {}
+              print("true" if res.get("delivered") else "false")
+          ')
+          fi
+          if [ "${delivered_via_app}" != "true" ]; then
+            gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" > /tmp/pr-comments.json
+            comment_id=$(python -B -c '
           import json
           pages = json.load(open("/tmp/pr-comments.json", encoding="utf-8"))
           comments = [c for page in pages for c in (page if isinstance(page, list) else [])]
@@ -96,16 +119,17 @@ jobs:
               open("/tmp/existing-comment.md", "w", encoding="utf-8").write(hit["body"])
               print(hit["id"])
           ')
-          python -B -m examples.ci_dogfood render \
-            --record /tmp/vitryc-ci-record.json \
-            --existing-body /tmp/existing-comment.md \
-            --out /tmp/vitryc-pr-comment.md
-          if [ -n "${comment_id}" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
-              -F body=@/tmp/vitryc-pr-comment.md >/dev/null
-          else
-            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-              -F body=@/tmp/vitryc-pr-comment.md >/dev/null
+            python -B -m examples.ci_dogfood render \
+              --record /tmp/vitryc-ci-record.json \
+              --existing-body /tmp/existing-comment.md \
+              --out /tmp/vitryc-pr-comment.md
+            if [ -n "${comment_id}" ]; then
+              gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" \
+                -F body=@/tmp/vitryc-pr-comment.md >/dev/null
+            else
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+                -F body=@/tmp/vitryc-pr-comment.md >/dev/null
+            fi
           fi
 
   images:

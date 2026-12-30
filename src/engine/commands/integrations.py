@@ -14,9 +14,9 @@ def register(add):
     mcp = add("mcp", help="Serve read-only MCP tools over stdio (requires the MCP SDK)")
     mcp.add_argument(
         "--db",
-        type=Path,
+        type=str,
         default=None,
-        help="Optional local SQLite traces DB to expose list_runs, inspect_run, and diff_runs",
+        help="Optional PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) / local traces DB to expose list_runs, inspect_run, diff_runs, and suggest_fixes",
     )
     check = add(
         "check-json", help="Verify a JSON event export or native trace with a configured starter"
