@@ -29,9 +29,6 @@ src/engine/authorization/chains.py
 src/engine/authorization/coverage.py
 src/engine/authorization/once.py
 src/engine/capture.py
-src/engine/execution.py
-src/engine/fork_guard.py
-src/engine/streams.py
 src/engine/commands/__init__.py
 src/engine/commands/cli.py
 src/engine/commands/decisions.py
@@ -43,6 +40,8 @@ src/engine/commands/projects.py
 src/engine/commands/tasks.py
 src/engine/commands/trials.py
 src/engine/commands/workbench.html
+src/engine/execution.py
+src/engine/fork_guard.py
 src/engine/history.py
 src/engine/integrations/__init__.py
 src/engine/integrations/actions.py
@@ -65,6 +64,7 @@ src/engine/journal/operations.py
 src/engine/journal/reviews.py
 src/engine/journal/task_events.py
 src/engine/observation/__init__.py
+src/engine/observation/binding.py
 src/engine/observation/claims.py
 src/engine/observation/commands.py
 src/engine/observation/compare.py
@@ -96,6 +96,7 @@ src/engine/sdk/receipt.py
 src/engine/sdk/scorecard.py
 src/engine/sdk/tasks.py
 src/engine/settings.py
+src/engine/streams.py
 src/engine/tuning.py
 src/engine/types.py
 src/engine/use_cases/__init__.py
@@ -131,9 +132,9 @@ tests/engine/sdk/test_capture.py
 tests/engine/sdk/test_differential.py
 tests/engine/sdk/test_execution_fork.py
 tests/engine/sdk/test_localization.py
+tests/engine/sdk/test_mcp.py
 tests/engine/sdk/test_model_matrix.py
 tests/engine/sdk/test_phase6_integrity.py
-tests/engine/sdk/test_mcp.py
 tests/engine/sdk/test_playback_sdk.py
 tests/engine/sdk/test_receipt.py
 tests/engine/sdk/test_review_sdk.py

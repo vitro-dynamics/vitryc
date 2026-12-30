@@ -23,6 +23,7 @@ WORKDIR /kit
 COPY lab/__init__.py lab/__init__.py
 COPY lab/neural/ lab/neural/
 COPY src/engine/adapters.py src/engine/adapters.py
+COPY src/engine/observation/binding.py src/engine/observation/binding.py
 COPY --from=web /web/dist/Neural.html src/studio/web/dist/Neural.html
 RUN python -B -m lab.neural.package
 
