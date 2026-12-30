@@ -8,6 +8,7 @@ services:
     command: ["--config", "/vitryc/vitryc.json", "--home", "/data/workspace", "start", "--no-demo", "--port", "8129", "--db", "/data/runs.sqlite3"]
     environment:
       VITRYC_HIDE_OWNER_TOKEN: "1"
+      VITRYC_LOCAL_MODE: "0"
       VITRYC_REVIEW_DIR: /data/reviews
     ports:
       - "127.0.0.1:8129:8129"

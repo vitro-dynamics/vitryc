@@ -17,6 +17,7 @@ from vitryc.integrations.connectors import EventExport, GitHubRun
 class Studio:
     home: str = "~/.local/share/vitryc-studio"
     port: int = 0
+    local_first: bool = True
     organization: str = "Local workspace"
     project: str = "Investigation lab"
     empty_project: str = "My project"
@@ -73,6 +74,7 @@ class Settings:
             starters=list(self.starters),
             pollMs=self.studio.poll_ms,
             requestTimeoutMs=self.studio.request_timeout_ms,
+            localFirst=self.studio.local_first,
         )
 
 

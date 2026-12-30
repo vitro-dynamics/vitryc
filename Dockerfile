@@ -58,12 +58,12 @@ FROM python-base AS studio
 ENV HOME=/data \
     VITRYC_STUDIO_BIND=0.0.0.0
 RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
-    && chmod 700 /data \
-    && mkdir -p /data/.local/share/vitryc-studio /data/.vitryc /data/reviews \
+    && mkdir -p /data/.local/share /data/.vitryc /data/reviews \
+    && chmod 700 /data /data/.local /data/.local/share /data/.vitryc /data/reviews \
     && chown -R vitryc:vitryc /data
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json ./
-COPY examples/registry_agent.py examples/registry_agent.py
+COPY examples/registry_agent.py examples/stress_chain.py examples/
 COPY examples/integrations/outcome_review.py examples/integrations/self_host_ai.py examples/integrations/
 # Private checkouts may have 0700/0600 modes. Normalize only packaged code and assets.
 RUN chmod -R u=rwX,go=rX src examples vitryc.json

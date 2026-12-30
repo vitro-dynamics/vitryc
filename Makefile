@@ -5,7 +5,7 @@ CONFIG ?= $(if $(VITRYC_CONFIG),$(VITRYC_CONFIG),vitryc.json)
 PY_RUN := docker compose run --rm --no-deps python
 export SOURCE_DATE_EPOCH := 1577836800
 
-.PHONY: help build up down logs studio studio-sqlite py shell demo verify-math verify-replay test test-core test-studio test-web config
+.PHONY: help build up down logs studio studio-sqlite py shell demo stress verify-math verify-replay test test-core test-studio test-web test-server config
 
 .PHONY: neural-lab
 
@@ -29,6 +29,8 @@ help:
 	@echo 'make py CMD="..."   Run any Python command inside the local Python container'
 	@echo 'make shell          Open an interactive bash shell inside the Python container'
 	@echo 'make demo           Run the Fork & Replay + offline workflows demos in Docker'
+	@echo 'make stress         Stress-test 20-step production agent chains & auto-localization in Docker'
+	@echo 'make test-server    Run TypeScript GraphQL + Better Auth (orgs + API keys) tests'
 	@echo 'make verify-math    Run lab formal policy math checks in Docker'
 	@echo 'make verify-replay  Check Fork & Replay against its model and a live Studio in Docker'
 	@echo 'make test           Run all engine, Studio API, and web tests in Docker'
@@ -117,6 +119,12 @@ shell:
 demo:
 	$(PY_RUN) -m examples.devtools_fork_demo
 	$(PY_RUN) -m examples.workflows
+
+stress:
+	$(PY_RUN) -m examples.stress_chain --chains $${CHAINS:-10}
+
+test-server:
+	cd src/studio/server && npm run check && npm test
 
 verify-math:
 	$(PY_RUN) -m src.engine.rules.verify_policy_numeric

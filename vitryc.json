@@ -2,6 +2,7 @@
   "studio": {
     "home": "~/.local/share/vitryc-studio",
     "port": 8129,
+    "local_first": true,
     "organization": "Local workspace",
     "project": "Investigation lab",
     "empty_project": "My project",

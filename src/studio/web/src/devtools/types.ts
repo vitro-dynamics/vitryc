@@ -91,3 +91,37 @@ export type RunComparison = {
     changed_fields: string[];
   }>;
 };
+
+export type FixSuggestion = {
+  span_id: string;
+  seq: number;
+  name: string;
+  kind: string;
+  effect: string;
+  score: number;
+  reasons: string[];
+  currentOutputJson: string | null;
+  suggestedOverrideJson: string | null;
+};
+
+export type AutoLocalizeTrial = {
+  span_id: string;
+  seq: number;
+  name: string;
+  fork_run_id: string;
+  original_decision: string | null;
+  fork_decision: string | null;
+  original_evidence: string | null;
+  fork_evidence: string | null;
+  replayed_steps: number;
+  blocked_writes: number;
+  resolved: boolean;
+};
+
+export type AutoLocalizeResult = {
+  run_id: string;
+  span_count: number;
+  suspects: FixSuggestion[];
+  tested: AutoLocalizeTrial[];
+  confirmed: AutoLocalizeTrial | null;
+};

@@ -171,6 +171,18 @@ def assets() -> dict[str, Path]:
     return paths
 
 
+def local_first_enabled(settings: Settings) -> bool:
+    """Default to zero-friction loopback mode unless overridden by config or env."""
+    env_flag = os.getenv("VITRYC_LOCAL_MODE", "").strip().lower()
+    if env_flag in ("0", "false", "off"):
+        return False
+    if env_flag in ("1", "true", "on"):
+        return True
+    if os.getenv("VITRYC_HIDE_OWNER_TOKEN") == "1":
+        return False
+    return bool(settings.studio.local_first)
+
+
 def serve(
     store: Any,
     profile: Profile,
@@ -183,19 +195,23 @@ def serve(
         client = electric() if profile.external else None
         if client:
             resources.enter_context(client)
+        is_local_first = local_first_enabled(store.settings)
         host = resources.enter_context(
             Server(
                 store, assets(), port, client, executions=executions, runners=runners,
                 runner_owner=(profile.project, profile.token) if runners is not None else None,
                 experiments=Experiments.configured(profile.project),
+                local_owner_token=profile.token if is_local_first else None,
             )
         )
         print(f"Vitryc Studio {BUILD} · {host.url}")
         print(f"Local project: {profile.project}")
+        if is_local_first:
+            print("Local-first mode active: Studio signs in automatically on loopback (set studio.local_first=false or VITRYC_LOCAL_MODE=0 to require manual sign-in).")
         if os.getenv("VITRYC_HIDE_OWNER_TOKEN") == "1":
             print("Owner token omitted. Retrieve it privately from the installation profile.")
         else:
-            print("Keep this terminal private. Paste this owner token into Studio:")
+            print("Keep this terminal private. Owner token for CLI / GraphQL:")
             print(profile.token)
         if runners is not None:
             print(f"GraphQL: {host.url}/api/projects/{profile.project}/graphql (owner token required)")
@@ -278,13 +294,16 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
         exec_store = ExecutionStore(db_path)
         try:
             if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty and not args.no_demo:
-                from examples import registry_agent
+                from examples import registry_agent, stress_chain
                 from vitryc.execution import RUNNERS
 
                 RUNNERS.register("release-check", registry_agent.run)
+                if RUNNERS.get(stress_chain.RUNNER_NAME) is None:
+                    RUNNERS.register(stress_chain.RUNNER_NAME, stress_chain.run)
                 if store.settings.studio.seed_examples and not exec_store.list_runs(limit=1):
                     seed_devtools_runs(exec_store)
                     registry_agent.record(exec_store)
+                    stress_chain.record(exec_store)
             serve(store, profile, args.port, executions=exec_store)
         finally:
             exec_store.close()

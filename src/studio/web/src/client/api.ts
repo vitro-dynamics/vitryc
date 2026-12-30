@@ -42,6 +42,36 @@ export const tour: Record<string, unknown> | null = sample
   ? JSON.parse(sample)
   : null;
 
+/** Probe loopback local-first auto-session (returns null when disabled or in team/self-host mode). */
+export async function fetchLocalSession(
+  signal?: AbortSignal,
+): Promise<{ mode: string; token: string } | null> {
+  if (tour) return null;
+  try {
+    const response = await fetch("/api/local-session", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      credentials: "same-origin",
+      redirect: "error",
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => undefined);
+    if (
+      isRecord(data) &&
+      data.mode === "local-first" &&
+      typeof data.token === "string" &&
+      data.token.length > 0
+    ) {
+      return { mode: data.mode, token: data.token };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** The only holder of the access token. It is never written to storage, URLs or logs. */
 export class Api {
   readonly #token: string;
@@ -335,6 +365,22 @@ export class Api {
           { o: original, e: experiment },
         );
         return unpackComparison(data.compareRuns);
+      },
+      suggestFixes: async (runId: string, limit = 5) => {
+        const data = await this.#graphql(
+          base,
+          `query Suggest($id: ID!, $limit: Int) { suggestFixes(runId: $id, limit: $limit) { span_id seq name kind effect score reasons currentOutputJson suggestedOverrideJson } }`,
+          { id: runId, limit },
+        );
+        return Array.isArray(data.suggestFixes) ? data.suggestFixes : [];
+      },
+      autoLocalize: async (runId: string, maxCandidates = 3) => {
+        const data = await this.#graphql(
+          base,
+          `mutation AutoLoc($id: ID!, $max: Int) { autoLocalize(runId: $id, maxCandidates: $max) { run_id span_count suspects { span_id seq name kind effect score reasons currentOutputJson suggestedOverrideJson } tested { span_id seq name fork_run_id original_decision fork_decision original_evidence fork_evidence replayed_steps blocked_writes resolved } confirmed { span_id seq name fork_run_id original_decision fork_decision original_evidence fork_evidence replayed_steps blocked_writes resolved } } }`,
+          { id: runId, max: maxCandidates },
+        );
+        return isRecord(data.autoLocalize) ? data.autoLocalize : null;
       },
       electricStatus: async () => {
         const data = await this.#graphql(

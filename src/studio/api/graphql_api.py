@@ -48,6 +48,8 @@ type Query {
     run(id: ID!): ExecutionRun!
     """Side-by-side comparison between an original run and a forked experiment."""
     compareRuns(original: ID!, experiment: ID!): RunComparison!
+    """Rank suspect upstream steps and propose ready-to-apply overrides for a trace."""
+    suggestFixes(runId: ID!, limit: Int): [FixSuggestion!]!
     """Null unless the recording matches a question configured by the operator."""
     differential(runId: ID!, branches: [ID!]! = [], at: Int, known: Int): Differential
     """Recompute with independent local records. Never executes the agent."""
@@ -233,6 +235,43 @@ type ForkRunResult {
     comparison: RunComparison!
 }
 
+"""Ranked suspect upstream step and concrete suggested counterfactual override."""
+type FixSuggestion {
+    span_id: ID!
+    seq: Int!
+    name: String!
+    kind: String!
+    effect: String!
+    score: Int!
+    reasons: [String!]!
+    currentOutputJson: String
+    suggestedOverrideJson: String
+}
+
+"""One guarded counterfactual fork executed during automated localization (0 live writes)."""
+type AutoLocalizeTrial {
+    span_id: ID!
+    seq: Int!
+    name: String!
+    fork_run_id: ID!
+    original_decision: String
+    fork_decision: String
+    original_evidence: String
+    fork_evidence: String
+    replayed_steps: Int!
+    blocked_writes: Int!
+    resolved: Boolean!
+}
+
+"""Automated suspect ranking and guarded counterfactual confirmation result."""
+type AutoLocalizeResult {
+    run_id: ID!
+    span_count: Int!
+    suspects: [FixSuggestion!]!
+    tested: [AutoLocalizeTrial!]!
+    confirmed: AutoLocalizeTrial
+}
+
 """Project-scoped write operations (role-checked server-side)."""
 type Mutation {
     """Submit a metadata-only execution capture (writer or owner)."""
@@ -245,6 +284,8 @@ type Mutation {
     manageMember(input: MemberMutationInput!): MemberMutationResult!
     """Fork a recorded agent run from a step with cassette replay and write-tool guardrails (reviewer or owner)."""
     forkRun(runId: ID!, input: ForkRunInput!): ForkRunResult!
+    """Rank suspect steps and run guarded forks (0 live writes) to confirm which step resolves a violation."""
+    autoLocalize(runId: ID!, maxCandidates: Int): AutoLocalizeResult!
     """Bounded control-first requests against the server's model allowlist."""
     modelMatrix(runId: ID!, spanId: ID!, models: [String!]!, repeats: Int! = 2, at: Int!, known: Int!): ModelMatrix!
     """Two reversed rounds of control, same-value sham and candidate edit."""
@@ -344,6 +385,7 @@ _MUTATION_ROLES: dict[str, set[str]] = {
     "submitReview": {"owner", "reviewer"},
     "manageMember": {"owner"},
     "forkRun": {"owner", "reviewer"},
+    "autoLocalize": {"owner", "reviewer"},
     "modelMatrix": {"owner", "reviewer"},
     "localize": {"owner", "reviewer"},
     "issueReceipt": {"owner", "reviewer"},

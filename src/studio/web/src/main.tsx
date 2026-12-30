@@ -1,7 +1,7 @@
-import { Component, useState, type FormEvent, type ReactNode } from "react";
+import { Component, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
-import { Api, ApiError, tour } from "./client/api";
+import { Api, ApiError, fetchLocalSession, tour } from "./client/api";
 import { useTheme, type Theme } from "./workspace/hooks";
 import { createStudioRouter } from "./workspace/router";
 import { Session } from "./workspace/session";
@@ -199,10 +199,36 @@ function App() {
     return { api: new Api(""), me, serial: 0 };
   });
   const [notice, setNotice] = useState("");
+  const [signedOut, setSignedOut] = useState(false);
   const [theme, toggle] = useTheme();
   const themeButton = <ThemeButton theme={theme} toggle={toggle} />;
+
+  // Zero-friction local-first bootstrap on loopback (skips token paste unless disabled or signed out).
+  useEffect(() => {
+    if (session || tour || signedOut) return;
+    const controller = new AbortController();
+    void (async () => {
+      const local = await fetchLocalSession(controller.signal);
+      if (!local || controller.signal.aborted) return;
+      const api = new Api(local.token);
+      try {
+        const me = await api.me();
+        if (controller.signal.aborted) {
+          api.close();
+          return;
+        }
+        setNotice("");
+        setSession({ api, me, serial: ++serial });
+      } catch {
+        api.close();
+      }
+    })();
+    return () => controller.abort();
+  }, [session, signedOut]);
+
   const leave = (message: string) => {
     window.history.replaceState(null, "", window.location.pathname);
+    setSignedOut(true);
     setNotice(message);
     setSession(null);
   };
@@ -212,6 +238,7 @@ function App() {
         notice={notice}
         themeButton={themeButton}
         onReady={(api, me) => {
+          setSignedOut(false);
           setNotice("");
           setSession({ api, me, serial: ++serial });
         }}

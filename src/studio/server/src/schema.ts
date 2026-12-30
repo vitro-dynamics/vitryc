@@ -4,8 +4,10 @@
  * Single source of truth for Query, Mutation, and Subscription (GraphQL-over-SSE)
  * plus embedded SDL documentation via printSchema(schema).
  */
+import type { IncomingMessage } from "node:http";
 import SchemaBuilder from "@pothos/core";
 import { printSchema } from "graphql";
+import type { ApiKeySummary, AuthIdentity, OrgSummary, StudioAuth } from "./auth.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
 import type { EngineComparison, EngineRun, EngineSpan, PythonEngineWorker } from "./worker.ts";
 
@@ -15,6 +17,43 @@ export interface StudioContext {
   electricOrigin: string | null;
   worker: PythonEngineWorker;
   events: ProjectEventBus;
+  auth: StudioAuth;
+  identity: AuthIdentity;
+  req: IncomingMessage;
+}
+
+export interface EngineFixSuggestion {
+  span_id: string;
+  seq: number;
+  name: string;
+  kind: string;
+  effect: string;
+  score: number;
+  reasons: string[];
+  currentOutputJson: string | null;
+  suggestedOverrideJson: string | null;
+}
+
+export interface EngineAutoLocalizeTrial {
+  span_id: string;
+  seq: number;
+  name: string;
+  fork_run_id: string;
+  original_decision: string | null;
+  fork_decision: string | null;
+  original_evidence: string | null;
+  fork_evidence: string | null;
+  replayed_steps: number;
+  blocked_writes: number;
+  resolved: boolean;
+}
+
+export interface EngineAutoLocalizeResult {
+  run_id: string;
+  span_count: number;
+  suspects: EngineFixSuggestion[];
+  tested: EngineAutoLocalizeTrial[];
+  confirmed: EngineAutoLocalizeTrial | null;
 }
 
 const builder = new SchemaBuilder<{
@@ -160,9 +199,155 @@ const ContractSummaryType = builder
     }),
   });
 
+const OrganizationType = builder.objectRef<OrgSummary>("Organization").implement({
+  description: "Better Auth organization workspace.",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name"),
+    slug: t.exposeString("slug"),
+    role: t.exposeString("role"),
+  }),
+});
+
+const ApiKeyRecordType = builder.objectRef<ApiKeySummary>("ApiKeyRecord").implement({
+  description: "Scoped vitryc_ API key issued via the Better Auth apiKey plugin (secret never stored in plaintext).",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    name: t.exposeString("name", { nullable: true }),
+    prefix: t.exposeString("prefix", { nullable: true }),
+    start: t.exposeString("start", { nullable: true }),
+    enabled: t.exposeBoolean("enabled"),
+    createdAt: t.exposeString("createdAt"),
+    expiresAt: t.exposeString("expiresAt", { nullable: true }),
+    role: t.exposeString("role"),
+    organizationId: t.exposeID("organizationId", { nullable: true }),
+  }),
+});
+
+const CreatedApiKeyType = builder
+  .objectRef<{ key: string; record: ApiKeySummary }>("CreatedApiKey")
+  .implement({
+    description: "Newly generated Better Auth API key (the full key is returned once).",
+    fields: (t) => ({
+      key: t.exposeString("key"),
+      record: t.field({ type: ApiKeyRecordType, resolve: (r) => r.record }),
+    }),
+  });
+
+const ViewerType = builder
+  .objectRef<{
+    authenticated: boolean;
+    mode: string;
+    localFirst: boolean;
+    userId: string | null;
+    email: string | null;
+    name: string;
+    role: string;
+    activeOrganizationId: string | null;
+    activeOrganizationSlug: string | null;
+    organizations: OrgSummary[];
+  }>("Viewer")
+  .implement({
+    description: "Active authenticated viewer, Better Auth organizations, and local-first mode status.",
+    fields: (t) => ({
+      authenticated: t.exposeBoolean("authenticated"),
+      mode: t.exposeString("mode"),
+      localFirst: t.exposeBoolean("localFirst"),
+      userId: t.exposeID("userId", { nullable: true }),
+      email: t.exposeString("email", { nullable: true }),
+      name: t.exposeString("name"),
+      role: t.exposeString("role"),
+      activeOrganizationId: t.exposeID("activeOrganizationId", { nullable: true }),
+      activeOrganizationSlug: t.exposeString("activeOrganizationSlug", { nullable: true }),
+      organizations: t.field({ type: [OrganizationType], resolve: (v) => v.organizations }),
+    }),
+  });
+
+const FixSuggestionType = builder.objectRef<EngineFixSuggestion>("FixSuggestion").implement({
+  description: "Ranked suspect upstream step and concrete suggested counterfactual override for a trace.",
+  fields: (t) => ({
+    span_id: t.exposeID("span_id"),
+    seq: t.exposeInt("seq"),
+    name: t.exposeString("name"),
+    kind: t.exposeString("kind"),
+    effect: t.exposeString("effect"),
+    score: t.exposeInt("score"),
+    reasons: t.exposeStringList("reasons"),
+    currentOutputJson: t.exposeString("currentOutputJson", { nullable: true }),
+    suggestedOverrideJson: t.exposeString("suggestedOverrideJson", { nullable: true }),
+  }),
+});
+
+const AutoLocalizeTrialType = builder.objectRef<EngineAutoLocalizeTrial>("AutoLocalizeTrial").implement({
+  description: "One guarded counterfactual fork executed during automated localization (0 live writes).",
+  fields: (t) => ({
+    span_id: t.exposeID("span_id"),
+    seq: t.exposeInt("seq"),
+    name: t.exposeString("name"),
+    fork_run_id: t.exposeID("fork_run_id"),
+    original_decision: t.exposeString("original_decision", { nullable: true }),
+    fork_decision: t.exposeString("fork_decision", { nullable: true }),
+    original_evidence: t.exposeString("original_evidence", { nullable: true }),
+    fork_evidence: t.exposeString("fork_evidence", { nullable: true }),
+    replayed_steps: t.exposeInt("replayed_steps"),
+    blocked_writes: t.exposeInt("blocked_writes"),
+    resolved: t.exposeBoolean("resolved"),
+  }),
+});
+
+const AutoLocalizeResultType = builder.objectRef<EngineAutoLocalizeResult>("AutoLocalizeResult").implement({
+  description: "Automated suspect ranking and guarded counterfactual confirmation for multi-step traces.",
+  fields: (t) => ({
+    run_id: t.exposeID("run_id"),
+    span_count: t.exposeInt("span_count"),
+    suspects: t.field({ type: [FixSuggestionType], resolve: (r) => r.suspects }),
+    tested: t.field({ type: [AutoLocalizeTrialType], resolve: (r) => r.tested }),
+    confirmed: t.field({ type: AutoLocalizeTrialType, nullable: true, resolve: (r) => r.confirmed }),
+  }),
+});
+
 builder.queryType({
   description: "Project-scoped read operations backed by the local Vitryc engine.",
   fields: (t) => ({
+    viewer: t.field({
+      type: ViewerType,
+      description: "Active Better Auth viewer, organizations, and local-first mode status.",
+      resolve: async (_root, _args, ctx) => {
+        const organizations = await ctx.auth.listOrganizations(ctx.req, ctx.identity);
+        return {
+          authenticated: ctx.identity.authenticated,
+          mode: ctx.identity.mode,
+          localFirst: ctx.auth.localFirst,
+          userId: ctx.identity.userId,
+          email: ctx.identity.email,
+          name: ctx.identity.name,
+          role: ctx.identity.role,
+          activeOrganizationId: ctx.identity.organizationId,
+          activeOrganizationSlug: ctx.identity.organizationSlug,
+          organizations,
+        };
+      },
+    }),
+    apiKeys: t.field({
+      type: [ApiKeyRecordType],
+      description: "Active Better Auth API keys for this viewer/organization.",
+      resolve: (_root, _args, ctx) => ctx.auth.listApiKeys(ctx.req, ctx.identity),
+    }),
+    suggestFixes: t.field({
+      type: [FixSuggestionType],
+      description: "Rank suspect upstream spans and propose concrete overrides for a trace.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        limit: t.arg.int({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.worker.call<EngineFixSuggestion[]>({
+          op: "suggest_fixes",
+          db: ctx.db,
+          runId: String(args.runId),
+          limit: args.limit ?? 5,
+        }),
+    }),
     contracts: t.field({
       type: [ContractSummaryType],
       description: "Declarative business-rule contracts available for verification.",
@@ -229,6 +414,66 @@ builder.queryType({
 builder.mutationType({
   description: "Project-scoped write operations (writes fail-closed unless explicitly opted in).",
   fields: (t) => ({
+    createOrganization: t.field({
+      type: OrganizationType,
+      description: "Create a new Better Auth organization workspace.",
+      args: {
+        name: t.arg.string({ required: true }),
+        slug: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.createOrganization(ctx.req, ctx.identity, args.name, args.slug ?? undefined),
+    }),
+    setActiveOrganization: t.field({
+      type: OrganizationType,
+      description: "Switch the active Better Auth organization for this session.",
+      args: {
+        organizationId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.setActiveOrganization(ctx.req, ctx.identity, String(args.organizationId)),
+    }),
+    createApiKey: t.field({
+      type: CreatedApiKeyType,
+      description: "Generate a new scoped vitryc_ API key via Better Auth apiKey plugin.",
+      args: {
+        name: t.arg.string({ required: true }),
+        role: t.arg.string({ required: false }),
+        expiresInDays: t.arg.int({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.createApiKey(ctx.identity, {
+          name: args.name,
+          role: args.role ?? "owner",
+          expiresInDays: args.expiresInDays ?? null,
+        }),
+    }),
+    revokeApiKey: t.field({
+      type: "Boolean",
+      description: "Revoke a Better Auth API key immediately.",
+      args: {
+        keyId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, args, ctx) => ctx.auth.revokeApiKey(ctx.req, ctx.identity, String(args.keyId)),
+    }),
+    autoLocalize: t.field({
+      type: AutoLocalizeResultType,
+      description: "Automatically rank suspect steps and run guarded forks (0 live writes) to confirm which step fixes the violation.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        maxCandidates: t.arg.int({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const result = await ctx.worker.call<EngineAutoLocalizeResult>({
+          op: "auto_localize",
+          db: ctx.db,
+          runId: String(args.runId),
+          maxCandidates: args.maxCandidates ?? 3,
+        });
+        ctx.events.publish(ctx.project, "run.localized");
+        return result;
+      },
+    }),
     forkRun: t.field({
       type: ForkRunResultType,
       description: "Fork a recorded agent run with cassette replay and fail-closed write guardrails.",
