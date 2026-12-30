@@ -2,7 +2,7 @@
  * GraphQL Yoga HTTP Server with Pothos Resolver-Driven Schema, native GraphQL-over-SSE
  * Subscriptions, embedded SDL documentation, and bounded Python Engine Worker dispatch.
  */
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createYoga } from "graphql-yoga";
 import {
   createStudioAuth,
@@ -25,9 +25,12 @@ export interface StudioServerOptions {
   localFirst?: boolean;
   /** Better Auth storage & cookie configuration. */
   auth?: AuthConfig;
+  /** Optional upstream Studio backend (e.g. http://studio:8129 in Docker) for unified gateway mode. */
+  upstreamOrigin?: string | null;
 }
 
 const PROJECT_GQL = /^\/api\/projects\/([^/]+)\/graphql(\/schema)?$/;
+const AUTH_GQL = /^\/api\/auth\/graphql(\/schema)?$/;
 const PROJECT_SLUG = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -37,6 +40,37 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Cache-Control": "no-store",
 };
+
+function proxyToUpstream(
+  req: IncomingMessage,
+  res: ServerResponse,
+  upstreamOrigin: string,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const target = new URL(req.url ?? "/", upstreamOrigin);
+    const headers: Record<string, string | string[] | undefined> = { ...req.headers };
+    // Preserve local Host/Origin so upstream Studio's host-pinning check succeeds.
+    if (!headers.host) headers.host = target.host;
+    const proxyReq = httpRequest(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        port: target.port || (target.protocol === "https:" ? 443 : 80),
+        method: req.method,
+        path: `${target.pathname}${target.search}`,
+        headers,
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
+        proxyRes.pipe(res);
+        proxyRes.on("end", () => resolve());
+        proxyRes.on("error", reject);
+      },
+    );
+    proxyReq.on("error", reject);
+    req.pipe(proxyReq);
+  });
+}
 
 const DEFAULT_GRAPHIQL_QUERY = `# Vitryc GraphQL Explorer (Pothos + GraphQL Yoga · Query, Mutation & SSE Subscriptions)
 
@@ -114,10 +148,52 @@ export function createStudioServer(opts: StudioServerOptions): {
         return;
       }
 
+      // Dedicated Better Auth + DevTools Pothos GraphQL route (/api/auth/graphql)
+      const authGqlMatch = AUTH_GQL.exec(url.pathname);
+      if (authGqlMatch) {
+        const isSchema = Boolean(authGqlMatch[1]);
+        const acceptHtml = (req.headers.accept ?? "").includes("text/html");
+        const isExplorer =
+          req.method === "GET" && acceptHtml && !isSchema && !url.searchParams.has("query");
+        const identity = await auth.resolveRequest(req);
+        if (!identity.authenticated && !isExplorer) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Unauthorized" }));
+          return;
+        }
+        if (isSchema && req.method === "GET") {
+          res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end(schemaSdl);
+          return;
+        }
+        await yoga(req, res, {
+          project: identity.organizationSlug ?? "default",
+          db: opts.db,
+          electricOrigin: opts.electricOrigin ?? null,
+          worker,
+          events,
+          auth,
+          identity,
+          req,
+        });
+        return;
+      }
+
       // Mount Better Auth HTTP endpoints (/api/auth/*) for team sign-in, orgs & API keys.
       if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
         await auth.ready;
         await auth.handler(req, res);
+        return;
+      }
+
+      // Unified gateway mode: forward Studio UI, Cases, Electric shapes & upstream routes to Studio backend.
+      if (opts.upstreamOrigin) {
+        if (url.pathname === "/api/local-session" && !auth.localFirst) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Local-first auto-session is disabled" }));
+          return;
+        }
+        await proxyToUpstream(req, res, opts.upstreamOrigin);
         return;
       }
 
@@ -179,6 +255,7 @@ export function createStudioServer(opts: StudioServerOptions): {
   });
 
   server.on("close", () => {
+    worker.close();
     void auth.close();
   });
 

@@ -68,6 +68,29 @@ services:
       VITRYC_STUDIO_DSN: postgresql://${VITRYC_PG_USER:-vitryc}:${VITRYC_PG_PASSWORD:-vitryc}@postgres:5432/${VITRYC_PG_DB:-vitryc}
       VITRYC_ELECTRIC_URL: http://electric:3000
       VITRYC_TRACES_DB: /data/.vitryc/traces.sqlite3
+    volumes:
+      - studio_data:/data
+
+  # Unified TypeScript Better Auth (organizations + vitryc_ API keys) + Pothos GraphQL Gateway
+  gateway:
+    build:
+      context: .
+      target: gateway
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      studio:
+        condition: service_started
+    environment:
+      VITRYC_STUDIO_BIND: "0.0.0.0"
+      VITRYC_STUDIO_PORT: "8129"
+      VITRYC_UPSTREAM_URL: http://studio:8129
+      VITRYC_STUDIO_DSN: postgresql://${VITRYC_PG_USER:-vitryc}:${VITRYC_PG_PASSWORD:-vitryc}@postgres:5432/${VITRYC_PG_DB:-vitryc}
+      VITRYC_ELECTRIC_URL: http://electric:3000
+      VITRYC_TRACES_DB: /data/.vitryc/traces.sqlite3
+      VITRYC_AUTH_DB: /data/.vitryc/auth.sqlite3
+      BETTER_AUTH_URL: http://127.0.0.1:${VITRYC_STUDIO_PORT:-8129}
     ports:
       - "127.0.0.1:${VITRYC_STUDIO_PORT:-8129}:8129"
     volumes:

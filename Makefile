@@ -95,11 +95,11 @@ verify-head:
 	  --run-id "$$RUN_ID" --attempt "$$ATTEMPT"
 
 build:
-	docker compose build studio python
+	docker compose build studio gateway python
 
 up:
 	docker compose up -d --build
-	@echo 'Studio is starting on http://127.0.0.1:8129 — run `make logs` to view the owner token.'
+	@echo 'Studio (Better Auth + GraphQL Gateway) is starting on http://127.0.0.1:8129 — local-first mode opens automatically.'
 
 down:
 	docker compose down
@@ -108,7 +108,7 @@ logs:
 	docker compose logs -f studio
 
 studio-sqlite:
-	docker compose run --rm --no-deps --service-ports -e VITRYC_STUDIO_DSN= -e VITRYC_ELECTRIC_URL= studio
+	docker compose run --rm --no-deps --publish 127.0.0.1:8129:8129 -e VITRYC_STUDIO_DSN= -e VITRYC_ELECTRIC_URL= studio
 
 py:
 	$(PY_RUN) $(CMD)

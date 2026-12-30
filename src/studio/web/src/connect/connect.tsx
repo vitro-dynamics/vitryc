@@ -1,4 +1,5 @@
 import { Members } from "./members";
+import { BetterAuthPanel } from "./auth_panel";
 import notices from "../../THIRD_PARTY.txt";
 import { href } from "../workspace/hooks";
 import { showTools, OfflineTools } from "./tools";
@@ -135,6 +136,7 @@ submit(
           </details>
         </div>
         <div>
+          <BetterAuthPanel />
           {project.role === "owner" && <Members />}
           <section className="panel">
             <header>

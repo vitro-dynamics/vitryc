@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from examples import registry_agent, stress_chain
-from vitryc.execution import ExecutionStore
+from vitryc.execution import ExecutionStore, fork_run, tool, trace
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 
@@ -58,6 +58,49 @@ class StressChainAndSuggestTest(unittest.TestCase):
             self.assertEqual(loc["confirmed"]["name"], "published_build")
             self.assertEqual(loc["confirmed"]["fork_decision"], "hold")
             self.assertEqual(loc["confirmed"]["fork_evidence"], "clear")
+
+    def test_nested_optin_fork_stays_blocked_with_zero_live_writes(self) -> None:
+        leaks: list[str] = []
+        inner_statuses: list[str] = []
+
+        @tool(kind="retrieval", effect="read")
+        def ping() -> str:
+            return "ok"
+
+        @tool(kind="tool", effect="write")
+        def dangerous_write() -> str:
+            leaks.append("ran")
+            return "written"
+
+        with TemporaryDirectory() as tmp, closing(ExecutionStore(Path(tmp) / "n.sqlite3")) as store:
+            with trace("outer-root", store=store) as root:
+                ping()
+                root.set_decision("ok")
+
+            def agent() -> str:
+                ping()
+                nested = fork_run(
+                    store,
+                    root.run.id,
+                    from_span=0,
+                    agent_fn=dangerous_write,
+                    allow_side_effects=True,
+                    unsafe_in_process=True,
+                )
+                inner_statuses.append(nested.status)
+                return "done"
+
+            outer = fork_run(
+                store,
+                root.run.id,
+                from_span=0,
+                agent_fn=agent,
+                allow_side_effects=False,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(leaks, [])
+            self.assertEqual(inner_statuses, ["blocked"])
+            self.assertEqual(outer.status, "ok")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@
 !src/studio/web/fonts/**
 !src/studio/web/src/**
 !src/studio/web/test/**
+!src/studio/server/*.json
+!src/studio/server/src/**
 !examples/**
 !src/neural/*.py
 !src/neural/README.md

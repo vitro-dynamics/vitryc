@@ -10,6 +10,7 @@ const authDbPath = resolve(process.env.VITRYC_AUTH_DB ?? ".vitryc/auth.sqlite3")
 const databaseUrl = process.env.VITRYC_STUDIO_DSN?.trim() || null;
 const token = process.env.VITRYC_TOKEN;
 const electricOrigin = process.env.VITRYC_ELECTRIC_URL ?? null;
+const upstreamOrigin = process.env.VITRYC_UPSTREAM_URL?.trim() || null;
 const { localFirst, defaultOrgName } = readLocalFirstConfig();
 
 if (!databaseUrl) {
@@ -20,6 +21,7 @@ const { server } = createStudioServer({
   db,
   token,
   electricOrigin,
+  upstreamOrigin,
   localFirst,
   auth: {
     authDbPath,
@@ -32,5 +34,8 @@ const { server } = createStudioServer({
 
 server.listen(port, bindHost, () => {
   const mode = localFirst ? "local-first (zero-friction loopback)" : "strict Better Auth / team mode";
-  console.log(`Vitryc GraphQL TS Server (Pothos + Yoga + Better Auth) listening on http://${bindHost}:${port} · ${mode}`);
+  const upstreamNote = upstreamOrigin ? ` · gateway -> ${upstreamOrigin}` : "";
+  console.log(
+    `Vitryc Studio Gateway (Pothos + Yoga + Better Auth) listening on http://${bindHost}:${port} · ${mode}${upstreamNote}`,
+  );
 });

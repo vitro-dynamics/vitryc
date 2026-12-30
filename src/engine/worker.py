@@ -226,7 +226,29 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
         store.close()
 
 
+def _serve_stdio() -> int:
+    """Persistent NDJSON stdio worker loop (avoids cold Python startup per GraphQL call)."""
+    _ensure_builtin_runners()
+    for line in sys.stdin:
+        raw = line.strip()
+        if not raw:
+            continue
+        try:
+            req = json.loads(raw)
+            if not isinstance(req, dict):
+                raise ValueError("Expected JSON object")
+        except Exception as exc:
+            resp: dict[str, Any] = {"ok": False, "code": "BAD_INPUT", "error": str(exc)}
+        else:
+            resp = handle_request(req)
+        sys.stdout.write(json.dumps(resp, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+    return 0
+
+
 def main() -> int:
+    if "--serve" in sys.argv[1:]:
+        return _serve_stdio()
     raw = sys.stdin.read().strip()
     if not raw:
         print(json.dumps({"ok": False, "code": "BAD_INPUT", "error": "Empty request"}))

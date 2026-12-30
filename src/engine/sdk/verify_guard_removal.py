@@ -20,9 +20,9 @@ GUARD, ENGINE, STUDIO = (
     "src/studio/api/devtools.py",
 )
 TESTS = (
-    "tests/engine/sdk/test_fork_guard.py",
-    "tests/engine/sdk/test_phase6_integrity.py",
-    "tests.studio.test_local_studio_e2e.StudioForkIsolationTests",
+    "src.engine.sdk.test_fork_guard",
+    "src.engine.sdk.test_phase6_integrity",
+    "src.studio.test_local_studio_e2e.StudioForkIsolationTests",
 )
 # name: (file, shipped code, code without the guard)
 GUARDS = {
@@ -104,8 +104,10 @@ def passes(change=None):
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         skip = shutil.ignore_patterns("node_modules", "dist", "__pycache__", "*.egg-info")
-        for part in ("src", "lab", "tests"):
+        for part in ("src", "examples"):
             shutil.copytree(ROOT / part, root / part, ignore=skip)
+        if (ROOT / "vitryc.json").is_file():
+            shutil.copy2(ROOT / "vitryc.json", root / "vitryc.json")
         if change is not None:
             file, shipped, broken = change
             text = (root / file).read_text()
@@ -115,7 +117,7 @@ def passes(change=None):
         # Import this copy as ``vitryc``, ahead of any installed one.
         (root / "import").mkdir()
         (root / "import/vitryc").symlink_to(root / "src/engine")
-        env = {**os.environ, "PYTHONPATH": str(root / "import")}
+        env = {**os.environ, "PYTHONPATH": f"{root / 'import'}:{root}"}
         run = [sys.executable, "-B"]
         where = subprocess.run(
             [*run, "-c", "import vitryc.execution as e; print(e.__file__)"],

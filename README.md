@@ -1,8 +1,8 @@
 # Vitryc
 
-**Fork the run. Lock live writes. Verify the fix against real records.**
+**Fork the run. Change one read. Test the fix.**
 
-Vitryc is a local-first counterfactual debugger and verification platform for AI agents from **Vitro Dynamics Limited**. Record an execution once, fork any step with wrapped write tools blocked by default, change one suspect read or model, and check the decision against independent system-of-record facts.
+Vitryc is a local-first debugger for AI agents that take real actions, built by **Vitro Dynamics Limited**. Record a run once, fork from any step with live write tools blocked by default, swap a bad tool result or model, and check every decision against what your records actually showed at that moment.
 
 [64-second film](docs/Vitryc-Fork-the-run.mp4) ·
 [Studio walkthrough](docs/Vitryc-Studio-Walkthrough.mp4) ·
