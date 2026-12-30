@@ -4,7 +4,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "description": "Zero-dependency TypeScript SDK for Vitryc: type-safe policies, Vercel AI SDK middleware, provider-typed instrument(), and write-locked fork/replay.",
-  "homepage": "https://github.com/vitro-dynamics/vitryc#readme",
+  "homepage": "https://vitryc.app",
   "repository": {
     "type": "git",
     "url": "https://github.com/vitro-dynamics/vitryc.git",
