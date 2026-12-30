@@ -44,8 +44,9 @@ COPY pyproject.toml ./
 COPY src/ src/
 RUN pip install --no-cache-dir -e ".[studio,dev]"
 
-# Interactive local Python container (used by `make py`, `make shell`, `make test`, `make demo`)
+# Interactive local Python container (used by `make py`, `make shell`, `make test`, `make demo`, `make verify-studio`)
 FROM python-base AS dev
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json run.py ./
 COPY examples/ examples/
