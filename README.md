@@ -4,7 +4,7 @@
 
 Vitryc is a local-first debugger for AI agents that take real actions, built by **Vitro Dynamics Limited**. Record a run once, fork from any step with live write tools blocked by default, swap a bad tool result or model, and check every decision against what your records actually showed at that moment.
 
-[64-second film](docs/Vitryc-Fork-the-run.mp4) ·
+[48-second film](docs/Vitryc-Fork-the-run.mp4) ·
 [Studio walkthrough](docs/Vitryc-Studio-Walkthrough.mp4) ·
 [Complete-stack overview (MP4)](docs/Vitryc-Product-Overview.mp4) ·
 [Buyer brief (PDF)](docs/Vitryc-Sales-Brochure.pdf) ·

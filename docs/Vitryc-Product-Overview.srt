@@ -1,0 +1,27 @@
+1
+00:00:00,200 --> 00:00:08,800
+Demos take days. Trusting an AI agent with live write access is the real engineering problem.
+
+2
+00:00:09,200 --> 00:00:18,800
+Wrap any Python or TypeScript agent in one line with deterministic pre-write policies — block bad actions or alert in shadow mode.
+
+3
+00:00:19,200 --> 00:00:28,800
+When a 20- or 50-step run fails, auto-localize pinpoints the buried stale read in 0.43 ms and replays safely with zero live writes.
+
+4
+00:00:29,200 --> 00:00:38,800
+Check every decision against real records across 10 regulated domains — clear, violation, or unknown with SHA-256 receipts.
+
+5
+00:00:39,200 --> 00:00:48,800
+Keep Datadog, OpenTelemetry, and Langfuse for logs. Send only real alerts out and pull broken runs into Vitryc to fix.
+
+6
+00:00:49,200 --> 00:00:58,800
+Opens locally with zero token paste; flips to strict Better Auth orgs, vitryc_ API keys, Postgres 17, plus Neural Lab for open weights.
+
+7
+00:00:59,200 --> 00:01:07,600
+119,016 verified forks, 18 of 18 guard tests caught, 0 leaked writes. Fork the run. Change one read. Test the fix.

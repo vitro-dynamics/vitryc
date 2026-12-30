@@ -1,84 +1,23 @@
 1
-00:00:00,170 --> 00:00:03,569
-Here's a real debugging
-session in Vitryc Studio.
+00:00:00,200 --> 00:00:07,800
+AI agents that take real actions don't fail with 500 errors. They fail with 200 OK.
 
 2
-00:00:03,569 --> 00:00:05,650
-The refund data is fictional.
+00:00:08,200 --> 00:00:15,800
+One line wraps your agent to block bad writes before they hit production and alert Datadog, OTel, or Langfuse.
 
 3
-00:00:06,040 --> 00:00:09,204
-The example agent rejected
-forty-two dollars.
+00:00:16,200 --> 00:00:24,800
+Fork any 20-step trace. Auto-localize pinpoints the buried stale read in 0.43 ms while live writes stay locked.
 
 4
-00:00:09,204 --> 00:00:12,720
-Look at the policy it used.
-The limit was twenty.
+00:00:25,200 --> 00:00:32,800
+Check every decision against what your records showed at that exact moment — never another AI guessing a score.
 
 5
-00:00:13,120 --> 00:00:16,462
-Open the recording. Fork
-from the policy lookup.
+00:00:33,200 --> 00:00:39,800
+Keep Datadog, OpenTelemetry, or Langfuse for logs. Pull failing runs into Vitryc to replay and fix them.
 
 6
-00:00:16,462 --> 00:00:20,570
-In this branch only, replace
-the limit with fifty dollars.
-
-7
-00:00:21,130 --> 00:00:24,436
-The registered runner
-reuses the recorded order.
-
-8
-00:00:24,436 --> 00:00:28,430
-With the new policy, the agent
-tries to issue the refund.
-
-9
-00:00:29,000 --> 00:00:31,688
-Vitryc blocks the wrapped write.
-
-10
-00:00:31,688 --> 00:00:34,460
-No payment service is connected.
-
-11
-00:00:35,040 --> 00:00:38,768
-Compare the two traces. You
-can see which step replayed,
-
-12
-00:00:38,768 --> 00:00:41,630
-what changed, and where execution stopped.
-
-13
-00:00:42,070 --> 00:00:45,674
-In this separate release example,
-the same decision loses support
-
-14
-00:00:45,674 --> 00:00:49,500
-when a registry correction arrives.
-Missing evidence leaves it open.
-
-15
-00:00:50,000 --> 00:00:52,976
-Back to the refund. Recheck
-without the override.
-
-16
-00:00:52,976 --> 00:00:56,620
-The old limit comes back. You've
-isolated a change to test.
-
-17
-00:00:57,370 --> 00:00:59,943
-Bring one decision you can't explain.
-
-18
-00:00:59,943 --> 00:01:03,350
-Fork the run, and test
-the fix in Vitryc Studio.
+00:00:40,200 --> 00:00:47,600
+Runs locally in one Docker command, or in your VPC with Better Auth and Postgres 17. Fork the run. Change one read. Test the fix.

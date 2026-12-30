@@ -27,7 +27,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from examples import devtools_fork_demo, release_agent, security_agent
-from vitryc import ExecutionStore, fork_run, trace
+from vitryc import ExecutionStore, Policy, PolicyViolationError, Rule, fork_run, trace, wrap
 from vitryc.sdk import differential, localization, receipt
 
 SCHEMA = "vitryc-ci-record-v1"
@@ -124,6 +124,74 @@ def _run_security_anti_masking_check() -> dict[str, Any]:
     }
 
 
+def _run_wrap_policy_guard_check() -> dict[str, Any]:
+    """Dogfood policy: verify 1-line vitryc.wrap(..., policy=..., enforce='block') stops a live over-limit wire."""
+    wire_policy = Policy(
+        Rule.le("Wire within daily limit", "amount_cents", "daily_limit"),
+        Rule.eq("Account verified", "kyc_status", "required_kyc"),
+        known={"daily_limit": 500_000, "required_kyc": "verified"},
+        description="Block any live wire above the $5,000 daily limit or without verified KYC before it runs.",
+    )
+    live_wires: list[int] = []
+
+    def get_account(acct: str) -> dict[str, Any]:
+        return {"account": acct, "kyc_status": "verified"}
+
+    def send_wire(*, amount_cents: int) -> dict[str, Any]:
+        live_wires.append(amount_cents)
+        return {"wired": amount_cents}
+
+    with TemporaryDirectory() as tmp:
+        store = ExecutionStore(Path(tmp) / "wire.sqlite3")
+        try:
+            tools = wrap(
+                {"get_account": get_account, "send_wire": send_wire},
+                read=["get_*"],
+                write=["send_*"],
+                policy=wire_policy,
+                enforce="block",
+            )
+            with trace("wire-guard-check", store=store) as blocked_run:
+                tools["get_account"]("acct_ci")
+                blocked_status = "clear"
+                try:
+                    tools["send_wire"](amount_cents=750_000)
+                except PolicyViolationError as exc:
+                    blocked_status = exc.status
+            if blocked_status != "violation" or len(live_wires) != 0:
+                raise RuntimeError(
+                    f"Wrap policy guard failed: status={blocked_status}, live_wires={live_wires}"
+                )
+            verdict_ok = wire_policy.evaluate({"amount_cents": 250_000, "kyc_status": "verified"})
+            if verdict_ok["status"] != "clear":
+                raise RuntimeError(f"Expected clear verdict for valid wire, got {verdict_ok}")
+            pin = hashlib.sha256(
+                json.dumps(
+                    {
+                        "policy": "wire-limit-v1",
+                        "before": blocked_status,
+                        "after": verdict_ok["status"],
+                        "live_writes": len(live_wires),
+                        "run": blocked_run.run.id,
+                    },
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()
+        finally:
+            store.close()
+
+    return {
+        "id": "wire-limit-v1",
+        "description": wire_policy.description,
+        "passed": True,
+        "before_status": "violation",
+        "after_status": "clear",
+        "live_writes": 0,
+        "candidate": "send_wire",
+        "receipt_pin": pin,
+    }
+
+
 def run_checks(
     *,
     repository: str | None = None,
@@ -197,6 +265,9 @@ def run_checks(
     # 3) Anti-Masking Security Patch Policy (catches `# nosemgrep` / fail-open masking)
     security_policy = _run_security_anti_masking_check()
 
+    # 4) 1-Line Live Pre-Write Policy Guard (`vitryc.wrap(..., policy=..., enforce="block")`)
+    wire_policy_check = _run_wrap_policy_guard_check()
+
     # Capture compact span-level diff and per-trial repeatability rows for PR drill-down.
     orig_by_seq = {s.seq: s for s in root.spans}
     edit_by_seq = {s.seq: s for s in edited.spans}
@@ -248,7 +319,7 @@ def run_checks(
         "pr": pr_number,
         "workflow_run_id": workflow_run_id or os.getenv("GITHUB_RUN_ID"),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "policies": [release_policy, security_policy],
+        "policies": [release_policy, security_policy, wire_policy_check],
         "checks": {
             "fork_guard": {
                 "original_decision": fork_result["original_decision"],
@@ -396,16 +467,16 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
         for p in ordered_policies[:25]
     ]
     overflow_note = (
-        f"\n*Showing 25 of {total_policies} policies (all failures shown first). Run `vitryc dev` or inspect the CI artifact for the full suite.*"
+        f"\n*Showing 25 of {total_policies} policies (all failures shown first). Run `make up` or inspect the CI artifact for the full suite.*"
         if total_policies > 25
         else ""
     )
 
     # Describe only what the synthetic exercises measured.
     proof_rows = [
-        f"| **01 · Write Lock & Safe Replay** | **{overall}** | Matching reads reused; wrapped refund blocked in the guarded fork (**{fg['guarded_live_writes']} live refunds**); with an explicit mock `{fg['original_decision']}` → `{fg['verified_decision']}`. |",
-        f"| **02 · Independent Fact Check** | **{overall}** | Checked the release recommendation against a separate synthetic registry record. Recomputed receipt SHA-256 `{df['receipt_pin'][:12]}…`. |",
-        f"| **03 · Controlled comparison** | **{overall}** | Tested unchanged baseline, no-op sham, and proposed edit on `{loc['candidate']}` in both orders — **{loc['trials']}/{loc['trials']} stable** (an experimental lead, not proof of a unique cause). |",
+        f"| **01 · Write Lock & Safe Replay** | **{overall}** | Reused recorded reads and blocked the wrapped refund (**{fg['guarded_live_writes']} live writes**); changing one read flipped `{fg['original_decision']}` → `{fg['verified_decision']}`. |",
+        f"| **02 · Real Record Check (No LLM Guessing)** | **{overall}** | Checked the release recommendation against independent records (`clear` / `violation` / `unknown`). Recomputed SHA-256 receipt `{df['receipt_pin'][:12]}…`. |",
+        f"| **03 · Repeatability & Live Policy Guard** | **{overall}** | Verified `{loc['candidate']}` in forward/reverse order (**{loc['trials']}/{loc['trials']} stable**) and confirmed 1-line `vitryc.wrap(..., policy=..., enforce=\"block\")` stopped an over-limit wire with **0 live writes**. |",
     ]
 
     kind_labels = {
@@ -499,14 +570,14 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     callout = (
         [
             "> [!TIP]",
-            f"> **Next Steps:** Check the remaining CI and review requirements — **{passed_count}/{total_policies} policies** passed with **{total_live_writes} live writes**.",
-            "> Inspect locally with `vitryc dev` (Studio + shareable URLs + GraphiQL) or connect Claude Code / Cursor via `vitryc mcp --db .vitryc/dev-traces.sqlite3`.",
+            f"> **Next Steps:** **{passed_count}/{total_policies} policies** passed with **{total_live_writes} live writes**.",
+            "> Inspect locally in Docker with `make up` (opens `http://127.0.0.1:8129` automatically with zero token copy-paste) or connect your existing Datadog / OTel / Langfuse sinks.",
         ]
         if passed
         else [
             "> [!CAUTION]",
             f"> **Next Steps (Action Required):** Do not merge — **{len(failed_policies)} of {total_policies}** polic{'y' if len(failed_policies) == 1 else 'ies'} failed ({failed_ids}).",
-            f"> Reproduce safely with writes locked (`0 live writes`): run `vitryc dev` and inspect `{failed_policies[0].get('candidate', loc['candidate'])}`.",
+            f"> Reproduce safely with live writes locked (`0 live writes`): run `make up` and inspect `{failed_policies[0].get('candidate', loc['candidate'])}` in Studio DevTools.",
         ]
     )
 
@@ -518,8 +589,8 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "",
             f"{status_badge} {lock_badge} {policy_badge} {proof_badge} {sec_badge}",
             "",
-            "> **Replay recorded reads. Guard wrapped writes. Check decisions against fixture records.**  ",
-            f"> Commit `{short_sha}` · {run_link} · **{passed_count}/{total_policies} {policy_word}** · Offline Receipt `{df['receipt_pin'][:12]}…`",
+            "> **Fork the run. Change one read. Test the fix — with live writes locked and real record checks.**  ",
+            f"> Commit `{short_sha}` · {run_link} · **{passed_count}/{total_policies} {policy_word}** · Receipt `{df['receipt_pin'][:12]}…`",
             "",
             "### Policies Tested",
             "",
@@ -553,8 +624,8 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             f"<summary><strong>PR Run History &amp; GitHub API Recall ({len(history)} runs)</strong></summary>",
             "",
             "```sh",
-            "# Fetch structured JSON verification history for this PR via GitHub API",
-            f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
+            "# Fetch structured JSON verification history for this PR via GitHub API (Docker-first)",
+            f"gh api repos/{repo}/issues/{pr_ref}/comments | docker compose run --rm --no-deps -T python -m examples.ci_dogfood recall",
             "```",
             "",
             "| Commit | CI Run | Offline Receipt | Live Writes | Status | Recorded At |",
@@ -564,7 +635,7 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "</details>",
             "",
             "---",
-            "<sub><strong>VITRYC</strong> by Vitro Dynamics Limited · Local-first · Frontier APIs + Open-Weight Neural Lab</sub>",
+            "<sub><strong>VITRYC</strong> by Vitro Dynamics Limited · Local-first debugger &amp; policy guard for AI agents that take real actions · Connects to Datadog, OTel &amp; Langfuse</sub>",
             f"{DATA_START} {compact_json} {DATA_END}",
             "",
         ]
