@@ -1,4 +1,4 @@
-"""Build a private Vitryc download from HEAD, including an offline tour and SDK wheel."""
+"""Build a private evaluation ZIP, offline synthetic tour and checked SDK wheel from HEAD."""
 
 from argparse import ArgumentParser
 from hashlib import sha256
@@ -6,8 +6,11 @@ import os
 from pathlib import Path
 from shutil import copyfile
 from subprocess import check_output, run
+import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
+
+from release.stage_core import verify_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCT = (
@@ -17,20 +20,16 @@ PRODUCT = (
     "Makefile",
     "README.md",
     "compose.yaml",
-    "poetry.lock",
+    "compose.private.yaml",
     "pyproject.toml",
     "vitryc.json",
     "src",
     "tests",
     "examples",
-    "docs/integrations.md",
-    "docs/configuration.md",
-    "docs/graphql.md",
-    "docs/langchain.md",
-    "docs/mcp.md",
-    "docs/pilot.md",
-    "docs/readiness.md",
-    "portable",
+    "lab/__init__.py",
+    "lab/neural",
+    "lab/verification",
+    "docs",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "run.py",
@@ -40,48 +39,63 @@ PRODUCT = (
 
 
 def export(destination: Path) -> None:
+    """Use reviewed source, not local captures, environment files or stale build artifacts."""
+
     def git(*args: str) -> str:
         return check_output(["git", *args], cwd=ROOT, text=True).strip()
 
     head = git("rev-parse", "HEAD")
-    destination.mkdir(parents=True, exist_ok=False)
-    archive = destination / "vitryc.zip"
-    git(
-        "archive",
-        "--format=zip",
-        "--prefix=vitryc/",
-        f"--output={archive}",
-        head,
-        "--",
-        *PRODUCT,
-    )
-    with TemporaryDirectory() as tmp:
+    destination = destination.absolute()
+    destination.mkdir(mode=0o700, parents=True, exist_ok=False)
+    with TemporaryDirectory(dir=destination) as tmp:
+        stage = Path(tmp)
+        archive = stage / "vitryc.zip"
+        git(
+            "archive",
+            "--format=zip",
+            "--prefix=vitryc/",
+            f"--output={archive}",
+            head,
+            "--",
+            *PRODUCT,
+        )
         with ZipFile(archive) as source:
-            source.extractall(tmp)
-        root = Path(tmp) / "vitryc"
-        # Build against the archived lock, never the invoking checkout's Poetry environment.
-        env = dict(
-            os.environ, POETRY_VIRTUALENVS_CREATE="true", POETRY_VIRTUALENVS_IN_PROJECT="true"
-        )
-        env.pop("VIRTUAL_ENV", None)
-        env.pop("PYTHONPATH", None)
-        run(["make", "setup"], cwd=root, env=env, check=True)
-        run(["make", "tour", "test-web", "core"], cwd=root, env=env, check=True)
-        run(
-            ["poetry", "run", "python", "-B", "-m", "examples.workflows", "--export", "demo"],
-            cwd=root,
-            env=env,
-            check=True,
-        )
-        copyfile(root / "src/studio/assets/Tour.html", destination / "Vitryc.html")
-        (wheel,) = (root / "dist").glob("*.whl")
-        copyfile(wheel, destination / wheel.name)
-        # A single download should be useful without Git, Poetry or a running server.
+            source.extractall(stage)
+        root = stage / "vitryc"
+        inventory = (root / "release/core-files.txt").read_text().splitlines()
+        inputs = {
+            name: (root / name).read_bytes()
+            for name in inventory
+            if name.startswith("src/engine/") or name == "pyproject.toml"
+        }
+        env = dict(os.environ, SOURCE_DATE_EPOCH="1577836800", PYTHONPATH=str(stage / "sdk"))
+        for key in ("VIRTUAL_ENV", "VITRYC_CONFIG", "VITRYC_STUDIO_DSN"):
+            env.pop(key, None)
+
+        def build(*args):
+            run(args, cwd=root, env=env, check=True)
+
+        build("uv", "build", "--wheel", "--out-dir", str(stage))
+        (wheel,) = stage.glob("*.whl")
+        verify_payload(inputs, wheel)
+        with ZipFile(wheel) as package:
+            package.extractall(stage / "sdk")
+        build("make", "web")
+        build(sys.executable, "-B", "-m", "src.studio.tour")
+        build(sys.executable, "-B", "-m", "examples.workflows", "--export", "demo")
+        tour = stage / "Vitryc.html"
+        copyfile(root / "src/studio/assets/Tour.html", tour)
         with ZipFile(archive, "a", compression=ZIP_DEFLATED) as bundle:
-            bundle.write(destination / "Vitryc.html", "vitryc/Vitryc.html")
+            bundle.writestr("vitryc/REVISION", head + "\n")
+            bundle.write(tour, "vitryc/Vitryc.html")
             bundle.write(wheel, f"vitryc/dist/{wheel.name}")
             for example in sorted((root / "demo").glob("*.json")):
                 bundle.write(example, f"vitryc/demo/{example.name}")
+        with ZipFile(archive) as bundle:
+            if bundle.testzip() or len(bundle.namelist()) != len(set(bundle.namelist())):
+                raise ValueError("Incomplete or duplicate files in private kit")
+        for item in (archive, wheel, tour):
+            item.rename(destination / item.name)
     manifest = "".join(
         f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(destination.iterdir())
     )
@@ -92,4 +106,4 @@ def export(destination: Path) -> None:
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    export(parser.parse_args().destination.absolute())
+    export(parser.parse_args().destination)
