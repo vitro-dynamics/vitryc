@@ -556,7 +556,7 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await login();
   go("devtools");
   await see("Controlled experiments");
-  await see("Electric Sync: Enabled");
+  await see("Electric configured");
   await see("refund-agent");
   await see("db_lookup");
   const lab = $('nav a[href="/tools/Neural.html"]');

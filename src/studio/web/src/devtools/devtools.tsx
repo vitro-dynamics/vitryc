@@ -42,7 +42,7 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
         <div className="devtools-actions">
           {sync.data && (
             <span className="mono">
-              {sync.data.enabled ? "Electric Sync: Enabled" : "Sync off"}
+              {sync.data.enabled ? "Electric configured" : "Electric off"}
             </span>
           )}
           <button className="button" onClick={() => setShowSchema(!showSchema)}>

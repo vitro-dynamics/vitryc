@@ -180,7 +180,7 @@ def serve(
     runners: RunnerRegistry | None = None,
 ) -> None:
     with ExitStack() as resources:
-        client = electric()
+        client = electric() if profile.external else None
         if client:
             resources.enter_context(client)
         host = resources.enter_context(
