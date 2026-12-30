@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { Window } from "happy-dom";
 
-const { url, token, project, original, unregistered, release } = JSON.parse(readFileSync(0, "utf8"));
+const { url, token, project, original, unregistered, release, ci } = JSON.parse(readFileSync(0, "utf8"));
 const window = new Window({
   url,
   settings: {
@@ -40,10 +40,10 @@ function type(selector, value) {
     new window.Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }),
   );
 }
-async function open(id) {
+async function open(id, index = 1) {
   window.location.hash = `#/${project}/devtools/${id}`;
-  await wait(() => text(".devtools-main").includes(id.slice(0, 12)) && step(1), "recorded run");
-  step(1).click();
+  await wait(() => text(".devtools-main").includes(id.slice(0, 12)) && step(index), "recorded run");
+  step(index).click();
 }
 async function submit() {
   await click("Run Fork & Compare");
@@ -122,6 +122,11 @@ try {
   assert.equal($(".recheck"), null);
   assert.match(text(".diff-table"), /Not computed/);
   assert.match(step(2).textContent, /uncomputed/);
+
+  await open(ci, 0);
+  await wait(() => text(".investigation").includes("pull request run is missing"), "missing PR checks");
+  assert.ok(text(".investigation").includes("a".repeat(40)));
+  assert.match(text(".investigation"), /reference unknown.*verdict unknown/);
 
   await open(release);
   const table = ".trial-scroll tbody";

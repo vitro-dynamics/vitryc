@@ -8,6 +8,7 @@ from threading import Thread
 
 from examples import registry_agent
 from examples.integrations.outcome_review import check
+from src.studio.ci_review import record_pair
 from src.studio.api.record_review import ReviewDirectory
 from src.studio.api.devtools import seed_devtools_runs
 from src.studio.api.experiments import Experiments
@@ -21,8 +22,11 @@ def main():
         store = LocalStore(Path(tmp) / "studio.sqlite3")
         store.install()
         project, token = store.create_owned("Synthetic", "DevTools")
-        executions = ExecutionStore(Path(tmp) / "traces.sqlite3")
+        executions = ExecutionStore(Path(tmp) / "runs.sqlite3")
         original, _ = seed_devtools_runs(executions)
+        missing = record_pair(
+            Path(tmp), "example/project", "a" * 40, 7, 17, {"total_count": 0, "workflow_runs": []}
+        )
         recorded = executions.get_run(original).to_dict()
 
         @tool(effect="read")
@@ -39,12 +43,12 @@ def main():
         release = executions.list_runs()[0]["id"]
         RUNNERS.register("release-check", registry_agent.run)
         lab = Experiments.configured(project)
-        folder = Path(tmp) / other.run.id
+        folder = Path(tmp) / "reviews" / other.run.id
         folder.mkdir()
         documents = check(other, "counter", "position", 3, 2, "third", "second")
         for name, doc in documents.items():
             (folder / f"{name}.json").write_text(json.dumps(doc), encoding="utf8")
-        lab.reviews = ReviewDirectory(Path(tmp))
+        lab.reviews = ReviewDirectory(Path(tmp) / "reviews")
         with Server(store, {}, port=0, executions=executions, experiments=lab) as server:
             thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
             thread.start()
@@ -59,6 +63,7 @@ def main():
                             "original": original,
                             "unregistered": other.run.id,
                             "release": release,
+                            "ci": missing["recording"],
                         }
                     ),
                     text=True,
@@ -73,7 +78,7 @@ def main():
         runs = [executions.get_run(row["id"]) for row in executions.list_runs()]
         trials = [r for r in runs if r.parent_run_id == release]
         assert len(trials) == 12 and all(r.mode == "reexecution" for r in trials)
-        assert len(runs) == 20, "Expected four fixtures, four single forks and twelve trials"
+        assert len(runs) == 21, "Expected five fixtures, four single forks and twelve trials"
         controls = {r.forked_from_span_id: r for r in runs if r.parent_run_id == original and not r.overrides}
         fresh = controls[recorded["spans"][0]["id"]]
         assert fresh.mode == "reexecution" and fresh.decision == "rejected"

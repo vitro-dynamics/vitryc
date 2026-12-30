@@ -108,10 +108,11 @@ submit(
             </p>
             {([
               ["GraphQL over HTTP", "POST JSON to this project with a bearer token. See docs/graphql.md for queries, uploads and access rules.", graphql],
-              ["MCP", "Read-only tools over stdio. Run make setup-integrations first, then point your client at this command.", "poetry run vitryc mcp --config vitryc.json"],
-              ["LangChain & LangGraph", "Run make setup-integrations first. Import the resulting file as a captured run.", "poetry run python -m examples.integrations.langchain_graph --config vitryc.json > capture.json"],
-              ["GitHub Actions", "Check a workflow-run export against the independently selected attempt in your settings.", "poetry run vitryc check-actions examples/evidence/actions-run.json --config vitryc.json"],
-              ["Generic JSON", "Map records to evidence. Import the resulting file as a policy playback.", "poetry run vitryc check-json examples/evidence/events.json --config vitryc.json --studio > playback.json"],
+              ["MCP", "Read-only tools over stdio. Run make setup-integrations first, then point your client at this command.", ".venv/bin/vitryc mcp --config vitryc.json"],
+              ["LangChain & LangGraph", "Run make setup-integrations first. Import the resulting file as a captured run.", ".venv/bin/python -m examples.integrations.langchain_graph --config vitryc.json > capture.json"],
+              ["Self-hosted CI example", "In the private Studio stack, add a fictional push and PR pair. Open DevTools and refresh to investigate it. No GitHub login required.", "make pilot-example"],
+              ["GitHub Actions", "After make setup-core, check a workflow-run export against the independently selected attempt in your settings.", ".venv/bin/vitryc check-actions examples/evidence/actions-run.json --config vitryc.json"],
+              ["Generic JSON", "Map records to evidence. Import the resulting file as a policy playback.", ".venv/bin/vitryc check-json examples/evidence/events.json --config vitryc.json --studio > playback.json"],
             ] as const).map(([name, help, command]) => (
               <details key={name} className="fold">
                 <summary>{name}</summary>

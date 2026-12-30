@@ -31,6 +31,15 @@ type Props = {
 };
 
 const words = (s: string) => s.replaceAll("_", " ");
+const ciCoverage: Record<string, string> = {
+  complete: "Both runs have final results. Check whether both succeeded.",
+  missing_run: "The push or pull request run is missing. Check the workflow triggers.",
+  unresolved_run: "A run has no final success or failure. Check for pending or cancelled jobs.",
+  identity_mismatch: "A run belongs to a different commit, workflow or repository.",
+  ambiguous_runs: "The listing does not identify a unique push and pull request pair.",
+  incomplete_listing: "The workflow listing is incomplete. Retrieve the full result before deciding.",
+};
+
 const operators: Record<string, string> = {
   eq: "equals",
   ne: "differs from",
@@ -109,6 +118,11 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
               {reviewed.at}, known by {reviewed.known}
             </div>
           )}
+          {reviewed?.coverage && (
+            <div>
+              Commit <code>{reviewed.revision}</code> · {ciCoverage[reviewed.coverage]}
+            </div>
+          )}
           {reviewed && (
             <div>
               Check whether <code>{reviewed.claim}</code> {operators[reviewed.op] ?? reviewed.op}{" "}
@@ -167,7 +181,9 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
               {" "}This run: {panel.case} / {panel.arm}. A historical comparison, not a unique cause.
             </div>
           )}
-          {(report || !panel) && (diagnosis ?? hint)}
+          {reviewed?.coverage
+            ? "This checks GitHub results, not a deployment or a fix. Review the workflow jobs before acting."
+            : (report || !panel) && (diagnosis ?? hint)}
         </dd>
       </dl>
     </section>

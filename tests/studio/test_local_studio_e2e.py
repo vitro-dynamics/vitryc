@@ -170,6 +170,42 @@ class LocalStudioE2ETests(unittest.TestCase):
                     server.shutdown()
                     worker.join()
 
+    def test_ci_pair_requires_both_events_and_one_unambiguous_completed_result_each(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from src.studio.ci_review import record_pair
+
+        head = "a" * 40
+        push = dict(repository={"full_name": "fictional/shop"}, id=2, workflow_id=15,
+                    head_sha=head, created_at="2026-01-01T00:00:00Z", event="push",
+                    run_attempt=1, status="completed", conclusion="success")
+        pr = dict(push, event="pull_request", id=3, run_attempt=2)
+        with TemporaryDirectory() as tmp:
+            def check(rows, proposal="passed", total=None):
+                payload = dict(total_count=len(rows) if total is None else total, workflow_runs=rows)
+                return record_pair(Path(tmp), "fictional/shop", head, 15, 1767225700, payload, proposal)
+
+            self.assertEqual(check([pr, push])["verdict"], "passed")
+            failed = [push, dict(pr, conclusion="failure")]
+            self.assertEqual(check(failed)["reason"], "contradicted")
+            self.assertEqual(check(failed, "failed")["verdict"], "failed")
+            self.assertEqual(check(failed, "unknown")["reason"], "abstained")
+            for rows, coverage in [
+                ([push], "missing_run"),
+                ([push, pr, dict(pr, id=4)], "ambiguous_runs"),
+                ([push, dict(pr, id=2)], "ambiguous_runs"),
+                ([push, dict(pr, event="push")], "ambiguous_runs"),
+                ([push, dict(pr, head_sha="b" * 40)], "identity_mismatch"),
+                ([push, dict(pr, workflow_id=99)], "identity_mismatch"),
+                ([push, dict(pr, status="in_progress")], "unresolved_run"),
+                ([push, dict(pr, conclusion="cancelled")], "unresolved_run"),
+            ]:
+                with self.subTest(coverage=coverage):
+                    result = check(rows)
+                    self.assertEqual(result["observation"]["coverage"], coverage)
+                    self.assertEqual((result["reference"], result["verdict"]), ("unknown", "unknown"))
+            self.assertEqual(check([push, pr], total=3)["observation"]["coverage"], "incomplete_listing")
+
     def test_ci_observation_matches_only_the_nominated_revision_and_attempt(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

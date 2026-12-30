@@ -1,4 +1,4 @@
-"""Import one nominated GitHub Actions observation into private, local Studio."""
+"""Record a nominated GitHub Actions attempt or check a push/PR pair in private Studio."""
 
 from __future__ import annotations
 
@@ -12,9 +12,83 @@ from tempfile import TemporaryDirectory
 import time
 
 from vitryc import GitHubRun
-from vitryc.adapters import document
+from vitryc.adapters import _int, document
 from vitryc.execution import ExecutionStore, trace
 from vitryc.sdk.claims import FORMAT, review_claim
+
+EVENTS = ("push", "pull_request")
+
+
+def pair_observation(repository: str, head: str, workflow: int, known: int, payload: dict) -> dict:
+    """Require the complete listing for one workflow/head, with one run of each kind.
+
+    The host selects the repository, workflow and immutable head. In this mode
+    GitHub supplies the run IDs and current attempts, not a preselected attempt.
+    Never choose the best of multiple runs or drop an unresolved observation.
+    """
+    GitHubRun(repository, head, workflow, 1, 1, known).validate_selection()
+    _int(known)
+    if not isinstance(payload, dict) or not isinstance(payload.get("workflow_runs"), list):
+        raise ValueError("Expected a workflow run listing")
+    rows = payload["workflow_runs"]
+    count = _int(payload.get("total_count"))
+    if count != len(rows):
+        return dict(coverage="incomplete_listing", attempts=[])
+    if count != 2:
+        return dict(coverage="missing_run" if count < 2 else "ambiguous_runs", attempts=[])
+    by_event = {}
+    ids = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid workflow run")
+        event = row.get("event")
+        run_id, attempt = _int(row.get("id")), _int(row.get("run_attempt"))
+        if event not in EVENTS or event in by_event or run_id in ids:
+            return dict(coverage="ambiguous_runs", attempts=[])
+        selector = GitHubRun(repository, head, workflow, run_id, attempt, known)
+        observation = selector.normalize(row)["events"]
+        if not observation:
+            return dict(coverage="identity_mismatch", attempts=[])
+        result = observation[0]["facts"].get("result")
+        by_event[event] = dict(event=event, run_id=run_id, attempt=attempt, result=result)
+        ids.add(run_id)
+    attempts = [by_event[event] for event in EVENTS]
+    if any(not row["result"] for row in attempts):
+        return dict(coverage="unresolved_run", attempts=attempts)
+    return dict(coverage="complete", attempts=attempts)
+
+
+def record_pair(
+    root: Path,
+    repository: str,
+    head: str,
+    workflow: int,
+    known: int,
+    payload: dict,
+    proposal: str = "passed",
+) -> dict:
+    """Review a typed assertion about both runs. This is not a GitHub branch protection check."""
+    observed = pair_observation(repository, head, workflow, known, payload)
+    coverage = observed["coverage"]
+    if proposal not in ("passed", "failed", "unknown"):
+        raise ValueError("Expected passed, failed or unknown")
+    fields = dict(observed)
+    if coverage == "complete":
+        fields["successful_events"] = [
+            row["event"] for row in observed["attempts"] if row["result"] == "success"
+        ]
+    return _record(
+        root,
+        dict(repository=repository, head=head, workflow=workflow),
+        known,
+        name=f"CI pair/{head[:12]}/{coverage}",
+        source=f"github:{repository}:{workflow}:push+pull_request",
+        observation=observed,
+        fields=fields,
+        question=dict(
+            op="subset", claim=list(EVENTS), field="successful_events", proposal=proposal
+        ),
+    )
 
 
 def record(root: Path, selector: GitHubRun, payload: dict) -> dict:
@@ -28,46 +102,41 @@ def record(root: Path, selector: GitHubRun, payload: dict) -> dict:
         run_id=selector.run_id,
         attempt=selector.attempt,
     )
-    name = f"CI/{selector.head[:12]}/{selector.run_id}/{selector.attempt}"
+    return _record(
+        root,
+        selection,
+        selector.known,
+        name=f"CI/{selector.head[:12]}/{selector.run_id}/{selector.attempt}",
+        source=f"github:{selector.repository}:{selector.workflow}:{selector.run_id}:{selector.attempt}",
+        observation=dict(matched_attempt=bool(observed), result=result),
+        fields=({"conclusion": result} if result else {}) if observed else None,
+        question=dict(op="eq", claim="success", field="conclusion", proposal="passed"),
+    )
+
+
+def _record(root, selection, now, *, name, source, observation, fields, question):
     reviews = root / "reviews"
     reviews.mkdir(mode=0o700, exist_ok=True)
     with closing(ExecutionStore(root / "runs.sqlite3")) as store:
         with trace(name, store=store, metadata=selection) as session:
-            session.set_decision("passed")
+            session.set_decision(question["proposal"])
             session.step(
                 "GitHub Actions observation",
-                lambda: {
-                    "matched_attempt": bool(observed),
-                    "result": result,
-                    "observed_at": selector.known,
-                },
+                lambda: dict(observation, observed_at=now),
                 effect="read",
                 context=selection,
             )
-            ref = dict(
-                source=f"github:{selector.repository}:{selector.workflow}:{selector.run_id}:{selector.attempt}",
-                subject=session.run.id,
-                revision=selector.head,
-            )
-            now = selector.known
+            ref = dict(source=source, subject=session.run.id, revision=selection["head"])
             request = dict(
-                expected=ref,
-                at=now,
-                known=now,
-                field="conclusion",
-                op="eq",
-                claim="success",
-                positive="passed",
-                negative="failed",
-                proposal="passed",
+                expected=ref, at=now, known=now, positive="passed", negative="failed", **question
             )
-            # Only attest to this instant of observation. No live or future clearance.
+            # Attest only to the instant observed. No live or future clearance.
             snapshot = dict(
                 format=FORMAT,
                 known=now,
-                fields={"conclusion": result} if result else {},
+                fields=fields or {},
                 record=dict(ref=ref, valid_from=now, valid_until=now + 1, seen=now, revocation=None)
-                if observed
+                if fields is not None
                 else None,
             )
             review = review_claim(request, snapshot)
@@ -76,7 +145,13 @@ def record(root: Path, selector: GitHubRun, payload: dict) -> dict:
                 (Path(stage) / f"{key}.json").write_text(json.dumps(value), encoding="utf8")
             Path(stage).rename(reviews / session.run.id)
     return dict(
-        selection, recording=session.run.id, reason=review["reason"], verdict=review["verdict"]
+        selection,
+        recording=session.run.id,
+        observation=observation,
+        proposal=review["proposal"],
+        reason=review["reason"],
+        reference=review["reference"],
+        verdict=review["verdict"],
     )
 
 
@@ -84,20 +159,46 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("repository", "head", "workflow", "run-id", "attempt"):
         parser.add_argument(
-            "--" + key, required=True, type=str if key in ("repository", "head") else int
+            "--" + key,
+            required=key not in ("run-id", "attempt"),
+            type=str if key in ("repository", "head") else int,
         )
+    parser.add_argument(
+        "--pair",
+        action="store_true",
+        help="Review one push and one pull_request run from a complete workflow listing",
+    )
+    parser.add_argument("--proposal", choices=("passed", "failed", "unknown"))
     args = parser.parse_args()
+    if args.pair:
+        if args.run_id is not None or args.attempt is not None:
+            parser.error("Do not mix a pair with an individual attempt")
+    elif args.run_id is None or args.attempt is None or args.proposal is not None:
+        parser.error("Supply --run-id and --attempt, or use --pair [--proposal LABEL]")
     os.umask(0o077)
     try:
         raw = sys.stdin.buffer.read(2_097_153)
         if len(raw) > 2_097_152:
             raise ValueError("Oversized export")
-        result = record(
-            Path("/data"), GitHubRun(**vars(args), known=int(time.time())), document(raw)
-        )
+        now = int(time.time())
+        if args.pair:
+            result = record_pair(
+                Path("/data"),
+                args.repository,
+                args.head,
+                args.workflow,
+                now,
+                document(raw),
+                args.proposal or "passed",
+            )
+        else:
+            selector = GitHubRun(
+                args.repository, args.head, args.workflow, args.run_id, args.attempt, now
+            )
+            result = record(Path("/data"), selector, document(raw))
     except (OSError, ValueError, RecursionError):
         parser.error(
-            "Cannot record this workflow attempt. Check the selection, export and private volume."
+            "Cannot record this workflow evidence. Check the selection, export and private volume."
         )
     print(json.dumps(result, indent=2))
     return {"supported": 0, "contradicted": 1}.get(result["reason"], 3)

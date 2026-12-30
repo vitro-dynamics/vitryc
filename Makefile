@@ -19,6 +19,8 @@ help:
 	@echo 'make up             Start Postgres 16 + Electric Sync + Vitryc Studio (http://127.0.0.1:8129)'
 	@echo 'make self-host      Start a private, empty, single-node SQLite Studio on loopback'
 	@echo 'make self-host-stop Stop that instance and retain its data'
+	@echo 'make pilot-example  Review a fictional failed CI pair in private Studio'
+	@echo 'make review-pr      Check push and PR results for HEAD in private Studio'
 	@echo 'make verify-head    Read one Vitryc CI attempt for HEAD (RUN_ID=... ATTEMPT=...)'
 	@echo 'make down           Stop all containers'
 	@echo 'make logs           Tail Studio, Postgres, and Electric logs (shows owner token)'
@@ -32,6 +34,8 @@ help:
 	@echo 'make try            Investigate an editable agent in Docker with Postgres + Electric'
 	@echo 'make try-native     Optional host Python + SQLite version'
 	@echo 'make setup          Optional native Studio with SQLite (Python 3.12, Node 24 + npm)'
+	@echo 'make setup-core     Native SDK and CLI only'
+	@echo 'make setup-integrations  Add optional MCP and LangChain connectors'
 	@echo 'make web            Install and build the Studio web client only'
 	@echo 'make verify-studio  Exercise the built client, local API and recovery after make setup'
 
@@ -52,7 +56,7 @@ try:
 	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
 
 PRIVATE := docker compose -f compose.private.yaml
-.PHONY: self-host self-host-token self-host-stop verify-head
+.PHONY: self-host self-host-token self-host-stop verify-head review-pr
 
 self-host:
 	$(PRIVATE) up -d --build --wait
@@ -66,6 +70,14 @@ self-host-stop:
 	$(PRIVATE) down
 
 # Only the host uses GitHub credentials. Forward selected workflow metadata, never logs.
+# Report on a fixed commit, never on a moving branch or an untrusted PR checkout.
+review-pr:
+	@set -eu; head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api --hostname github.com "repos/vitro-dynamics/vitryc/actions/workflows/471240882/runs?head_sha=$$head&per_page=100" \
+	  --jq '{total_count,workflow_runs:[.workflow_runs[]|{repository:{full_name:.repository.full_name},id,workflow_id,run_attempt,head_sha,created_at,status,conclusion,event}]}'); \
+	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
+	  --repository vitro-dynamics/vitryc --workflow 471240882 --head "$$head" --pair --proposal "$${PROPOSAL-passed}"
+
 verify-head:
 	@set -eu; for n in "$${RUN_ID:?Set RUN_ID}" "$${ATTEMPT:?Set ATTEMPT}"; do \
 	  case "$$n" in *[!0-9]*|0*) echo 'Expected positive run and attempt numbers' >&2; exit 2;; esac; \
@@ -126,7 +138,22 @@ test: test-core test-studio test-web
 
 # Native developer path. The Docker targets above don't need a host venv.
 PYTHON ?= python3
-.PHONY: setup web try-native verify-studio
+.PHONY: setup setup-core setup-integrations web try-native verify-studio pilot-example
+
+setup-core:
+	$(PYTHON) -m venv .venv
+	.venv/bin/python -m pip install -e .
+
+setup-integrations: setup
+	.venv/bin/python -m pip install -e '.[integrations]'
+
+# A contradiction is the expected outcome for this intentionally failing fixture.
+pilot-example:
+	@rc=0; report=$$($(PRIVATE) exec -T studio python -B -m src.studio.ci_review --pair \
+	  --repository fictional/shop --workflow 15 --head aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+	  < examples/evidence/actions-pair.json) || rc=$$?; \
+	  printf '%s\n' "$$report"; \
+	  test "$$rc" -eq 1 && printf '%s\n' "$$report" | grep -q '"reason": "contradicted"'
 
 verify-studio:
 	.venv/bin/python -B -m tests.studio.devtools_journey

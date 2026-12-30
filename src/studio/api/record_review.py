@@ -145,9 +145,26 @@ class ReviewDirectory:
             else:
                 result = claims.review_claim(request, document(raw.decode("utf8")), check=saved)
             # Show only the reviewed operands, never other fields. Preserve large integers.
+            fields = document(raw.decode("utf8"))["fields"]
             fact = None
             if result["reference"] != claims.UNKNOWN:
-                fact = json.dumps(document(raw.decode("utf8"))["fields"][request["field"]])
+                fact = json.dumps(fields[request["field"]])
+            coverage = None
+            if (
+                result["origin"] == "trusted-local"
+                and request["field"] == "successful_events"
+                and request["expected"]["source"].endswith(":push+pull_request")
+                and fields.get("coverage")
+                in (
+                    "complete",
+                    "unresolved_run",
+                    "incomplete_listing",
+                    "missing_run",
+                    "ambiguous_runs",
+                    "identity_mismatch",
+                )
+            ):
+                coverage = fields["coverage"]
             prevention = None
             if run.id in self.panel:
                 receipt, prevention = self.panel[run.id]
@@ -161,6 +178,8 @@ class ReviewDirectory:
                 source=request["expected"]["source"],
                 witness=result.get("witness_source"),
                 corroboration=result.get("corroboration"),
+                revision=request["expected"]["revision"],
+                coverage=coverage,
                 field=request["field"],
                 op=request["op"],
                 origin=result["origin"],

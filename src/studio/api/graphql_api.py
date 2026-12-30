@@ -163,6 +163,7 @@ type PreventionFinding { status: String!, case: String!, arm: String!, change: S
 type RecordReview {
     state: String!, origin: String, source: String, field: String, op: String
     witness: String, corroboration: String, prevention: PreventionFinding
+    revision: String, coverage: String
     claim: String, fact: String, reason: String, reference: String, verdict: String, at: String, known: String
     canonical: String
 }

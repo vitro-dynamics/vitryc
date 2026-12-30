@@ -233,7 +233,7 @@ export class Api {
       run: async (runId: string) => {
         const data = await this.#graphql(
           base,
-          `query Run($id: ID!) { run(id: $id) { recordReview { state origin source witness corroboration prevention { status case arm change cases trials } field op claim fact reason reference verdict at known canonical } id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
+          `query Run($id: ID!) { run(id: $id) { recordReview { state origin source revision coverage witness corroboration prevention { status case arm change cases trials } field op claim fact reason reference verdict at known canonical } id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
           { id: runId },
         );
         return unpackRun(data.run);

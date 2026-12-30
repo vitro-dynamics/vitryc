@@ -539,6 +539,7 @@ test("connect gives a ready Python example and links the offline tools", async (
   assert.ok(!code.includes(TOKEN));
   assert.match(page(), /LangChain & LangGraph/);
   assert.ok(page().includes(`/api/projects/${main}/graphql`));
+  assert.match(page(), /make pilot-example/);
   assert.match(page(), /check-actions/);
   assert.match(page(), /check-json/);
   assert.match(page(), /vitryc mcp/);
