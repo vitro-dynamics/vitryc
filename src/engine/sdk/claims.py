@@ -108,8 +108,9 @@ def review_corroborated(
     b = _review(second, other, "signed", None)
     if UNKNOWN in (a["reference"], b["reference"]):
         state = "incomplete"
-    elif primary["fields"][request["field"]] != other["fields"][request["field"]]:
+    elif _digest(primary["fields"][request["field"]]) != _digest(other["fields"][request["field"]]):
         # Two different quantities may support the same threshold decision.
+        # Canonical digest equality also keeps JSON types distinct (e.g. 1 vs true).
         state = "conflict"
     else:
         state = "matched"

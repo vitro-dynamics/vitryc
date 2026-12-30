@@ -57,6 +57,8 @@ try:
 	   --db "$$VITRYC_TRACES_DB" --runner release-check=registry_agent:run'
 
 PRIVATE := docker compose -f compose.private.yaml
+REPO ?= vitro-dynamics/vitryc
+WORKFLOW_ID ?= 471240882
 .PHONY: self-host self-host-token self-host-stop verify-head review-pr
 
 self-host:
@@ -73,20 +75,27 @@ self-host-stop:
 # Only the host uses GitHub credentials. Forward selected workflow metadata, never logs.
 # Report on a fixed commit, never on a moving branch or an untrusted PR checkout.
 review-pr:
-	@set -eu; head=$$(git rev-parse --verify HEAD); \
-	observation=$$(gh api --hostname github.com "repos/vitro-dynamics/vitryc/actions/workflows/471240882/runs?head_sha=$$head&per_page=100" \
+	@set -eu; \
+	case "$(WORKFLOW_ID)" in ''|*[!0-9]*|0*) echo 'Expected positive WORKFLOW_ID' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*) ;; *) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*/*|/*|*/|*..*|*[!A-Za-z0-9._/-]*) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api --hostname github.com "repos/$(REPO)/actions/workflows/$(WORKFLOW_ID)/runs?head_sha=$$head&per_page=100" \
 	  --jq '{total_count,workflow_runs:[.workflow_runs[]|{repository:{full_name:.repository.full_name},id,workflow_id,run_attempt,head_sha,created_at,status,conclusion,event}]}'); \
 	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
-	  --repository vitro-dynamics/vitryc --workflow 471240882 --head "$$head" --pair --proposal "$${PROPOSAL-passed}"
+	  --repository "$(REPO)" --workflow "$(WORKFLOW_ID)" --head "$$head" --pair --proposal "$${PROPOSAL-passed}"
 
 verify-head:
-	@set -eu; for n in "$${RUN_ID:?Set RUN_ID}" "$${ATTEMPT:?Set ATTEMPT}"; do \
-	  case "$$n" in *[!0-9]*|0*) echo 'Expected positive run and attempt numbers' >&2; exit 2;; esac; \
-	done; head=$$(git rev-parse --verify HEAD); \
-	observation=$$(gh api "repos/vitro-dynamics/vitryc/actions/runs/$$RUN_ID/attempts/$$ATTEMPT" \
+	@set -eu; for n in "$(WORKFLOW_ID)" "$${RUN_ID:?Set RUN_ID}" "$${ATTEMPT:?Set ATTEMPT}"; do \
+	  case "$$n" in ''|*[!0-9]*|0*) echo 'Expected positive workflow, run and attempt numbers' >&2; exit 2;; esac; \
+	done; \
+	case "$(REPO)" in */*) ;; *) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	case "$(REPO)" in */*/*|/*|*/|*..*|*[!A-Za-z0-9._/-]*) echo 'Expected REPO=owner/name' >&2; exit 2;; esac; \
+	head=$$(git rev-parse --verify HEAD); \
+	observation=$$(gh api "repos/$(REPO)/actions/runs/$$RUN_ID/attempts/$$ATTEMPT" \
 	  --jq '{repository: {full_name: .repository.full_name}, id, workflow_id, run_attempt, head_sha, created_at, status, conclusion}'); \
 	printf '%s\n' "$$observation" | $(PRIVATE) exec -T studio python -B -m src.studio.ci_review \
-	  --repository vitro-dynamics/vitryc --workflow 471240882 --head "$$head" \
+	  --repository "$(REPO)" --workflow "$(WORKFLOW_ID)" --head "$$head" \
 	  --run-id "$$RUN_ID" --attempt "$$ATTEMPT"
 
 build:
@@ -130,7 +139,7 @@ test-core:
 	$(PY_RUN) -m unittest discover -s tests/engine
 
 test-studio:
-	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_wal_prevention.py
+	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
 
 test-web:
 	docker compose run --rm --build test-web

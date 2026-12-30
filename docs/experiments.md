@@ -152,9 +152,13 @@ The same full-trace storage and replay limits as the model comparison apply.
 | inconclusive | Inspect the reason, e.g. drift, a blocked action, or missing model evidence. |
 
 Use deterministic runners. The screen ignores per-call IDs, usage and timing in
-recognized provider envelopes when comparing downstream model outputs. It retains
-the original spans and compares actual model content, tool calls and unrecognized
-outputs strictly. Recorded runner errors make the affected candidate inconclusive.
+recognized provider envelopes when comparing downstream model outputs. Because `usage`
+is omitted from control comparisons, a silent token or reasoning-token spike that
+preserves output text will not by itself trigger `unstable_control`. Tool-call IDs
+remain untouched, so live providers that mint fresh `call_id` values on retry fail
+closed as `unstable_control`. The screen retains the original spans and compares actual
+model content, tool calls and unrecognized outputs strictly. Recorded runner errors make
+the affected candidate inconclusive.
 Repetition is on one case, not independent replication.
 Hidden state, coincident changes and interactions are not ruled out. Multiple leads can
 coexist; none proves necessity, a neural mechanism or a safe remediation.

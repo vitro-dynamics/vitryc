@@ -29,7 +29,7 @@ jobs:
       - name: Run engine and Studio test suites
         run: |
           python -B -m unittest discover -s tests/engine
-          python -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+          python -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
       - name: Run formal policy verification and demos
         run: |
           python -B -m lab.verification.check_policy_numeric
@@ -42,6 +42,8 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           npm test
+      - name: Run end-to-end Studio DevTools journey
+        run: python -B -m tests.studio.devtools_journey
 
   images:
     runs-on: ubuntu-24.04
@@ -55,5 +57,5 @@ jobs:
           docker compose --profile '*' config -q
           docker compose build studio python test-web
           docker compose run --rm --no-deps -T python -m unittest discover -s tests/engine
-          docker compose run --rm --no-deps -T python -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+          docker compose run --rm --no-deps -T python -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
           docker compose run --rm -T test-web

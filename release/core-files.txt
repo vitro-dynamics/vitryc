@@ -136,6 +136,7 @@ tests/engine/sdk/test_capture.py
 tests/engine/sdk/test_claim_review.py
 tests/engine/sdk/test_differential.py
 tests/engine/sdk/test_execution_fork.py
+tests/engine/sdk/test_fork_guard.py
 tests/engine/sdk/test_localization.py
 tests/engine/sdk/test_mcp.py
 tests/engine/sdk/test_model_matrix.py
