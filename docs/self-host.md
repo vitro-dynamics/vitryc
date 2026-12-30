@@ -28,7 +28,21 @@ make self-host       # reopens the same data
 
 The `vitryc-private` Compose project stores `/data/workspace` (profile and review database), `/data/runs.sqlite3` (executions), and `/data/reviews` (per-run evidence) together in volume `state`. Never use `down -v` to upgrade. Before updating or migrating, stop all writers and take a protected snapshot of the **entire** volume, including sidecars and permissions. Rehearse restoring to a fresh isolated instance. The Studio workspace-only backup command is not a backup of the whole volume. No automatic upgrades, managed backups, high availability or tenant isolation are promised.
 
+## First investigation without a GitHub account
+
+From the extracted kit or checkout run `make pilot-example`. This explicitly
+adds a fictional CI observation to the private instance. In **DevTools → Refresh**,
+open `CI pair/aaaaaaaaaaaa/complete`. Inspect **GitHub Actions observation**.
+The push passed, the pull request failed and the proposal `passed` was
+contradicted. The command expects this contradiction. No GitHub call is made.
+Stop the stack, reopen it and check that the observation and receipt persist.
+
 ## Use our own PR as the first internal integration
+
+From a reviewed Git checkout, use [`make review-pr`](ci-validation.md) to check
+both push and pull request outcomes for HEAD without looking up run IDs. The
+source ZIP has no Git history. Use the single-attempt workflow below when you
+need to nominate one run instead of relying on a complete pair.
 
 **Question:** did one nominated attempt of the Vitryc verification workflow succeed for this exact checked-out commit? Do not run commands or Makefiles from untrusted changes with credentials. Use a reviewed checkout; for untrusted work use a separate protected reviewer and an independently selected SHA as described in [GitHub Actions](integrations.md#github-actions).
 

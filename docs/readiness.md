@@ -32,6 +32,15 @@ records. Qwen3-4B met it on 4/8. SmolLM2-360M, TinyLlama-1.1B and Qwen3-0.6B
 had no pairs with both baseline decisions correct. This supports the measurement
 workflow, not general fault localization or model repair.
 
+### Internal GitHub replay
+
+A [frozen GitHub snapshot](ci-validation.md) through `3599d80` covered 76 workflow
+runs across 46 local revisions. For the fixed assertion that both push and PR
+succeeded, 29 were supported, one contradicted and 16 lacked a complete pair.
+All 30 wrong-revision controls were withheld. The SQL baseline agreed. The
+separate job endpoint confirmed workflow conclusions, not agent attribution,
+deployment or source independence.
+
 ### Reproduce the local integration checks
 
 - [Run the three outcome examples](outcome-review.md). The six scripted runs
