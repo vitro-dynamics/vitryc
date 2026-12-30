@@ -115,7 +115,7 @@ jobs:
       - name: Validate Compose and run containerized Python + Web test suites
         run: |
           docker compose --profile '*' config -q
-          docker compose build studio python test-web
+          docker compose build studio gateway python test-web
           docker compose run --rm --no-deps -T python -m unittest discover -s src/engine -t .
           docker compose run --rm --no-deps -T python -m unittest discover -s src/neural -t .
           docker compose run --rm --no-deps -T python -m unittest src/studio/test_electric_proxy.py src/studio/test_local_studio_e2e.py src/studio/test_recovery_drill.py src/studio/test_wal_prevention.py

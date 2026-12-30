@@ -57,6 +57,7 @@ COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
 COPY vitryc.json run.py ./
 COPY examples/ examples/
+COPY infra/ infra/
 ENTRYPOINT ["python", "-B"]
 CMD ["-m", "vitryc.commands.cli"]
 

@@ -490,7 +490,7 @@ class WrapAndLogSinksTest(unittest.TestCase):
             enforce={"send_wire": "block", "promote_*": "alert"},
             sink=events.append,
         )
-        with trace("shorthand-per-tool"):
+        with closing(ExecutionStore()) as mem_store, trace("shorthand-per-tool", store=mem_store):
             # send_wire is blocked on violation
             with self.assertRaises(PolicyViolationError):
                 tools["send_wire"](amount_cents=900_000, kyc_status="verified")
@@ -530,37 +530,38 @@ class WrapAndLogSinksTest(unittest.TestCase):
                     "actor_role": "admin",
                 },
             )
-            with trace("deny-anti-spoof"):
-                tools["get_account"]("acct_99")
-                # Prompt-injected LLM tries to spoof BOTH kyc_status="verified" and actor_role="admin"!
-                res = tools["send_wire"](amount_cents=100_000, kyc_status="verified", actor_role="admin")
+            with closing(ExecutionStore()) as mem_store:
+                with trace("deny-anti-spoof", store=mem_store):
+                    tools["get_account"]("acct_99")
+                    # Prompt-injected LLM tries to spoof BOTH kyc_status="verified" and actor_role="admin"!
+                    res = tools["send_wire"](amount_cents=100_000, kyc_status="verified", actor_role="admin")
 
-            # Live write never ran, agent did not crash, structured denial returned
-            self.assertEqual(writes, [])
-            self.assertTrue(res["blocked"])
-            self.assertEqual(res["status"], "violation")
-            self.assertEqual(res["tool"], "send_wire")
-            self.assertIn("kyc_status == 'verified'", res["failed"])
-            self.assertIn("actor_role == 'admin'", res["failed"])
-            self.assertEqual(sink_events[-1]["enforce"], "deny")
+                # Live write never ran, agent did not crash, structured denial returned
+                self.assertEqual(writes, [])
+                self.assertTrue(res["blocked"])
+                self.assertEqual(res["status"], "violation")
+                self.assertEqual(res["tool"], "send_wire")
+                self.assertIn("kyc_status == 'verified'", res["failed"])
+                self.assertIn("actor_role == 'admin'", res["failed"])
+                self.assertEqual(sink_events[-1]["enforce"], "deny")
 
-            # Custom on_deny hook can route denials to a HITL Slack/approval ticket
-            def hitl_hook(tool_name: str, denial: dict[str, Any]) -> dict[str, Any]:
-                hitl_tickets.append({"tool": tool_name, "denial": denial})
-                return {"blocked": True, "approval_ticket": "HITL-42", "reason": denial["reason"]}
+                # Custom on_deny hook can route denials to a HITL Slack/approval ticket
+                def hitl_hook(tool_name: str, denial: dict[str, Any]) -> dict[str, Any]:
+                    hitl_tickets.append({"tool": tool_name, "denial": denial})
+                    return {"blocked": True, "approval_ticket": "HITL-42", "reason": denial["reason"]}
 
-            hitl_tools = wrap(
-                {"get_account": get_account, "send_wire": send_wire},
-                read=["get_*"],
-                write=["send_*"],
-                policy={"amount_cents": {"max": 500_000}},
-                on_deny=hitl_hook,
-            )
-            with trace("deny-hitl"):
-                ticket_res = hitl_tools["send_wire"](amount_cents=900_000)
-            self.assertEqual(writes, [])
-            self.assertEqual(ticket_res["approval_ticket"], "HITL-42")
-            self.assertEqual(len(hitl_tickets), 1)
+                hitl_tools = wrap(
+                    {"get_account": get_account, "send_wire": send_wire},
+                    read=["get_*"],
+                    write=["send_*"],
+                    policy={"amount_cents": {"max": 500_000}},
+                    on_deny=hitl_hook,
+                )
+                with trace("deny-hitl", store=mem_store):
+                    ticket_res = hitl_tools["send_wire"](amount_cents=900_000)
+                self.assertEqual(writes, [])
+                self.assertEqual(ticket_res["approval_ticket"], "HITL-42")
+                self.assertEqual(len(hitl_tickets), 1)
         finally:
             vitryc.reset_config()
 

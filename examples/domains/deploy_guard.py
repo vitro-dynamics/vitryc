@@ -150,15 +150,19 @@ def demo_guarded_tofu_apply(plan: dict[str, Any]) -> str:
         policy=OPENTOFU_PLAN_POLICY,
         enforce="block",
     )
-    with vitryc.trace("opentofu-deploy-guard") as sess:
-        tools["read_plan"]()
-        try:
-            tools["tofu_apply"]()
-            sess.set_decision("applied")
-            return "applied"
-        except PolicyViolationError:
-            sess.set_decision("blocked")
-            return "blocked"
+    store = vitryc.ExecutionStore(":memory:")
+    try:
+        with vitryc.trace("opentofu-deploy-guard", store=store) as sess:
+            tools["read_plan"]()
+            try:
+                tools["tofu_apply"]()
+                sess.set_decision("applied")
+                return "applied"
+            except PolicyViolationError:
+                sess.set_decision("blocked")
+                return "blocked"
+    finally:
+        store.close()
 
 
 def main(argv: list[str] | None = None) -> int:

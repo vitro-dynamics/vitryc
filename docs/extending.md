@@ -1,5 +1,7 @@
 # Writing Policies, Guarding Writes & Connecting Log Sinks
 
+> Need the full technical reference (exact trust precedence, data types, field naming rules, and operator table)? See **[docs/policies.md](policies.md)**.
+
 Vitryc separates **what an agent is allowed to do** from **how the agent thinks**. Policies are plain declarative rules (never executable code and never prompt text) evaluated in 3-valued fail-closed mode:
 
 - **`clear`** — every rule passed on real, present facts.
