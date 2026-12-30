@@ -35,7 +35,7 @@ Exit **1** is expected here: the receipt matches, but the fact contradicts the p
 With the checkout's Studio setup installed and activated, start an isolated SQLite profile in the same shell:
 
 ```sh
-env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL -u VITRYC_REVIEW_SIGNERS \
+env -u VITRYC_STUDIO_DSN -u VITRYC_ELECTRIC_URL -u VITRYC_REVIEW_SIGNERS -u VITRYC_REVIEW_WITNESS -u VITRYC_REVIEW_PANEL \
   VITRYC_REVIEW_DIR="$work/reviews" python -m src.studio --home "$work/studio" \
   start --empty --port 0 --db "$work/runs.sqlite3"
 ```

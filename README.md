@@ -23,6 +23,11 @@ inputs, compare the proposed answer with the actual test exit code, restored fil
 or ledger balance, and download a checked receipt. The [release exercise](#debug-a-bad-release-recommendation)
 adds controlled edits. [Rehearse recovery](docs/recovery-drill.md) on disposable data.
 
+**Use Vitryc on Vitryc:** [reproduce a Studio backup failure](docs/dogfood.md),
+compare all 12 outcomes with SQL, and verify whether the fix survives a repeat
+and reversion. [Require two signed sources](docs/claim-review.md#require-two-signed-sources)
+when one source is insufficient.
+
 Run **`make try`** to investigate a broken release agent in Studio.
 [Experiment guide and GraphQL API](docs/experiments.md) · [Neural Lab](lab/neural/README.md)
 
@@ -169,21 +174,21 @@ execution database private.
 
 ---
 
-## Real-Time Sync with [electric.ax](https://electric.ax/) (Option A Local Dev Stack)
+## Storage and optional Electric Sync
 
-Vitryc uses **Electric** (`electric.ax`) for real-time sync and live execution streaming:
+`make up` starts Studio, PostgreSQL 16 and Electric. PostgreSQL stores Studio
+projects, reviews and revision counters. The web client polls Studio for a
+project revision. With a PostgreSQL profile and `VITRYC_ELECTRIC_URL`, Studio
+requests a project-scoped Electric Shape snapshot of `studio_sync.revisions`
+and falls back to a SQL read on failure. This is a refresh hint, not a decision
+input. “Electric configured” indicates configuration, not replication health.
 
-- **Postgres 16 + Electric Sync (Shapes):** Reactive real-time sync of `vitryc_sync.runs`, `vitryc_sync.spans`, and `studio_sync.revisions` behind Studio's authenticated project-scoped proxy (`/api/projects/{id}/shapes/{table}`).
-- **Durable Streams:** Append-only, offset-resumable HTTP streaming (`vitryc.DurableStreamClient`) for live agent runs and forked replays.
-- **Standalone Fallback:** Zero-Docker local SQLite (`vitryc.ExecutionStore`) works out of the box when Postgres/Electric are not running.
-
-Start the native multi-arch (Apple Silicon + x86_64) Postgres 16 + Electric stack:
-
-```sh
-make up
-export VITRYC_STUDIO_DSN="postgresql://vitryc:vitryc@127.0.0.1:54329/vitryc"
-export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
-```
+Execution runs and spans live in **SQLite**, including Docker. The authenticated
+Shape proxy (`/api/projects/{id}/shapes/{table}`) can expose published tables,
+but this application does not mirror SQLite traces into the Postgres runs/spans
+tables. The UI does not subscribe to a live trace stream. `DurableStreamClient`
+is a separate HTTP client. Standalone SQLite Studio is an explicit alternative,
+not automatic database failover.
 
 ---
 

@@ -157,9 +157,12 @@ type ElectricStatus {
     tables: [String!]!
 }
 
+type PreventionFinding { status: String!, case: String!, arm: String!, change: String!, cases: Int!, trials: Int! }
+
 """An operator-provisioned review, recomputed on the server. Invalid reports expose no payload."""
 type RecordReview {
     state: String!, origin: String, source: String, field: String, op: String
+    witness: String, corroboration: String, prevention: PreventionFinding
     claim: String, fact: String, reason: String, reference: String, verdict: String, at: String, known: String
     canonical: String
 }

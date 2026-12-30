@@ -89,7 +89,7 @@ test-core:
 	$(PY_RUN) -m unittest discover -s tests/engine
 
 test-studio:
-	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py
+	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_wal_prevention.py
 
 test-web:
 	docker compose run --rm --build test-web
@@ -102,7 +102,7 @@ PYTHON ?= python3
 
 verify-studio:
 	.venv/bin/python -B -m tests.studio.devtools_journey
-	.venv/bin/python -B -m unittest tests.studio.test_recovery_drill tests.engine.integrations.test_outcome_review
+	.venv/bin/python -B -m unittest tests.studio.test_recovery_drill tests.engine.integrations.test_outcome_review tests.studio.test_wal_prevention
 
 setup: web
 	$(PYTHON) -m venv .venv

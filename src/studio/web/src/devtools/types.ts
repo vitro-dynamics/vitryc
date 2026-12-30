@@ -39,7 +39,10 @@ export type DevRunSummary = {
 export type RecordReview = { state: "invalid" } | {
   state: "recomputed";
   source: string;
-  origin: "signed" | "trusted-local";
+  origin: "signed" | "trusted-local" | "two-signed";
+  witness: string | null;
+  corroboration: "matched" | "conflict" | "incomplete" | null;
+  prevention: { status: string; case: string; arm: string; change: string; cases: number; trials: number } | null;
   field: string;
   claim: string;
   fact: string | null;

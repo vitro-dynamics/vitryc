@@ -53,6 +53,7 @@ function download(run: string, text: string) {
 export function Investigation({ root, report, inspect, diagnosis, busy }: Props) {
   const reviewed = root.recordReview?.state === "recomputed" ? root.recordReview : null;
   const invalid = root.recordReview?.state === "invalid";
+  const panel = reviewed?.prevention;
   const calls = root.spans.filter((s) => s.kind !== "evidence");
   const baseline = report?.runs[0];
   const expected =
@@ -62,7 +63,9 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
         ? report.question.negative
         : null;
   const decision = typeof root.decision === "string" ? root.decision : root.decisionJson;
-  const signed = reviewed?.origin === "signed";
+  const trust = reviewed?.origin === "two-signed"
+    ? `Two signatures verified · witness ${reviewed.witness} · evidence ${reviewed.corroboration}`
+    : reviewed?.origin === "signed" ? "Signature verified" : "Operator-trusted local record";
   const finding = reviewed ? words(reviewed.reason) : invalid ? "Not verified" : null;
   const hint = !report
     ? "No controlled change tested. Inspect the trace before proposing a fix."
@@ -102,7 +105,7 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
           )}
           {reviewed && (
             <div>
-              {reviewed.source} · {signed ? "Signature verified" : "Operator-trusted local record"} · at{" "}
+              {reviewed.source} · {trust} · at{" "}
               {reviewed.at}, known by {reviewed.known}
             </div>
           )}
@@ -110,7 +113,7 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
             <div>
               Check whether <code>{reviewed.claim}</code> {operators[reviewed.op] ?? reviewed.op}{" "}
               <code>{reviewed.field}</code> · observed{" "}
-              <code>{reviewed.fact ?? "not eligible or missing"}</code>
+              <code>{reviewed.fact ?? "no usable fact"}</code>
             </div>
           )}
           {root.spans
@@ -156,7 +159,16 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
           )}
         </dd>
         <dt>Tested change</dt>
-        <dd>{diagnosis ?? hint}</dd>
+        <dd>
+          {panel && (
+            <div>
+              <strong>{panel.status === "prevented_on_panel" ? "Failure prevented in these trials" : words(panel.status)}</strong>
+              {" "}· {panel.trials} runs across {panel.cases} cases · change <code title={panel.change}>{panel.change.slice(0, 12)}</code>.
+              {" "}This run: {panel.case} / {panel.arm}. A historical comparison, not a unique cause.
+            </div>
+          )}
+          {(report || !panel) && (diagnosis ?? hint)}
+        </dd>
       </dl>
     </section>
   );
