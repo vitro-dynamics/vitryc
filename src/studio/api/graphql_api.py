@@ -63,7 +63,9 @@ type ExperimentRun {
     run: ID!, decision: String, support: String!, measured: Boolean!, status: String!
     replayed: Int!, changed: ChangeAxes
 }
+type EvidenceSource { name: String!, at: String!, seen: String! }
 type Differential {
+    sources: [EvidenceSource!]!
     question: ExperimentQuestion!, reference: ReferenceFinding!, runs: [ExperimentRun!]!
     models: [String!]!, runnable: Boolean!
 }
@@ -155,8 +157,17 @@ type ElectricStatus {
     tables: [String!]!
 }
 
+"""An operator-provisioned review, recomputed on the server. Invalid reports expose no payload."""
+type RecordReview {
+    state: String!, origin: String, source: String, field: String, op: String
+    claim: String, fact: String, reason: String, reference: String, verdict: String, at: String, known: String
+    canonical: String
+}
+
 """Recorded agent execution or forked experiment captured by Vitryc DevTools."""
 type ExecutionRun {
+    """Only available on an individual original run for the owner and reviewers."""
+    recordReview: RecordReview
     id: ID!
     name: String!
     """Explicit execution mode: recorded, playback, simulation, or reexecution."""

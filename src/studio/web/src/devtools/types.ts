@@ -36,7 +36,24 @@ export type DevRunSummary = {
   span_count: number;
 };
 
+export type RecordReview = { state: "invalid" } | {
+  state: "recomputed";
+  source: string;
+  origin: "signed" | "trusted-local";
+  field: string;
+  claim: string;
+  fact: string | null;
+  op: string;
+  reason: string;
+  reference: string;
+  verdict: string;
+  at: string;
+  known: string;
+  canonical: string;
+};
+
 export type DevRunDetail = DevRunSummary & {
+  recordReview?: RecordReview | null;
   decisionJson: string | null;
   overrides: Record<string, unknown>;
   evidence: Record<string, unknown> | null;

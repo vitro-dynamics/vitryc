@@ -17,6 +17,12 @@ record is eligible but the answer is contradicted (exit 1). Vitryc keeps the pro
 reports the reference `short` and withholds the verdict. It does not place an order.
 [Use signed sources and recheck receipts](docs/claim-review.md) · [Product status](docs/readiness.md)
 
+**Investigate a decision in Studio.** [Record six local workflows](docs/outcome-review.md)
+with a scripted agent or a local chat checkpoint. Select a run to inspect its
+inputs, compare the proposed answer with the actual test exit code, restored file
+or ledger balance, and download a checked receipt. The [release exercise](#debug-a-bad-release-recommendation)
+adds controlled edits. [Rehearse recovery](docs/recovery-drill.md) on disposable data.
+
 Run **`make try`** to investigate a broken release agent in Studio.
 [Experiment guide and GraphQL API](docs/experiments.md) · [Neural Lab](lab/neural/README.md)
 

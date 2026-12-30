@@ -30,6 +30,22 @@ records. Qwen3-4B met it on 4/8. SmolLM2-360M, TinyLlama-1.1B and Qwen3-0.6B
 had no pairs with both baseline decisions correct. This supports the measurement
 workflow, not general fault localization or model repair.
 
+### Reproduce the local integration checks
+
+- [Run the three outcome examples](outcome-review.md). The six scripted runs
+  intentionally include one supported and one contradicted answer per workflow.
+  In a separate greedy Qwen2.5-0.5B-Instruct run (revision `7ae557604adf`),
+  both code answers were `failed` (one supported, one contradicted), two
+  restore answers were outside the requested vocabulary (`No`), and both ledger
+  answers were `unknown`. Four proposals therefore became abstentions. The
+  agent receives deliberately incomplete signals, not an answer key.
+- [Rehearse SQLite restore](recovery-drill.md). Verify the committed WAL,
+  viewer permissions, and the separately restored trace. Neither this drill
+  nor the SDK transport checks cover production deployment or disaster recovery.
+- Run `make setup` then `make verify-studio` to exercise the built client against
+  the local API. Independent developer adoption and approved live-provider trials
+  remain open gates.
+
 ## Audit findings and disposition
 
 | Area | Finding | Change or remaining gate |

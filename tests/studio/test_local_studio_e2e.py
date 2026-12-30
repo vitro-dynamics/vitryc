@@ -158,9 +158,70 @@ class LocalStudioE2ETests(unittest.TestCase):
                             if project == other and query.startswith("mutation"):
                                 self.assertEqual(post(query, viewer)[0], 403)
                     self.assertEqual(post(nullable), (200, {"data": {"differential": None}}))
+                    if project == other:
+                        self.assertEqual(post("{ runs { id } }"), (200, {"data": {"runs": []}}))
+                        query = f'{{ run(id:"{self.orig_id}") {{ id recordReview {{ state }} }} }}'
+                        self.assertEqual(post(query)[0], 404)
+                        url = f"/api/projects/{other}/runs/{self.orig_id}"
+                        self.assertEqual(_http(server.url, "GET", url, viewer)[0], 404)
+                        self.assertEqual(_http(server.url, "POST", url + "/fork", self.token, {})[0], 404)
                 finally:
                     server.shutdown()
                     worker.join()
+
+    def test_record_review_uses_host_files_not_recorded_finding(self) -> None:
+        from examples.integrations.outcome_review import check
+        from src.studio.api.experiments import Experiments
+        from src.studio.api.record_review import ReviewDirectory
+
+        executions = ExecutionStore(":memory:")
+        self.addCleanup(executions.close)
+        with trace("payment", store=executions) as session:
+            session.step("read_gross", sum, fn_args=([1000],), effect="read")
+            session.set_decision("paid")
+            session.attach_evidence("clear", {"reason": "agent says so"})
+        key = session.run.id
+        files = check(session, "ledger", "net", 1000, 750, "paid", "short")
+        lab = Experiments.configured(self.project)
+        viewer = self.store.issue(self.project, "receipt-viewer", "viewer")
+        reviewer = self.store.issue(self.project, "receipt-reviewer", "reviewer")
+        with TemporaryDirectory() as tmp, Server(
+            self.store, {}, 0, executions=executions, experiments=lab
+        ) as server:
+            lab.reviews = ReviewDirectory(Path(tmp))
+            worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            worker.start()
+            try:
+                def review(token):
+                    query = """query($id:ID!){ run(id:$id) {
+                        recordReview { state reason verdict claim fact canonical }
+                    } }"""
+                    code, body, _ = _http(
+                        server.url, "POST", f"/api/projects/{self.project}/graphql", token,
+                        {"query": query, "variables": {"id": key}},
+                    )
+                    self.assertEqual(code, 200)
+                    return json.loads(body)["data"]["run"]["recordReview"]
+
+                self.assertIsNone(review(self.token))
+                folder = Path(tmp) / key
+                folder.mkdir()
+                for name, data in files.items():
+                    (folder / f"{name}.json").write_text(json.dumps(data))
+                self.assertIsNone(review(viewer))
+                finding = review(reviewer)
+                self.assertEqual(finding["reason"], "contradicted")
+                self.assertEqual((finding["claim"], finding["fact"]), ("1000", "750"))
+                self.assertEqual(json.loads(finding["canonical"]), files["review"])
+                # Editing only the source after review must invalidate the receipt.
+                files["snapshot"]["fields"]["net"] = 1000
+                (folder / "snapshot.json").write_text(json.dumps(files["snapshot"]))
+                invalid = review(self.token)
+                self.assertEqual(invalid["state"], "invalid")
+                self.assertTrue(all(v is None for k, v in invalid.items() if k != "state"))
+            finally:
+                server.shutdown()
+                worker.join()
 
     def test_the_largest_model_matrix_can_be_compared_and_issued(self) -> None:
         from examples import registry_agent

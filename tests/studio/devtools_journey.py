@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 
 from examples import registry_agent
+from examples.integrations.outcome_review import check
+from src.studio.api.record_review import ReviewDirectory
 from src.studio.api.devtools import seed_devtools_runs
 from src.studio.api.experiments import Experiments
 from src.studio.api.local_store import LocalStore
@@ -36,8 +38,14 @@ def main():
         registry_agent.record(executions)
         release = executions.list_runs()[0]["id"]
         RUNNERS.register("release-check", registry_agent.run)
-        with Server(store, {}, port=0, executions=executions,
-                    experiments=Experiments.configured(project)) as server:
+        lab = Experiments.configured(project)
+        folder = Path(tmp) / other.run.id
+        folder.mkdir()
+        documents = check(other, "counter", "position", 3, 2, "third", "second")
+        for name, doc in documents.items():
+            (folder / f"{name}.json").write_text(json.dumps(doc), encoding="utf8")
+        lab.reviews = ReviewDirectory(Path(tmp))
+        with Server(store, {}, port=0, executions=executions, experiments=lab) as server:
             thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05})
             thread.start()
             try:

@@ -286,6 +286,9 @@ class Handler(BaseHTTPRequestHandler):
             raise Forbidden
         if str(UUID(project)) != project or (case and str(UUID(case)) != case):
             raise NotFound
+        # A trace store has one operator-selected project, not one copy per membership.
+        lab = self.server.experiments
+        executions = self.server.executions if lab is None or project == lab.project else None
         if shape_table is not None:
             if self.command != "GET":
                 raise NotFound
@@ -301,12 +304,12 @@ class Handler(BaseHTTPRequestHandler):
                 {"_mime": "text/plain; charset=utf-8"},
             )
         if run_fork:
-            if self.command != "POST" or self.server.executions is None or not run_id:
+            if self.command != "POST" or executions is None or not run_id:
                 raise NotFound
             access(store, token, project, {"owner", "reviewer"})
             try:
                 return devtools.fork_stored_run(
-                    self.server.executions, run_id, self.body(MAX_BYTES), runners=self.server.runners
+                    executions, run_id, self.body(MAX_BYTES), runners=self.server.runners
                 )
             except KeyError as exc:
                 raise NotFound from exc
@@ -325,7 +328,7 @@ class Handler(BaseHTTPRequestHandler):
                 action,
                 case,
                 self.server.client,
-                executions=self.server.executions,
+                executions=executions,
                 run_id=run_id,
                 query=query,
             )
@@ -333,7 +336,6 @@ class Handler(BaseHTTPRequestHandler):
             if graphql_api is None:
                 raise NotFound
             role = access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
-            executions = self.server.executions
 
             def _ser_span(s: Json) -> Json:
                 return {
@@ -369,7 +371,10 @@ class Handler(BaseHTTPRequestHandler):
                 found = executions.get_run(id)
                 if found is None:
                     raise NotFound
-                return _ser_run(found.to_dict())
+                result = _ser_run(found.to_dict())
+                if role in ("owner", "reviewer") and lab and lab.reviews:
+                    result["recordReview"] = lambda info: lab.reviews.lookup(found)
+                return result
 
             def _compare(info: Any, original: str, experiment: str) -> Json:
                 if executions is None:
@@ -432,8 +437,7 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "manageMember": _manage_member,
                     "forkRun": _fork_run,
-                    **(self.server.experiments.fields(project, executions, self.server.runners)
-                       if self.server.experiments else {}),
+                    **(lab.fields(project, executions, self.server.runners) if lab else {}),
                 },
             )
         roles = {"owner"}

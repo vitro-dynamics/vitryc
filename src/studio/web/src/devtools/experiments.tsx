@@ -2,23 +2,10 @@ import { useState } from "react";
 import { Notice, Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource } from "../workspace/hooks";
+import { Investigation, type SupportReport } from "./investigation";
 import type { DevRunDetail, DevSpan } from "./types";
 
 type Cut = { at: number; known: number };
-type Observation = {
-  run: string;
-  decision: string | null;
-  support: string;
-  measured: boolean;
-  changed: { decision: boolean | null; support: boolean | null; path: boolean | null } | null;
-};
-type Report = {
-  runnable: boolean;
-  models: string[];
-  question: Cut & { subject: string; contract: string; positive: string; negative: string };
-  reference: { target: string; status: string; missing: string[]; failed: string[] };
-  runs: Observation[];
-};
 type Trial = {
   round: number;
   run: string;
@@ -28,10 +15,10 @@ type Trial = {
   reported?: string | null;
   control?: boolean;
 };
-type Series = { label: string; trials: Trial[]; cut: Cut; invalid: boolean; lead?: number | undefined };
+type Series = { label: string; trials: Trial[]; cut: Cut; invalid: boolean; lead?: number | undefined; change?: string };
 const compare = `query CompareSupport($id: ID!, $branches: [ID!]!, $at: Int, $known: Int) {
   differential(runId: $id, branches: $branches, at: $at, known: $known) {
-    runnable models question { subject contract positive negative at known }
+    runnable models sources { name at seen } question { subject contract positive negative at known }
     reference { status target failed missing } runs { run decision support measured changed { decision support path } }
   }
 }`;
@@ -98,7 +85,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
   const result = useResource(
     JSON.stringify(params),
     0,
-    async () => (await api.graphql(compare, params)).differential as Report | null,
+    async () => (await api.graphql(compare, params)).differential as SupportReport | null,
   );
   const report = result.data;
   if (result.error)
@@ -119,8 +106,17 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
       <p className="minor" role="status">
         Checking the evidence…
       </p>
-    ) : null;
+    ) : branch ? null : (
+      <Investigation root={root} report={null} inspect={inspect} busy={busy} />
+    );
   const { question, reference, runs } = report;
+  const sameTimes = series?.cut.at === question.at && series.cut.known === question.known;
+  const diagnosis = !series ? undefined
+    : !sameTimes ? "Earlier trials used different times. Recheck the original times before interpreting the lead."
+    : series.lead != null ? `${series.change} restored support in both edits. This is a lead, not proof of a unique cause.`
+    : series.invalid ? "Some trials were excluded or stopped. Do not infer a fix."
+    : series.change ? "The edit did not establish a repeatable lead."
+    : "The matrix compares model settings, not the cause of a failure.";
   const clock = { at: question.at, known: question.known };
   const args = { id: root.id, ...clock };
   const baseline = runs[0]!;
@@ -157,6 +153,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
           cut: clock,
           label: `${item.name} · ${lead ? "Lead — support restored in both edits" : words(item.reason || item.status)}`,
           lead: lead ? item.seq : undefined,
+          change: `Replacing #${item.seq} ${item.name} with ${replacement}`,
           trials: item.trials,
           invalid: !!item.reason,
         });
@@ -213,7 +210,9 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
   }
 
   return (
-    <section className="experiment-lab" aria-label="Controlled experiments">
+    <>
+      <Investigation root={root} report={report} inspect={inspect} busy={busy} diagnosis={diagnosis} />
+      <section className="experiment-lab" aria-label="Controlled experiments">
       <div className="panel-bar">
         <div>
           <p className="label">Independent evidence · {question.contract}</p>
@@ -265,8 +264,8 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
         )}
         {series && (
           <div className="series-note" role="status">
-            <strong>{series.label}</strong> · tested at {series.cut.at}, known by {series.cut.known}.
-            {series.lead != null && (
+            <strong>{sameTimes ? series.label : "Previous series"}</strong> · tested at {series.cut.at}, known by {series.cut.known}.
+            {sameTimes && series.lead != null && (
               <>
                 {" "}
                 A lead, not a unique cause.{" "}
@@ -507,6 +506,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
       </fieldset>
       {busy && <p role="status">Working…</p>}
       {error && <Notice tone="bad">{error}</Notice>}
-    </section>
+      </section>
+    </>
   );
 }

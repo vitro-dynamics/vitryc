@@ -30,6 +30,7 @@ help:
 	@echo 'make try-native     Optional host Python + SQLite version'
 	@echo 'make setup          Optional native Studio with SQLite (Python 3.12, Node 24 + npm)'
 	@echo 'make web            Install and build the Studio web client only'
+	@echo 'make verify-studio  Exercise the built client, local API and recovery after make setup'
 
 
 # Docker owns Python, npm, the review profile and trace storage. Only the
@@ -97,7 +98,11 @@ test: test-core test-studio test-web
 
 # Native developer path. The Docker targets above don't need a host venv.
 PYTHON ?= python3
-.PHONY: setup web try-native
+.PHONY: setup web try-native verify-studio
+
+verify-studio:
+	.venv/bin/python -B -m tests.studio.devtools_journey
+	.venv/bin/python -B -m unittest tests.studio.test_recovery_drill tests.engine.integrations.test_outcome_review
 
 setup: web
 	$(PYTHON) -m venv .venv

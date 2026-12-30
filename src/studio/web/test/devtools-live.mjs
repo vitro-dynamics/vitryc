@@ -67,6 +67,8 @@ try {
   await click("Open Studio");
   await wait(() => $("a[href$='/devtools']"), "authenticated Studio");
   await wait(() => text(".experiment-lab").includes("contradicted"), "experiment landing");
+  await wait(() => text(".investigation").includes("CI (at 10, seen 25)"), "operator sources");
+  assert.match(text(".investigation"), /promote.*contradicted.*expected hold/);
   await open(original);
   await click("Fork from retrieve_policy");
   await wait(() => $("#fork-mode"), "editor");
@@ -110,6 +112,8 @@ try {
 
   await open(unregistered);
   await wait(() => text(".inspector-box h2").includes("#1"), "second lookup");
+  await wait(() => text(".investigation").includes("Operator-trusted local record"), "run-specific review");
+  assert.match(text(".investigation"), /Record check: contradicted.*reference second.*verdict unknown/);
   await click("Fork from lookup");
   await wait(() => $("#fork-overrides"), "lookup editor");
   type("#fork-overrides", '"replacement"');
@@ -130,6 +134,7 @@ try {
   await wait(() => text(table).includes("contradicted"), "corrected registry");
   await click("Run 6 trials");
   await wait(() => text(".series-note").includes("Lead"), "localization lead");
+  assert.match(text(".investigation"), /Replacing #1 published_build with "build-99" restored support/);
   assert.equal(document.querySelectorAll(table + " tr").length, 7);
   assert.match(text(table), /control.*sham.*edit.*edit.*sham.*control/);
   assert.match(text(table), /holdChangedsupportedChangedChanged/);
@@ -157,6 +162,12 @@ try {
   type(".experiment-form label:nth-child(2) input", pin);
   await click("Recompute support");
   await wait(() => text(".experiment-lab").includes("7 observations"), "offline recomputation");
+
+  await click("25 · Reviewed");
+  await wait(() => text(".investigation").includes("different times"), "stale lead removed");
+  assert.doesNotMatch(text(".investigation"), /restored support/);
+  await click("30 · Corrected");
+  await wait(() => text(".investigation").includes("restored support"), "restored trial times");
 
   await click("Model matrix");
   await wait(() => document.querySelectorAll(".model-choice input").length === 2, "allowed models");
