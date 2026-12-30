@@ -11,6 +11,7 @@ import {
   instrument,
   trace,
   vitrycMiddleware,
+  wrap,
 } from "./index.ts";
 
 test("instrument() enforces provider -> model typing across claude, openai, gemini, huggingface, qwen", async () => {
@@ -224,4 +225,50 @@ test("defineContract() and defineIntervention() validate business rules and open
       delta: 1.0,
     }),
   );
+});
+
+test("wrap() provides 1-line drop-in tool wrapping with glob/option overrides and fail-closed default", async () => {
+  let liveWrites = 0;
+  const rawTools = {
+    get_order: {
+      execute: async (id: string) => ({ id, paidCents: 4200 }),
+    },
+    issue_refund: {
+      execute: async (amt: number) => {
+        liveWrites += 1;
+        return { refunded: amt };
+      },
+    },
+    unlisted_action: {
+      execute: async () => {
+        liveWrites += 1;
+        return { ok: true };
+      },
+    },
+  };
+
+  // 1-line drop-in wrap: get_* -> read, issue_* -> write, unlisted stays fail-closed!
+  const tools = wrap(rawTools, { read: ["get_*"], write: ["issue_*"] });
+
+  const runAgent = async () => {
+    const order = await tools.get_order.execute("ORD-7");
+    if (order.paidCents <= 5000) {
+      await tools.issue_refund.execute(order.paidCents);
+      return "refunded";
+    }
+    return "held";
+  };
+
+  const { run: orig } = await trace("wrap-ts", runAgent);
+  assert.equal(orig.decision, "refunded");
+  assert.equal(liveWrites, 1);
+
+  liveWrites = 0;
+  const { run: forked, diff } = await fork(orig, runAgent, {
+    fromStep: "get_order",
+    overrides: { get_order: { output: { id: "ORD-7", paidCents: 4200 } } },
+  });
+  assert.equal(liveWrites, 0);
+  assert.equal(diff.blockedWrites, 1);
+  assert.equal(forked.steps[1]?.status, "blocked");
 });

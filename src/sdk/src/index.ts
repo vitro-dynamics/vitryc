@@ -576,3 +576,113 @@ export function vitrycMiddleware<P extends ProviderId = ProviderId>(opts?: {
       }),
   };
 }
+
+export interface WrapOptions {
+  effect?: SideEffect;
+  effects?: Record<string, SideEffect>;
+  read?: string | string[];
+  write?: string | string[];
+  external?: string | string[];
+  /** Fail-closed default: unmatched tools default to "write" (blocked in fork replay) unless overridden. */
+  defaultEffect?: SideEffect;
+}
+
+function matchGlob(name: string, patterns?: string | string[]): boolean {
+  if (!patterns) return false;
+  const list = Array.isArray(patterns) ? patterns : [patterns];
+  return list.some((pat) => {
+    if (pat === name) return true;
+    const escaped = pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+    return new RegExp(`^${escaped}$`).test(name);
+  });
+}
+
+function resolveTsEffect(name: string, opts: WrapOptions = {}): SideEffect {
+  if (opts.effect) return opts.effect;
+  if (opts.effects?.[name]) return opts.effects[name];
+  if (matchGlob(name, opts.write)) return "write";
+  if (matchGlob(name, opts.external)) return "external";
+  if (matchGlob(name, opts.read)) return "read";
+  return opts.defaultEffect ?? "write";
+}
+
+/**
+ * 1-line drop-in wrapper for Vercel AI SDK tool maps, tool arrays, or functions.
+ * Unmatched tools default fail-closed ("write") unless matched by `read` or `defaultEffect: "read"`.
+ */
+export function wrap<T>(target: T, opts: WrapOptions = {}): T {
+  if (typeof target === "function") {
+    const fn = target as (...args: unknown[]) => unknown;
+    const name = fn.name || "wrapped_fn";
+    const effect = resolveTsEffect(name, opts);
+    return ((...args: unknown[]) =>
+      runStep({
+        name,
+        kind: effect === "read" ? "retrieval" : "tool",
+        effect,
+        input: args.length === 1 ? args[0] : args,
+        execute: () => fn(...args),
+      })) as unknown as T;
+  }
+
+  if (Array.isArray(target)) {
+    return target.map((item) => wrap(item, opts)) as unknown as T;
+  }
+
+  if (target && typeof target === "object") {
+    const rec = target as Record<string, unknown>;
+    // Single Vercel AI SDK / OpenAI Agents tool object with `.execute`
+    if (typeof rec.execute === "function") {
+      const name = typeof rec.name === "string" ? rec.name : "tool";
+      const effect = resolveTsEffect(name, opts);
+      const origExec = rec.execute as (...args: unknown[]) => unknown;
+      return {
+        ...rec,
+        execute: (...args: unknown[]) =>
+          runStep({
+            name,
+            kind: effect === "read" ? "retrieval" : "tool",
+            effect,
+            input: args.length === 1 ? args[0] : args,
+            execute: () => origExec.apply(rec, args),
+          }),
+      } as unknown as T;
+    }
+    // Tool map `{ get_order: { execute }, issue_refund: { execute } }` or `{ fn1, fn2 }`
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(rec)) {
+      if (typeof value === "function") {
+        const effect = resolveTsEffect(key, opts);
+        const fn = value as (...args: unknown[]) => unknown;
+        out[key] = (...args: unknown[]) =>
+          runStep({
+            name: key,
+            kind: effect === "read" ? "retrieval" : "tool",
+            effect,
+            input: args.length === 1 ? args[0] : args,
+            execute: () => fn(...args),
+          });
+      } else if (value && typeof value === "object" && typeof (value as Record<string, unknown>).execute === "function") {
+        const toolObj = value as Record<string, unknown>;
+        const effect = resolveTsEffect(key, opts);
+        const origExec = toolObj.execute as (...args: unknown[]) => unknown;
+        out[key] = {
+          ...toolObj,
+          execute: (...args: unknown[]) =>
+            runStep({
+              name: key,
+              kind: effect === "read" ? "retrieval" : "tool",
+              effect,
+              input: args.length === 1 ? args[0] : args,
+              execute: () => origExec.apply(toolObj, args),
+            }),
+        };
+      } else {
+        out[key] = value;
+      }
+    }
+    return out as T;
+  }
+
+  return target;
+}
