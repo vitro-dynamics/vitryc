@@ -121,6 +121,25 @@ Three different tests matter:
 
 One measured forward batch per split. 96 calibration and 160 test rows per checkpoint do not constitute 256 independent incidents or a repeatability test. `attempts.jsonl` and `trace.sqlite` store token IDs, masks, BF16 activations (base64), raw scores and timestamps. `direction.json` stores the FP32 edit fitted before the test batch. Treat captures as private. A new execution needs a new output directory.
 
+## Observation boundary
+
+The source-checkout `boundary` pilot freezes the county detector *before* switching to [SIX currency codes](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml) and [PubChem atomic numbers](https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/CSV). Use the pinned `data/currency.xml` and `data/periodic.csv` and six `axes/*.json` in the dedicated kit. Source updates are a new experiment. There is no tuning, steering or automatic action.
+
+```sh
+python -m lab.neural.boundary data axes plan > boundary-plan.json
+python -m lab.neural.boundary data axes run four fresh --checkpoint /models/four
+python -m lab.neural.boundary data axes audit four fresh
+python -m lab.neural.boundary data axes audit four fresh --checkpoint /models/four
+```
+
+Use `python -m lab.neural.boundary previous-data new-axes freeze four previous-output` to recreate an axis from an original `missing` capture. Create `new-axes` first. For the additional `q25` checkpoint run `calibrate q25 fresh-fit --checkpoint /models/q25` then `freeze q25 fresh-fit` using the prior county data directory and new axis directory. Finish all axes before running `plan`. The transfer run pins the axes but does not fit or apply any intervention.
+
+Each model receives 128 rows: eight subjects, two claims and eight conditions. The hidden records are marked, omitted, blank, attributed to another subject, or omitted with the word `withheld` removed from the prompt altogether. Both instruction frames have visible controls. The remaining condition duplicates each visible prompt exactly with a simulated change only to trusted host metadata. Each pair is two batch rows, not two independent experiments. These simulated histories do not claim actual revocations or expirations at SIX or PubChem.
+
+**The bound:** Let `x` be the model's entire input and `f(x)` a deterministic availability decision from any part of its computation. When two cases have identical `x` and opposite availability labels, the same `f(x)` is wrong on at least one case. Over equally weighted pairs the accuracy ceiling is 1/2. Randomizing independently of the hidden status cannot improve expected accuracy. This is a bound on paired **availability**, not on general task accuracy. A live lookup changes the input and is outside the bound.
+
+The audit checks token IDs, masks, observed activations and A/B/C logits for exact twin equality. It separately grades the frozen classifier, the raw comparison, the host's preservation/abstention behavior and final verdict correctness. The host gets fields deliberately absent from model inputs, so this is not a fair accuracy contest between classifiers. Use `--checkpoint` to independently check head arithmetic; offline audits alone do not verify the projection or authenticate the captures.
+
 ## Archived research
 
 The historical layer sweeps and twelve-domain training experiment depended on private reports and study code archived at repository commit `2e9737a`. They are not included in the current kit. The former `domains` command pointed to those removed modules. Do not present archived results as fresh measurements.

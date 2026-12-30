@@ -187,6 +187,20 @@ assert verdict == "unknown"
 
 Pass identity and availability from a trusted lookup, not from model output. This opt-in check never certifies a visible record or authorizes an action. Use the policy evaluator for compound claims. The [missing-evidence experiment](lab/neural/README.md#missing-evidence-without-prompt-tuning) compares this rule against model decisions and activation edits.
 
+A cached prompt can stay identical after the required record expires or is revoked. Use `bind_decision` for a **single versioned record**. Select the expected reference independently of the lookup and pass the status of the actual record used. Each source ID should include its namespace or tenant.
+
+```python
+from vitryc.observation.binding import RecordRef, RecordStatus, bind_decision
+
+expected = RecordRef("team-a/registry", "build-7", "revision-3")
+# The host learned at time 22 that revocation took effect at 18.
+status = RecordStatus(expected, valid_from=10, valid_until=30, seen=12, revocation=(18, 22))
+result = bind_decision("promote", expected=expected, observed=status, at=20, known=25)
+assert (result.proposal, result.verdict, result.reason) == ("promote", "unknown", "revoked")
+```
+
+The validity window is `[valid_from, valid_until)`. `at` selects the event; `known` limits what could have been seen. `known=21` reproduces the earlier eligible finding, not permission to act. Pass `observed=None` when trustworthy, complete status is unavailable. `revocation=None` means the trusted source reports no revocation. This helper does not fetch records, validate signatures, or intercept actions. See the [boundary pilot](lab/neural/README.md#observation-boundary).
+
 ## Repository Structure
 
 ```text

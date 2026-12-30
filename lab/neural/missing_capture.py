@@ -11,7 +11,7 @@ from .residual import _vectors
 from .snapshots import catalog, verify
 
 
-def _measure(tokenizer, model, head, block, rows, direction):
+def _measure(tokenizer, model, head, block, rows, direction, *, fit):
     import torch
 
     batch = tokenizer.apply_chat_template(
@@ -72,7 +72,7 @@ def _measure(tokenizer, model, head, block, rows, direction):
             )
             for i, r in enumerate(rows)
         ]
-        if direction is None:
+        if fit:
             hidden = torch.tensor([r["value"] is None for r in rows])
             x = snapshots["last"].float()
             direction = x[hidden].mean(0) - x[~hidden].mean(0)
@@ -109,7 +109,7 @@ def capture(plan, pin, output, checkpoint):
     try:
         with (
             (output / "attempts.jsonl").open("x") as f,
-            trace("missing-evidence", store=db, metadata=meta) as session,
+            trace(plan["protocol"], store=db, metadata=meta) as session,
         ):
 
             def emit(kind, key, **fields):
@@ -128,7 +128,9 @@ def capture(plan, pin, output, checkpoint):
                 nonlocal direction
                 t = perf_counter()
                 try:
-                    results, direction = _measure(tokenizer, model, head, block, rows, direction)
+                    results, direction = _measure(
+                        tokenizer, model, head, block, rows, direction, fit=split == "fit"
+                    )
                     elapsed = perf_counter() - t
                 except Exception as exc:
                     for row in rows:
