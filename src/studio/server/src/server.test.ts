@@ -423,7 +423,7 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
       body: JSON.stringify({
         query: `{
           viewer { activeOrganizationId }
-          billingPlans { id name priceMonthlyUsd }
+          billingPlans { id name priceMonthlyUsd trialDays }
           billingStatus { organizationId planId status }
           githubAppStatus { configured studioUrl installUrl }
         }`,
@@ -433,12 +433,14 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
     const qJson = (await qRes.json()) as {
       data: {
         viewer: { activeOrganizationId: string };
-        billingPlans: Array<{ id: string; priceMonthlyUsd: number }>;
+        billingPlans: Array<{ id: string; priceMonthlyUsd: number; trialDays: number }>;
         billingStatus: { planId: string };
         githubAppStatus: { configured: boolean; studioUrl: string };
       };
     };
     assert.equal(qJson.data.billingPlans.length, 3);
+    assert.equal(qJson.data.billingPlans.find((p) => p.id === "team")?.trialDays, 14);
+    assert.equal(qJson.data.billingPlans.find((p) => p.id === "free")?.trialDays, 0);
     assert.equal(qJson.data.billingStatus.planId, "free");
     assert.equal(qJson.data.githubAppStatus.studioUrl, "https://studio.vitryc.dev");
 
@@ -449,6 +451,7 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
         object: {
           customer: "cus_test_1",
           subscription: "sub_test_1",
+          payment_status: "no_payment_required",
           metadata: { organizationId: orgId, planId: "team" },
         },
       },
@@ -474,8 +477,36 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query: "{ billingStatus { planId status } }" }),
     });
-    const afterJson = (await afterPlan.json()) as { data: { billingStatus: { planId: string } } };
+    const afterJson = (await afterPlan.json()) as { data: { billingStatus: { planId: string; status: string } } };
     assert.equal(afterJson.data.billingStatus.planId, "team");
+    assert.equal(afterJson.data.billingStatus.status, "trialing");
+
+    // Verify subscription conversion from trialing -> active via subscription.updated webhook
+    const subActivePayload = JSON.stringify({
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_test_1",
+          customer: "cus_test_1",
+          status: "active",
+        },
+      },
+    });
+    const subSig = createHmac("sha256", webhookSecret).update(`${ts}.${subActivePayload}`, "utf8").digest("hex");
+    const subRes = await fetch(`${baseUrl}/api/billing/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "stripe-signature": `t=${ts},v1=${subSig}` },
+      body: subActivePayload,
+    });
+    assert.equal(subRes.status, 200);
+    const afterActive = await fetch(`${baseUrl}/api/auth/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "{ billingStatus { planId status } }" }),
+    });
+    const afterActiveJson = (await afterActive.json()) as { data: { billingStatus: { planId: string; status: string } } };
+    assert.equal(afterActiveJson.data.billingStatus.planId, "team");
+    assert.equal(afterActiveJson.data.billingStatus.status, "active");
 
     const repRes = await fetch(`${baseUrl}/api/auth/graphql`, {
       method: "POST",

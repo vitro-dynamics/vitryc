@@ -185,6 +185,7 @@ const BillingPlanType = builder.objectRef<BillingPlan>("BillingPlan").implement(
     id: t.exposeID("id"),
     name: t.exposeString("name"),
     priceMonthlyUsd: t.exposeInt("priceMonthlyUsd"),
+    trialDays: t.exposeInt("trialDays"),
     monthlyRunLimit: t.exposeInt("monthlyRunLimit"),
     retentionDays: t.exposeInt("retentionDays"),
     features: t.exposeStringList("features"),

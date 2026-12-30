@@ -20,6 +20,7 @@ export interface BillingPlan {
   id: PlanId;
   name: string;
   priceMonthlyUsd: number;
+  trialDays: number;
   monthlyRunLimit: number;
   retentionDays: number;
   features: string[];
@@ -36,11 +37,14 @@ export interface OrgBillingState {
   updatedAt: string;
 }
 
+export const DEFAULT_TRIAL_DAYS = 14;
+
 export const PLANS: readonly Omit<BillingPlan, "stripePriceId">[] = [
   {
     id: "free",
     name: "Local & OSS",
     priceMonthlyUsd: 0,
+    trialDays: 0,
     monthlyRunLimit: 500,
     retentionDays: 14,
     features: [
@@ -53,9 +57,11 @@ export const PLANS: readonly Omit<BillingPlan, "stripePriceId">[] = [
     id: "team",
     name: "Team Cloud",
     priceMonthlyUsd: 299,
+    trialDays: DEFAULT_TRIAL_DAYS,
     monthlyRunLimit: 50_000,
     retentionDays: 90,
     features: [
+      "14-day free trial (cancel anytime in 1 click)",
       "Hosted Postgres 17 + Electric live sync on Northflank",
       "Branded vitryc[bot] GitHub App Check Runs + PR drill-down links",
       "Better Auth organizations, RBAC & scoped vitryc_ API keys",
@@ -66,10 +72,11 @@ export const PLANS: readonly Omit<BillingPlan, "stripePriceId">[] = [
     id: "enterprise",
     name: "Enterprise VPC",
     priceMonthlyUsd: 1_999,
+    trialDays: DEFAULT_TRIAL_DAYS,
     monthlyRunLimit: 1_000_000,
     retentionDays: 365,
     features: [
-      "Dedicated VPC deployment (Northflank / AWS / GCP + OpenTofu)",
+      "14-day free trial on dedicated VPC deployment (Northflank / AWS / GCP + OpenTofu)",
       "SSO/SAML, custom compliance policy packs & signed audit receipts",
       "Unlimited organizations, isolated fork runners & SLA",
     ],
@@ -132,6 +139,7 @@ export interface BillingConfig {
   stripeWebhookSecret?: string | null;
   teamPriceId?: string | null;
   enterprisePriceId?: string | null;
+  trialDays?: number;
 }
 
 const SQLITE_SCHEMA = `
@@ -159,6 +167,8 @@ export function createStudioBilling(cfg: BillingConfig = {}): StudioBilling {
   const webhookSecret = (cfg.stripeWebhookSecret ?? process.env.STRIPE_WEBHOOK_SECRET ?? "").trim() || null;
   const teamPrice = (cfg.teamPriceId ?? process.env.STRIPE_PRICE_TEAM ?? "").trim() || null;
   const entPrice = (cfg.enterprisePriceId ?? process.env.STRIPE_PRICE_ENTERPRISE ?? "").trim() || null;
+  const rawTrial = cfg.trialDays ?? Number(process.env.STRIPE_TRIAL_DAYS ?? DEFAULT_TRIAL_DAYS);
+  const trialDays = Number.isFinite(rawTrial) && rawTrial >= 0 ? Math.floor(rawTrial) : DEFAULT_TRIAL_DAYS;
 
   let pgPool: Pool | null = null;
   let sqlite: DatabaseSync | null = null;
@@ -183,7 +193,39 @@ export function createStudioBilling(cfg: BillingConfig = {}): StudioBilling {
   }
 
   function listPlans(): BillingPlan[] {
-    return PLANS.map((p) => ({ ...p, stripePriceId: priceFor(p.id) }));
+    return PLANS.map((p) => ({
+      ...p,
+      trialDays: p.id === "free" ? 0 : trialDays,
+      stripePriceId: priceFor(p.id),
+    }));
+  }
+
+  async function findOrgBySubscription(subscriptionId: string): Promise<{ organizationId: string; planId: PlanId } | null> {
+    await ready;
+    if (pgPool) {
+      const res = await pgPool.query(
+        "SELECT organization_id, plan_id FROM public.vitryc_billing WHERE stripe_subscription_id = $1 LIMIT 1",
+        [subscriptionId],
+      );
+      const row = res.rows[0] as Record<string, unknown> | undefined;
+      if (row) {
+        return {
+          organizationId: String(row.organization_id),
+          planId: (row.plan_id as PlanId) || "team",
+        };
+      }
+    } else if (sqlite) {
+      const row = sqlite
+        .prepare("SELECT organization_id, plan_id FROM vitryc_billing WHERE stripe_subscription_id = ? LIMIT 1")
+        .get(subscriptionId) as Record<string, unknown> | undefined;
+      if (row) {
+        return {
+          organizationId: String(row.organization_id),
+          planId: (row.plan_id as PlanId) || "team",
+        };
+      }
+    }
+    return null;
   }
 
   async function getOrgBilling(organizationId: string): Promise<OrgBillingState> {
@@ -308,10 +350,20 @@ export function createStudioBilling(cfg: BillingConfig = {}): StudioBilling {
         success_url: successUrl,
         cancel_url: cancelUrl,
         client_reference_id: organizationId,
+        allow_promotion_codes: "true",
+        payment_method_collection: "always",
         "metadata[organizationId]": organizationId,
         "metadata[planId]": planId,
+        "subscription_data[metadata][organizationId]": organizationId,
+        "subscription_data[metadata][planId]": planId,
       };
-      if (organizationSlug) params["metadata[organizationSlug]"] = organizationSlug;
+      if (trialDays > 0) {
+        params["subscription_data[trial_period_days]"] = String(trialDays);
+      }
+      if (organizationSlug) {
+        params["metadata[organizationSlug]"] = organizationSlug;
+        params["subscription_data[metadata][organizationSlug]"] = organizationSlug;
+      }
       if (email) params.customer_email = email;
       const session = await stripePost("/checkout/sessions", params);
       return { url: String(session.url ?? ""), sessionId: String(session.id ?? "") };
@@ -342,14 +394,37 @@ export function createStudioBilling(cfg: BillingConfig = {}): StudioBilling {
       const meta = (obj.metadata && typeof obj.metadata === "object"
         ? obj.metadata
         : {}) as Record<string, unknown>;
-      const orgId = String(meta.organizationId ?? obj.client_reference_id ?? "");
+      let orgId = String(meta.organizationId ?? obj.client_reference_id ?? "");
+      let fallbackPlan: PlanId | null = null;
+
+      if (!orgId && typeof obj.id === "string" && event.type?.startsWith("customer.subscription.")) {
+        const found = await findOrgBySubscription(obj.id);
+        if (found) {
+          orgId = found.organizationId;
+          fallbackPlan = found.planId;
+        }
+      }
 
       if (event.type === "checkout.session.completed" && orgId) {
         const plan = (meta.planId === "enterprise" ? "enterprise" : "team") as PlanId;
+        const status = obj.payment_status === "no_payment_required" ? "trialing" : "active";
         await setOrgPlan(orgId, plan, {
-          status: "active",
+          status,
           stripeCustomerId: typeof obj.customer === "string" ? obj.customer : null,
           stripeSubscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
+        });
+        return { handled: true, eventType: event.type };
+      }
+      if (event.type === "customer.subscription.updated" && orgId) {
+        const subStatus = typeof obj.status === "string" ? obj.status : "active";
+        const ended = subStatus === "canceled" || subStatus === "unpaid" || subStatus === "incomplete_expired";
+        const plan = ended
+          ? "free"
+          : ((meta.planId === "enterprise" ? "enterprise" : meta.planId === "team" ? "team" : fallbackPlan ?? "team") as PlanId);
+        await setOrgPlan(orgId, plan, {
+          status: subStatus,
+          stripeCustomerId: typeof obj.customer === "string" ? obj.customer : null,
+          stripeSubscriptionId: typeof obj.id === "string" ? obj.id : null,
         });
         return { handled: true, eventType: event.type };
       }

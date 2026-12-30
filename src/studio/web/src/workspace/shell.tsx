@@ -5,6 +5,7 @@ import { CasesView, Search } from "../review/cases";
 import { CaseView } from "../review/case";
 import { DevToolsView } from "../devtools/devtools";
 import { ConnectView } from "../connect/connect";
+import { SidebarUpgradeCard } from "../connect/billing_panel";
 import { DatabaseView } from "../connect/database";
 import type { Drafts } from "../review/drafts";
 import { needsAttention, type Filter } from "../shared/format";
@@ -252,6 +253,13 @@ export function Shell({
               <h2>Offline tools</h2>
               <OfflineTools />
             </section>
+          )}
+          {!tour && (
+            <SidebarUpgradeCard
+              projectId={project.id}
+              connectHref={href(project.id, "connect")}
+              onNavigate={() => setMenu(false)}
+            />
           )}
           {account}
         </aside>
