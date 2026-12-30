@@ -9,21 +9,9 @@ from struct import iter_unpack, pack, unpack
 
 from .evidence import MissingAxis, mask_missing
 from .missing import ARMS
-from .registry_audit import _project, _recording, _require
+from .registry_audit import _confirmed, _decode, _project, _recording, _require
 
 MEANINGS = ("equal", "unequal", "unknown")
-
-
-def _decode(raw, width):
-    data = b64decode(raw, validate=True)
-    _require(len(data) == 2 * width, "Wrong vector width")
-    # BF16 occupies the high two bytes of the corresponding IEEE float.
-    padded = bytearray(width * 4)
-    padded[2::4] = data[::2]
-    padded[3::4] = data[1::2]
-    result = unpack(f"<{width}f", padded)
-    _require(all(map(isfinite, result)), "Nonfinite state")
-    return result
 
 
 def _rounded(x):
@@ -209,7 +197,7 @@ def audit(plan, pin, folder, checkpoint=None):
     if checkpoint:
         result["projection"] = _project(checkpoint, meta, obs)
         _require(
-            result["projection"]["same_winner"] == result["projection"]["total"],
+            _confirmed(result["projection"]),
             "Readout disagreement",
         )
     else:

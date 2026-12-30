@@ -5,6 +5,7 @@ from collections import Counter
 import json
 from math import fsum, isfinite
 import sqlite3
+from struct import unpack
 
 from vitryc.rules.policy import evaluate
 from .protocol import digest
@@ -97,11 +98,21 @@ def _recording(folder, plan, pin, repetition, *, variant_key="variant"):
     return meta, batches, seconds
 
 
+def _decode(raw, width):
+    data = b64decode(raw, validate=True)
+    _require(len(data) == 2 * width, "Wrong vector width")
+    # BF16 occupies the high two bytes of the corresponding IEEE float.
+    padded = bytearray(width * 4)
+    padded[2::4] = data[::2]
+    padded[3::4] = data[1::2]
+    result = unpack(f"<{width}f", padded)
+    _require(all(map(isfinite, result)), "Nonfinite state")
+    return result
+
+
 def _decision(row, obs, width):
     for field in ("before", "after", "final"):
-        _require(
-            len(b64decode(obs[field], validate=True)) == width * 2, "Bad BF16 activation length"
-        )
+        _decode(obs[field], width)
     tokens, mask, pos = obs["tokens"], obs["mask"], obs["position"]
     _require(
         0 < len(tokens) == len(mask) <= 512
@@ -199,6 +210,15 @@ def _contrast(rows, observations, width):
     )
 
 
+def _confirmed(projection):
+    return projection["same_winner"] + projection.get("same_tie", 0) == projection["total"]
+
+
+def _winners(scores):
+    top = max(scores)
+    return [i for i, value in enumerate(scores) if value == top]
+
+
 def _project(checkpoint, meta, batches):
     """Recompute ABC from saved final states and just three checkpoint rows, without a forward pass."""
     import torch
@@ -223,7 +243,7 @@ def _project(checkpoint, meta, batches):
     _require(head is not None, "Output head not found")
     errors = []
     stable = 0
-    same = 0
+    same = ties = 0
     for batch in batches.values():
         for row in batch:
             raw = bytearray(b64decode(row["final"], validate=True))
@@ -234,10 +254,16 @@ def _project(checkpoint, meta, batches):
             err = max(abs(x - y) for x, y in zip(z, check, strict=True))
             errors.append(err)
             stable += max(z) - sorted(z)[1] > 2 * err
-            same += z.count(max(z)) == check.count(max(check)) == 1 and z.index(
-                max(z)
-            ) == check.index(max(check))
-    return dict(total=len(errors), same_winner=same, margin_certified=stable, max_error=max(errors))
+            winners = _winners(z)
+            if winners == _winners(check):
+                same += len(winners) == 1
+                ties += len(winners) > 1
+    result = dict(
+        total=len(errors), same_winner=same, margin_certified=stable, max_error=max(errors)
+    )
+    if ties:
+        result["same_tie"] = ties  # Confirmed abstentions, not certified winners.
+    return result
 
 
 def audit_pair(plan, pin, first, second, checkpoint=None):
@@ -250,7 +276,7 @@ def audit_pair(plan, pin, first, second, checkpoint=None):
     }
     counts = Counter(row["variant"] for rows in plan["batches"].values() for row in rows)
     projection = _project(checkpoint, meta, a) if checkpoint else None
-    if projection and projection["same_winner"] != projection["total"]:
+    if projection and not _confirmed(projection):
         outcome = "projection_inconclusive"
     elif all(x["selective_pairs"] == 4 for x in results.values()):
         outcome = "replicated_on_panel"

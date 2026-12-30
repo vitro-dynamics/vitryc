@@ -30,7 +30,7 @@ def review(folder):
                 claim=row["claim"],
                 positive="equal",
                 negative="unequal",
-                proposal=sample["pick"],
+                proposal="unknown" if sample["pick"] == "tie" else sample["pick"],
             )
             fields = {}
             if status:

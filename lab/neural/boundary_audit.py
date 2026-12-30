@@ -7,9 +7,9 @@ import json
 from vitryc.observation.binding import RecordRef, RecordStatus, bind_decision
 from .boundary import CONDITIONS, SOURCES
 from .evidence import MissingAxis
-from .missing_audit import _decision, _decode
+from .missing_audit import _decision
 from .protocol import digest
-from .registry_audit import _project, _recording, _require
+from .registry_audit import _confirmed, _decode, _project, _recording, _require
 
 
 def _host(row):
@@ -114,7 +114,7 @@ def audit(plan, axes, pin, folder, checkpoint=None):
         )
     projection = _project(checkpoint, meta, batches) if checkpoint else None
     if projection:
-        _require(projection["same_winner"] == 128, "Unconfirmed projection")
+        _require(projection["total"] == 128 and _confirmed(projection), "Unconfirmed projection")
     return dict(
         model=meta["model"],
         projection=projection,

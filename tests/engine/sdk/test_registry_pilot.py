@@ -59,6 +59,8 @@ class RegistryPilot(TestCase):
         rows, obs = experiment()
         for index, key, value in [
             (2, "logits", [0.0, 1.0, 0.0]),
+            (10, "final", "wH8="),  # NaN on an otherwise unpaired withheld row.
+            (10, "before", "gH8="),  # Infinity.
             (8, "final", "AAA="),
             (7, "final", "AAA="),
             (4, "after", "AAA="),

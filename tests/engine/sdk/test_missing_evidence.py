@@ -21,6 +21,9 @@ class MissingEvidence(TestCase):
                 )
         with self.assertRaises(ValueError):
             mask_missing("unequal", subject="a", evidence_id="a", available="false")
+        for label in ("", None, " equal", "a\nb"):
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                mask_missing(label, subject="a", evidence_id="a", available=True)
 
     def test_probe_can_only_abstain_and_never_resolve_a_tie_to_visible(self):
         axis = MissingAxis.fit(hidden=[[4, 0], [6, 0]], visible=[[1, 0]])

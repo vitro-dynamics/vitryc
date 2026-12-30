@@ -8,6 +8,11 @@ from typing import Literal
 from vitryc.adapters import _int
 
 
+def _validate_label(value: str) -> None:
+    if type(value) is not str or not value or not value.isprintable() or value.strip() != value:
+        raise ValueError("Expected a nonblank, printable decision label without outer whitespace")
+
+
 def check_binding(
     expected_id: str, evidence_id: str | None, *, available: bool
 ) -> Literal["matched", "unavailable", "wrong_subject"]:
@@ -33,6 +38,7 @@ def mask_missing(proposal: str, *, subject: str, evidence_id: str | None, availa
     For single-record checks only. Never infer availability from text or logits.
     The caller retains the raw proposal; passing it through does not verify it.
     """
+    _validate_label(proposal)
     binding = check_binding(subject, evidence_id, available=available)
     return proposal if binding == "matched" else "unknown"
 
@@ -114,8 +120,9 @@ def bind_decision(
     """
     _int(at)
     _int(known)
-    if type(proposal) is not str or not proposal.strip() or not isinstance(expected, RecordRef):
-        raise ValueError("Expected a decision label and record reference")
+    _validate_label(proposal)
+    if not isinstance(expected, RecordRef):
+        raise ValueError("Expected a record reference")
     if observed is None:
         return BoundDecision(proposal, "unavailable")
     if not isinstance(observed, RecordStatus):
