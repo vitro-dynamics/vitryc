@@ -2,7 +2,9 @@
  * GraphQL Yoga HTTP Server with Pothos Resolver-Driven Schema, native GraphQL-over-SSE
  * Subscriptions, embedded SDL documentation, and bounded Python Engine Worker dispatch.
  */
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { extname, resolve, sep } from "node:path";
 import { createYoga } from "graphql-yoga";
 import {
   createStudioAuth,
@@ -55,11 +57,38 @@ export interface StudioServerOptions {
   githubApp?: GitHubAppConfig;
   /** Optional upstream Studio backend (e.g. http://studio:8129 in Docker) for unified gateway mode. */
   upstreamOrigin?: string | null;
+  /** Optional static directory serving the built Studio Web SPA (defaults to ../../web/dist when present). */
+  staticDir?: string | null;
 }
 
 const PROJECT_GQL = /^\/api\/projects\/([^/]+)\/graphql(\/schema)?$/;
+const PROJECT_OVERVIEW = /^\/api\/projects\/([^/]+)\/(overview|activity|revision)$/;
 const AUTH_GQL = /^\/api\/auth\/graphql(\/schema)?$/;
 const PROJECT_SLUG = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+};
+
+function resolveStaticFile(staticRoot: string, pathname: string): string | null {
+  const clean = pathname === "/" ? "/index.html" : pathname;
+  const target = resolve(staticRoot, clean.replace(/^\/+/, ""));
+  if (target !== staticRoot && !target.startsWith(`${staticRoot}${sep}`)) {
+    return null;
+  }
+  if (!existsSync(target) || !statSync(target).isFile()) {
+    return null;
+  }
+  return target;
+}
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -141,6 +170,14 @@ export function createStudioServer(opts: StudioServerOptions): {
     ...opts.billing,
   });
   const githubApp = createGitHubAppClient(opts.githubApp);
+  const candidateStatic =
+    opts.staticDir === undefined
+      ? resolve(import.meta.dirname, "../../web/dist")
+      : opts.staticDir;
+  const staticRoot =
+    candidateStatic && existsSync(resolve(candidateStatic, "index.html"))
+      ? resolve(candidateStatic)
+      : null;
 
   const yoga = createYoga<StudioContext>({
     schema,
@@ -160,6 +197,17 @@ export function createStudioServer(opts: StudioServerOptions): {
       }
 
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
+
+      // Health readiness probe (Northflank / Kubernetes / Docker)
+      if (url.pathname === "/health" && (req.method === "GET" || req.method === "HEAD")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        if (req.method === "GET") {
+          res.end(JSON.stringify({ ok: true, localFirst: auth.localFirst }));
+        } else {
+          res.end();
+        }
+        return;
+      }
 
       // GitHub App Webhook endpoint (HMAC-SHA256 X-Hub-Signature-256 verified; raw POST required by GitHub)
       if (url.pathname === "/api/github/webhook" && req.method === "POST") {
@@ -273,6 +321,91 @@ export function createStudioServer(opts: StudioServerOptions): {
 
       const match = PROJECT_GQL.exec(url.pathname);
       if (!match) {
+        // Self-contained Cloud Studio mode (single container on Northflank):
+        // handle /api/me, project overview/activity/revision, and static Studio Web SPA.
+        if (url.pathname === "/api/me" && req.method === "GET") {
+          const identity = await auth.resolveRequest(req);
+          if (!identity.authenticated) {
+            res.writeHead(401, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Unauthorized" }));
+            return;
+          }
+          let orgs = await auth.listOrganizations(req, identity);
+          if (orgs.length === 0 && identity.userId) {
+            const firstOrg = await auth.createOrganization(
+              req,
+              identity,
+              `${identity.name || "Personal"}'s Workspace`,
+            );
+            orgs = [firstOrg];
+          }
+          const projects =
+            orgs.length > 0
+              ? orgs.map((org) => ({
+                  id: org.slug || org.id,
+                  organization: org.name,
+                  name: org.name,
+                  role: org.role === "owner" || org.role === "admin" ? "owner" : "reviewer",
+                }))
+              : [
+                  {
+                    id: "default",
+                    organization: "Vitryc Cloud",
+                    name: "Default",
+                    role: "owner",
+                  },
+                ];
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              actor: identity.email || identity.name || "owner",
+              experiment: { project: projects[0]!.id, agent: "Vitryc Cloud" },
+              projects,
+              settings: {
+                starters: [],
+                pollMs: 10000,
+                requestTimeoutMs: 30000,
+              },
+            }),
+          );
+          return;
+        }
+
+        const projMatch = PROJECT_OVERVIEW.exec(url.pathname);
+        if (projMatch && req.method === "GET") {
+          const identity = await auth.resolveRequest(req);
+          if (!identity.authenticated) {
+            res.writeHead(401, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Unauthorized" }));
+            return;
+          }
+          const kind = projMatch[2];
+          res.writeHead(200, { "Content-Type": "application/json" });
+          if (kind === "overview") {
+            res.end(JSON.stringify({ revision: 0, items: [] }));
+          } else if (kind === "activity") {
+            res.end(JSON.stringify({ revision: 0, events: [] }));
+          } else {
+            res.end(JSON.stringify({ revision: 0 }));
+          }
+          return;
+        }
+
+        if (staticRoot && (req.method === "GET" || req.method === "HEAD")) {
+          const filePath = resolveStaticFile(staticRoot, url.pathname);
+          if (filePath) {
+            const mime = MIME_TYPES[extname(filePath)] ?? "application/octet-stream";
+            const body = readFileSync(filePath);
+            res.writeHead(200, {
+              "Content-Type": mime,
+              "Content-Length": String(body.length),
+            });
+            if (req.method === "GET") res.end(body);
+            else res.end();
+            return;
+          }
+        }
+
         res.writeHead(404, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "Not found" }));
         return;

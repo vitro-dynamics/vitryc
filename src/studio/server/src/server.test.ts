@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -551,6 +551,72 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
     const okGhJson = (await okGh.json()) as { ok: boolean; event: string };
     assert.equal(okGhJson.ok, true);
     assert.equal(okGhJson.event, "ping");
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, and static SPA", async () => {
+  const work = mkdtempSync(join(tmpdir(), "vitryc-cloud-test-"));
+  const dbPath = join(work, "traces.sqlite3");
+  const authDbPath = join(work, "auth.sqlite3");
+  const staticDir = join(work, "dist");
+  mkdirSync(staticDir, { recursive: true });
+  writeFileSync(join(staticDir, "index.html"), "<!doctype html><title>Vitryc Cloud</title>");
+
+  const { server } = createStudioServer({
+    db: dbPath,
+    localFirst: false,
+    staticDir,
+    auth: { authDbPath, localFirst: false, secret: "vitryc-test-cloud-secret-1234567890" },
+    billing: { authDbPath },
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const health = await fetch(`${baseUrl}/health`);
+    assert.equal(health.status, 200);
+    const indexRes = await fetch(`${baseUrl}/`);
+    assert.equal(indexRes.status, 200);
+    assert.ok((await indexRes.text()).includes("Vitryc Cloud"));
+
+    const anonMe = await fetch(`${baseUrl}/api/me`);
+    assert.equal(anonMe.status, 401);
+
+    const signUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: baseUrl },
+      body: JSON.stringify({
+        name: "Maya Founder",
+        email: "maya@acme.ai",
+        password: "StrongPassword123!",
+      }),
+    });
+    assert.equal(signUp.status, 200);
+    const setCookies = signUp.headers.getSetCookie?.() ?? [];
+    const cookieHeader = setCookies.map((c) => c.split(";")[0]).join("; ");
+    assert.ok(cookieHeader.length > 0);
+
+    const meRes = await fetch(`${baseUrl}/api/me`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(meRes.status, 200);
+    const meJson = (await meRes.json()) as {
+      actor: string;
+      projects: Array<{ id: string; organization: string; role: string }>;
+    };
+    assert.equal(meJson.actor, "maya@acme.ai");
+    assert.equal(meJson.projects.length, 1);
+    assert.equal(meJson.projects[0]?.role, "owner");
+
+    const ovRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/overview`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(ovRes.status, 200);
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

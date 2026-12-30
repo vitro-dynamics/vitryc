@@ -67,27 +67,7 @@ ENTRYPOINT ["python", "-B", "-m", "unittest", "discover", "-s", "src/engine", "-
 FROM dev AS test-studio
 ENTRYPOINT ["python", "-B", "-m", "unittest", "src/studio/test_electric_proxy.py", "src/studio/test_local_studio_e2e.py"]
 
-# Unified TypeScript Better Auth + Pothos GraphQL Gateway (front door for `make up`)
-FROM python-base AS gateway
-ENV HOME=/data \
-    VITRYC_STUDIO_BIND=0.0.0.0 \
-    VITRYC_STUDIO_PORT=8129 \
-    VITRYC_PYTHON=python3
-COPY --from=server-deps /usr/local/bin/node /usr/local/bin/node
-COPY --from=server-deps /server /vitryc/src/studio/server
-COPY vitryc.json ./
-COPY examples/registry_agent.py examples/stress_chain.py examples/
-RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
-    && mkdir -p /data/.vitryc \
-    && chmod 700 /data /data/.vitryc \
-    && chown -R vitryc:vitryc /data \
-    && chmod -R u=rwX,go=rX src examples vitryc.json
-USER 10001:10001
-STOPSIGNAL SIGINT
-EXPOSE 8129
-ENTRYPOINT ["node", "--experimental-strip-types", "/vitryc/src/studio/server/src/main.ts"]
-
-# Default production stage: Standalone Studio server (Postgres 17 + Electric Sync)
+# Standalone Python Studio server (used by `compose.yaml` studio service)
 FROM python-base AS studio
 ENV HOME=/data \
     VITRYC_STUDIO_BIND=0.0.0.0
@@ -106,3 +86,24 @@ STOPSIGNAL SIGINT
 EXPOSE 8129
 ENTRYPOINT ["python", "-B", "-m", "src.studio"]
 CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129"]
+
+# Default production stage: Unified Better Auth + Stripe + Pothos GraphQL + Studio Web Gateway
+FROM python-base AS gateway
+ENV HOME=/data \
+    VITRYC_STUDIO_BIND=0.0.0.0 \
+    VITRYC_STUDIO_PORT=8129 \
+    VITRYC_PYTHON=python3
+COPY --from=server-deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=server-deps /server /vitryc/src/studio/server
+COPY --from=web /web/dist/ /vitryc/src/studio/web/dist/
+COPY vitryc.json ./
+COPY examples/registry_agent.py examples/stress_chain.py examples/
+RUN useradd --uid 10001 --create-home --home-dir /data vitryc \
+    && mkdir -p /data/.vitryc \
+    && chmod 700 /data /data/.vitryc \
+    && chown -R vitryc:vitryc /data \
+    && chmod -R u=rwX,go=rX src examples vitryc.json
+USER 10001:10001
+STOPSIGNAL SIGINT
+EXPOSE 8129
+ENTRYPOINT ["node", "--experimental-strip-types", "/vitryc/src/studio/server/src/main.ts"]
