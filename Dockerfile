@@ -47,7 +47,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git openssh-client \
     && rm -rf /var/lib/apt/lists/*
-COPY pyproject.toml ./
+COPY pyproject.toml LICENSE NOTICE README.md ./
 COPY src/ src/
 RUN pip install --no-cache-dir -e ".[studio,dev]"
 

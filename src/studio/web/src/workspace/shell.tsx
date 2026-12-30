@@ -254,7 +254,7 @@ export function Shell({
               <OfflineTools />
             </section>
           )}
-          {!tour && (
+          {!tour && can.read && (
             <SidebarUpgradeCard
               projectId={project.id}
               connectHref={href(project.id, "connect")}

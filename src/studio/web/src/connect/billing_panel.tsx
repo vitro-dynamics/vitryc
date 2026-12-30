@@ -47,6 +47,24 @@ async function billingGql<T>(
   }
 }
 
+async function billingGqlQuery<T>(query: string): Promise<T | null> {
+  try {
+    const url = `/api/auth/graphql?query=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
+    if (json.errors?.length) return null;
+    return json.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function startCheckout(planId: string, projectId = "default"): Promise<string | null> {
   const origin = window.location.origin;
   const returnUrl = `${origin}/#/${encodeURIComponent(projectId)}/connect`;
@@ -79,7 +97,7 @@ export function SidebarUpgradeCard({
     let live = true;
     void (async () => {
       try {
-        const data = await billingGql<{ billingStatus: BillingStatus }>(
+        const data = await billingGqlQuery<{ billingStatus: BillingStatus }>(
           `{ billingStatus { organizationId planId status stripeConfigured } }`,
         );
         if (live && data?.billingStatus) {
