@@ -47,6 +47,33 @@ class ClaimReview(unittest.TestCase):
         with self.assertRaises(ValueError):
             review_claim(dict(self.request, proposal="wait"), self.snapshot)
 
+    def test_operator_direction_and_missing_facts(self):
+        # Expected truth, not a recomputation with the policy evaluator. Include
+        # both noncommutative comparisons and the exact threshold boundary.
+        for op, claim, fact, positive in [
+            ("eq", "007", "7", False),
+            ("ne", "007", "7", True),
+            ("le", 8, 8, True),
+            ("lt", 8, 8, False),
+            ("lt", 7, 8, True),
+            ("le", 10, 8, False),
+            ("sum_le", [5, 3], 8, True),
+            ("sum_le", [5, 4], 8, False),
+            ("in", "a", ["b", "a"], True),
+            ("in", "b", [], False),
+            ("subset", ["a"], ["a", "b"], True),
+            ("subset", ["a", "b"], ["a"], False),
+        ]:
+            with self.subTest(op=op, claim=claim, fact=fact):
+                request = dict(self.request, op=op, claim=claim)
+                receipt = review_claim(request, dict(self.snapshot, fields={"stock": fact}))
+                self.assertEqual(receipt["reference"], "ship" if positive else "hold")
+                self.assertEqual(receipt["verdict"], "ship" if positive else "unknown")
+                absent = review_claim(request, dict(self.snapshot, fields={}))
+                self.assertEqual(
+                    (absent["reference"], absent["reason"]), ("unknown", "missing_field")
+                )
+
     def test_bad_binding_or_absence_never_refutes(self):
         for reason, record in [
             ("unavailable", None),
