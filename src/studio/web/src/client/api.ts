@@ -72,6 +72,26 @@ export async function fetchLocalSession(
   }
 }
 
+/** Probe existing Better Auth Cloud session cookie (returns true when signed in). */
+export async function fetchAuthSession(signal?: AbortSignal): Promise<boolean> {
+  if (tour) return false;
+  try {
+    const response = await fetch("/api/auth/get-session", {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      credentials: "same-origin",
+      redirect: "error",
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => undefined);
+    return isRecord(data) && isRecord(data.user) && typeof data.user.id === "string";
+  } catch {
+    return false;
+  }
+}
+
 /** The only holder of the access token. It is never written to storage, URLs or logs. */
 export class Api {
   readonly #token: string;
@@ -84,6 +104,10 @@ export class Api {
 
   constructor(token: string) {
     this.#token = token;
+  }
+
+  get isCookieSession(): boolean {
+    return this.#token === "";
   }
 
   close() {
@@ -104,16 +128,17 @@ export class Api {
     let status = 0;
     let data: unknown;
     try {
+      const useCookie = this.#token === "";
       const headers: Record<string, string> = {
         Accept: "application/json",
-        Authorization: `Bearer ${this.#token}`,
+        ...(useCookie ? {} : { Authorization: `Bearer ${this.#token}` }),
       };
       if (body !== undefined) headers["Content-Type"] = "application/json";
       const response = await fetch(path, {
         method: body === undefined ? "GET" : "POST",
         headers,
         cache: "no-store",
-        credentials: "omit",
+        credentials: useCookie ? "same-origin" : "omit",
         redirect: "error",
         signal,
         ...(body === undefined ? {} : { body }),
@@ -173,14 +198,15 @@ export class Api {
     let status = 0;
     let text = "";
     try {
+      const useCookie = this.#token === "";
       const response = await fetch(path, {
         method: "GET",
         headers: {
           Accept: "text/plain",
-          Authorization: `Bearer ${this.#token}`,
+          ...(useCookie ? {} : { Authorization: `Bearer ${this.#token}` }),
         },
         cache: "no-store",
-        credentials: "omit",
+        credentials: useCookie ? "same-origin" : "omit",
         redirect: "error",
         signal,
       });

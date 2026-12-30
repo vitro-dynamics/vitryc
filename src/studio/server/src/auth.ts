@@ -209,6 +209,20 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
     database = sqliteDb;
   }
 
+  const trustedOrigins = [
+    ...new Set(
+      [
+        baseURL,
+        process.env.VITRYC_STUDIO_URL?.trim(),
+        "https://studio.vitryc.app",
+        "https://vitryc.app",
+        "https://*.code.run",
+        "http://127.0.0.1:*",
+        "http://localhost:*",
+      ].filter((x): x is string => Boolean(x)),
+    ),
+  ];
+
   const auth = betterAuth({
     database,
     baseURL,
@@ -217,7 +231,7 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       enabled: true,
       autoSignIn: true,
     },
-    trustedOrigins: [baseURL, "http://127.0.0.1:8129", "http://127.0.0.1:8130", "http://localhost:8129"],
+    trustedOrigins,
     plugins: [
       organization({
         allowUserToCreateOrganization: true,

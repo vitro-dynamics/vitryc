@@ -1,7 +1,7 @@
 import { Component, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
-import { Api, ApiError, fetchLocalSession, tour } from "./client/api";
+import { Api, ApiError, fetchAuthSession, fetchLocalSession, tour } from "./client/api";
 import { useTheme, type Theme } from "./workspace/hooks";
 import { createStudioRouter } from "./workspace/router";
 import { Session } from "./workspace/session";
@@ -38,12 +38,74 @@ function Login({
   onReady: (api: Api, me: Me) => void;
   themeButton: ReactNode;
 }) {
+  const [authMode, setAuthMode] = useState<"signup" | "signin">("signup");
+  const [name, setName] = useState("");
+  const [workspace, setWorkspace] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const deepLink = window.location.hash.startsWith("#/")
     ? window.location.hash
     : "";
+
+  const submitCloudAuth = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError("Enter your email and password to continue.");
+      return;
+    }
+    if (authMode === "signup" && password.length < 8) {
+      setError("Choose a password with at least 8 characters.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const endpoint =
+        authMode === "signup" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
+      const payload =
+        authMode === "signup"
+          ? {
+              name: name.trim() || cleanEmail.split("@")[0] || "Vitryc User",
+              email: cleanEmail,
+              password,
+            }
+          : { email: cleanEmail, password };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+      if (!res.ok) {
+        throw new Error(json.message || json.error || `Authentication failed (${res.status})`);
+      }
+      if (authMode === "signup" && workspace.trim()) {
+        const slug = workspace
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 48);
+        await fetch("/api/auth/organization/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ name: workspace.trim(), slug: slug || "workspace" }),
+        }).catch(() => {});
+      }
+      const api = new Api("");
+      onReady(api, await api.me());
+    } catch (cause) {
+      setBusy(false);
+      setError(cause instanceof Error ? cause.message : "Could not sign in.");
+    }
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const value = token.trim();
@@ -82,11 +144,12 @@ function Login({
           <span>/ Studio</span>
         </div>
         <div>
-          <p className="label">Private alpha</p>
-          <h1>See what was known when the action happened.</h1>
+          <p className="label">Vitryc Cloud &amp; Local Studio</p>
+          <h1>Catch bad AI agent actions before they hit production.</h1>
           <p className="lede">
-            Review agent decisions against the evidence available at each point
-            in time. Later corrections never rewrite the earlier view.
+            Inspect recorded runs, fork from any step with 0 live writes, and
+            enforce deterministic policies across Python, TypeScript, and GitHub PRs.
+            Free locally forever · 14-day free trial on Team Cloud.
           </p>
           <div className="clocks" aria-hidden="true">
             <span>Happened</span>
@@ -103,13 +166,39 @@ function Login({
             </div>
           </div>
         </div>
-        <p className="mono">Vitro Dynamics Limited</p>
+        <p className="mono">Vitro Dynamics · vitryc.app</p>
       </section>
       <main className="gate">
         <div className="corner">{themeButton}</div>
-        <form onSubmit={(event) => void submit(event)} noValidate>
-          <h2>Open your workspace</h2>
-          <p>Paste an access token to sign in.</p>
+        <form onSubmit={(event) => void submitCloudAuth(event)} noValidate>
+          <h2>{authMode === "signup" ? "Create your free workspace" : "Sign in to Studio"}</h2>
+          <p>
+            {authMode === "signup"
+              ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
+              : "Sign in with your Vitryc Cloud account."}
+          </p>
+          <div className="segments" role="group" aria-label="Account mode">
+            <button
+              type="button"
+              aria-pressed={authMode === "signup"}
+              onClick={() => {
+                setAuthMode("signup");
+                setError("");
+              }}
+            >
+              Create account
+            </button>
+            <button
+              type="button"
+              aria-pressed={authMode === "signin"}
+              onClick={() => {
+                setAuthMode("signin");
+                setError("");
+              }}
+            >
+              Sign in
+            </button>
+          </div>
           {deepLink && !notice && !error && (
             <Notice>
               Shared link preserved — signing in opens directly to{" "}
@@ -117,7 +206,60 @@ function Login({
             </Notice>
           )}
           {notice && !error && <Notice>{notice}</Notice>}
-          <label htmlFor="token">Access token</label>
+          {authMode === "signup" && (
+            <>
+              <label htmlFor="cloud-name">Your name</label>
+              <input
+                id="cloud-name"
+                type="text"
+                autoComplete="name"
+                placeholder="Alex Rivera"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <label htmlFor="cloud-org">Workspace / Organization name</label>
+              <input
+                id="cloud-org"
+                type="text"
+                placeholder="Acme AI"
+                value={workspace}
+                onChange={(event) => setWorkspace(event.target.value)}
+              />
+            </>
+          )}
+          <label htmlFor="cloud-email">Work email</label>
+          <input
+            id="cloud-email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <label htmlFor="cloud-password">Password</label>
+          <input
+            id="cloud-password"
+            type="password"
+            autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+            placeholder={authMode === "signup" ? "At least 8 characters" : "Your password"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          {error && (
+            <p className="problem" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="button primary wide" disabled={busy}>
+            {busy
+              ? "Working…"
+              : authMode === "signup"
+                ? "Create free workspace"
+                : "Sign in to workspace"}
+          </button>
+        </form>
+        <form onSubmit={(event) => void submit(event)} noValidate>
+          <label htmlFor="token">Or sign in with a self-hosted access token</label>
           <input
             id="token"
             type="password"
@@ -126,16 +268,10 @@ function Login({
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            autoFocus
             aria-invalid={error !== ""}
             aria-describedby="token-source token-help"
           />
-          {error && (
-            <p className="problem" role="alert">
-              {error}
-            </p>
-          )}
-          <button className="button primary wide" disabled={busy}>
+          <button className="button wide" disabled={busy}>
             {busy ? "Checking…" : "Open Studio"}
           </button>
           <dl id="token-source" className="token-source">
@@ -203,14 +339,31 @@ function App() {
   const [theme, toggle] = useTheme();
   const themeButton = <ThemeButton theme={theme} toggle={toggle} />;
 
-  // Zero-friction local-first bootstrap on loopback (skips token paste unless disabled or signed out).
+  // Auto-restore either loopback local-first session OR persisted Cloud Better Auth session cookie.
   useEffect(() => {
     if (session || tour || signedOut) return;
     const controller = new AbortController();
     void (async () => {
       const local = await fetchLocalSession(controller.signal);
-      if (!local || controller.signal.aborted) return;
-      const api = new Api(local.token);
+      if (local && !controller.signal.aborted) {
+        const api = new Api(local.token);
+        try {
+          const me = await api.me();
+          if (controller.signal.aborted) {
+            api.close();
+            return;
+          }
+          setNotice("");
+          setSession({ api, me, serial: ++serial });
+          return;
+        } catch {
+          api.close();
+        }
+      }
+      if (controller.signal.aborted) return;
+      const hasCookie = await fetchAuthSession(controller.signal);
+      if (!hasCookie || controller.signal.aborted) return;
+      const api = new Api("");
       try {
         const me = await api.me();
         if (controller.signal.aborted) {
@@ -227,6 +380,14 @@ function App() {
   }, [session, signedOut]);
 
   const leave = (message: string) => {
+    if (session?.api.isCookieSession) {
+      void fetch("/api/auth/sign-out", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }).catch(() => {});
+    }
     window.history.replaceState(null, "", window.location.pathname);
     setSignedOut(true);
     setNotice(message);

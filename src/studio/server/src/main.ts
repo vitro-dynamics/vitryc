@@ -33,7 +33,10 @@ const { server } = createStudioServer({
   auth: {
     authDbPath,
     databaseUrl,
-    baseURL: process.env.BETTER_AUTH_URL ?? `http://127.0.0.1:${port}`,
+    baseURL:
+      process.env.BETTER_AUTH_URL?.trim() ||
+      process.env.VITRYC_STUDIO_URL?.trim() ||
+      `http://127.0.0.1:${port}`,
     defaultOrgName,
     localFirst,
   },
