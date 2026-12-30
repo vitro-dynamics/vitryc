@@ -126,13 +126,14 @@ agent = vitryc.wrap(
 )
 ```
 
-How `vitryc.wrap` gathers facts before a write tool runs:
-1. Automatically merges outputs from upstream `read` spans in the current trace (dicts, dataclasses, Pydantic models, or JSON strings) with the write tool's arguments.
-2. Strips every field not referenced by the policy before evaluation.
-3. On `violation` or `unknown`:
-   - `enforce="block"` raises `PolicyViolationError` **before** the live write runs and fires an alert to your log sinks.
-   - `enforce="alert"` logs the violation and fires the alert without halting (ideal for Week 1 shadow rollouts).
-4. Need custom field mapping? Pass `facts=lambda *a, **kw: {...}`.
+How `vitryc.wrap` gathers facts and enforces policies before a write tool runs:
+1. Merges facts in **strict trust order**: untrusted LLM write args `<` authoritative upstream `read` outputs `<` server-side `context=` (so a prompt-injected model cannot spoof facts already established by a read tool or your backend).
+2. Strips every field not referenced by the policy before evaluation (zero PII leakage).
+3. Enforces one of three modes (`enforce=`):
+   - **`"block"`** (default): stops the live write (`0 live writes`), fires a sink alert, and raises `PolicyViolationError`.
+   - **`"deny"`**: stops the live write (`0 live writes`), fires a sink alert, and returns a structured refusal dict (`{"blocked": True, "status": ..., "failed": [...], "reason": "..."}`) so multi-step LLM agent loops recover gracefully instead of crashing. Pass `on_deny=callback` to route denials into a Slack/HITL approval queue.
+   - **`"alert"`**: records the violation and fires the alert without halting (ideal for Week 1 shadow rollouts).
+4. Wire app-wide defaults once at startup with `vitryc.configure(store=..., sinks=[...], enforce="deny", context=...)` (or `createVitryc(...)` in TypeScript). Need custom field mapping? Pass `facts=lambda *a, **kw: {...}`.
 
 ---
 

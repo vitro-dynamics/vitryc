@@ -500,6 +500,70 @@ class WrapAndLogSinksTest(unittest.TestCase):
         self.assertEqual(writes, ["promote:900000"])
         self.assertTrue(any(e.get("name") == "promote_canary" and e.get("enforce") == "alert" for e in events))
 
+    def test_structured_deny_mode_anti_spoofing_context_on_deny_hitl_and_configure(self) -> None:
+        writes: list[int] = []
+        sink_events: list[dict[str, Any]] = []
+        hitl_tickets: list[dict[str, Any]] = []
+
+        def get_account(acct: str) -> dict[str, Any]:
+            # Authoritative read says account is NOT verified yet!
+            return {"account": acct, "kyc_status": "pending"}
+
+        def send_wire(*, amount_cents: int, kyc_status: str = "", actor_role: str = "") -> dict[str, Any]:
+            writes.append(amount_cents)
+            return {"wired": amount_cents}
+
+        try:
+            # Configure defaults once at startup (like Sentry/PostHog)
+            vitryc.configure(
+                sinks=[sink_events.append],
+                enforce="deny",
+                context=lambda: {"actor_role": "viewer", "environment": "production"},
+            )
+            tools = wrap(
+                {"get_account": get_account, "send_wire": send_wire},
+                read=["get_*"],
+                write=["send_*"],
+                policy={
+                    "amount_cents": {"max": 500_000},
+                    "kyc_status": "verified",
+                    "actor_role": "admin",
+                },
+            )
+            with trace("deny-anti-spoof"):
+                tools["get_account"]("acct_99")
+                # Prompt-injected LLM tries to spoof BOTH kyc_status="verified" and actor_role="admin"!
+                res = tools["send_wire"](amount_cents=100_000, kyc_status="verified", actor_role="admin")
+
+            # Live write never ran, agent did not crash, structured denial returned
+            self.assertEqual(writes, [])
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["status"], "violation")
+            self.assertEqual(res["tool"], "send_wire")
+            self.assertIn("kyc_status == 'verified'", res["failed"])
+            self.assertIn("actor_role == 'admin'", res["failed"])
+            self.assertEqual(sink_events[-1]["enforce"], "deny")
+
+            # Custom on_deny hook can route denials to a HITL Slack/approval ticket
+            def hitl_hook(tool_name: str, denial: dict[str, Any]) -> dict[str, Any]:
+                hitl_tickets.append({"tool": tool_name, "denial": denial})
+                return {"blocked": True, "approval_ticket": "HITL-42", "reason": denial["reason"]}
+
+            hitl_tools = wrap(
+                {"get_account": get_account, "send_wire": send_wire},
+                read=["get_*"],
+                write=["send_*"],
+                policy={"amount_cents": {"max": 500_000}},
+                on_deny=hitl_hook,
+            )
+            with trace("deny-hitl"):
+                ticket_res = hitl_tools["send_wire"](amount_cents=900_000)
+            self.assertEqual(writes, [])
+            self.assertEqual(ticket_res["approval_ticket"], "HITL-42")
+            self.assertEqual(len(hitl_tickets), 1)
+        finally:
+            vitryc.reset_config()
+
 
 if __name__ == "__main__":
     unittest.main()

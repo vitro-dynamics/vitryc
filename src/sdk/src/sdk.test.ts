@@ -5,6 +5,8 @@ import {
   PolicyViolationError,
   Rule,
   SideEffectBlockedError,
+  configure,
+  createVitryc,
   defineContract,
   defineIntervention,
   definePolicy,
@@ -13,6 +15,7 @@ import {
   instrument,
   policies,
   policy,
+  resetConfig,
   trace,
   vitrycMiddleware,
   wrap,
@@ -472,4 +475,77 @@ test("shorthand policy(), presets (policies.*), .override()/.drop(), and per-too
     await tools.promote_canary.execute({ amount_cents: 900_000, kyc_status: "verified" });
   });
   assert.deepEqual(executed, ["promote:900000"]);
+});
+
+test("enforce: 'deny', unspoofable context, onDeny HITL hook, configure(), and createVitryc()", async () => {
+  let liveWires = 0;
+  const events: Array<Record<string, unknown>> = [];
+
+  try {
+    configure({
+      enforce: "deny",
+      context: () => ({ actor_role: "viewer" }),
+      onEvent: (ev) => events.push(ev),
+    });
+
+    const tools = wrap(
+      {
+        get_account: { execute: async () => ({ kyc_status: "pending" }) },
+        send_wire: {
+          execute: async (p: { amount_cents: number; kyc_status?: string; actor_role?: string }) => {
+            liveWires += 1;
+            return { wired: p.amount_cents };
+          },
+        },
+      },
+      {
+        read: ["get_*"],
+        write: ["send_*"],
+        policy: { amount_cents: { max: 500_000 }, kyc_status: "verified", actor_role: "admin" },
+      },
+    );
+
+    const { result } = await trace("ts-deny-anti-spoof", async () => {
+      await tools.get_account.execute();
+      // LLM attempts to spoof both kyc_status and actor_role in tool arguments
+      return await tools.send_wire.execute({
+        amount_cents: 100_000,
+        kyc_status: "verified",
+        actor_role: "admin",
+      });
+    });
+
+    assert.equal(liveWires, 0);
+    const denial = result as unknown as { blocked: boolean; status: string; failed: string[] };
+    assert.equal(denial.blocked, true);
+    assert.equal(denial.status, "violation");
+    assert.ok(denial.failed.some((r) => r.includes("kyc_status")));
+    assert.ok(denial.failed.some((r) => r.includes("actor_role")));
+    assert.equal(events.at(-1)?.enforce, "deny");
+  } finally {
+    resetConfig();
+  }
+
+  // Scoped createVitryc() client with custom onDeny HITL hook (zero module globals)
+  const scoped = createVitryc({
+    enforce: "deny",
+    context: { environment: "production" },
+    onDeny: (_tool, denial) => ({ blocked: true, approvalTicket: "HITL-99", reason: denial.reason }),
+  });
+  const gated = scoped.wrap(
+    {
+      send_wire: {
+        execute: async (p: { amount_cents: number }) => {
+          liveWires += 1;
+          return p;
+        },
+      },
+    },
+    { write: ["send_*"], policy: { amount_cents: { max: 500_000 } } },
+  );
+  const { result: hitl } = await scoped.trace("ts-hitl", () =>
+    gated.send_wire.execute({ amount_cents: 800_000 }),
+  );
+  assert.equal(liveWires, 0);
+  assert.equal((hitl as unknown as { approvalTicket: string }).approvalTicket, "HITL-99");
 });

@@ -590,7 +590,7 @@ export function vitrycMiddleware<P extends ProviderId = ProviderId>(opts?: {
   };
 }
 
-export type EnforceMode = "block" | "alert";
+export type EnforceMode = "block" | "deny" | "alert";
 
 export interface PolicyVerdict {
   status: "clear" | "violation" | "unknown";
@@ -598,8 +598,29 @@ export interface PolicyVerdict {
   missing?: string[];
 }
 
+export interface PolicyDenial {
+  blocked: true;
+  status: "violation" | "unknown";
+  tool: string;
+  failed: string[];
+  missing: string[];
+  reason: string;
+}
+
+export type ContextSource = Record<string, unknown> | (() => Record<string, unknown>);
+export type OnDenyHook = (toolName: string, denial: PolicyDenial) => unknown;
+
 export interface PolicyLike {
   evaluate: (facts: Record<string, unknown>) => PolicyVerdict;
+}
+
+function formatDenialReason(toolName: string, verdict: PolicyVerdict): string {
+  const detail = verdict.failed?.length
+    ? `failed rules: ${verdict.failed.join(", ")}`
+    : verdict.missing?.length
+      ? `missing facts: ${verdict.missing.join(", ")}`
+      : verdict.status;
+  return `Policy ${verdict.status} before "${toolName}": ${detail}`;
 }
 
 export class PolicyViolationError extends Error {
@@ -607,16 +628,31 @@ export class PolicyViolationError extends Error {
   readonly verdict: PolicyVerdict;
 
   constructor(toolName: string, verdict: PolicyVerdict) {
-    const detail = verdict.failed?.length
-      ? `failed rules: ${verdict.failed.join(", ")}`
-      : verdict.missing?.length
-        ? `missing facts: ${verdict.missing.join(", ")}`
-        : verdict.status;
-    super(`Policy ${verdict.status} before "${toolName}": ${detail}`);
+    super(formatDenialReason(toolName, verdict));
     this.name = "PolicyViolationError";
     this.toolName = toolName;
     this.verdict = verdict;
   }
+}
+
+export interface VitrycDefaults {
+  enforce?: EnforceMode | Record<string, EnforceMode>;
+  context?: ContextSource;
+  onDeny?: OnDenyHook;
+  onEvent?: (event: Record<string, unknown>) => void;
+}
+
+let defaultConfig: VitrycDefaults = {};
+
+/** Configure app-wide `@vitryc/sdk` defaults once at startup (overridable per `wrap()` call). */
+export function configure(cfg: VitrycDefaults): VitrycDefaults {
+  defaultConfig = { ...defaultConfig, ...cfg };
+  return { ...defaultConfig };
+}
+
+/** Reset global `configure()` defaults (useful in tests). */
+export function resetConfig(): void {
+  defaultConfig = {};
 }
 
 export interface WrapOptions {
@@ -629,10 +665,14 @@ export interface WrapOptions {
   defaultEffect?: SideEffect;
   /** Optional deterministic policy (CompiledPolicy, shorthand dict, or { toolPattern: Policy }). */
   policy?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>;
-  /** "block" (default), "alert", or per-tool { toolPattern: "block" | "alert" }. */
+  /** "block" (throws), "deny" (returns structured refusal to LLM), "alert" (shadow), or per-tool map. */
   enforce?: EnforceMode | Record<string, EnforceMode>;
-  /** Optional fact extractor; defaults to merging upstream read outputs + object tool args. */
+  /** Optional fact extractor; defaults to untrusted tool args < authoritative reads < trusted context. */
   facts?: (...args: unknown[]) => Record<string, unknown>;
+  /** Unspoofable server-side context (e.g. actor role, tenantId, environment). */
+  context?: ContextSource;
+  /** Optional hook called on blocked/denied writes (e.g. HITL Slack approval queue). */
+  onDeny?: OnDenyHook;
   /** Optional sink callback receiving policy verdicts and alerts. */
   onEvent?: (event: Record<string, unknown>) => void;
 }
@@ -686,8 +726,20 @@ function resolveTsEnforce(name: string, enforce?: EnforceMode | Record<string, E
   return "block";
 }
 
-function extractTsFacts(args: unknown[]): Record<string, unknown> {
+function evalTsContext(source?: ContextSource): Record<string, unknown> {
+  if (!source) return {};
+  return typeof source === "function" ? source() : source;
+}
+
+function extractTsFacts(args: unknown[], contextSources: ContextSource[]): Record<string, unknown> {
   const merged: Record<string, unknown> = {};
+  // 1. Lowest trust: LLM-supplied write tool arguments
+  for (const arg of args) {
+    if (arg && typeof arg === "object" && !Array.isArray(arg)) {
+      Object.assign(merged, arg as Record<string, unknown>);
+    }
+  }
+  // 2. Authoritative upstream read outputs (cannot be spoofed by write args)
   const active = traceStorage.getStore();
   if (active) {
     for (const step of active.run.steps) {
@@ -696,10 +748,9 @@ function extractTsFacts(args: unknown[]): Record<string, unknown> {
       }
     }
   }
-  for (const arg of args) {
-    if (arg && typeof arg === "object" && !Array.isArray(arg)) {
-      Object.assign(merged, arg as Record<string, unknown>);
-    }
+  // 3. Highest trust: server-side trusted context
+  for (const src of contextSources) {
+    Object.assign(merged, evalTsContext(src));
   }
   return merged;
 }
@@ -713,23 +764,63 @@ function executeWithPolicy<T>(
 ): Promise<T> | T {
   const activePolicy = effect === "read" ? undefined : resolveTsPolicy(name, opts.policy);
   if (activePolicy) {
-    const enforce = resolveTsEnforce(name, opts.enforce);
-    const facts = opts.facts ? opts.facts(...args) : extractTsFacts(args);
+    const enforce = resolveTsEnforce(name, opts.enforce ?? defaultConfig.enforce);
+    const contextSources: ContextSource[] = [];
+    if (defaultConfig.context) contextSources.push(defaultConfig.context);
+    if (opts.context) contextSources.push(opts.context);
+    const facts = opts.facts
+      ? { ...opts.facts(...args), ...Object.assign({}, ...contextSources.map(evalTsContext)) }
+      : extractTsFacts(args, contextSources);
     const verdict = activePolicy.evaluate(facts);
-    opts.onEvent?.({
+    const onEvent = opts.onEvent ?? defaultConfig.onEvent;
+    onEvent?.({
       type: `policy.${verdict.status}`,
       name,
-      status: verdict.status !== "clear" && enforce === "block" ? "blocked" : verdict.status,
+      status: verdict.status !== "clear" && (enforce === "block" || enforce === "deny") ? "blocked" : verdict.status,
       evidence_status: verdict.status,
       enforce,
       failed: verdict.failed ?? [],
       missing: verdict.missing ?? [],
     });
-    if (verdict.status !== "clear" && enforce === "block") {
+    if (verdict.status !== "clear" && (enforce === "block" || enforce === "deny")) {
+      const denial: PolicyDenial = {
+        blocked: true,
+        status: verdict.status,
+        tool: name,
+        failed: verdict.failed ?? [],
+        missing: verdict.missing ?? [],
+        reason: formatDenialReason(name, verdict),
+      };
+      const onDeny = opts.onDeny ?? defaultConfig.onDeny;
+      const hookResult = onDeny?.(name, denial);
+      if (enforce === "deny") {
+        return (hookResult !== undefined ? hookResult : denial) as unknown as T;
+      }
       throw new PolicyViolationError(name, verdict);
     }
   }
   return fn();
+}
+
+/**
+ * Create a scoped Vitryc client with pre-bound defaults (zero module globals for DI / multi-tenant apps).
+ */
+export function createVitryc(defaults: VitrycDefaults) {
+  return {
+    wrap<T>(target: T, opts: WrapOptions = {}): T {
+      const mergedContext: ContextSource | undefined =
+        defaults.context && opts.context
+          ? () => ({ ...evalTsContext(defaults.context), ...evalTsContext(opts.context) })
+          : opts.context ?? defaults.context;
+      return wrap(target, {
+        ...defaults,
+        ...opts,
+        context: mergedContext,
+      });
+    },
+    trace,
+    fork,
+  };
 }
 
 /**

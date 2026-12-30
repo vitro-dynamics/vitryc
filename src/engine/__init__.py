@@ -49,7 +49,7 @@ from vitryc.sinks import (
 )
 from vitryc.streams import DurableStreamClient
 from vitryc.tuning import check_trials, diagnose_trials, training_examples, trial_pin
-from vitryc.wrap import PolicyViolationError, wrap
+from vitryc.wrap import PolicyViolationError, configure, reset_config, wrap
 
 from . import review
 from .sdk import Vitryc
@@ -70,6 +70,8 @@ __all__ = [
     "trace",
     "tool",
     "wrap",
+    "configure",
+    "reset_config",
     "PolicyViolationError",
     "current_session",
     "fork_run",
