@@ -27,6 +27,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from examples import devtools_fork_demo, release_agent, security_agent
+from examples.domains import deploy_guard
 from vitryc import ExecutionStore, Policy, PolicyViolationError, Rule, fork_run, trace, wrap
 from vitryc.sdk import differential, localization, receipt
 
@@ -192,6 +193,67 @@ def _run_wrap_policy_guard_check() -> dict[str, Any]:
     }
 
 
+def _run_deploy_guard_check() -> dict[str, Any]:
+    """Dogfood policy: verify our own Northflank manifests + OpenTofu destructive-plan guard."""
+    infra_dir = Path(__file__).resolve().parents[1] / "infra" / "northflank"
+    manifest_results = deploy_guard.verify_northflank_dir(infra_dir)
+    if any(item["status"] != "clear" for item in manifest_results):
+        raise RuntimeError(f"Northflank manifest policy failed: {manifest_results}")
+
+    bad_plan = {
+        "variables": {"environment": {"value": "production"}},
+        "resource_changes": [
+            {
+                "address": "terraform_data.northflank_postgres",
+                "change": {
+                    "actions": ["delete", "create"],
+                    "after": {"input": {"externally_accessible": True}},
+                },
+            }
+        ],
+    }
+    safe_plan = {
+        "variables": {"environment": {"value": "production"}},
+        "resource_changes": [
+            {
+                "address": "terraform_data.northflank_studio",
+                "change": {"actions": ["update"], "after": {"input": {"local_mode": "0"}}},
+            }
+        ],
+    }
+    bad_decision = deploy_guard.demo_guarded_tofu_apply(bad_plan)
+    safe_decision = deploy_guard.demo_guarded_tofu_apply(safe_plan)
+    if bad_decision != "blocked" or safe_decision != "applied":
+        raise RuntimeError(
+            f"OpenTofu deploy guard failed: bad={bad_decision}, safe={safe_decision}"
+        )
+
+    receipt_pin = hashlib.sha256(
+        json.dumps(
+            {
+                "policy": "deploy-guard-v1",
+                "manifests": [(m["file"], m["status"]) for m in manifest_results],
+                "bad_plan": bad_decision,
+                "safe_plan": safe_decision,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+    return {
+        "id": "deploy-guard-v1",
+        "description": (
+            "Enforce private Postgres, private runner, VITRYC_LOCAL_MODE=0 on Northflank, "
+            "and block destructive OpenTofu plans before apply."
+        ),
+        "passed": True,
+        "before_status": "violation",
+        "after_status": "clear",
+        "live_writes": 0,
+        "candidate": "tofu_apply",
+        "receipt_pin": receipt_pin,
+    }
+
+
 def run_checks(
     *,
     repository: str | None = None,
@@ -268,6 +330,9 @@ def run_checks(
     # 4) 1-Line Live Pre-Write Policy Guard (`vitryc.wrap(..., policy=..., enforce="block")`)
     wire_policy_check = _run_wrap_policy_guard_check()
 
+    # 5) Northflank Manifest + OpenTofu Plan Deployment Policy Guard
+    deploy_policy_check = _run_deploy_guard_check()
+
     # Capture compact span-level diff and per-trial repeatability rows for PR drill-down.
     orig_by_seq = {s.seq: s for s in root.spans}
     edit_by_seq = {s.seq: s for s in edited.spans}
@@ -319,7 +384,7 @@ def run_checks(
         "pr": pr_number,
         "workflow_run_id": workflow_run_id or os.getenv("GITHUB_RUN_ID"),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "policies": [release_policy, security_policy, wire_policy_check],
+        "policies": [release_policy, security_policy, wire_policy_check, deploy_policy_check],
         "checks": {
             "fork_guard": {
                 "original_decision": fork_result["original_decision"],

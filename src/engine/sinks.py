@@ -8,10 +8,12 @@ FluentBit, CloudWatch, Splunk, OTLP-JSON).
 
 from __future__ import annotations
 
+import atexit
 import base64
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import queue
 import sys
 import threading
 import time
@@ -74,6 +76,89 @@ def _post_json(
             raise
 
 
+class _AsyncHttpSinkBase:
+    """Bounded non-blocking background HTTP delivery so slow collectors never stall live agents."""
+
+    def __init__(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        timeout: float = 3.0,
+        fail_open: bool = True,
+        only_alerts: bool = False,
+        async_send: bool | None = None,
+        max_queue: int = 1024,
+    ) -> None:
+        self.url = url
+        self._headers = headers
+        self._timeout = timeout
+        self._fail_open = fail_open
+        self._only_alerts = only_alerts
+        resolved_async = fail_open if async_send is None else async_send
+        self._async_send = resolved_async
+        self._queue: queue.Queue[Any] | None = None
+        self._worker: threading.Thread | None = None
+        self.dropped = 0
+        if resolved_async:
+            self._queue = queue.Queue(maxsize=max(1, max_queue))
+            self._worker = threading.Thread(target=self._drain_loop, daemon=True)
+            self._worker.start()
+            atexit.register(self.flush, 1.5)
+
+    def _drain_loop(self) -> None:
+        assert self._queue is not None
+        while True:
+            item = self._queue.get()
+            try:
+                if item is None:
+                    return
+                _post_json(
+                    self.url,
+                    item,
+                    headers=self._headers,
+                    timeout=self._timeout,
+                    fail_open=True,
+                )
+            finally:
+                self._queue.task_done()
+
+    def _enqueue(self, payload: Any) -> None:
+        if not self._async_send or self._queue is None:
+            _post_json(
+                self.url,
+                payload,
+                headers=self._headers,
+                timeout=self._timeout,
+                fail_open=self._fail_open,
+            )
+            return
+        try:
+            self._queue.put_nowait(payload)
+        except queue.Full:
+            self.dropped += 1
+
+    def flush(self, timeout: float = 5.0) -> bool:
+        """Wait for queued background HTTP events to finish sending."""
+        if self._queue is None:
+            return True
+        deadline = time.monotonic() + max(0.0, timeout)
+        while self._queue.unfinished_tasks > 0 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return self._queue.unfinished_tasks == 0
+
+    def close(self, timeout: float = 2.0) -> None:
+        if self._queue is None:
+            return
+        self.flush(timeout=timeout)
+        try:
+            self._queue.put_nowait(None)
+        except queue.Full:
+            pass
+        if self._worker is not None and self._worker.is_alive():
+            self._worker.join(timeout=timeout)
+
+
 class JsonlSink:
     """Thread-safe newline-delimited JSON (JSONL) sink for stdout, streams, or files."""
 
@@ -118,11 +203,11 @@ class JsonlSink:
                     self._stream.flush()
 
 
-class HttpLogSink:
+class HttpLogSink(_AsyncHttpSinkBase):
     """Minimal stdlib HTTP JSON log sink for log collectors and webhooks.
 
-    Defaults to ``fail_open=True`` so transient collector outages never abort an
-    instrumented agent run.
+    Defaults to ``async_send=True`` and ``fail_open=True`` so slow or offline collectors
+    never stall or abort an instrumented production agent run.
     """
 
     def __init__(
@@ -134,27 +219,25 @@ class HttpLogSink:
         timeout: float = 3.0,
         fail_open: bool = True,
         only_alerts: bool = False,
+        async_send: bool | None = None,
     ) -> None:
-        self.url = _validate_http_url(url, "HttpLogSink")
-        self._headers = {"Content-Type": "application/json", **(headers or {})}
+        super().__init__(
+            _validate_http_url(url, "HttpLogSink"),
+            headers={"Content-Type": "application/json", **(headers or {})},
+            timeout=timeout,
+            fail_open=fail_open,
+            only_alerts=only_alerts,
+            async_send=async_send,
+        )
         self._service = service
-        self._timeout = timeout
-        self._fail_open = fail_open
-        self._only_alerts = only_alerts
 
     def __call__(self, event: dict[str, Any]) -> None:
         if self._only_alerts and not is_alert_event(event):
             return
-        _post_json(
-            self.url,
-            format_event(event, service=self._service),
-            headers=self._headers,
-            timeout=self._timeout,
-            fail_open=self._fail_open,
-        )
+        self._enqueue(format_event(event, service=self._service))
 
 
-class OtlpLogSink:
+class OtlpLogSink(_AsyncHttpSinkBase):
     """Export Vitryc runtime/verdict events directly to any OpenTelemetry OTLP/JSON HTTP collector."""
 
     def __init__(
@@ -166,13 +249,17 @@ class OtlpLogSink:
         timeout: float = 3.0,
         fail_open: bool = True,
         only_alerts: bool = False,
+        async_send: bool | None = None,
     ) -> None:
-        self.url = _validate_http_url(endpoint, "OtlpLogSink")
-        self._headers = {"Content-Type": "application/json", **(headers or {})}
+        super().__init__(
+            _validate_http_url(endpoint, "OtlpLogSink"),
+            headers={"Content-Type": "application/json", **(headers or {})},
+            timeout=timeout,
+            fail_open=fail_open,
+            only_alerts=only_alerts,
+            async_send=async_send,
+        )
         self._service = service
-        self._timeout = timeout
-        self._fail_open = fail_open
-        self._only_alerts = only_alerts
 
     def format_otlp(self, event: dict[str, Any]) -> dict[str, Any]:
         now_ns = str(time.time_ns())
@@ -215,16 +302,10 @@ class OtlpLogSink:
     def __call__(self, event: dict[str, Any]) -> None:
         if self._only_alerts and not is_alert_event(event):
             return
-        _post_json(
-            self.url,
-            self.format_otlp(event),
-            headers=self._headers,
-            timeout=self._timeout,
-            fail_open=self._fail_open,
-        )
+        self._enqueue(self.format_otlp(event))
 
 
-class DatadogLogSink:
+class DatadogLogSink(_AsyncHttpSinkBase):
     """Export Vitryc events & alerts to Datadog HTTP Log Intake v2 (without storing logs in Vitryc)."""
 
     def __init__(
@@ -238,20 +319,21 @@ class DatadogLogSink:
         timeout: float = 3.0,
         fail_open: bool = True,
         only_alerts: bool = False,
+        async_send: bool | None = None,
     ) -> None:
         if not api_key.strip():
             raise ValueError("DatadogLogSink requires a non-empty api_key")
         url = endpoint or f"https://http-intake.logs.{site}/api/v2/logs"
-        self.url = _validate_http_url(url, "DatadogLogSink")
-        self._headers = {
-            "Content-Type": "application/json",
-            "DD-API-KEY": api_key,
-        }
+        super().__init__(
+            _validate_http_url(url, "DatadogLogSink"),
+            headers={"Content-Type": "application/json", "DD-API-KEY": api_key},
+            timeout=timeout,
+            fail_open=fail_open,
+            only_alerts=only_alerts,
+            async_send=async_send,
+        )
         self._service = service
         self._tags = ",".join(tags or ["env:production", "source:vitryc"])
-        self._timeout = timeout
-        self._fail_open = fail_open
-        self._only_alerts = only_alerts
 
     def format_datadog(self, event: dict[str, Any]) -> list[dict[str, Any]]:
         alert = is_alert_event(event)
@@ -269,16 +351,10 @@ class DatadogLogSink:
     def __call__(self, event: dict[str, Any]) -> None:
         if self._only_alerts and not is_alert_event(event):
             return
-        _post_json(
-            self.url,
-            self.format_datadog(event),
-            headers=self._headers,
-            timeout=self._timeout,
-            fail_open=self._fail_open,
-        )
+        self._enqueue(self.format_datadog(event))
 
 
-class LangfuseSink:
+class LangfuseSink(_AsyncHttpSinkBase):
     """Push Vitryc events & deterministic verdicts to an existing Langfuse server (Ingestion API)."""
 
     def __init__(
@@ -290,19 +366,20 @@ class LangfuseSink:
         timeout: float = 3.0,
         fail_open: bool = True,
         only_alerts: bool = False,
+        async_send: bool | None = None,
     ) -> None:
         if not public_key.strip() or not secret_key.strip():
             raise ValueError("LangfuseSink requires public_key and secret_key")
         base = host.rstrip("/")
-        self.url = _validate_http_url(f"{base}/api/public/ingestion", "LangfuseSink")
         creds = base64.b64encode(f"{public_key}:{secret_key}".encode("utf-8")).decode("ascii")
-        self._headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Basic {creds}",
-        }
-        self._timeout = timeout
-        self._fail_open = fail_open
-        self._only_alerts = only_alerts
+        super().__init__(
+            _validate_http_url(f"{base}/api/public/ingestion", "LangfuseSink"),
+            headers={"Content-Type": "application/json", "Authorization": f"Basic {creds}"},
+            timeout=timeout,
+            fail_open=fail_open,
+            only_alerts=only_alerts,
+            async_send=async_send,
+        )
 
     def format_langfuse(self, event: dict[str, Any]) -> dict[str, Any]:
         ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
@@ -327,13 +404,7 @@ class LangfuseSink:
     def __call__(self, event: dict[str, Any]) -> None:
         if self._only_alerts and not is_alert_event(event):
             return
-        _post_json(
-            self.url,
-            self.format_langfuse(event),
-            headers=self._headers,
-            timeout=self._timeout,
-            fail_open=self._fail_open,
-        )
+        self._enqueue(self.format_langfuse(event))
 
 
 def import_trace_to_store(
@@ -439,3 +510,12 @@ class MultiSink:
     def __call__(self, event: dict[str, Any]) -> None:
         for sink in self._sinks:
             sink(event)
+
+    def flush(self, timeout: float = 5.0) -> bool:
+        """Flush any buffered background sinks in this fan-out group."""
+        ok = True
+        for sink in self._sinks:
+            flusher = getattr(sink, "flush", None)
+            if callable(flusher):
+                ok = bool(flusher(timeout)) and ok
+        return ok

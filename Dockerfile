@@ -78,7 +78,7 @@ USER 10001:10001
 STOPSIGNAL SIGINT
 EXPOSE 8129
 ENTRYPOINT ["python", "-B", "-m", "src.studio"]
-CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129", "--db", "/data/.vitryc/traces.sqlite3"]
+CMD ["--config", "vitryc.json", "--home", "/data/.local/share/vitryc-studio", "start", "--port", "8129"]
 
 # Unified TypeScript Better Auth + Pothos GraphQL Gateway (front door for `make up`)
 FROM python-base AS gateway

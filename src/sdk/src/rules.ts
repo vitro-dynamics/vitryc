@@ -1,5 +1,5 @@
 /**
- * Fluent, type-safe Business Rules, Contracts, and Intervention builders for @vitryc/sdk.
+ * Fluent, type-safe Business Rules, Policies, Contracts, and Intervention builders for @vitryc/sdk.
  *
  * Compile-time honesty:
  *   - `tool`, `prompt`, `model`, `token` interventions work on ANY provider (Claude, OpenAI, Gemini, HF, Qwen).
@@ -14,7 +14,79 @@ export type RuleOperator = "eq" | "ne" | "le" | "lt" | "sum_le" | "in" | "subset
 
 export type RuleTuple = [description: string, op: RuleOperator, left: string, right: string];
 
+export type KnownValue = string | number | Array<string | number>;
+
+export interface InlineRule {
+  readonly tuple: RuleTuple;
+  readonly literalKey: string;
+  readonly literalValue: KnownValue;
+}
+
+export type RuleInput = RuleTuple | InlineRule;
+
+function isNonNegativeInt(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0;
+}
+
+function isNonBlankId(v: unknown): v is string {
+  return typeof v === "string" && v.length > 0 && v.trim() === v;
+}
+
+function valueKind(value: unknown): "number" | "identifier" | "amounts" | "identifiers" | "empty" {
+  if (isNonNegativeInt(value)) return "number";
+  if (isNonBlankId(value)) return "identifier";
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "empty";
+    const kinds = new Set(value.map((item) => valueKind(item)));
+    if (kinds.size === 1 && kinds.has("number")) return "amounts";
+    if (kinds.size === 1 && kinds.has("identifier")) return "identifiers";
+  }
+  throw new Error(
+    "Vitryc policies require nonnegative integers (e.g. cents/bps), nonblank identifiers, or homogeneous lists of either",
+  );
+}
+
 export const Rule = {
+  // Dead-simple inline literal rules (no manual `known: {}` needed)
+  max: (field: string, limit: number, description?: string): InlineRule => {
+    if (!isNonNegativeInt(limit)) {
+      throw new Error(`Rule.max requires a nonnegative integer (e.g. cents or bps), got ${String(limit)}`);
+    }
+    const key = `__lit_${field}_max`;
+    return { tuple: [description ?? `${field} <= ${limit}`, "le", field, key], literalKey: key, literalValue: limit };
+  },
+  min: (field: string, floor: number, description?: string): InlineRule => {
+    if (!isNonNegativeInt(floor)) {
+      throw new Error(`Rule.min requires a nonnegative integer, got ${String(floor)}`);
+    }
+    const key = `__lit_${field}_min`;
+    return { tuple: [description ?? `${field} >= ${floor}`, "le", key, field], literalKey: key, literalValue: floor };
+  },
+  mustEqual: (field: string, value: string | number, description?: string): InlineRule => {
+    const key = `__lit_${field}_eq`;
+    return { tuple: [description ?? `${field} == ${String(value)}`, "eq", field, key], literalKey: key, literalValue: value };
+  },
+  mustNotEqual: (field: string, value: string | number, description?: string): InlineRule => {
+    const key = `__lit_${field}_ne`;
+    return { tuple: [description ?? `${field} != ${String(value)}`, "ne", field, key], literalKey: key, literalValue: value };
+  },
+  allowed: (field: string, values: string[], description?: string): InlineRule => {
+    const key = `__lit_${field}_in`;
+    return {
+      tuple: [description ?? `${field} in [${values.join(", ")}]`, "in", field, key],
+      literalKey: key,
+      literalValue: [...values],
+    };
+  },
+  totalMax: (field: string, limit: number, description?: string): InlineRule => {
+    if (!isNonNegativeInt(limit)) {
+      throw new Error(`Rule.totalMax requires a nonnegative integer, got ${String(limit)}`);
+    }
+    const key = `__lit_${field}_sum`;
+    return { tuple: [description ?? `sum(${field}) <= ${limit}`, "sum_le", field, key], literalKey: key, literalValue: limit };
+  },
+
+  // Field-to-field rules (paired with `known` or live facts)
   eq: (description: string, left: string, right: string): RuleTuple => [description, "eq", left, right],
   equals: (description: string, left: string, right: string): RuleTuple => [description, "eq", left, right],
   ne: (description: string, left: string, right: string): RuleTuple => [description, "ne", left, right],
@@ -36,7 +108,142 @@ export const Rule = {
 export interface PolicySpec {
   description?: string;
   rules: RuleTuple[];
-  known: Record<string, string | number | Array<string | number>>;
+  known: Record<string, KnownValue>;
+}
+
+export interface PolicyCheckResult {
+  check: string;
+  status: "clear" | "violation" | "unknown";
+  missing: string[];
+}
+
+export interface EvaluatedPolicyVerdict {
+  status: "clear" | "violation" | "unknown";
+  checks: PolicyCheckResult[];
+  failed: string[];
+  missing: string[];
+}
+
+export interface CompiledPolicy extends PolicySpec {
+  evaluate: (facts: Record<string, unknown>, opts?: { strict?: boolean }) => EvaluatedPolicyVerdict;
+}
+
+const SCALAR = new Set(["number", "identifier"]);
+const IDS = new Set(["identifiers", "empty"]);
+
+function evalOperator(op: RuleOperator, a: unknown, b: unknown): boolean {
+  const ka = valueKind(a);
+  const kb = valueKind(b);
+  switch (op) {
+    case "eq":
+      if (!SCALAR.has(ka) || ka !== kb) throw new Error("Equality requires matching scalar types");
+      return a === b;
+    case "ne":
+      if (!SCALAR.has(ka) || ka !== kb) throw new Error("Inequality requires matching scalar types");
+      return a !== b;
+    case "le":
+      if (ka !== "number" || kb !== "number") throw new Error("le requires nonnegative integers");
+      return (a as number) <= (b as number);
+    case "lt":
+      if (ka !== "number" || kb !== "number") throw new Error("lt requires nonnegative integers");
+      return (a as number) < (b as number);
+    case "sum_le":
+      if ((ka !== "amounts" && ka !== "empty") || kb !== "number") {
+        throw new Error("sum_le requires an integer list and nonnegative integer limit");
+      }
+      return (a as number[]).reduce((acc, n) => acc + n, 0) <= (b as number);
+    case "in":
+      if (ka !== "identifier" || !IDS.has(kb)) throw new Error("in requires an identifier and identifier list");
+      return (b as string[]).includes(a as string);
+    case "subset":
+      if (!IDS.has(ka) || !IDS.has(kb)) throw new Error("subset requires two identifier lists");
+      return (a as string[]).every((item) => (b as string[]).includes(item));
+  }
+}
+
+/**
+ * Compile a fail-closed 3-valued Vitryc policy (`clear` | `violation` | `unknown`).
+ *
+ * Accepts either inline rules (`Rule.max`, `Rule.mustEqual`, `Rule.allowed`) or
+ * field-to-field rules with `known`. Ready to pass directly to `wrap(tools, { policy })`.
+ */
+export function definePolicy(
+  rulesOrSpec: RuleInput[] | { rules: RuleInput[]; known?: Record<string, KnownValue>; description?: string },
+  opts?: { known?: Record<string, KnownValue>; description?: string },
+): CompiledPolicy {
+  const rawRules = Array.isArray(rulesOrSpec) ? rulesOrSpec : rulesOrSpec.rules;
+  const known: Record<string, KnownValue> = {
+    ...(Array.isArray(rulesOrSpec) ? opts?.known : rulesOrSpec.known),
+  };
+  const description = Array.isArray(rulesOrSpec) ? opts?.description : rulesOrSpec.description;
+  if (!rawRules.length) throw new Error("definePolicy requires at least one Rule");
+
+  const tuples: RuleTuple[] = rawRules.map((item, idx) => {
+    if (Array.isArray(item)) return item;
+    let key = item.literalKey;
+    let [desc, op, left, right] = item.tuple;
+    if (key in known && JSON.stringify(known[key]) !== JSON.stringify(item.literalValue)) {
+      key = `${key}_${idx}`;
+      if (left === item.literalKey) left = key;
+      if (right === item.literalKey) right = key;
+    }
+    known[key] = item.literalValue;
+    return [desc, op, left, right];
+  });
+
+  const referenced = new Set<string>();
+  for (const [, , left, right] of tuples) {
+    referenced.add(left);
+    referenced.add(right);
+  }
+
+  return {
+    description: description ?? tuples.map((t) => t[0]).join("; "),
+    rules: tuples,
+    known,
+    evaluate(facts: Record<string, unknown>, evalOpts?: { strict?: boolean }): EvaluatedPolicyVerdict {
+      if (evalOpts?.strict) {
+        for (const key of Object.keys(facts)) {
+          if (!referenced.has(key)) throw new Error(`Only include fields referenced by the policy (unexpected: ${key})`);
+        }
+      }
+      const evidence: Record<string, unknown> = { ...known };
+      for (const [k, v] of Object.entries(facts)) {
+        if (referenced.has(k)) evidence[k] = v;
+      }
+
+      const checks: PolicyCheckResult[] = [];
+      const failed: string[] = [];
+      const missingSet = new Set<string>();
+
+      for (const [name, op, left, right] of tuples) {
+        const missing: string[] = [];
+        if (!(left in evidence)) missing.push(left);
+        if (!(right in evidence)) missing.push(right);
+        if (missing.length > 0) {
+          for (const m of missing) missingSet.add(m);
+          checks.push({ check: name, status: "unknown", missing });
+          continue;
+        }
+        const ok = evalOperator(op, evidence[left], evidence[right]);
+        if (ok) {
+          checks.push({ check: name, status: "clear", missing: [] });
+        } else {
+          failed.push(name);
+          checks.push({ check: name, status: "violation", missing: [] });
+        }
+      }
+
+      const status: "clear" | "violation" | "unknown" =
+        failed.length > 0 ? "violation" : missingSet.size > 0 ? "unknown" : "clear";
+      return {
+        status,
+        checks,
+        failed,
+        missing: failed.length > 0 ? [] : [...missingSet].sort(),
+      };
+    },
+  };
 }
 
 export interface RequirementSpec {

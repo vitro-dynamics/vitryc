@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from copy import copy
+import dataclasses
 from fnmatch import fnmatchcase
 import functools
 import inspect
@@ -58,6 +59,16 @@ from vitryc.sinks import MultiSink
 EnforceMode = Literal["block", "alert"]
 
 
+def _failed_rules(verdict: dict[str, Any]) -> list[str]:
+    checks = verdict.get("checks")
+    if isinstance(checks, list):
+        names = [str(c.get("check")) for c in checks if isinstance(c, dict) and c.get("status") == "violation"]
+        if names:
+            return names
+    raw_failed = verdict.get("failed")
+    return [str(x) for x in raw_failed] if isinstance(raw_failed, list) else []
+
+
 class PolicyViolationError(RuntimeError):
     """Raised before a live write tool executes when a Policy returns violation or unknown."""
 
@@ -65,7 +76,7 @@ class PolicyViolationError(RuntimeError):
         self.tool_name = tool_name
         self.verdict = verdict
         self.status = str(verdict.get("status") or "violation")
-        failed = verdict.get("failed") or []
+        failed = _failed_rules(verdict)
         missing = verdict.get("next") or []
         detail = (
             f"failed rules: {', '.join(failed)}"
@@ -131,44 +142,65 @@ def _tool_name(obj: Any, fallback: str | None = None) -> str:
     return type(obj).__name__
 
 
+def _obj_to_mapping(val: Any) -> dict[str, Any] | None:
+    """Extract a plain dict from dicts, dataclasses, Pydantic models, or JSON object strings."""
+    if isinstance(val, Mapping):
+        return dict(val)
+    if dataclasses.is_dataclass(val) and not isinstance(val, type):
+        return dataclasses.asdict(val)
+    model_dump = getattr(val, "model_dump", None)
+    if callable(model_dump):
+        dumped = model_dump()
+        if isinstance(dumped, Mapping):
+            return dict(dumped)
+    if isinstance(val, str):
+        stripped = val.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed = json.loads(stripped)
+            except json.JSONDecodeError:
+                return None
+            if isinstance(parsed, dict):
+                return parsed
+    return None
+
+
 def _extract_default_facts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
-    """Merge upstream read-span dict facts with current tool call dict/JSON/kwarg arguments."""
+    """Merge upstream read-span facts with current tool call dict/dataclass/Pydantic/JSON/kwarg args."""
     merged: dict[str, Any] = {}
     session = current_session()
     if session is not None:
         for span in session.run.spans:
-            if span.effect == "read" and isinstance(span.output, dict):
-                merged.update(span.output)
-    for arg in args:
-        if isinstance(arg, Mapping):
-            merged.update(arg)
-        elif isinstance(arg, str):
-            stripped = arg.strip()
-            if stripped.startswith("{") and stripped.endswith("}"):
-                try:
-                    parsed = json.loads(stripped)
-                except json.JSONDecodeError:
-                    parsed = None
-                if isinstance(parsed, dict):
+            if span.effect == "read":
+                parsed = _obj_to_mapping(span.output)
+                if parsed:
                     merged.update(parsed)
+    for arg in args:
+        parsed = _obj_to_mapping(arg)
+        if parsed:
+            merged.update(parsed)
     merged.update(kwargs)
     return merged
 
 
 def _resolve_policy(
     tool_name: str,
-    policy: Policy | Mapping[str, Policy] | None,
+    policy: Policy | Mapping[str, Any] | None,
 ) -> Policy | None:
     if policy is None:
         return None
     if isinstance(policy, Policy):
         return policy
     if isinstance(policy, Mapping):
+        # Allow passing a single plain JSON/dict policy directly ({"rules": [...], "known": {...}})
+        if "rules" in policy and isinstance(policy["rules"], list):
+            return Policy.from_dict(dict(policy))
         if tool_name in policy:
-            return policy[tool_name]
+            item = policy[tool_name]
+            return item if isinstance(item, Policy) else Policy.from_dict(dict(item))
         for pattern, pol in policy.items():
-            if fnmatchcase(tool_name, pattern):
-                return pol
+            if fnmatchcase(tool_name, str(pattern)):
+                return pol if isinstance(pol, Policy) else Policy.from_dict(dict(pol))
     return None
 
 
@@ -208,9 +240,11 @@ def _apply_policy_gate(
         scoped = {k: v for k, v in extracted.items() if k in referenced}
         verdict = policy.evaluate(scoped)
         status = str(verdict.get("status") or "unknown")
+        failed = _failed_rules(verdict)
         session = current_session()
         evidence = {
             **verdict,
+            "failed": failed,
             "tool": tool_name,
             "enforce": enforce,
             "facts": scoped,
@@ -226,7 +260,7 @@ def _apply_policy_gate(
                     "status": "blocked" if status != "clear" and enforce == "block" else status,
                     "evidence_status": status,
                     "enforce": enforce,
-                    "failed": verdict.get("failed", []),
+                    "failed": failed,
                     "missing": verdict.get("next", []),
                 }
             )

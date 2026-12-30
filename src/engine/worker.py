@@ -17,6 +17,7 @@ import sys
 from typing import Any
 
 from vitryc.execution import RUNNERS, ExecutionStore, compare_runs
+from vitryc.execution_store import is_postgres_dsn, test_postgres_connection
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
@@ -112,11 +113,49 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             ],
         }
 
+    if op == "test_db":
+        dsn = req.get("dsn")
+        if not isinstance(dsn, str) or not dsn.strip():
+            return {"ok": False, "code": "BAD_INPUT", "error": "Missing postgresql:// connection URL"}
+        try:
+            probe = test_postgres_connection(dsn.strip())
+            return {
+                "ok": True,
+                "result": {
+                    "ok": probe["ok"],
+                    "backend": probe["backend"],
+                    "targetRedacted": probe["target_redacted"],
+                    "database": probe["database"],
+                    "serverVersion": probe["server_version"],
+                    "walLevel": probe["wal_level"],
+                    "electricReady": probe["electric_ready"],
+                    "latencyMs": probe["latency_ms"],
+                },
+            }
+        except Exception as exc:
+            return {"ok": False, "code": "DB_ERROR", "error": str(exc)}
+
     db_raw = req.get("db")
     if not isinstance(db_raw, str) or not db_raw.strip():
-        return {"ok": False, "code": "BAD_INPUT", "error": "Missing db path"}
-    store = ExecutionStore(Path(db_raw).expanduser().resolve())
+        return {"ok": False, "code": "BAD_INPUT", "error": "Missing db path or postgresql:// URL"}
+    db_target: str | Path = (
+        db_raw.strip() if is_postgres_dsn(db_raw) else Path(db_raw).expanduser().resolve()
+    )
+    store = ExecutionStore(db_target)
     try:
+        if op == "db_status":
+            info = store.info()
+            return {
+                "ok": True,
+                "result": {
+                    "backend": info["backend"],
+                    "targetRedacted": info["target_redacted"],
+                    "schemaVersion": info["schema_version"],
+                    "runCount": info["run_count"],
+                    "projectId": info["project_id"],
+                },
+            }
+
         if op == "list_runs":
             rows = store.list_runs()
             return {"ok": True, "result": [_serialize_run({**row, "spans": []}) for row in rows]}

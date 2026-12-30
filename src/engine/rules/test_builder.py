@@ -75,3 +75,50 @@ class RuleAndInterventionBuilderTests(unittest.TestCase):
 
         self.assertEqual(tool_iv.to_override(), {"fetch_policy": {"output": {"ceiling": 5000}}})
         self.assertIs(vitryc.Contract, Contract)
+
+    def test_inline_rules_json_loading_and_automatic_pii_scoping(self) -> None:
+        wire_policy = Policy(
+            Rule.max("amount_cents", 500_000, description="Max $5,000 wire"),
+            Rule.min("amount_cents", 100),
+            Rule.must_equal("kyc_status", "verified"),
+            Rule.must_not_equal("country", "NK"),
+            Rule.allowed("currency", ["USD", "EUR"]),
+            Rule.total_max("daily_wires", 1_000_000),
+        )
+        raw_payload = {
+            "amount_cents": 250_000,
+            "kyc_status": "verified",
+            "country": "US",
+            "currency": "USD",
+            "daily_wires": [100_000, 200_000],
+            "customer_ssn": "000-00-0000",  # extra unreferenced PII ignored by default
+        }
+        self.assertEqual(wire_policy.evaluate(raw_payload)["status"], "clear")
+        with self.assertRaises(ValueError):
+            wire_policy.evaluate(raw_payload, strict=True)
+
+        bad_payload = {**raw_payload, "amount_cents": 750_000}
+        verdict = wire_policy.evaluate(bad_payload)
+        self.assertEqual(verdict["status"], "violation")
+        failed = [c["check"] for c in verdict["checks"] if c["status"] == "violation"]
+        self.assertEqual(failed, ["Max $5,000 wire"])
+
+        missing_payload = {"amount_cents": 250_000}
+        unk = wire_policy.evaluate(missing_payload)
+        self.assertEqual(unk["status"], "unknown")
+        self.assertIn("kyc_status", unk["next"])
+
+        # Round-trip plain JSON/dict policy
+        loaded = Policy.from_dict(wire_policy.to_dict())
+        self.assertEqual(loaded.evaluate(raw_payload)["status"], "clear")
+        self.assertEqual(loaded.evaluate(bad_payload)["status"], "violation")
+
+        # Nonnegative integers enforced eagerly on numeric inline helpers
+        with self.assertRaises(ValueError):
+            Rule.max("amount_cents", -1)
+        with self.assertRaises(ValueError):
+            Rule.max("amount_cents", 12.5)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            Rule.min("amount_cents", True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            Rule.total_max("wires", -10)

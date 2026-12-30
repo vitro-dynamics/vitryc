@@ -288,10 +288,14 @@ def administer(args: argparse.Namespace, store: Any, profile: Profile) -> None:
         seed(store, token, project)
         print("Examples loaded.")
     elif args.command == "start":
-        db_path = getattr(args, "db", None) or Path(
-            os.getenv("VITRYC_TRACES_DB", ".vitryc/traces.sqlite3")
+        db_target: str | Path = (
+            getattr(args, "db", None)
+            or os.getenv("VITRYC_TRACES_DB")
+            or os.getenv("VITRYC_DATABASE_URL")
+            or os.getenv("VITRYC_STUDIO_DSN")
+            or Path(".vitryc/traces.sqlite3")
         )
-        exec_store = ExecutionStore(db_path)
+        exec_store = ExecutionStore(db_target, project_id=profile.project)
         try:
             if not os.getenv("VITRYC_EXPERIMENT_FILE") and not args.empty and not args.no_demo:
                 from examples import registry_agent, stress_chain

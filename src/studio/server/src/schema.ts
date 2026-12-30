@@ -148,6 +148,58 @@ const ElectricStatusType = builder
     }),
   });
 
+const DatabaseStatusType = builder
+  .objectRef<{
+    backend: string;
+    targetRedacted: string;
+    schemaVersion: number;
+    runCount: number;
+    electricEnabled: boolean;
+    electricOrigin: string | null;
+    syncedTables: string[];
+    authBackend: string;
+    preferred: boolean;
+  }>("DatabaseStatus")
+  .implement({
+    description: "Active Vitryc database backend (Postgres 17 + Electric Sync preferred, or lightweight fallback).",
+    fields: (t) => ({
+      backend: t.exposeString("backend"),
+      targetRedacted: t.exposeString("targetRedacted"),
+      schemaVersion: t.exposeInt("schemaVersion"),
+      runCount: t.exposeInt("runCount"),
+      electricEnabled: t.exposeBoolean("electricEnabled"),
+      electricOrigin: t.exposeString("electricOrigin", { nullable: true }),
+      syncedTables: t.exposeStringList("syncedTables"),
+      authBackend: t.exposeString("authBackend"),
+      preferred: t.exposeBoolean("preferred"),
+    }),
+  });
+
+const DatabaseProbeResultType = builder
+  .objectRef<{
+    ok: boolean;
+    backend: string;
+    targetRedacted: string;
+    database: string;
+    serverVersion: string;
+    walLevel: string;
+    electricReady: boolean;
+    latencyMs: number;
+  }>("DatabaseProbeResult")
+  .implement({
+    description: "Read-only connection check against any standalone or managed PostgreSQL URL.",
+    fields: (t) => ({
+      ok: t.exposeBoolean("ok"),
+      backend: t.exposeString("backend"),
+      targetRedacted: t.exposeString("targetRedacted"),
+      database: t.exposeString("database"),
+      serverVersion: t.exposeString("serverVersion"),
+      walLevel: t.exposeString("walLevel"),
+      electricReady: t.exposeBoolean("electricReady"),
+      latencyMs: t.exposeFloat("latencyMs"),
+    }),
+  });
+
 const ProjectEventType = builder.objectRef<ProjectEvent>("ProjectEvent").implement({
   description: "Real-time event pushed over GraphQL-over-SSE when project state changes.",
   fields: (t) => ({
@@ -377,8 +429,34 @@ builder.queryType({
       resolve: (_root, _args, ctx) => ({
         enabled: Boolean(ctx.electricOrigin),
         origin: ctx.electricOrigin,
-        tables: ["runs", "spans", "cases", "reviews"],
+        tables: ["vitryc_sync.runs", "vitryc_sync.spans", "studio_sync.revisions"],
       }),
+    }),
+    databaseStatus: t.field({
+      type: DatabaseStatusType,
+      description: "Active storage backend, redacted connection target, Electric sync status, and run count.",
+      resolve: async (_root, _args, ctx) => {
+        const status = await ctx.worker.call<{
+          backend: string;
+          targetRedacted: string;
+          schemaVersion: number;
+          runCount: number;
+        }>({ op: "db_status", db: ctx.db });
+        const isPg = status.backend === "postgres";
+        return {
+          backend: status.backend,
+          targetRedacted: status.targetRedacted,
+          schemaVersion: status.schemaVersion,
+          runCount: status.runCount,
+          electricEnabled: Boolean(ctx.electricOrigin) && isPg,
+          electricOrigin: ctx.electricOrigin,
+          syncedTables: isPg
+            ? ["vitryc_sync.runs", "vitryc_sync.spans", "studio_sync.revisions"]
+            : [],
+          authBackend: isPg ? "postgres" : "sqlite",
+          preferred: isPg,
+        };
+      },
     }),
     runs: t.field({
       type: [ExecutionRunType],
@@ -455,6 +533,24 @@ builder.mutationType({
         keyId: t.arg.id({ required: true }),
       },
       resolve: (_root, args, ctx) => ctx.auth.revokeApiKey(ctx.req, ctx.identity, String(args.keyId)),
+    }),
+    testDatabaseConnection: t.field({
+      type: DatabaseProbeResultType,
+      description: "Run a read-only SELECT 1 & WAL-level check against a PostgreSQL connection URL (never saved).",
+      args: {
+        dsn: t.arg.string({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.worker.call<{
+          ok: boolean;
+          backend: string;
+          targetRedacted: string;
+          database: string;
+          serverVersion: string;
+          walLevel: string;
+          electricReady: boolean;
+          latencyMs: number;
+        }>({ op: "test_db", dsn: args.dsn }),
     }),
     autoLocalize: t.field({
       type: AutoLocalizeResultType,

@@ -5,9 +5,16 @@ import { createStudioServer } from "./server.ts";
 
 const port = Number(process.env.VITRYC_STUDIO_PORT ?? 8129);
 const bindHost = process.env.VITRYC_STUDIO_BIND ?? "127.0.0.1";
-const db = resolve(process.env.VITRYC_TRACES_DB ?? ".vitryc/dev-traces.sqlite3");
+const databaseUrl =
+  process.env.VITRYC_DATABASE_URL?.trim() ||
+  process.env.VITRYC_STUDIO_DSN?.trim() ||
+  process.env.DATABASE_URL?.trim() ||
+  null;
+const db =
+  process.env.VITRYC_TRACES_DB?.trim() ||
+  databaseUrl ||
+  resolve(".vitryc/dev-traces.sqlite3");
 const authDbPath = resolve(process.env.VITRYC_AUTH_DB ?? ".vitryc/auth.sqlite3");
-const databaseUrl = process.env.VITRYC_STUDIO_DSN?.trim() || null;
 const token = process.env.VITRYC_TOKEN;
 const electricOrigin = process.env.VITRYC_ELECTRIC_URL ?? null;
 const upstreamOrigin = process.env.VITRYC_UPSTREAM_URL?.trim() || null;

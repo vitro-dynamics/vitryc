@@ -31,6 +31,7 @@ class CiDogfoodTests(unittest.TestCase):
         self.assertIn("`publish-v1`", body_one)
         self.assertIn("`security-root-cause-v1`", body_one)
         self.assertIn("`wire-limit-v1`", body_one)
+        self.assertIn("`deploy-guard-v1`", body_one)
         self.assertIn("make up", body_one)
         self.assertIn("Datadog", body_one)
         self.assertIn("Write Lock", body_one)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -9,6 +11,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+import time
 from typing import Any
 import unittest
 
@@ -16,6 +19,7 @@ import vitryc
 from vitryc import (
     DatadogLogSink,
     ExecutionStore,
+    HttpLogSink,
     JsonlSink,
     LangfuseSink,
     OtlpLogSink,
@@ -302,6 +306,7 @@ class WrapAndLogSinksTest(unittest.TestCase):
                 with self.assertRaises(PolicyViolationError) as ctx:
                     tools["send_wire"](amount_cents=750_000)
                 self.assertEqual(ctx.exception.status, "violation")
+                self.assertIn("Wire within daily limit", str(ctx.exception))
             self.assertEqual(writes, [])  # 0 live wires executed!
             stored = store.get_run(blocked_run.run.id)
             assert stored is not None
@@ -309,6 +314,7 @@ class WrapAndLogSinksTest(unittest.TestCase):
             alert_lines = [json.loads(ln) for ln in alert_file.read_text().splitlines() if ln.strip()]
             self.assertEqual(len(alert_lines), 1)
             self.assertEqual(alert_lines[0]["event"], "policy.violation")
+            self.assertEqual(alert_lines[0]["payload"]["failed"], ["Wire within daily limit"])
 
             # 2. Valid wire passes policy ("clear") and executes live
             with trace("wire-ok", store=store) as ok_run:
@@ -349,6 +355,120 @@ class WrapAndLogSinksTest(unittest.TestCase):
             stored_shadow = store.get_run(shadow_run.run.id)
             assert stored_shadow is not None
             self.assertEqual(stored_shadow.evidence_status, "violation")
+
+    def test_wrap_async_tools_dataclass_pydantic_and_json_dict_policy(self) -> None:
+        @dataclass
+        class AccountFact:
+            kyc_status: str
+            customer_email: str
+
+        class WireRequest:
+            """Duck-typed Pydantic v2 model exposing .model_dump()."""
+
+            def __init__(self, amount_cents: int, currency: str) -> None:
+                self._amount = amount_cents
+                self._currency = currency
+
+            def model_dump(self) -> dict[str, Any]:
+                return {"amount_cents": self._amount, "currency": self._currency}
+
+        json_policy = {
+            "rules": [
+                ["Wire within $5k", "le", "amount_cents", "cap"],
+                ["Account verified", "eq", "kyc_status", "req"],
+                ["Allowed currency", "in", "currency", "currencies"],
+            ],
+            "known": {"cap": 500_000, "req": "verified", "currencies": ["USD", "EUR"]},
+        }
+        writes: list[int] = []
+
+        async def get_account(acct: str) -> AccountFact:
+            await asyncio.sleep(0)
+            return AccountFact(kyc_status="verified", customer_email=f"{acct}@example.com")
+
+        async def send_wire(req: WireRequest) -> dict[str, Any]:
+            await asyncio.sleep(0)
+            dumped = req.model_dump()
+            writes.append(dumped["amount_cents"])
+            return {"wired": dumped["amount_cents"]}
+
+        tools = wrap(
+            {"get_account": get_account, "send_wire": send_wire},
+            read=["get_*"],
+            write=["send_*"],
+            policy=json_policy,
+            enforce="block",
+        )
+
+        async def run_both() -> None:
+            with TemporaryDirectory() as tmp, closing(ExecutionStore(Path(tmp) / "async.sqlite3")) as store:
+                with trace("async-block", store=store):
+                    await tools["get_account"]("acct_9")
+                    with self.assertRaises(PolicyViolationError) as ctx:
+                        await tools["send_wire"](WireRequest(900_000, "USD"))
+                    self.assertIn("Wire within $5k", str(ctx.exception))
+                self.assertEqual(writes, [])
+
+                with trace("async-ok", store=store):
+                    await tools["get_account"]("acct_9")
+                    res = await tools["send_wire"](WireRequest(125_000, "USD"))
+                    self.assertEqual(res["wired"], 125_000)
+                self.assertEqual(writes, [125_000])
+
+        asyncio.run(run_both())
+
+    def test_async_http_sink_never_blocks_hot_path_and_flushes_cleanly(self) -> None:
+        received: list[Any] = []
+
+        class SlowCollector(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: object) -> None:
+                pass
+
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                time.sleep(0.35)
+                received.append(body)
+                self.send_response(200)
+                self.end_headers()
+
+        srv = HTTPServer(("127.0.0.1", 0), SlowCollector)
+        port = srv.server_address[1]
+        thread = Thread(target=srv.serve_forever, daemon=True)
+        thread.start()
+        sink = HttpLogSink(f"http://127.0.0.1:{port}/ingest", fail_open=True, timeout=2.0)
+        try:
+            t0 = time.monotonic()
+            sink({"type": "policy.violation", "run_id": "run_async_1", "status": "blocked"})
+            elapsed_ms = (time.monotonic() - t0) * 1000.0
+            # Enqueueing onto background worker must not wait on the 350ms collector
+            self.assertLess(elapsed_ms, 100.0)
+            self.assertTrue(sink.flush(timeout=3.0))
+            self.assertEqual(len(received), 1)
+        finally:
+            sink.close()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_concurrent_multithreaded_sqlite_store_writes_never_lock_fail(self) -> None:
+        with TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "concurrent.sqlite3"
+
+            def worker(worker_id: int) -> list[str]:
+                saved: list[str] = []
+                with closing(ExecutionStore(db_path)) as store:
+                    for i in range(5):
+                        with trace(f"worker-{worker_id}-{i}", store=store) as sess:
+                            sess.set_decision({"worker": worker_id, "step": i})
+                        saved.append(sess.run.id)
+                return saved
+
+            with ThreadPoolExecutor(max_workers=10) as pool:
+                ids = [rid for batch in pool.map(worker, range(10)) for rid in batch]
+
+            self.assertEqual(len(ids), 50)
+            with closing(ExecutionStore(db_path)) as store:
+                self.assertEqual(len(store.list_runs(limit=100)), 50)
 
 
 if __name__ == "__main__":

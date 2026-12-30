@@ -23,6 +23,7 @@ export type View =
   | "case"
   | "activity"
   | "import"
+  | "database"
   | "connect";
 
 export const VIEWS: readonly View[] = [
@@ -32,6 +33,7 @@ export const VIEWS: readonly View[] = [
   "case",
   "activity",
   "import",
+  "database",
   "connect",
 ];
 

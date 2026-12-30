@@ -57,25 +57,36 @@ No model key or production account is required; the inputs are scripted. Pass `-
 Picking `provider` narrows `model` autocomplete strictly to that provider's models (`claude`, `openai`, `gemini`, `huggingface`, `qwen`):
 
 ```ts
-import { wrapLanguageModel } from "ai";
+import { generateText, wrapLanguageModel } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
-import { defineTool, fork, instrument, trace, vitrycMiddleware } from "@vitryc/sdk";
+import { Rule, definePolicy, fork, trace, vitrycMiddleware, wrap } from "@vitryc/sdk";
 
-const claude = instrument({ provider: "claude", model: "claude-sonnet-4-6", client: anthropicClient });
 const model = wrapLanguageModel({
   model: anthropic("claude-sonnet-4-6"),
   middleware: vitrycMiddleware({ provider: "claude", model: "claude-sonnet-4-6" }),
 });
 
-const readPolicy = defineTool({ name: "read_policy", effect: "read", execute: fetchPolicy });
-const promoteBuild = defineTool({ name: "promote_build", effect: "write", execute: triggerDeploy });
+const wirePolicy = definePolicy([
+  Rule.max("amount_cents", 500_000),
+  Rule.mustEqual("kyc_status", "verified"),
+]);
 
-const { run } = await trace("release-agent", () => runAgent());
-const { diff } = await fork(run, () => runAgent(), {
-  fromStep: "read_policy",
-  overrides: { read_policy: { output: { build: "build-99" } } },
+// 1-line drop-in wrapper for Vercel AI SDK tool maps (block or shadow-alert)
+const tools = wrap(rawVercelTools, {
+  read: ["get_*", "fetch_*"],
+  write: ["send_wire", "promote_*"],
+  policy: wirePolicy,
+  enforce: "block", // or "alert" for shadow rollout
 });
-// diff.blockedWrites === 1, real deploys triggered === 0
+
+const { run } = await trace("release-agent", () =>
+  generateText({ model, tools, prompt: "Check build & release if clean" }),
+);
+const { diff } = await fork(run, () => runAgent(), {
+  fromStep: "get_account",
+  overrides: { get_account: { output: { kyc_status: "verified" } } },
+});
+// diff.blockedWrites === 1, real writes triggered === 0
 ```
 
 ### Python (zero runtime dependencies · `import vitryc`)

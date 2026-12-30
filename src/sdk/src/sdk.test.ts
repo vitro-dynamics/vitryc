@@ -7,6 +7,7 @@ import {
   SideEffectBlockedError,
   defineContract,
   defineIntervention,
+  definePolicy,
   defineTool,
   fork,
   instrument,
@@ -348,4 +349,69 @@ test("wrap() enforces deterministic policy before live writes (block and alert m
   });
   assert.equal(wiresSent, 2);
   assert.equal(events.at(-1)?.enforce, "alert");
+});
+
+test("definePolicy() compiles inline rules in 3-valued fail-closed mode and wires directly into wrap()", async () => {
+  const wirePolicy = definePolicy([
+    Rule.max("amount_cents", 500_000, "Max $5k wire"),
+    Rule.min("amount_cents", 100),
+    Rule.mustEqual("kyc_status", "verified"),
+    Rule.mustNotEqual("country", "NK"),
+    Rule.allowed("currency", ["USD", "EUR"]),
+    Rule.totalMax("daily_wires", 1_000_000),
+  ]);
+
+  // Extra unreferenced PII is ignored by default, rejected when strict: true
+  const valid = {
+    amount_cents: 250_000,
+    kyc_status: "verified",
+    country: "US",
+    currency: "USD",
+    daily_wires: [100_000, 150_000],
+    customer_ssn: "000-00-0000",
+  };
+  assert.equal(wirePolicy.evaluate(valid).status, "clear");
+  assert.throws(() => wirePolicy.evaluate(valid, { strict: true }));
+
+  const overLimit = wirePolicy.evaluate({ ...valid, amount_cents: 750_000 });
+  assert.equal(overLimit.status, "violation");
+  assert.deepEqual(overLimit.failed, ["Max $5k wire"]);
+
+  const missing = wirePolicy.evaluate({ amount_cents: 250_000 });
+  assert.equal(missing.status, "unknown");
+  assert.ok(missing.missing.includes("kyc_status"));
+
+  // Works directly as policy in wrap() without writing any custom evaluate() boilerplate
+  let wires = 0;
+  const tools = wrap(
+    {
+      get_account: {
+        execute: async () => ({ kyc_status: "verified", country: "US", daily_wires: [100_000] }),
+      },
+      send_wire: {
+        execute: async (p: { amount_cents: number; currency: string }) => {
+          wires += 1;
+          return { wired: p.amount_cents };
+        },
+      },
+    },
+    { read: ["get_*"], write: ["send_*"], policy: wirePolicy, enforce: "block" },
+  );
+
+  await trace("ts-define-policy-block", async () => {
+    await tools.get_account.execute();
+    await assert.rejects(
+      () => tools.send_wire.execute({ amount_cents: 750_000, currency: "USD" }),
+      (err: unknown) =>
+        err instanceof PolicyViolationError && err.message.includes("Max $5k wire"),
+    );
+  });
+  assert.equal(wires, 0);
+
+  await trace("ts-define-policy-ok", async () => {
+    await tools.get_account.execute();
+    const out = await tools.send_wire.execute({ amount_cents: 250_000, currency: "USD" });
+    assert.equal(out.wired, 250_000);
+  });
+  assert.equal(wires, 1);
 });

@@ -27,6 +27,9 @@ OPEN_WEIGHT_ONLY_TARGETS: frozenset[str] = frozenset({"logit", "activation", "we
 OPEN_WEIGHT_PROVIDERS: frozenset[str] = frozenset({"huggingface", "qwen", "open_weights", "ollama", "vllm"})
 
 
+_UNSET = object()
+
+
 @dataclass(frozen=True)
 class Rule:
     """Single deterministic check over normalized facts (never executable code)."""
@@ -35,9 +38,88 @@ class Rule:
     op: Literal["eq", "ne", "le", "lt", "sum_le", "in", "subset"]
     left: str
     right: str
+    _literal: Any = field(default=_UNSET, repr=False, compare=False)
 
     def to_list(self) -> list[str]:
         return [self.description, self.op, self.left, self.right]
+
+    @classmethod
+    def max(cls, field_name: str, limit: int, *, description: str = "") -> Rule:
+        """Simple inline ceiling: ``field_name <= limit`` (nonnegative int, e.g. cents or bps)."""
+        if type(limit) is not int or limit < 0:
+            raise ValueError(
+                f"Rule.max requires a nonnegative integer (e.g. cents, bps, or count), got {limit!r}"
+            )
+        return cls(
+            description or f"{field_name} <= {limit}",
+            "le",
+            field_name,
+            f"__lit_{field_name}_max",
+            _literal=limit,
+        )
+
+    @classmethod
+    def min(cls, field_name: str, floor: int, *, description: str = "") -> Rule:
+        """Simple inline floor: ``field_name >= floor`` (nonnegative int)."""
+        if type(floor) is not int or floor < 0:
+            raise ValueError(
+                f"Rule.min requires a nonnegative integer (e.g. cents, bps, or count), got {floor!r}"
+            )
+        return cls(
+            description or f"{field_name} >= {floor}",
+            "le",
+            f"__lit_{field_name}_min",
+            field_name,
+            _literal=floor,
+        )
+
+    @classmethod
+    def must_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
+        """Simple inline equality: ``field_name == value``."""
+        return cls(
+            description or f"{field_name} == {value!r}",
+            "eq",
+            field_name,
+            f"__lit_{field_name}_eq",
+            _literal=value,
+        )
+
+    @classmethod
+    def must_not_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
+        """Simple inline inequality: ``field_name != value``."""
+        return cls(
+            description or f"{field_name} != {value!r}",
+            "ne",
+            field_name,
+            f"__lit_{field_name}_ne",
+            _literal=value,
+        )
+
+    @classmethod
+    def allowed(cls, field_name: str, values: list[Any] | tuple[Any, ...], *, description: str = "") -> Rule:
+        """Simple inline allowlist: ``field_name in values``."""
+        return cls(
+            description or f"{field_name} in {list(values)!r}",
+            "in",
+            field_name,
+            f"__lit_{field_name}_in",
+            _literal=list(values),
+        )
+
+    @classmethod
+    def total_max(cls, field_name: str, limit: int, *, description: str = "") -> Rule:
+        """Simple inline sum ceiling: ``sum(field_name) <= limit`` (nonnegative int)."""
+        if type(limit) is not int or limit < 0:
+            raise ValueError(
+                f"Rule.total_max requires a nonnegative integer (e.g. cents or count), got {limit!r}"
+            )
+        return cls(
+            description or f"sum({field_name}) <= {limit}",
+            "sum_le",
+            field_name,
+            f"__lit_{field_name}_sum",
+            _literal=limit,
+        )
 
     @classmethod
     def eq(cls, description: str, left: str, right: str) -> Rule:
@@ -120,9 +202,46 @@ class Policy:
     ) -> None:
         if not rules:
             raise ValueError("Policy requires at least one Rule")
-        object.__setattr__(self, "rules", tuple(rules))
-        object.__setattr__(self, "known", dict(known or {}))
-        object.__setattr__(self, "description", description or "; ".join(r.description for r in rules))
+        merged_known = dict(known or {})
+        normalized: list[Rule] = []
+        for idx, rule in enumerate(rules):
+            if rule._literal is not _UNSET:
+                # Bind inline literal into `known` under a unique, deterministic key.
+                lit_key = rule.left if rule.left.startswith("__lit_") else rule.right
+                if lit_key in merged_known and merged_known[lit_key] != rule._literal:
+                    lit_key = f"{lit_key}_{idx}"
+                    rule = Rule(
+                        rule.description,
+                        rule.op,
+                        lit_key if rule.left.startswith("__lit_") else rule.left,
+                        lit_key if rule.right.startswith("__lit_") else rule.right,
+                    )
+                merged_known[lit_key] = rule._literal
+            normalized.append(rule)
+        object.__setattr__(self, "rules", tuple(normalized))
+        object.__setattr__(self, "known", merged_known)
+        object.__setattr__(
+            self,
+            "description",
+            description or "; ".join(r.description for r in normalized),
+        )
+
+    @classmethod
+    def from_dict(cls, spec: dict[str, Any]) -> Policy:
+        """Load a declarative Policy from a plain JSON/dict object (``rules``, ``known``, optional ``description``)."""
+        raw_rules = spec.get("rules")
+        if not isinstance(raw_rules, list) or not raw_rules:
+            raise ValueError("Policy dict requires a non-empty 'rules' list")
+        parsed = [Rule(str(r[0]), r[1], str(r[2]), str(r[3])) for r in raw_rules]
+        return cls(
+            *parsed,
+            known=dict(spec.get("known") or {}),
+            description=str(spec.get("description") or ""),
+        )
+
+    def referenced_fields(self) -> set[str]:
+        """Return every fact field name referenced by this policy's rules."""
+        return {r.left for r in self.rules} | {r.right for r in self.rules}
 
     def to_dict(self) -> dict[str, Any]:
         return {"rules": [r.to_list() for r in self.rules], "known": dict(self.known)}
@@ -134,9 +253,19 @@ class Policy:
             "known": dict(self.known),
         }
 
-    def evaluate(self, evidence: dict[str, Any]) -> dict[str, Any]:
-        """Evaluate this policy in 3-valued fail-closed mode (`clear`, `violation`, `unknown`)."""
-        return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **evidence})
+    def evaluate(self, evidence: dict[str, Any], *, strict: bool = False) -> dict[str, Any]:
+        """Evaluate this policy in 3-valued fail-closed mode (`clear`, `violation`, `unknown`).
+
+        By default (``strict=False``), extra unreferenced fields in ``evidence`` are ignored
+        automatically so callers can pass raw tool outputs without leaking unreferenced PII.
+        Pass ``strict=True`` to reject any field not referenced by a rule.
+        """
+        if strict:
+            scoped = dict(evidence)
+        else:
+            ref = self.referenced_fields()
+            scoped = {k: v for k, v in evidence.items() if k in ref}
+        return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **scoped})
 
 
 class Contract:
