@@ -21,6 +21,7 @@ from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 from . import devtools, electric_proxy
 from .analytics import report
 from .errors import Conflict, Forbidden, NotFound, Unauthorized
+from .event_bus import ProjectEventBus
 from .evidence import playback, template
 from .experiments import Experiments
 
@@ -47,7 +48,7 @@ Json = dict[str, Any]
 Store = Any
 ROUTE = re.compile(
     r"/api/projects/([0-9a-f-]{36})/"
-    r"(graphql(?:/schema)?|overview|template|members|activity|revision|report|captures|playbacks"
+    r"(graphql(?:/schema)?|overview|template|members|activity|revision|events|report|captures|playbacks"
     r"|runs(?:/([A-Za-z0-9_-]{1,128})(/fork)?)?|compare|electric/status|shapes/([a-z_]{1,32})"
     r"|cases/([0-9a-f-]{36})(/reviews)?)"
 )
@@ -183,12 +184,21 @@ class Server(ThreadingHTTPServer):
         self.runners = runners if runners is not None else RUNNERS
         self.runner_owner = runner_owner
         self.experiments = experiments
+        self.events = ProjectEventBus()
         bind_host = os.getenv("VITRYC_STUDIO_BIND", "127.0.0.1")
         if bind_host not in ("127.0.0.1", "0.0.0.0"):
             raise ValueError("VITRYC_STUDIO_BIND must be 127.0.0.1 or 0.0.0.0")
         super().__init__((bind_host, port), Handler)
         self.host = "127.0.0.1" if self.server_port == 80 else f"127.0.0.1:{self.server_port}"
         self.url = "http://" + self.host
+
+    def shutdown(self) -> None:
+        self.events.close()
+        super().shutdown()
+
+    def server_close(self) -> None:
+        self.events.close()
+        super().server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -310,11 +320,18 @@ class Handler(BaseHTTPRequestHandler):
             if executions is None:
                 raise NotFound
             try:
-                return devtools.fork_stored_run(
+                res = devtools.fork_stored_run(
                     executions, run_id, self.body(MAX_BYTES), runners=self.server.runners
                 )
             except KeyError as exc:
                 raise NotFound from exc
+            self._notify_project(store, token, project, "run.forked", {"run_id": res["run"]["id"]})
+            return res
+        if action == "events":
+            if self.command != "GET":
+                raise NotFound
+            access(store, token, project, {"owner", "reviewer", "viewer"})
+            return ("_sse", project, token)
         post = (
             action in ("playbacks", "captures", "graphql")
             or bool(review)
@@ -406,11 +423,31 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 except KeyError as exc:
                     raise NotFound from exc
+                self._notify_project(
+                    store, token, project, "run.forked", {"run_id": res["run"]["id"]}
+                )
                 return {"run": _ser_run(res["run"]), "comparison": _ser_cmp(res["comparison"])}
 
             def _manage_member(info: Any, input: Json) -> Json:
                 payload = {k: v for k, v in input.items() if v is not None}
-                return store.manage(token, project, payload)
+                res = store.manage(token, project, payload)
+                self._notify_project(store, token, project, "member.updated", {})
+                return res
+
+            def _submit_playback(info: Any, requestJson: str) -> Json:
+                res = write(store, token, project, "playbacks", None, document(requestJson))
+                self._notify_project(store, token, project, "playback.submitted", {})
+                return res
+
+            def _submit_capture(info: Any, input: Json) -> Json:
+                res = write(store, token, project, "captures", None, input)
+                self._notify_project(store, token, project, "capture.submitted", {})
+                return res
+
+            def _submit_review(info: Any, caseId: str, input: Json) -> Json:
+                res = store.append(token, project, caseId, input)
+                self._notify_project(store, token, project, "review.submitted", {"case_id": caseId})
+                return res
 
             return graphql_api.execute(
                 self.body(graphql_api.MAX_BODY),
@@ -428,15 +465,9 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "run": _get_run,
                     "compareRuns": _compare,
-                    "submitPlayback": lambda info, requestJson: write(
-                        store, token, project, "playbacks", None, document(requestJson)
-                    ),
-                    "submitCapture": lambda info, input: write(
-                        store, token, project, "captures", None, input
-                    ),
-                    "submitReview": lambda info, caseId, input: store.append(
-                        token, project, caseId, input
-                    ),
+                    "submitPlayback": _submit_playback,
+                    "submitCapture": _submit_capture,
+                    "submitReview": _submit_review,
                     "manageMember": _manage_member,
                     "forkRun": _fork_run,
                     **(lab.fields(project, executions, self.server.runners) if lab else {}),
@@ -448,9 +479,59 @@ class Handler(BaseHTTPRequestHandler):
         elif action == "captures":
             roles.add("writer")
         access(store, token, project, roles)
-        return write(
+        res = write(
             store, token, project, action, case, self.body(MAX_RECEIPT if review else MAX_BYTES)
         )
+        self._notify_project(store, token, project, f"{action}.updated", {})
+        return res
+
+    def _notify_project(
+        self, store: Store, token: str, project: str, event_type: str, extra: Json
+    ) -> None:
+        try:
+            rev = store.revision(token, project)["revision"]
+        except Exception:
+            rev = None
+        self.server.events.publish(
+            project,
+            "revision",
+            {"revision": rev, "type": event_type, **extra},
+        )
+
+    def _stream_sse(self, project: str, token: str) -> None:
+        import queue
+
+        initial = revision(self.server.store, token, project, self.server.client)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "keep-alive")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+        q = self.server.events.subscribe(project)
+        try:
+            first = f"event: revision\ndata: {json.dumps(initial, separators=(',', ':'))}\n\n"
+            self.wfile.write(first.encode("utf-8"))
+            self.wfile.flush()
+            while True:
+                try:
+                    msg = q.get(timeout=15.0)
+                except queue.Empty:
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+                    continue
+                if msg is None:
+                    break
+                payload = json.dumps(msg["data"], separators=(",", ":"))
+                frame = f"event: {msg['event']}\ndata: {payload}\n\n"
+                self.wfile.write(frame.encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            self.server.events.unsubscribe(project, q)
 
     def dispatch(self) -> None:
         if self.headers.get_all("Host") != [self.server.host] or self.headers.get_all(
@@ -471,6 +552,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             result = self.api()
             if isinstance(result, tuple):
+                if result[0] == "_sse":
+                    return self._stream_sse(result[1], result[2])
                 code, raw_bytes, extra = result
                 headers = dict(extra)
                 mime = headers.pop("_mime", "application/json")

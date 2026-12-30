@@ -694,6 +694,53 @@ class LocalStudioE2ETests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(raw)["data"]["compareRuns"]["mode"], "reexecution")
 
+    def test_sse_events_push_immediately_on_mutation_without_polling(self) -> None:
+        from urllib.request import Request, urlopen
+
+        base = self.server.url
+        req = Request(
+            f"{base}/api/projects/{self.project}/events",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Accept": "text/event-stream",
+            },
+            method="GET",
+        )
+        received: list[dict] = []
+
+        def read_two(resp):
+            while len(received) < 2:
+                line = resp.readline().decode("utf-8")
+                if not line:
+                    break
+                if line.startswith("data:"):
+                    received.append(json.loads(line.split(":", 1)[1].strip()))
+
+        with urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("text/event-stream", resp.headers.get("Content-Type", ""))
+            # First frame arrives immediately on connect.
+            while len(received) < 1:
+                line = resp.readline().decode("utf-8")
+                if line.startswith("data:"):
+                    received.append(json.loads(line.split(":", 1)[1].strip()))
+            self.assertIn("revision", received[0])
+
+            # Triggering a fork immediately pushes a second SSE event (zero polling).
+            reader = Thread(target=read_two, args=(resp,))
+            reader.start()
+            code, _, _ = _http(
+                base,
+                "POST",
+                f"/api/projects/{self.project}/runs/{self.orig_id}/fork",
+                self.token,
+                {"from_span": "retrieve_policy", "overrides": {}},
+            )
+            self.assertEqual(code, 200)
+            reader.join(timeout=5)
+            self.assertEqual(len(received), 2)
+            self.assertEqual(received[1]["type"], "run.forked")
+
 
 class ReplayVerificationTests(unittest.TestCase):
     """Quick form of the formal checks. ``make verify-replay`` runs the full model audit."""
