@@ -28,6 +28,17 @@ make self-host       # reopens the same data
 
 The `vitryc-private` Compose project stores `/data/workspace` (profile and review database), `/data/runs.sqlite3` (executions), and `/data/reviews` (per-run evidence) together in volume `state`. Never use `down -v` to upgrade. Before updating or migrating, stop all writers and take a protected snapshot of the **entire** volume, including sidecars and permissions. Rehearse restoring to a fresh isolated instance. The Studio workspace-only backup command is not a backup of the whole volume. No automatic upgrades, managed backups, high availability or tenant isolation are promised.
 
+## Private AI and agent forks
+
+For a **real local model**, install the host dependencies and run
+`make pilot-ai CHECKPOINT=/absolute/path/to/local-chat-model` as described in
+[the platform guide](platform.md). Six synthetic tasks run in the container;
+the weights stay on the host. The resulting traces can be inspected, but this
+does not register an agent for live re-execution. For an editable end-to-end
+fork, use the separate [release exercise](../README.md#debug-a-bad-release-recommendation).
+For an agent you own, [register its runner](../README.md#reopen-a-local-agent).
+The separate Neural Lab kit is under `dist/neural-lab/` in the evaluation ZIP.
+
 ## First investigation without a GitHub account
 
 From the extracted kit or checkout run `make pilot-example`. This explicitly

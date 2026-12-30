@@ -11,7 +11,7 @@ Start with `make try` for an editable agent, or [choose a deployment](docs/platf
 for private Studio, the SDK, a local chat model or open-weight Neural Lab.
 CI is one example of a claim you can check, not a prerequisite.
 
-[Two-page pilot brief](docs/Vitryc-Sales-Brochure.pdf) ·
+[Platform brochure](docs/Vitryc-Sales-Brochure.pdf) ·
 [Technical reference](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) ·
 [Internal validation](docs/ci-validation.md) · [Self-host](docs/self-host.md)
 

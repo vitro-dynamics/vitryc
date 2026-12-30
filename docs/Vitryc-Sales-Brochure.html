@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vitryc by Vitro Dynamics — Private pilot for engineering teams</title>
+<title>Vitryc — AI execution forking and verification | Private pilot</title>
 <style>
   @font-face {
     font-family: "VitroDoto";
@@ -56,15 +56,16 @@
   .sheet {
     display: flex;
     flex-direction: column;
-    max-width: 8.5in;
-    min-height: 11in;
+    max-width: 9.44in;
+    min-height: 12.22in;
+    zoom: .9;
     margin: 28px auto;
     background: var(--paper);
     box-shadow: 0 3px 20px #0002;
   }
   header, footer, .label, .brand { display: flex; align-items: center; }
   header, footer { justify-content: space-between; }
-  header { padding: 28px 0 19px; border-bottom: 1px solid var(--line); }
+  header { padding: 20px 0 16px; border-bottom: 1px solid var(--line); }
   .brand { color: var(--ink); gap: 11px; font: 900 34px/1 "VitroDoto", var(--mono); }
   .brand b, h1 b { color: var(--orange); font-weight: inherit; }
   .label, .eyebrow, footer, th, .caption {
@@ -86,41 +87,11 @@
     background-image: radial-gradient(#2a2a27 1px, transparent 1.2px);
     background-size: 16px 16px;
   }
-  .lead { display: grid; grid-template-columns: 1fr 190px; align-items: center; margin: 26px 0 16px; }
-  h1 { font-size: 55px; }
-  .lead svg { width: 100%; display: block; font: 500 12px var(--mono); letter-spacing: 1px; }
-  .cover p { font-size: 18px; line-height: 1.46; max-width: 39em; }
-  .content { padding: 27px var(--gutter) 24px; }
-  .review h2 { font-size: 33px; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; margin: 20px 0 14px; font-size: 15px; }
-  th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-  th { color: var(--muted); font-size: 11px; }
-  thead th { border-top: 1px solid var(--ink); }
-  th:first-child, td:first-child { padding-left: 0; }
-  th:last-child, td:last-child { padding-right: 0; }
-  .positive { color: var(--green); }
-  .negative { color: var(--red); }
-  .review tbody tr:last-child { background: var(--soft); }
-  .review tbody tr:last-child td:first-child { box-shadow: -10px 0 var(--soft), -13px 0 var(--orange); }
-  .review td:last-child { font: 500 14px var(--mono); }
-  .note { font-size: 14px; line-height: 1.5; }
-  .witness {
-    display: grid;
-    grid-template-columns: 1.54fr 1fr;
-    gap: 32px;
-    margin: auto var(--gutter) 0;
-    padding: 23px 0 24px;
-    border-top: 1px solid var(--ink);
-    font-size: 15px;
-  }
-  .witness h3 { margin-bottom: 10px; }
-  .example { border-left: 1px solid var(--line); padding-left: 25px; }
-  .example .caption { color: var(--muted); }
-  .example h3 { font: 600 22px/1.15 var(--mono); margin: 8px 0; }
+
   footer {
     border-top: 1px solid var(--line);
     margin: 0 var(--gutter);
-    padding: 18px 0 25px;
+    padding: 15px 0 18px;
     gap: 20px;
     color: var(--muted);
     font-size: 11px;
@@ -128,83 +99,86 @@
   footer a { margin-right: auto; text-transform: none; letter-spacing: .02em; }
   .folio { color: var(--ink); }
 
-  /* The regression and the proposed evaluation share a single printed page. */
-  .case { padding: 0 var(--gutter) 22px; }
-  .case .eyebrow { margin-top: 22px; }
-  .case h2 { font-size: 39px; margin-bottom: 12px; }
-  .matrix { margin: 14px 0 9px; }
-  .matrix :is(th, td) { padding-block: 8px; }
-  .matrix tbody th { font: 500 15px/1.35 "VitroGeist", sans-serif; color: var(--ink); text-transform: none; letter-spacing: 0; }
-  .matrix :is(td, th):not(:first-child) { text-align: center; }
-  .matrix td { font: 500 14px var(--mono); color: var(--green); }
-  .matrix .lost { color: var(--red); }
-  .matrix tr > :nth-child(4) { background: #d8e5da; }
-  .key { font-size: 13px; color: var(--muted); }
-  .results { display: grid; grid-template-columns: 142px 1fr; align-items: center; margin-top: 15px; gap: 23px; }
-  .results figcaption { border-left: 1px solid var(--line); padding-left: 23px; font-size: 15px; }
-  .score { font: 900 44px/1 "VitroDoto", var(--mono); color: var(--ink); }
-  .score span { display: block; margin-top: 6px; }
-  .pilot { padding: 23px var(--gutter) 25px; margin-top: auto; }
-  .pilot h2 { font-size: 33px; margin-bottom: 9px; }
-  .pilot ol {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-    list-style: none;
-    padding: 0;
-    margin: 15px 0 0;
-    counter-reset: step;
-  }
-  .pilot li { counter-increment: step; border-top: 1px solid #42423e; padding-top: 10px; font-size: 14px; }
-  .pilot li strong { display: block; font-size: 15px; margin-bottom: 3px; }
-  .pilot li strong::before { content: "0" counter(step) " / "; font: 500 13px var(--mono); color: #ff874f; }
-  .guides { margin: 13px var(--gutter); font-size: 13px; color: var(--muted); }
-  .guides code { color: var(--ink); }
-  .guides a { text-decoration-color: var(--line); }
-  .guides a:hover { text-decoration-color: var(--orange); }
 
-  @media screen and (max-width: 815px) {
-    :root { --gutter: clamp(20px, 5vw, 42px); }
-    .sheet { min-height: auto; margin: 0 auto; box-shadow: none; }
-    .sheet + .sheet { border-top: 8px solid var(--ink); }
-    h1 { font-size: 6.7vw; }
-    .lead { grid-template-columns: 1fr 24%; }
-    .witness { grid-template-columns: 1.4fr 1fr; }
+  .pad { padding: 0 var(--gutter); }
+  .hero { display:grid; grid-template-columns: 1fr 142px; gap:18px; align-items:center; }
+  .hero svg { width:100%; }
+  .cover .eyebrow, header + .eyebrow { margin:22px 0 10px; }
+  h1 { font-size:58px; }
+  .intro { font-size:18px; line-height:1.43; margin-top:15px; }
+  .cover { padding-bottom:29px; }
+  h2 { font-size:44px; margin-bottom:15px; }
+  h3 { font-size:23px; margin-bottom:8px; }
+  .flow { display:flex; flex:1; flex-direction:column; justify-content:space-evenly; gap:15px; padding:18px var(--gutter); }
+  .rule { border-top:1px solid var(--line); padding-top:13px; }
+  .cols, .tri { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .tri { grid-template-columns:repeat(3,1fr); gap:22px; }
+  .cols > div + div { border-left:1px solid var(--line); padding-left:26px; }
+  .small, .cols p, .tri p { font-size:15px; line-height:1.48; }
+  .note { font-size:14px; line-height:1.48; }
+  .caption { color:var(--muted); margin-bottom:7px; }
+  .dark .caption, .highlight { color:#ff874f; }
+  .branch { background:var(--soft); padding:19px 22px; }
+  .branch svg { display:block; width:100%; max-height:176px; font:600 17px "VitroGeist",sans-serif; fill:var(--ink); }
+  .branch .micro { font:500 12px var(--mono); letter-spacing:.04em; fill:#53534d; }
+  .branch .node { font:600 17px var(--mono); }
+  .branch figcaption { padding-top:13px; margin-top:7px; border-top:1px solid var(--line); }
+  .strip { padding:17px var(--gutter); }
+  pre { margin:0; font:500 14px/1.58 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .snippet { padding:17px 21px; margin-top:14px; }
+  .trip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:15px 0 12px; }
+  .trip div { padding:12px 14px; background:var(--soft); border-top:2px solid var(--ink); }
+  .trip div:last-child { border-color:var(--orange); }
+  .trip span { display:block; margin-bottom:6px; }
+  .trip strong { font-size:21px; letter-spacing:-.035em; }
+  .ok { color:var(--green); }
+  .no { color:var(--red); }
+  .cases { margin-top:16px; }
+  .row { display:grid; grid-template-columns:135px 1fr 1.3fr; gap:22px; border-top:1px solid var(--line); padding:9px 0; }
+  .row:first-child { padding:9px 0; border-top:1px solid var(--ink); margin:0; }
+  .row:last-child { border-bottom:1px solid var(--line); }
+  .row h3 { font-size:20px; margin:0; }
+  .row h3 code { display:block; margin-top:4px; font:500 13px var(--mono); color:var(--muted); }
+  .accent { box-shadow:inset 3px 0 var(--orange); padding-left:18px; }
+  .pilot { padding:18px var(--gutter); }
+  .pilot h3 { font-size:28px; }
+  .pilot .small { margin-top:9px; }
+  .pilot .note { color:#bbb; margin-top:8px; }
+  .ref { color:var(--muted); font:500 12px/1.4 var(--mono); margin-top:10px; }
+  @media screen and (max-width:815px) {
+    :root { --gutter:clamp(19px,5vw,42px); }
+    .sheet { margin:0 auto; min-height:auto; box-shadow:none; zoom:1; }
+    .hero { grid-template-columns:1fr 18%; }
+    h1 { font-size:6.9vw; }
+    .flow { gap:26px; }
   }
-  @media screen and (max-width: 620px) {
-    header { padding: 18px 0; }
-    .brand { font-size: 26px; gap: 7px; }
-    .brand svg { width: 34px; height: 34px; }
-    .label { display: block; width: 125px; text-align: right; font-size: 10px; }
-    .slash { display: none; }
-    .lead { display: block; }
-    h1 { font-size: clamp(31px, 9vw, 50px); }
-    .lead svg { display: none; }
-    .cover p { font-size: 17px; }
-    .case h2 { font-size: 32px; }
-    .review h2, .pilot h2 { font-size: 29px; }
-    .witness, .results { display: block; }
-    .pilot ol { grid-template-columns: 1fr; gap: 15px; }
-    .example { border: none; padding: 18px; margin-top: 18px; background: var(--soft); }
-    .results figcaption { border: none; padding: 0; margin-top: 10px; }
-    .score span { display: inline-block; margin-left: 10px; }
-    .review th, .review td { padding: 9px 4px; }
-    .review th { font-size: 10px; letter-spacing: 0; }
-    .review td { font-size: 14px; }
-    .review td:last-child { font-size: 12px; }
-    .review tbody tr:last-child td:first-child { box-shadow: -3px 0 var(--orange); }
-    .matrix th, .matrix td { padding: 10px 2px; font-size: clamp(10px, 2.9vw, 14px); letter-spacing: 0; }
-    .matrix tbody th { font-size: 12px; }
-    .matrix th:first-child { width: 27%; }
-    footer { display: grid; grid-template-columns: 1fr auto; gap: 3px; }
-    .folio { grid-column: 2; grid-row: 1 / span 2; }
+  @media screen and (max-width:620px) {
+    header { padding:16px 0; }
+    .label { font-size:10px; max-width:130px; text-align:right; display:block; }
+    .slash { display:none; }
+    .brand { font-size:25px; gap:6px; }
+    .brand svg { width:32px; height:32px; }
+    .hero, .cols, .tri, .row { grid-template-columns:1fr; }
+    .hero svg, .row:first-child { display:none; }
+    .intro { font-size:17px; }
+    h1 { font-size:9vw; }
+    h2 { font-size:34px; }
+    .sheet + .sheet { border-top:7px solid var(--ink); }
+    .cols > div + div { border-left:0; padding:0; }
+    .row { gap:6px; }
+    .trip { grid-template-columns:1fr; }
+    .branch { padding:12px; }
+    .drawing { overflow-x:auto; }
+    .drawing svg { min-width:570px; }
+    pre { font-size:12px; }
+    footer { display:grid; grid-template-columns:1fr auto; gap:3px; }
+    .folio { grid-column:2; grid-row:1 / span 2; }
   }
-  @page { size: letter; margin: 0; }
+  @page { size:letter; margin:0; }
   @media print {
-    html, body { background: var(--paper); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    .sheet { margin: 0; box-shadow: none; min-height: 11in; break-after: page; }
-    .sheet:last-child { break-after: auto; }
-    .guides a { display: contents; text-decoration: none; }
+    html,body { background:var(--paper); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    .sheet { margin:0; box-shadow:none; min-height:12.22in; break-after:page; }
+    .sheet:last-child { break-after:auto; }
   }
 </style>
 </head>
@@ -216,106 +190,207 @@
   <article class="sheet">
     <div class="cover dark">
       <header>
-      <div class="brand">
-        <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
-        <span>VITRYC<b>.</b></span>
-      </div>
-      <div class="label">Engineering brief <span class="slash">/</span> Private alpha</div>
-    </header>
-      <div class="lead">
-        <h1>CI passed<b>.</b><br>On which commit<b>?</b></h1>
-        <svg viewBox="0 0 190 118" role="img" aria-label="A successful check belongs to the previous commit. The result for HEAD is still unknown.">
-          <path d="M34 0v26m0 14v39m0 17v22" stroke="#777770" stroke-width="2"/>
-          <circle cx="34" cy="30" r="11" fill="#edede9"/>
-          <path d="M29 30l4 4 7-8" stroke="#0e0e0e" fill="none" stroke-width="2.5"/>
-          <text x="62" y="34" fill="#edede9">PREVIOUS</text>
-          <circle cx="34" cy="88" r="18" stroke="#ff4f00" stroke-dasharray="2 4" fill="#0e0e0e"/>
-          <circle cx="34" cy="88" r="11" fill="#ff4f00"/>
-          <text x="34" y="93" text-anchor="middle" font-size="15" fill="#0e0e0e">?</text>
-          <text x="62" y="92" fill="#ff874f">HEAD</text>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">Overview <span class="slash">/</span> Private pilot</div>
+      </header>
+      <div class="eyebrow">AI execution forking and verification platform</div>
+      <div class="hero">
+        <h1>Fork an AI run<b>.</b><br>Verify the decision<b>.</b></h1>
+        <svg viewBox="0 0 142 122" aria-hidden="true">
+          <path d="M8 23H128" stroke="#edede9" stroke-width="4"/>
+          <path d="M42 23C78 23 61 98 97 98H128" fill="none" stroke="#ff4f00" stroke-width="4"/>
+          <g fill="#edede9"><circle cx="8" cy="23" r="7"/><circle cx="42" cy="23" r="10"/><circle cx="125" cy="23" r="10"/></g>
+          <circle cx="125" cy="98" r="10" fill="#ff4f00"/>
+          <circle cx="125" cy="98" r="16" fill="none" stroke="#ff4f00" stroke-dasharray="2 3"/>
         </svg>
       </div>
-      <p>Vitryc checks one claim from an AI agent against a record you choose. Keep the original answer and recheck the finding without rerunning the agent.</p>
+      <p class="intro">Vitryc records an agent’s tool and model calls. Change one input, run the agent forward from that point and compare both answers against evidence you choose. The original stays intact.</p>
     </div>
-
-    <section class="content review">
-      <div class="eyebrow">Pull request review</div>
-      <h2>Check one GitHub Actions attempt</h2>
-      <p>Choose the repository, workflow, exact commit SHA, run ID and attempt number. Manually import the metadata into Studio to check the claim <strong>“This attempt passed on this commit.”</strong></p>
-      <table aria-label="Three possible outcomes for the claim that CI passed">
-        <thead><tr><th>Attempt observed</th><th>Finding</th><th>Verdict</th></tr></thead>
-        <tbody>
-          <tr><td>Success on the exact SHA</td><td><strong class="positive">Supported</strong></td><td>passed</td></tr>
-          <tr><td>Failure on the exact SHA</td><td><strong class="negative">Contradicted</strong></td><td>unknown</td></tr>
-          <tr><td>Success on an earlier SHA</td><td><strong>Unavailable</strong></td><td>unknown</td></tr>
-        </tbody>
-      </table>
-      <p class="note"><strong>Wrong revision? Vitryc withholds the verdict.</strong> A failed attempt contradicts the claim. A different SHA leaves it unanswered. Studio recomputes a review receipt from the operator’s observation, not a GitHub-signed statement. Neither a receipt nor a passing run authorizes a merge.</p>
-    </section>
-
-    <section class="witness">
-      <div>
-        <h3>When one record isn’t enough</h3>
-        <p>For claims that need corroboration, choose two sources with distinct signing keys. Both must cover the same subject, revision and time cutoffs. The selected values must match exactly. Missing or conflicting values mean no verdict. Invalid signatures stop the check.</p>
+    <div class="flow">
+      <section>
+        <div class="eyebrow">Studio DevTools / Guided release example</div>
+        <h3>Why did the agent recommend the wrong build?</h3>
+        <p>The approved build is <code>build-42</code>. A registry correction says the published build is <code>build-99</code>. The agent read the first entry in the history and missed the correction.</p>
+      </section>
+      <figure class="branch">
+        <div class="drawing">
+          <svg viewBox="0 0 668 169" role="img" aria-label="The original reads build-42 and recommends promote, contradicted by independent evidence. Replay the registry history, override published_build with build-99 and rerun recommend. The fork recommends hold, adds a review call and is supported.">
+            <path d="M14 78H96Q114 78 124 59L131 46Q138 34 154 34H637" stroke="#343431" stroke-width="2.5" fill="none"/>
+            <path d="M96 78Q114 78 124 97L131 110Q138 122 154 122H637" stroke="#ff4f00" stroke-width="3" fill="none"/>
+            <g fill="#0e0e0e"><circle cx="14" cy="78" r="6"/><circle cx="96" cy="78" r="7"/><circle cx="165" cy="34" r="6"/><circle cx="336" cy="34" r="6"/><circle cx="509" cy="34" r="6"/></g>
+            <g fill="#ff4f00"><circle cx="165" cy="122" r="7"/><circle cx="336" cy="122" r="7"/><circle cx="509" cy="122" r="7"/></g>
+            <g class="micro">
+              <text x="8" y="60">REPLAY</text><text x="8" y="101">Registry</text><text x="8" y="116">history</text>
+              <text x="158" y="15">01 / ORIGINAL</text><text x="329" y="15">RECOMMEND</text><text x="502" y="15">EVIDENCE</text>
+              <text x="158" y="103">02 / EDIT READ</text><text x="329" y="103">RE-EXECUTE</text><text x="502" y="103">SAME EVIDENCE</text>
+            </g>
+            <g class="node"><text x="158" y="61">build-42</text><text x="329" y="61">promote</text>
+            <text x="158" y="149">build-99</text><text x="329" y="149">hold</text></g>
+            <text x="502" y="61" fill="#a5281b">Contradicted</text><text x="502" y="149" fill="#176441">Supported</text>
+            <text x="383" y="149" class="micro">+ review call</text>
+          </svg>
+        </div>
+        <figcaption class="small"><strong>Original vs. Fork.</strong> Replay the recorded history up to <code>published_build</code>. Replace its output only in the fork. The registered runner calls <code>recommend</code> again. The diff shows a new decision, a new call to <code>review_queue</code> and a change in support.</figcaption>
+      </figure>
+      <div class="cols">
+        <div><h3>Recheck the finding</h3><p>Use <strong>Export receipt</strong> and keep its pin separately. A reviewer can use <strong>Verify receipt</strong> with independent records to recompute support without calling the agent.</p></div>
+        <div><h3>Rerun the fix</h3><p>Change <code>history[0]</code> to <code>history[-1]</code> in the example. Choose <strong>Recheck current agent</strong> for a fresh run without an override. Expect a hold. Undo the fix to reproduce the error.</p></div>
       </div>
-      <div class="example">
-        <div class="caption">Example / Order of 10</div>
-        <h3>8 vs. 9 in stock</h3>
-        <p>Both sources report a shortage, but the counts conflict. Even sources that agree can share a bad feed or the same operator.</p>
-      </div>
-    </section>
+    </div>
+    <div class="strip dark">
+      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; From an authorized checkout with Docker Compose, open the private URL with the printed token. Select <strong>DevTools → release-check</strong>. Set <strong>Known by</strong> to 30 and choose <strong>Run 6 trials</strong>. Real Python runs, synthetic data, no provider key or deployment.</p>
+    </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">01 / 02</span>
+      <span class="folio">01 / 04</span>
     </footer>
   </article>
 
   <article class="sheet">
-    <section class="case">
+    <div class="pad">
       <header>
-      <div class="brand">
-        <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
-        <span>VITRYC<b>.</b></span>
-      </div>
-      <div class="label">Engineering brief <span class="slash">/</span> Private alpha</div>
-    </header>
-      <div class="eyebrow">Regression study / Vitryc Studio</div>
-      <h2>The backup finished.<br>A permission was missing.</h2>
-      <p>Studio used to back up just the main SQLite file. The copy opened, but a query after restore showed a recently granted viewer role was gone. The grant was still in the write-ahead log (WAL). We compared the old method with SQLite’s backup API.</p>
-      <table class="matrix" aria-label="Viewer role observed after each of twelve fresh backup and restore tests">
-        <thead><tr><th>After restore</th><th>Old</th><th>Sham</th><th>New API</th><th>Revert</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">WAL trial 1</th><td class="lost">absent</td><td class="lost">absent</td><td>viewer</td><td class="lost">absent</td></tr>
-          <tr><th scope="row">WAL trial 2</th><td class="lost">absent</td><td class="lost">absent</td><td>viewer</td><td class="lost">absent</td></tr>
-          <tr><th scope="row">After checkpoint</th><td>viewer</td><td>viewer</td><td>viewer</td><td>viewer</td></tr>
-        </tbody>
-      </table>
-      <p class="key">Trial 2 reversed the order. The sham changed only the label. All four checkpoint controls kept the role.</p>
-      <figure class="results">
-        <div class="score">12/12<span class="caption">SQL agreement</span></div>
-        <figcaption><strong>The new method prevented this loss in both WAL trials.</strong> SQL and Vitryc agreed on all 12 observations: six supported the claim “restored” and six contradicted it. Vitryc also links each run to its receipt and the planned comparison. These results apply only to this regression.</figcaption>
-      </figure>
-    </section>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">Fork &amp; replay <span class="slash">/</span> Private pilot</div>
+      </header>
+      <div class="eyebrow">Python SDK / Studio DevTools</div>
+      <h2>Where did the answer change?</h2>
+      <p class="intro">Start with a single recorded execution. Inspect what each call received and returned, then choose the step where you want to test an alternative.</p>
+    </div>
+    <div class="flow">
+      <section>
+        <div class="caption">01 / Record an agent</div>
+        <h3>Wrap the calls you want to inspect</h3>
+        <p class="small">Mark tool, retrieval and model functions with <code>@vitryc.tool</code>. Declare which calls are reads. Use <code>vitryc.trace</code> to group them into a run and save the proposed decision.</p>
+        <div class="snippet dark"><pre><span class="highlight">@vitryc.tool</span>(kind="retrieval", effect="read")
+def retrieve_policy(topic: str) -> dict:
+    return {"ceiling_cents": 2000}
 
-    <section class="pilot dark">
-      <div class="eyebrow">Private pilot / Read-only review</div>
-      <h2>Bring one pull request.</h2>
-      <p>Ask <a href="https://vitrodynamics.io">Vitro Dynamics</a> for evaluation access. Choose one workflow and a reviewer. Keep your existing checks and leave the merge decision with your team.</p>
-      <ol>
-        <li><p><strong>Self-host Studio</strong> Authorized evaluators can run Studio on one machine with Docker Compose. Use synthetic or approved, minimized data.</p></li>
-        <li><p><strong>Try a mismatch</strong> Check a successful attempt against its SHA, then a different SHA. Have a peer recheck the receipt.</p></li>
-        <li><p><strong>Compare reviews</strong> Track accuracy, false passes and investigation time alongside your usual GitHub or SQL review.</p></li>
-      </ol>
-    </section>
-    <div class="guides">
-      <p><strong>Private alpha only.</strong> No open-source license, hosted service or production clearance.</p>
-      <p>In the authorized checkout: <a href="self-host.md"><code>docs/self-host.md</code></a> · <a href="dogfood.md"><code>docs/dogfood.md</code></a> · <a href="claim-review.md"><code>docs/claim-review.md</code></a></p>
+with <span class="highlight">vitryc.trace</span>("refund-agent", store=store) as orig:
+    orig.set_decision(run_agent())</pre></div>
+      </section>
+      <section class="rule">
+        <div class="caption">02 / Fork a read</div>
+        <h3>What if the refund limit were $50 instead of $20?</h3>
+        <p class="small">In DevTools, fork <code>retrieve_policy</code> and replace the limit with <code>5000</code> cents. Vitryc replays the $42 order lookup and reruns the decision function. The example flips from rejected to approved. That tells you the limit mattered here, not which policy is valid.</p>
+        <div class="snippet dark"><pre>vitryc studio --db .vitryc/traces.sqlite3 \
+  <span class="highlight">--runner refund-agent=my_agent:run_agent</span></pre></div>
+        <p class="ref">README.md · Python refund example · SDK: fork_run() / compare_runs()</p>
+      </section>
+      <div class="cols rule">
+        <div><div class="caption">03 / Control the edit</div><h3>Run six trials</h3><p>In the release exercise, select <strong>Run 6 trials</strong>. Compare a fresh read, a replacement with the original value and the edited value. Repeat in reverse order. If controls drift, investigate before crediting the edit.</p></div>
+        <div><div class="caption">04 / Compare models</div><h3>Change the model request</h3><p>Use <strong>Model matrix</strong> to compare allowed model requests against a control each round. Try both scripted alternatives in the demo. A failed control invalidates the series. One case cannot rank models.</p></div>
+      </div>
+      <p class="note accent"><strong>Runner required.</strong> Register a trusted local function matching the recorded agent. Without it, a fork is a simulation. Guardrails block wrapped writes by default, but unwrapped code can still act and provider calls can incur costs. Use isolated, sanitized fixtures.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">02 / 02</span>
+      <span class="folio">02 / 04</span>
+    </footer>
+  </article>
+
+  <article class="sheet">
+    <div class="pad">
+      <header>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">Evidence <span class="slash">/</span> Private pilot</div>
+      </header>
+      <div class="eyebrow">Verification / Independent observations</div>
+      <h2>What actually happened?</h2>
+      <p class="intro">The operator chooses the question, source, subject, revision and time window. Vitryc preserves the agent’s answer and checks it against a separate observation.</p>
+    </div>
+    <div class="flow">
+      <section>
+        <h3>Three ways a successful call can mislead an agent</h3>
+        <p class="small">These local exercises run real tests, file copies and ledger updates on disposable data.</p>
+        <div class="cases small">
+          <div class="row caption"><span>Workflow</span><span>Agent’s signal</span><span>Operator’s evidence</span></div>
+          <div class="row"><h3>Code<code>“passed”</code></h3><p>A smoke test passes with 20 rows.</p><p>The full test exits 1. Pagination drops the last row when there are 21.</p></div>
+          <div class="row"><h3>Operations<code>“restored”</code></h3><p>The backup copy has the expected size.</p><p>Reopening the file reveals <code>build-41</code> instead of <code>build-42</code>.</p></div>
+          <div class="row"><h3>Finance<code>“paid”</code></h3><p>Gross credits cover a $10 payment.</p><p>The ledger includes a $2.50 reversal. The net credit is only $7.50.</p></div>
+        </div>
+      </section>
+      <section>
+        <h3>When did the registry correction become visible?</h3>
+        <p class="small">At event time 20, move <strong>Known by</strong> in Studio. Only the evidence for “promote” changes.</p>
+        <div class="trip">
+          <div><span class="caption">21 / No review yet</span><strong>Unknown</strong></div>
+          <div><span class="caption">25 / Builds match</span><strong class="ok">Supported</strong></div>
+          <div><span class="caption">30 / Correction</span><strong class="no">Contradicted</strong></div>
+        </div>
+      </section>
+      <div class="cols rule">
+        <div><h3>Require corroboration</h3><p>For a stock check, two signed sources can agree there’s a shortage but report different counts. If you require both, 8 versus 9 means no verdict. A signature alone cannot establish that a count is true.</p></div>
+        <div><h3>Share a support receipt</h3><p>Reviewers need the same question, contract and evidence cutoffs. A match reproduces the calculation. It cannot prove the run happened or authorize an action.</p></div>
+      </div>
+    </div>
+    <div class="strip dark">
+      <div class="eyebrow">One internal use / CI review</div>
+      <p class="small">From Vitryc’s trusted checkout, <code>make review-pr</code> manually checks the push and pull request runs for the nominated local HEAD SHA using GitHub Actions metadata. An incomplete pair cannot pass. This is not PR automation or merge approval.</p>
+    </div>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">03 / 04</span>
+    </footer>
+  </article>
+
+  <article class="sheet">
+    <div class="pad">
+      <header>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">Evaluation <span class="slash">/</span> Private pilot</div>
+      </header>
+      <div class="eyebrow">Private deployment / Local AI</div>
+      <h2>Bring one agent and one decision.</h2>
+      <p class="intro">Choose a case where a reviewer can check the outcome independently. Start with an isolated copy of the workflow and approved, minimized inputs.</p>
+    </div>
+    <div class="flow">
+      <section>
+        <div class="caption">01 / Private Studio</div>
+        <h3>Self-host on one machine</h3>
+        <p class="small">From an authorized checkout with Docker Compose, run <code>make self-host</code>, then <code>make self-host-token</code>. Open <code>http://127.0.0.1:8129</code> for persistent SQLite Studio without a cloud account. Keep the token and sensitive traces private.</p>
+      </section>
+      <section class="rule">
+        <div class="caption">02 / Local inference on the host</div>
+        <h3>Run the six outcome cases with a chat model</h3>
+        <p class="small">Install the SDK, PyTorch and Transformers on the host. Supply authorized safetensors weights separately, with a chat template. Set <code>LOCAL_CHAT_CHECKPOINT</code> to their directory.</p>
+        <div class="snippet dark"><pre>work=$(mktemp -d)
+HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
+  --output "$work" <span class="highlight">--checkpoint "$LOCAL_CHAT_CHECKPOINT"</span></pre></div>
+        <p class="small" style="margin-top:13px">The prompt omits the independent outcomes. Open <code>runs.sqlite3</code> and <code>reviews/</code> in a separate Studio profile to inspect model calls and download receipts.</p>
+        <p class="ref">docs/outcome-review.md · Omit --checkpoint to use the scripted agent.</p>
+      </section>
+      <section class="rule">
+        <div class="caption">03 / Neural Lab · Separate research preview</div>
+        <h3>Explore what changes inside a model</h3>
+        <p class="small">In Studio’s synthetic Neural Lab, swap a channel and compare held-out examples with controls. The browser simulation never reads your agent traces. For real experiments, use the separate local runner with supported, pinned open weights. Neither mode reveals a hosted model’s internals or decides whether to deploy.</p>
+        <p class="ref">lab/neural/README.md · Offline kit: make neural-lab</p>
+      </section>
+    </div>
+    <section class="pilot dark">
+      <div class="eyebrow">Private pilot / Vitro Dynamics</div>
+      <h3>What would convince your reviewer?</h3>
+      <p class="small">Ask <a href="https://vitrodynamics.io">Vitro Dynamics</a> for evaluation access. Compare a fork with your usual investigation. Have a peer recheck the finding. Your team decides whether to act.</p>
+      <p class="note">Private alpha for authorized evaluation only. No public redistribution or production approval.</p>
+    </section>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">04 / 04</span>
     </footer>
   </article>
 </main>

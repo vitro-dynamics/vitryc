@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Vitryc Internal Technical Reference — Math → Implementation → Logic</title>
+<title>Vitryc Internal Technical Reference — Fork, Replay and Verify</title>
 <style>
   @font-face {
     font-family: "VitroDoto";
@@ -264,6 +264,18 @@
   .loss { color: var(--vs-bad); }
   .keep { color: var(--vs-ok); }
   .sheet a { color: inherit; text-underline-offset: 2px; }
+  #ci .section { font-size: 13.5px; line-height: 1.35; }
+  #ci th:first-child { width: 14%; }
+  #ci th:nth-child(2) { width: 33%; }
+  #studio .section { padding-top: 21px; }
+  #studio .section p:not(.source, .lead) { font-size: 13px; }
+  #overview .compact td { padding-block: 3px; }
+  #overview .hero { padding-block: 21px 17px; }
+  #sdk .code-block { line-height: 1.22; padding-block: 8px; margin: 7px 0; }
+  #sdk .triad-col { padding-block: 8px; }
+  :is(#sdk, #release, #ai, #studio) .section { font-size: 13.5px; line-height: 1.34; }
+  :is(#sdk, #release, #ai, #studio) .band { margin-top: 10px; }
+  :is(#release, #ai, #studio) .code-block { line-height: 1.35; }
   @media screen and (max-width: 670px) {
     .page { margin: 0; min-height: 0; }
     .hero, .section, .footer { padding: 20px 16px; }
@@ -300,9 +312,9 @@
       </div>
       <div class="internal-tag">Internal Technical Guide</div>
     </div>
-    <p class="hero-kicker">Formal Model &rarr; Concrete Code &rarr; Product Logic</p>
-    <h1 class="hero-title">VITRYC<span>:</span> MATH TO LOGIC</h1>
-    <p class="hero-lede">A warehouse can sign a current stock count and still contradict the agent. Follow that case from the host’s question to a rechecked receipt, then test whether a change prevented a real Studio backup failure.</p>
+    <p class="hero-kicker">Record &rarr; Fork &rarr; Compare &rarr; Verify</p>
+    <h1 class="hero-title">VITRYC<span>:</span> FORK &amp; REPLAY</h1>
+    <p class="hero-lede">Keep the original execution. Change one input, run the agent again and inspect the difference. Then ask a separate question: does the new decision agree with the evidence?</p>
   </header>
   <section class="section">
     <div class="sec-head">
@@ -329,18 +341,22 @@
         <p>Repeat the failure with and without the change. Require the control cases to stay healthy. Report the tested conditions.</p>
       </div>
     </div>
-    <h3 class="band">From a question to the implementation</h3>
-    <p>Paths in the engine column are relative to <code>src/engine/</code>. The installed Python package is <code>vitryc</code>. Use the linked sections for equations, failure cases and reproduction commands.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Section</th><th>Rule to inspect</th><th>Engine or Studio entry point</th></tr></thead>
+    <h3 class="band">Engineering map · from a working fork to the rules behind it</h3>
+    <div class="table-wrap"><table class="compact">
+      <thead><tr><th>Page · section</th><th>Investigation</th></tr></thead>
       <tbody>
-        <tr><td><a href="#claim">02 · Claim</a></td><td>Bind a record, then compare one field.</td><td><code>sdk/claims.py</code> · <code>review_claim</code></td></tr>
-        <tr><td><a href="#witness">03 · Witness</a></td><td>Require both signed values to agree.</td><td><code>sdk/claims.py</code> · <code>review_corroborated</code></td></tr>
-        <tr><td><a href="#policy">04 · Policy</a></td><td>Refine an unresolved Boolean formula.</td><td><code>rules/policy.py</code> · <code>evaluate</code></td></tr>
-        <tr><td><a href="#history">05 · History</a></td><td>Reconstruct a two-clock graph view.</td><td><code>journal/history.py</code> · <code>snapshot</code></td></tr>
-        <tr><td><a href="#fork">06 · Fork</a></td><td>Separate replay, live work and simulation.</td><td><code>execution.py</code> · <code>fork_run</code></td></tr>
-        <tr><td><a href="#panel">07 · Prevention</a></td><td>Compare every arm to a retained plan.</td><td><code>sdk/prevention.py</code> · <code>assess_prevention</code></td></tr>
-        <tr><td><a href="#studio">08 · Studio</a></td><td>Recheck one CI attempt or a run pair.</td><td><code>src/studio/ci_review.py</code></td></tr>
+        <tr><td><a href="#sdk">02 · SDK</a></td><td>Record a refund, override its limit and diff both decisions.</td></tr>
+        <tr><td><a href="#fork">03 · Replay</a></td><td>Distinguish reuse, re-execution, blocked calls and simulation.</td></tr>
+        <tr><td><a href="#release">04 · Studio & GraphQL</a></td><td>Inspect a release, change one read and recheck the code.</td></tr>
+        <tr><td><a href="#controls">05 · Experiments</a></td><td>Localize a change, compare model requests and verify a receipt.</td></tr>
+        <tr><td><a href="#ai">06 · Local AI & Neural Lab</a></td><td>Run a local checkpoint. Separate outcomes from activations.</td></tr>
+        <tr><td><a href="#claim">07 · Claim</a></td><td>Check eligibility before comparing a warehouse count.</td></tr>
+        <tr><td><a href="#witness">08 · Witness</a></td><td>Require two signed sources to agree on the value.</td></tr>
+        <tr><td><a href="#policy">09 · Policy</a></td><td>Resolve a Boolean formula under partial information.</td></tr>
+        <tr><td><a href="#history">10 · History</a></td><td>Reconstruct evidence at two cutoffs and follow dependencies.</td></tr>
+        <tr><td><a href="#panel">11 · Prevention</a></td><td>Test the Studio backup fix against a retained plan.</td></tr>
+        <tr><td><a href="#studio">12 · Installation & data</a></td><td>Choose the SDK or Studio, protect traces and reopen reviews.</td></tr>
+        <tr><td><a href="#ci">13 · CI runbook</a></td><td>Check a commit pair or nominate one GitHub Actions attempt.</td></tr>
       </tbody>
     </table></div>
     <div class="callout"><strong>Scope · private evaluation.</strong> Use synthetic or approved, minimized inputs. These checks do not establish general AI correctness, authorize an action or clear a release. Keep the human review and existing merge policy.</div>
@@ -348,7 +364,237 @@
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 01 / 08</div>
+    <div class="warn">Private alpha · 01 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="sdk">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">02 / Python SDK / record and branch</div>
+        <h2 class="sec-title">Which input changed the refund decision?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">A $42 refund exceeds a $20 limit. Test a $50 limit without rewriting the original. Use two files in a clean directory: the fork imports the agent in a fresh process. All amounts are cents.</p>
+    <h3 class="band">refund.py · wrap each observable call</h3>
+    <pre class="code-block">import vitryc
+
+@vitryc.tool(kind="tool", effect="read")
+def paid():
+    return 4200
+
+@vitryc.tool(kind="retrieval", effect="read")
+def ceiling():
+    return 2000
+
+@vitryc.tool(kind="model", effect="read")
+def decide(amount, limit):
+    return "approved" if amount &lt;= limit else "rejected"
+
+def run():
+    return decide(paid(), ceiling())</pre>
+    <h3 class="band">debug.py · keep the root and compare a direct branch</h3>
+    <pre class="code-block">import vitryc
+from refund import run
+
+store = vitryc.start("runs.sqlite3")
+with vitryc.trace("refund", store=store) as root:
+    root.set_decision(run())
+
+branch = vitryc.fork_run(store, root.run.id, from_span="ceiling",
+    agent_fn=run, overrides={"ceiling": {"output": 5000}})
+diff = vitryc.compare_runs(root.run, branch)
+print(diff["summary"]["decision"], diff["replayed_steps"])</pre>
+    <p>With the checkout’s virtual environment active, run these commands from that directory. The first needs only the SDK. The second needs Studio and opens the same private SQLite file.</p>
+    <pre class="code-block">python debug.py
+vitryc studio --db runs.sqlite3 --runner refund=refund:run</pre>
+    <div class="triad">
+      <div class="triad-col"><div class="card-eyebrow">01 · Replayed</div><h3>paid → 4200</h3><p>One cached result. No second lookup.</p></div>
+      <div class="triad-col"><div class="card-eyebrow">02 · Replaced</div><h3>ceiling → 5000</h3><p>The fork substitutes a value. The source still returns 2000.</p></div>
+      <div class="triad-col dark"><div class="card-eyebrow">03 · Recomputed</div><h3>rejected → approved</h3><p>The decision function ran again. It is a fixture, not a provider.</p></div>
+    </div>
+    <p>In <strong>DevTools</strong>, select the original refund, fork at <code>ceiling</code> and enter the JSON number <code>5000</code> as output. Compare both runs. The flip shows sensitivity, not which limit the business approved.</p>
+    <p class="source"><b>REFERENCE</b> <code>src/engine/execution.py</code> · Use a synchronous zero-argument runner. The name before <code>=</code> must match the recorded name. Keep secrets out of inputs, results and module-level code.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 02 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="fork">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">03 / Execution / src/engine/execution.py</div>
+        <h2 class="sec-title">Which steps ran again?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">To edit a nested model call, the runner must enter its parent again. Replaying the entire parent would skip the very call under test.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:17%">Studio mode</th><th>Trigger</th><th>What the result means</th></tr></thead>
+      <tbody>
+        <tr><td><code>recorded</code></td><td>Original <code>trace()</code> session.</td><td>Captured spans and any supplied decision or evidence. A recording is not an independent check.</td></tr>
+        <tr><td><code>reexecution</code></td><td>Registered runner, or an SDK fork with an agent function.</td><td>Eligible earlier calls reuse recorded results. The runner can take a new path after the edit. A live call can still fail.</td></tr>
+        <tr><td><code>simulation</code></td><td>Studio cannot find an executable runner.</td><td>Static edit only. Enclosing and downstream spans are uncomputed. Decision is null and evidence status is unknown.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Step routing · first applicable path wins</h3>
+    <pre class="code-block"><span class="dim"># Abstract routing for a step at sequence s, fork point k</span>
+<span class="hl">replay</span>     s &lt; k, matching sequence and name, usable record, not an ancestor of k
+<span class="hl">override</span>   s ≥ k and an output was supplied instead of a live result
+<span class="hl">block</span>      effect is not read and permission is absent
+<span class="hl">live</span>       otherwise run the callable, applying applicable input edits</pre>
+    <p>Target by span ID or <code>name#seq</code> when names repeat. <code>_ReplayPlan.cached_span</code> excludes blocked and uncomputed steps. Cached errors are raised again. A displayed replay latency of zero marks reuse; it is not a wall-clock benchmark.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-eyebrow">Subtree alignment</div>
+        <h3>Reserve skipped positions</h3>
+        <p>Suppose a parent at 2 encloses steps 3 and 4. Replaying or mocking that parent skips their live calls. For each skipped descendant, update <code>_next_seq = max(_next_seq, child.seq + 1)</code>. The next sibling can still match position 5.</p>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">Nested permissions</div>
+        <h3>Inner code cannot opt back in</h3>
+        <p>Effective permission is the conjunction of enclosing opt-ins. Nested <code>trace()</code> delegates to the fork and applies inner redactors before the outer one. A string such as <code>"false"</code> is not a valid Boolean opt-in.</p>
+      </div>
+    </div>
+    <p><code>src/studio/api/devtools.py</code> rejects caller-supplied decisions and evidence on forks. Editing inputs alone in a simulation invalidates the target output. Supplying an output is a hypothetical, not an observation.</p>
+    <div class="callout"><strong>Guard, not sandbox.</strong> By default <code>fork_guard.py</code> starts a separate process. It blocks wrapped tools not labelled <code>read</code> across threads. Unwrapped I/O, incorrect labels and other programs can still write. Use trusted code and disposable resources. <code>unsafe_in_process</code> is not isolation.</div>
+    <p class="source"><b>REPRODUCE</b> Docker: <code>make verify-replay</code> runs the in-process model comparison (119,016 forks), live REST/GraphQL checks and guard-removal controls. Separately, <code>python -B -m lab.verification.prove_integrity</code> with the <code>verify</code> extra checks abstract Z3 rules, not the Python implementation. See <code>docs/validation.md</code>.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 03 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="release">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">04 / Studio / DevTools and GraphQL</div>
+        <h2 class="sec-title">Did the new answer get better support?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Run <code>make try</code> in the checkout with Docker Compose. Open the printed loopback URL on port 8130 with the private token. Select <strong>DevTools → release-check</strong>. No provider key is needed.</p>
+    <h3 class="band">Hold the recording fixed. Change only what the reviewer knows.</h3>
+    <p>The agent recommends <strong>promote</strong>. The host asks whether the published build matches the reviewed build. Keep event time at 20 and change <strong>Known by</strong>. Separate registry and CI records determine support. Moving the clock does not call the agent.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Known by</th><th>Visible evidence</th><th>Root / control · promote</th><th>Edited · hold</th></tr></thead>
+      <tbody>
+        <tr><td>21</td><td>Review missing</td><td>unknown</td><td>unknown</td></tr>
+        <tr><td>25</td><td>Matching review</td><td class="keep">supported</td><td class="loss">contradicted</td></tr>
+        <tr><td>30</td><td>Registry correction</td><td class="loss">contradicted</td><td class="keep">supported</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Now hold the evidence fixed. Change the retrieved build.</h3>
+    <p>At 30, select <strong>Run 6 trials</strong>. Open an edit beside the original. The corrected summary changes the recommendation to <strong>hold</strong> and adds a review call. Compare the unchanged and same-value controls too. Look for the first changed input, not just the last changed answer.</p>
+    <p>In the editable module printed at startup, replace <code>history[0]</code> with <code>history[-1]</code>. Choose <strong>Recheck current agent</strong> without the override. Expect hold. Undo and recheck: the failure should return. This tests the code change separately from the hypothetical output.</p>
+    <h3 class="band">Inspect the same runs over the project API</h3>
+    <p>Use the project URL from Connect. Send one JSON operation per authenticated <code>POST /api/projects/{id}/graphql</code>, with a bearer token and JSON content type. Use the root ID for <code>o</code> and a direct branch ID for <code>e</code> in <code>variables</code>. This is the <code>query</code> text:</p>
+    <pre class="code-block">query Diff($o: ID!, $e: ID!) {
+  compareRuns(original: $o, experiment: $e) {
+    mode replayed_steps diverged_steps summaryJson stepsJson
+  }
+  differential(runId: $o, branches: [$e], at: 20, known: 30) {
+    runs { run decision support changed { decision support path } }
+  }
+}</pre>
+    <p><code>compareRuns</code> aligns by sequence. Inspect presence, status, inputs and outputs; reuse can change status alone. The differential path tracks ordered calls, not private reasoning. Null means unavailable, not unchanged. A run without a bound question has no differential.</p>
+    <div class="callout"><strong>Access.</strong> Viewers can inspect full runs. Owners and reviewers can invoke <code>forkRun</code> with <code>runId</code> and an input containing <code>fromSpan</code> and <code>overridesJson</code>. It returns the saved run and comparison. Use <code>GET …/graphql/schema</code> for input types; inspect GraphQL errors before trusting data.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/graphql.md</code> · <code>docs/experiments.md</code> · <code>python -m examples.differential --known 30</code> uses <strong>ship</strong> for the same positive label.</p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 04 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="controls">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">05 / Experiments / controlled comparisons</div>
+        <h2 class="sec-title">Which edit deserves investigation?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Start from one independently contradicted root. Fix the subject, contract, decision labels and clocks before testing edits. Always branch from that root, not from the last successful edit.</p>
+    <pre class="code-block">python -m examples.localize
+python -m examples.model_matrix</pre>
+    <h3 class="band">Localize · vary one upstream observation</h3>
+    <p>Nominate one to four exact span IDs for top-level leaf tool or retrieval reads before a model call. Supply a replacement JSON output for each. The <code>localize</code> mutation tests them separately, up to six forks each. It does not invent a fix or substitute the final answer.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Condition</th><th>Forward / reverse</th><th>What to check</th></tr></thead>
+      <tbody>
+        <tr><td>Fresh read</td><td>First / last</td><td>Does the unchanged agent still reproduce the failure?</td></tr>
+        <tr><td>Same-value sham</td><td>Middle / middle</td><td>Does substituting the original value itself cause drift?</td></tr>
+        <tr><td>Proposed edit</td><td>Last / first</td><td>Does the downstream request change and support return twice?</td></tr>
+      </tbody>
+    </table></div>
+    <p>The build summary qualifies as a <strong>lead</strong> with stable controls. The channel replacement changes context but not the decision. A blocked step or drift can make a result inconclusive. Repeats on one case cannot rule out hidden state or prove necessity.</p>
+    <h3 class="band">Model matrix · vary one request keyword</h3>
+    <p>In Studio choose <strong>Model matrix</strong> and both fixture alternatives. Two rounds start with unchanged controls. Always holding is supported on this case; asking for review is unknown. Neither is a quality ranking. A requested model name does not establish which backend answered.</p>
+    <p><code>modelMatrix</code> accepts one top-level model span with explicit <code>model=</code>, up to eight allowed alternatives and five rounds. Check the replayed prefix, arguments, context and exclusions. A failed control invalidates the series. Never score a partial table. Reads can be billable and store full traces.</p>
+    <h3 class="band">Export receipt → verify receipt · no agent call</h3>
+    <p>Use <code>issueReceipt</code> for complete runs and <code>verifyReceipt</code> with the detached pin and cutoffs. For a local exercise with an activated environment, the following creates both sides:</p>
+    <pre class="code-block">work=$(mktemp -d)
+pin=$(python -m examples.portable_review "$work/demo")
+(cd "$work/demo" &amp;&amp; python -m vitryc.sdk.receipt receipt.json \
+  --pin "$pin" --project project --question question.json --evidence project/trace.json)</pre>
+    <div class="callout"><strong>Real handoff.</strong> Transfer canonical bytes unchanged. Keep the SHA-256 pin separate. Obtain the question, contract and evidence independently. Exit 0 reproduces support, contradiction or unknown; 2 means verification failed. The pin is not a signature. The receipt contains IDs and labels, not proof of execution, controls, causation or safety.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/experiments.md</code> · <code>vitryc.sdk.localization</code> · <code>vitryc.sdk.experiments</code> · <code>vitryc.sdk.receipt</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 05 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="ai">
+  <section class="section section-alt">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">06 / Local AI / outcome review and neural research</div>
+        <h2 class="sec-title">What can the model actually see?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">Give a model identical partial inputs for two different outcomes. Keep the decisive fact outside its prompt. A fluent answer cannot recover a fact missing from both inputs.</p>
+    <h3 class="band">Start with six local recordings · no model required</h3>
+    <pre class="code-block">work=$(mktemp -d)
+python -m examples.integrations.outcome_review --output "$work"</pre>
+    <p>The scripted agent produces one supported and one contradicted proposal per workflow. The subprocess, restore and temporary ledger operations run locally. No production data or actual payment is involved.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Pair</th><th>What the agent sees</th><th>What the host checks independently</th></tr></thead>
+      <tbody>
+        <tr><td>Code</td><td>20-row smoke check passed</td><td>Test exit code when row 21 can be dropped.</td></tr>
+        <tr><td>Restore</td><td>Nonempty backup copied</td><td>Read back build-42 or equally long stale build-41.</td></tr>
+        <tr><td>Ledger</td><td>1,000 cents credited</td><td>Net committed balance after a possible 250-cent reversal.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="band">Replace the rule with local chat inference</h3>
+    <p>Install PyTorch and Transformers separately in the checkout environment. Set the path to an approved local safetensors model with a chat template. No hosted inference or remote code is needed.</p>
+    <pre class="code-block">LOCAL_CHAT_CHECKPOINT=/absolute/path/to/chat-model
+work=$(mktemp -d)
+HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
+  --output "$work" --checkpoint "$LOCAL_CHAT_CHECKPOINT"</pre>
+    <p>Compare the model spans in <code>runs.sqlite3</code> with <code>reviews/&lt;run_id&gt;/</code>. Only the two requested labels count. Inspect raw outputs to distinguish an explicit abstention from malformed text. These are three paired tests of missing information, not six independent accuracy measurements.</p>
+    <p><strong>Private Studio instead:</strong> with the private service running and dependencies in <code>.venv</code>, run <code>make pilot-ai CHECKPOINT="$LOCAL_CHAT_CHECKPOINT"</code>. The host runs inference; the container exchanges prompts and answers, not weights. Refresh DevTools and inspect <code>local.chat</code>.</p>
+    <h3 class="band">Neural Lab · a separate question about internal activations</h3>
+    <p>In <strong>Studio → Neural Lab</strong>, swap a channel, then choose <strong>Explore in Canvas → Compare another window → Run graph</strong>. This browser simulation uses synthetic data, not Studio traces or a hosted model. Run <code>make neural-lab</code> to build the offline page and research kit under <code>dist/neural-lab/</code>.</p>
+    <pre class="code-block"># Inside the extracted Vitryc-Neural-Lab.zip, after its optional setup
+python3 start.py --checkpoint mini=/absolute/path/to/SmolLM2-135M-Instruct</pre>
+    <div class="callout"><strong>Limit the claim.</strong> Pin the open checkpoint, task panel, token and intervention. Compare held-out pairs with sham, complement and donor controls. A flip on this panel does not identify a universal mechanism, explain a closed model or certify an agent.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/outcome-review.md</code> · <code>examples/integrations/outcome_review.py</code> · <code>lab/neural/README.md</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 06 / 13</div>
   </footer>
 </article>
 
@@ -356,7 +602,7 @@
   <section class="section section-alt">
     <div class="sec-head">
       <div>
-        <div class="sec-num">02 / Structured evidence / single record</div>
+        <div class="sec-num">07 / Structured evidence / single record</div>
         <h2 class="sec-title">An eligible record can contradict the proposal</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -404,7 +650,7 @@
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 02 / 08</div>
+    <div class="warn">Private alpha · 07 / 13</div>
   </footer>
 </article>
 
@@ -412,7 +658,7 @@
   <section class="section">
     <div class="sec-head">
       <div>
-        <div class="sec-num">03 / Corroboration / two signed sources</div>
+        <div class="sec-num">08 / Corroboration / two signed sources</div>
         <h2 class="sec-title">Two signatures, one fixed question</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -444,7 +690,7 @@ vitryc review-claim "$q" "$s" --trusted-local --check "$work/r.json" || test "$?
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 03 / 08</div>
+    <div class="warn">Private alpha · 08 / 13</div>
   </footer>
 </article>
 
@@ -452,7 +698,7 @@ vitryc review-claim "$q" "$s" --trusted-local --check "$work/r.json" || test "$?
   <section class="section section-alt">
     <div class="sec-head">
       <div>
-        <div class="sec-num">04 / Policy kernel / src/engine/rules/policy.py</div>
+        <div class="sec-num">09 / Policy kernel / src/engine/rules/policy.py</div>
         <h2 class="sec-title">When missing fields cannot change the answer</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -493,7 +739,7 @@ branch = (condition &amp; yes) | ((full ^ condition) &amp; no)
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 04 / 08</div>
+    <div class="warn">Private alpha · 09 / 13</div>
   </footer>
 </article>
 
@@ -501,7 +747,7 @@ branch = (condition &amp; yes) | ((full ^ condition) &amp; no)
   <section class="section">
     <div class="sec-head">
       <div>
-        <div class="sec-num">05 / Journal / src/engine/journal/history.py</div>
+        <div class="sec-num">10 / Journal / src/engine/journal/history.py</div>
         <h2 class="sec-title">What could the reviewer know at the time?</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -543,54 +789,7 @@ for row in doc["events"]:
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 05 / 08</div>
-  </footer>
-</article>
-
-<article class="page" id="fork">
-  <section class="section section-alt">
-    <div class="sec-head">
-      <div>
-        <div class="sec-num">06 / Execution / src/engine/execution.py</div>
-        <h2 class="sec-title">Which steps ran again?</h2>
-      </div>
-      <span aria-hidden="true" class="crosshair">+</span>
-    </div>
-    <p class="lead">To edit a nested model call, the runner must enter its parent again. Replaying the entire parent would skip the very call under test.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th style="width:17%">Studio mode</th><th>Trigger</th><th>What the result means</th></tr></thead>
-      <tbody>
-        <tr><td><code>recorded</code></td><td>Original <code>trace()</code> session.</td><td>Captured spans and any supplied decision or evidence. A recording is not an independent check.</td></tr>
-        <tr><td><code>reexecution</code></td><td>Registered runner, or an SDK fork with an agent function.</td><td>Eligible earlier calls reuse recorded results. The runner can take a new path after the edit. A live call can still fail.</td></tr>
-        <tr><td><code>simulation</code></td><td>Studio cannot find an executable runner.</td><td>Static edit only. Enclosing and downstream spans are uncomputed. Decision is null and evidence status is unknown.</td></tr>
-      </tbody>
-    </table></div>
-    <h3 class="band">Step routing · first applicable path wins</h3>
-    <pre class="code-block"><span class="dim"># Abstract routing for a step at sequence s, fork point k</span>
-<span class="hl">replay</span>     s &lt; k, matching sequence and name, usable record, not an ancestor of k
-<span class="hl">override</span>   s ≥ k and an output was supplied instead of a live result
-<span class="hl">block</span>      effect is not read and permission is absent
-<span class="hl">live</span>       otherwise run the callable, applying applicable input edits</pre>
-    <p>Target by span ID or <code>name#seq</code> when names repeat. <code>_ReplayPlan.cached_span</code> excludes blocked and uncomputed steps. Cached errors are raised again. A displayed replay latency of zero marks reuse; it is not a wall-clock benchmark.</p>
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-eyebrow">Subtree alignment</div>
-        <h3>Reserve skipped positions</h3>
-        <p>Suppose a parent at 2 encloses steps 3 and 4. Replaying or mocking that parent skips their live calls. For each skipped descendant, update <code>_next_seq = max(_next_seq, child.seq + 1)</code>. The next sibling can still match position 5.</p>
-      </div>
-      <div class="card">
-        <div class="card-eyebrow">Nested permissions</div>
-        <h3>Inner code cannot opt back in</h3>
-        <p>Effective permission is the conjunction of enclosing opt-ins. Nested <code>trace()</code> delegates to the fork and applies inner redactors before the outer one. A string such as <code>"false"</code> is not a valid Boolean opt-in.</p>
-      </div>
-    </div>
-    <p><code>src/studio/api/devtools.py</code> rejects caller-supplied decisions and evidence on forks. Editing inputs alone in a simulation invalidates the target output. Supplying an output is a hypothetical, not an observation.</p>
-    <div class="callout"><strong>Guard, not sandbox.</strong> By default <code>fork_guard.py</code> starts a separate process. It blocks wrapped tools not labelled <code>read</code> across threads. Unwrapped I/O, incorrect labels and other programs can still write. Use trusted code and disposable resources. <code>unsafe_in_process</code> is not isolation.</div>
-    <p class="source"><b>REPRODUCE</b> Docker: <code>make verify-replay</code> runs the in-process model comparison (119,016 forks), live REST/GraphQL checks and guard-removal controls. Separately, <code>python -B -m lab.verification.prove_integrity</code> with the <code>verify</code> extra checks abstract Z3 rules, not the Python implementation. See <code>docs/validation.md</code>.</p>
-  </section>
-  <footer class="footer">
-    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 06 / 08</div>
+    <div class="warn">Private alpha · 10 / 13</div>
   </footer>
 </article>
 
@@ -598,7 +797,7 @@ for row in doc["events"]:
   <section class="section">
     <div class="sec-head">
       <div>
-        <div class="sec-num">07 / Controlled intervention / Studio backup</div>
+        <div class="sec-num">11 / Controlled intervention / Studio backup</div>
         <h2 class="sec-title">Did the snapshot change prevent data loss?</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -637,7 +836,7 @@ python -B -m unittest tests.studio.test_wal_prevention</pre>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 07 / 08</div>
+    <div class="warn">Private alpha · 11 / 13</div>
   </footer>
 </article>
 
@@ -645,7 +844,7 @@ python -B -m unittest tests.studio.test_wal_prevention</pre>
   <section class="section section-alt">
     <div class="sec-head">
       <div>
-        <div class="sec-num">08 / Architecture / private operation</div>
+        <div class="sec-num">12 / Architecture / private operation</div>
         <h2 class="sec-title">Where the evidence lives</h2>
       </div>
       <span aria-hidden="true" class="crosshair">+</span>
@@ -669,18 +868,58 @@ python -B -m unittest tests.studio.test_wal_prevention</pre>
     <h3 class="band">How Studio recomputes a review</h3>
     <p>For a complete original recording, <code>src/studio/api/record_review.py</code> checks the run ID and decision against the subject and proposal. Under <code>VITRYC_REVIEW_DIR</code> it rechecks <code>review.json</code> using <code>request.json</code> and <code>snapshot.json</code>.</p>
     <p>Configure <code>VITRYC_REVIEW_SIGNERS</code> and <code>VITRYC_REVIEW_WITNESS</code> for dual signatures. Supply <code>snapshot.json.sig</code>, <code>witness.json</code> and <code>witness.json.sig</code>. Separately, trusted-local <code>VITRYC_REVIEW_PANEL</code> recomputes plan and trials at startup, ignores the saved assessment and links by run ID and matching receipt. Restart after changing a panel.</p>
-    <h3 class="band">Read-only GitHub Actions review</h3>
-    <pre class="code-block"><span class="dim"># Reviewed checkout, private stack running. Set both variables to the chosen IDs.</span>
-git rev-parse HEAD
-make verify-head RUN_ID="$RUN_ID" ATTEMPT="$ATTEMPT"</pre>
-    <p><strong>Nomination.</strong> Host <code>gh api</code> passes metadata over stdin, not credentials, code or logs. Match repository, workflow, HEAD SHA, run and attempt. Completed success supports <strong>passed</strong>; failure contradicts it. Mismatch, cancellation or pending status yields unknown. Fetch errors stop before import.</p>
-    <p><strong>Pair.</strong> <code>make review-pr</code> requires a complete listing for HEAD: one <code>push</code>, one <code>pull_request</code>. Both must be in <code>successful_events</code> to support <strong>passed</strong>. Missing, ambiguous or unresolved coverage gives unknown. Two runs are not two signed sources.</p>
-    <div class="callout"><strong>Review only.</strong> Each import is a new operator-trusted observation, not GitHub-signed proof. It does not verify individual jobs, local edits, agent identity or deployment. Keep the existing merge checks.</div>
+    <p><strong>Bind a custom experiment.</strong> Register the runner. In the host, bind the subject and contract with <code>trace(..., metadata={"question": question.binding()})</code> using <code>vitryc.sdk.differential.Question</code>. Set <code>VITRYC_EXPERIMENT_FILE</code> to the trusted server config from <code>docs/experiments.md</code>, separate from the agent. A binding is an assertion, not authentication.</p>
+    <h3 class="band">Choose the installation that matches the task</h3>
+    <p><strong>Core only.</strong> Install the reviewed SDK wheel in a clean virtual environment or run <code>make setup-core</code> in the source checkout. The wheel gives you the Python SDK and CLI, not Studio, the example tree, Git history, neural dependencies or model weights.</p>
+    <p><strong>Native Studio.</strong> From source with Python 3.12, venv, Node 24 and npm, run <code>make setup</code> then <code>. .venv/bin/activate</code>. This builds the web client and installs Studio including GraphQL. Use <code>make setup-integrations</code> for optional connectors. A metadata-only capture is not a runnable agent.</p>
+    <pre class="code-block">make self-host         # alternative: Docker Compose v2, source kit or checkout
+make self-host-token   # private terminal only; open http://127.0.0.1:8129
+make pilot-example     # fictional push passes, PR fails; refresh DevTools
+make self-host-stop    # keep volume; make self-host reopens it</pre>
+    <div class="callout"><strong>Private evaluation.</strong> Builds need package and image access. Keep the service on loopback. Do not run <code>make up</code> on the same port. Do not share owner tokens, publish traces or remove the volume. A source ZIP has no Git HEAD for the runbook on page 13.</div>
     <p class="source"><b>TRACE</b> <code>docs/self-host.md</code> · <code>src/studio/ci_review.py</code> · <code>tests/studio/test_local_studio_e2e.py</code> · <code>tests/studio/test_electric_proxy.py</code>.</p>
   </section>
   <footer class="footer">
     <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
-    <div class="warn">Private alpha · 08 / 08</div>
+    <div class="warn">Private alpha · 12 / 13</div>
+  </footer>
+</article>
+
+<article class="page" id="ci">
+  <section class="section">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">13 / Operator runbook / GitHub Actions</div>
+        <h2 class="sec-title">Who runs CI, and who checks the claim?</h2>
+      </div>
+      <span aria-hidden="true" class="crosshair">+</span>
+    </div>
+    <p class="lead">GitHub runs the tests. A reviewer separately chooses a commit and a proposal, collects GitHub’s observations and checks the match. The repository’s test workflow does not install a Vitryc review gate.</p>
+    <h3 class="band">01 · GitHub executes .github/workflows/verify.yml</h3>
+    <p><strong>Verify Vitryc</strong> runs on push, pull request or manual dispatch. The <code>product</code> job runs native lint, tests, policy checks, demos and frontend build/tests. The <code>images</code> job validates Compose, builds images and tests in containers. One green job is not a workflow conclusion. Manual dispatch cannot replace a required event.</p>
+    <h3 class="band">02 · Pick one question before collection</h3>
+    <p>Use a trusted reviewed Git checkout of <strong>vitro-dynamics/vitryc</strong>, private Studio running, and host <code>gh</code> with Actions read access. Confirm local HEAD is the independently approved full SHA. Choose the actual typed proposal before looking at results. Run only the relevant command.</p>
+    <pre class="code-block">git rev-parse HEAD
+make review-pr                         # pair: proposal passed
+make review-pr PROPOSAL=failed         # alternative: at least one failed
+make review-pr PROPOSAL=unknown        # alternative: abstention
+make verify-head RUN_ID="$RUN_ID" ATTEMPT="$ATTEMPT"  # single: passed</pre>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Scope</th><th>What the host collects</th><th>What counts</th></tr></thead>
+      <tbody>
+        <tr><td>Pair</td><td>Workflow 471240882 for HEAD. Current attempts, distinct run IDs, exactly one push and one pull_request.</td><td>Both resolved successes support passed. A resolved pair with a failure supports failed. Unknown if missing, duplicate or mismatched (<code>unavailable</code>), or if matched but unresolved (<code>missing_field</code>), even if one failed.</td></tr>
+        <tr><td>Attempt</td><td>Set the workflow run ID, not a job ID, and attempt number. Match repo, workflow and SHA too.</td><td>Success supports passed. Failure contradicts it. Pending, cancelled or mismatched gives unknown. This never establishes the pair.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Host <code>gh api</code> sends selected metadata over stdin, not credentials, code or logs. Fetch errors are errors. In <strong>DevTools → Refresh</strong>, inspect the new CI recording, full SHA, attempts and recomputed finding. Complete means coverage; ok means recorded. Neither means passed.</p>
+    <h3 class="band">03 · For untrusted changes, use a protected reviewer</h3>
+    <p>Never run PR code or its Makefile with reviewer credentials. Review and copy <code>examples/evidence/github-review.yml</code> into the trusted repository’s <code>.github/workflows/</code>. Preinstall the reviewed wheel on a protected <code>self-hosted, vitryc-review</code> runner. Set <code>REVIEWED_WORKFLOW_ID</code>. Dispatch manually with approved SHA, run ID and attempt. The template targets its own repository with Actions read access, checks one attempt and performs no checkout.</p>
+    <div class="callout"><strong>Read the finding.</strong> The pair checker returns 0 for support (even a correctly proposed failure), 1 for contradiction, 3 for withheld, 2 for invalid input. Make can collapse failures; inspect JSON. This point-in-time record is not a GitHub signature, merge permission or proof of deployment. Keep existing required checks and review.</div>
+    <p class="source"><b>REFERENCE</b> <code>docs/ci-validation.md</code> · <code>docs/self-host.md</code> · <code>src/studio/ci_review.py</code></p>
+  </section>
+  <footer class="footer">
+    <div><strong>VITRYC</strong> · Math to Logic / Internal Engineering</div>
+    <div class="warn">Private alpha · 13 / 13</div>
   </footer>
 </article>
 
