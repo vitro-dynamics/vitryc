@@ -175,6 +175,18 @@ export VITRYC_ELECTRIC_URL="http://127.0.0.1:3000"
 
 [Compare a decision with independent evidence](docs/experiments.md) before and after a single replay edit. Try `python -m examples.differential` from an editable checkout. No API key required.
 
+For a claim that requires **one** record, keep the raw proposal and withhold a verdict if the host cannot supply that record for the requested subject:
+
+```python
+from vitryc.observation.binding import mask_missing
+
+proposal = "unequal"
+verdict = mask_missing(proposal, subject="ticket-7", evidence_id=None, available=False)
+assert verdict == "unknown"
+```
+
+Pass identity and availability from a trusted lookup, not from model output. This opt-in check never certifies a visible record or authorizes an action. Use the policy evaluator for compound claims. The [missing-evidence experiment](lab/neural/README.md#missing-evidence-without-prompt-tuning) compares this rule against model decisions and activation edits.
+
 ## Repository Structure
 
 ```text

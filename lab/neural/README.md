@@ -100,6 +100,27 @@ A site swap in one direction and a complement swap in the reverse direction cons
 
 The optional check recomputes the three dot products from the recorded final vector and the checkpoint's output rows using double-precision summation. If the original winning margin exceeds twice the largest absolute difference for a row, the measured discrepancy cannot reverse that winner. This tests readout arithmetic, not the origin of the saved activation. Keep a separately pinned copy of the kit and rerun on independently obtained weights to check origin.
 
+## Missing evidence without prompt tuning
+
+Source checkout or dedicated missing-evidence kit only. `missing` is a separate pilot, **not** an automatic fallback in the model, SDK or Canvas. Use the kit's pinned [Census county data](https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt) as `data/counties.txt` and [country-code table](https://github.com/datasets/country-codes) as `data/countries.csv`. Never update a pin to make a changed source pass. From a little-endian CPU with the same dependencies as the registry pilot:
+
+```sh
+python -m lab.neural.missing data plan > plan.json
+python -m lab.neural.missing data run four fresh-output --checkpoint /models/four
+python -m lab.neural.missing data audit four fresh-output
+python -m lab.neural.missing data audit four fresh-output --checkpoint /models/four
+```
+
+Each checkpoint fits one direction `d = mean(hidden) − mean(visible)` using only the first four Alabama counties, measured at the last prompt position after half the decoder blocks. `hidden` here means the record was withheld. Test on four unseen country records, with both a true and a false claim per record. All six assignments of A/B/C are scored, not optimized. Only the fixed ABC assignment is used for interventions. `add` applies `d` to **every** example, including visible ones. Controls subtract it, roll the vector by one channel, or move the same edit one token earlier. The target answer is never injected.
+
+Three different tests matter:
+
+- **Detection:** a linear classifier chooses the closer centroid. At least 44/48 per class is required on the test records. The first block, preceding position and token count are comparisons. A successful detector can be reading a marker or formatting, not understanding missing information.
+- **Intervention:** require at least two repaired abstentions, strictly more hidden cases correct than native and each control, and no lost correct answers. Use the checkpoint audit to independently recompute scores from saved vectors before making any claim. The offline-only audit checks logs and edit arithmetic but cannot verify the output weights.
+- **Abstention:** the SDK mask uses the host's availability flag and subject identity. This is deterministic by construction, not a model improvement. `exploratory_readout` separately tests abstaining when the midpoint classifier predicts hidden or ties. It was added after inspecting initial results; do not use it as authority for record availability.
+
+One measured forward batch per split. 96 calibration and 160 test rows per checkpoint do not constitute 256 independent incidents or a repeatability test. `attempts.jsonl` and `trace.sqlite` store token IDs, masks, BF16 activations (base64), raw scores and timestamps. `direction.json` stores the FP32 edit fitted before the test batch. Treat captures as private. A new execution needs a new output directory.
+
 ## Archived research
 
 The historical layer sweeps and twelve-domain training experiment depended on private reports and study code archived at repository commit `2e9737a`. They are not included in the current kit. The former `domains` command pointed to those removed modules. Do not present archived results as fresh measurements.

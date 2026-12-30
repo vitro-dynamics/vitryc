@@ -16,7 +16,7 @@ def _require(ok, reason):
         raise ValueError(reason)
 
 
-def _recording(folder, plan, pin, repetition):
+def _recording(folder, plan, pin, repetition, *, variant_key="variant"):
     meta = json.loads((folder / "run.json").read_bytes())
     spec = catalog()[pin]
     _require(
@@ -70,7 +70,7 @@ def _recording(folder, plan, pin, repetition):
                         row["id"],
                         digest(row),
                         meta["model"],
-                        row["variant"],
+                        row[variant_key],
                         repetition,
                         512,
                     ),

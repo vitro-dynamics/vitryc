@@ -48,6 +48,10 @@ def package():
             "runner/lab/__init__.py": b"",
             "runner/vitryc/__init__.py": b"",
             "runner/vitryc/adapters.py": (ROOT / "src/engine/adapters.py").read_bytes(),
+            "runner/vitryc/observation/__init__.py": b"",
+            "runner/vitryc/observation/binding.py": (
+                ROOT / "src/engine/observation/binding.py"
+            ).read_bytes(),
         }
     )
     out = ROOT / "dist/neural-lab"
