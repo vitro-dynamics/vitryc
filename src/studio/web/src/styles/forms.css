@@ -68,7 +68,7 @@
   left: 18px;
   top: 15px;
   font: 900 21px/1.2 var(--dots);
-  color: var(--accent);
+  color: var(--primary);
 }
 .steps p {
   margin-top: 5px;
@@ -269,4 +269,27 @@
 noscript {
   display: block;
   padding: 40px;
+}
+
+.sso-block {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sso-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  font: 500 11px/1 var(--font-mono);
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.sso-divider::before,
+.sso-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }

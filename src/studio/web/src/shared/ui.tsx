@@ -65,21 +65,63 @@ export function Icon({ name }: { name: IconName }) {
 }
 
 export const Logo = () => (
-  <svg className="logo" viewBox="0 0 36 36" aria-hidden="true">
-    <defs>
-      <pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r=".8" fill="#67645c" />
-      </pattern>
-    </defs>
-    <rect width="36" height="36" fill="#0e0e0e" />
-    <rect x="4" y="4" width="28" height="28" fill="url(#mesh)" />
-    <path
-      d="M6 10L18 26 30 10M10 10L18 21 26 10"
-      fill="none"
-      stroke="#ff5900"
-      strokeWidth="2.3"
-      strokeDasharray="2 2.8"
-    />
+  <svg
+    className="logo"
+    viewBox="0 0 96 96"
+    width="28"
+    height="28"
+    aria-hidden="true"
+  >
+    <rect width="96" height="96" fill="#0E0E0E" />
+    <circle cx="15" cy="15" r="4" fill="#FF4F00" />
+    <circle cx="26" cy="15" r="4" fill="#2A2A27" />
+    <circle cx="37" cy="15" r="4" fill="#2A2A27" />
+    <circle cx="48" cy="15" r="4" fill="#2A2A27" />
+    <circle cx="59" cy="15" r="4" fill="#2A2A27" />
+    <circle cx="70" cy="15" r="4" fill="#2A2A27" />
+    <circle cx="81" cy="15" r="4" fill="#FF4F00" />
+    <circle cx="15" cy="26" r="4" fill="#FF4F00" />
+    <circle cx="26" cy="26" r="4" fill="#FF4F00" />
+    <circle cx="37" cy="26" r="4" fill="#2A2A27" />
+    <circle cx="48" cy="26" r="4" fill="#2A2A27" />
+    <circle cx="59" cy="26" r="4" fill="#2A2A27" />
+    <circle cx="70" cy="26" r="4" fill="#FF4F00" />
+    <circle cx="81" cy="26" r="4" fill="#FF4F00" />
+    <circle cx="15" cy="37" r="4" fill="#2A2A27" />
+    <circle cx="26" cy="37" r="4" fill="#FF4F00" />
+    <circle cx="37" cy="37" r="4" fill="#2A2A27" />
+    <circle cx="48" cy="37" r="4" fill="#2A2A27" />
+    <circle cx="59" cy="37" r="4" fill="#2A2A27" />
+    <circle cx="70" cy="37" r="4" fill="#FF4F00" />
+    <circle cx="81" cy="37" r="4" fill="#2A2A27" />
+    <circle cx="15" cy="48" r="4" fill="#2A2A27" />
+    <circle cx="26" cy="48" r="4" fill="#FF4F00" />
+    <circle cx="37" cy="48" r="4" fill="#FF4F00" />
+    <circle cx="48" cy="48" r="4" fill="#2A2A27" />
+    <circle cx="59" cy="48" r="4" fill="#FF4F00" />
+    <circle cx="70" cy="48" r="4" fill="#FF4F00" />
+    <circle cx="81" cy="48" r="4" fill="#2A2A27" />
+    <circle cx="15" cy="59" r="4" fill="#2A2A27" />
+    <circle cx="26" cy="59" r="4" fill="#2A2A27" />
+    <circle cx="37" cy="59" r="4" fill="#FF4F00" />
+    <circle cx="48" cy="59" r="4" fill="#2A2A27" />
+    <circle cx="59" cy="59" r="4" fill="#FF4F00" />
+    <circle cx="70" cy="59" r="4" fill="#2A2A27" />
+    <circle cx="81" cy="59" r="4" fill="#2A2A27" />
+    <circle cx="15" cy="70" r="4" fill="#2A2A27" />
+    <circle cx="26" cy="70" r="4" fill="#2A2A27" />
+    <circle cx="37" cy="70" r="4" fill="#FF4F00" />
+    <circle cx="48" cy="70" r="4" fill="#FF4F00" />
+    <circle cx="59" cy="70" r="4" fill="#FF4F00" />
+    <circle cx="70" cy="70" r="4" fill="#2A2A27" />
+    <circle cx="81" cy="70" r="4" fill="#2A2A27" />
+    <circle cx="15" cy="81" r="4" fill="#2A2A27" />
+    <circle cx="26" cy="81" r="4" fill="#2A2A27" />
+    <circle cx="37" cy="81" r="4" fill="#2A2A27" />
+    <circle cx="48" cy="81" r="4" fill="#FF4F00" />
+    <circle cx="59" cy="81" r="4" fill="#2A2A27" />
+    <circle cx="70" cy="81" r="4" fill="#2A2A27" />
+    <circle cx="81" cy="81" r="4" fill="#2A2A27" />
   </svg>
 );
 

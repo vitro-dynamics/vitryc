@@ -16,81 +16,112 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* Vitro Dynamics · tweakcn / shadcn theme tokens (canonical light = paper, dark = ink) */
 :root {
-  --sans: Geist, Arial, sans-serif;
-  --code: "Geist Mono", ui-monospace, monospace;
-  --dots: Doto, "Geist Mono", monospace;
-  --hot: #ff4f00;
-  --on-hot: #0e0e0e;
   color-scheme: light;
-  --ink: #0e0e0e;
-  --body: #363631;
-  --dim: #5a5a53;
-  --paper: #edede9;
-  --sheet: #fafaf6;
+  --background: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --card: oklch(0.9750 0.0040 106.5282); /* #FAFAF6 */
+  --card-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --popover: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --popover-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --primary: #ff4f00; /* oklch(0.6696 0.2220 37.4179) Signal Orange */
+  --primary-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --secondary: oklch(0.9175 0.0067 106.5309); /* #E4E4DF */
+  --secondary-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --muted: oklch(0.9175 0.0067 106.5309); /* #E4E4DF */
+  --muted-foreground: oklch(0.4735 0.0063 106.6382); /* #5C5C58 */
+  --accent: oklch(0.9235 0.0067 106.5298); /* #E6E6E1 */
+  --accent-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --destructive: oklch(0.5245 0.1970 30.5267); /* #C2210F */
+  --destructive-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --border: oklch(0.8531 0.0068 106.5433); /* #CFCFCA */
+  --input: oklch(0.8531 0.0068 106.5433); /* #CFCFCA */
+  --ring: #ff4f00;
+  --chart-1: #ff4f00;
+  --chart-2: #0e0e0e;
+  --chart-3: #145438;
+  --chart-4: #5c5c58;
+  --chart-5: #a8a8a2;
+  --sidebar: oklch(0.9326 0.0067 106.5282); /* #E9E9E4 */
+  --sidebar-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --sidebar-primary: #ff4f00;
+  --sidebar-primary-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --sidebar-accent: oklch(0.9175 0.0067 106.5309); /* #E4E4DF */
+  --sidebar-accent-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --sidebar-border: oklch(0.8531 0.0068 106.5433); /* #CFCFCA */
+  --sidebar-ring: #ff4f00;
+  --font-sans: Geist, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Doto, ui-monospace, monospace;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --radius: 0rem;
+  /* Legacy alias mapping onto tweakcn tokens */
+  --sans: var(--font-sans);
+  --code: var(--font-mono);
+  --dots: var(--font-serif);
+  --hot: var(--primary);
+  --on-hot: var(--primary-foreground);
+  --ink: var(--foreground);
+  --body: var(--foreground);
+  --dim: var(--muted-foreground);
+  --paper: var(--background);
+  --sheet: var(--card);
   --raise: #ffffff;
-  --well: #e4e4de;
-  --line: #d0d0c9;
-  --edge: #8a8a81;
-  --dot: #d3d3cb;
-  --accent: #a33400;
-  --focus: #066796;
+  --well: var(--muted);
+  --line: var(--border);
+  --edge: var(--muted-foreground);
+  --dot: var(--border);
+  --focus: var(--ring);
   --good: #145438;
   --good-fill: #e1eee5;
   --wait: #614b10;
   --wait-fill: #f3ead0;
-  --bad: #932e00;
+  --bad: var(--destructive);
   --bad-fill: #ffe2d4;
   --fresh: #fff1e9;
-  /* Vitro shadcn semantic token aliases */
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: var(--sheet);
-  --card-foreground: var(--ink);
-  --primary: var(--hot);
-  --primary-foreground: var(--on-hot);
-  --secondary: var(--well);
-  --secondary-foreground: var(--ink);
-  --muted: var(--well);
-  --muted-foreground: var(--dim);
-  --destructive: var(--bad);
-  --border: var(--line);
-  --input: var(--edge);
-  --ring: var(--focus);
-  --radius: 0px;
-  /* Vitro shadcn chart palette (zero neon green) */
-  --chart-1: #ff4f00;
-  --chart-2: #0e0e0e;
-  --chart-3: #145438;
-  --chart-4: #066796;
-  --chart-5: #8a8a81;
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.dark {
   color-scheme: dark;
-  --ink: #f4f3ec;
-  --body: #d2d1c8;
-  --dim: #a3a298;
-  --paper: #0e0e0e;
-  --sheet: #171716;
-  --raise: #20201e;
-  --well: #262624;
-  --line: #30302d;
-  --edge: #77766d;
-  --dot: #232321;
-  --accent: #ff8a52;
-  --focus: #6cc3ee;
+  --background: oklch(0.1638 0 0); /* #0E0E0E */
+  --foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --card: oklch(0.2170 0.0038 106.7146); /* #1A1A18 */
+  --card-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --popover: oklch(0.2170 0.0038 106.7146); /* #1A1A18 */
+  --popover-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --primary: #ff4f00;
+  --primary-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --secondary: oklch(0.2679 0.0036 106.6427); /* #262624 */
+  --secondary-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --muted: oklch(0.2679 0.0036 106.6427); /* #262624 */
+  --muted-foreground: oklch(0.6319 0.0073 106.6079); /* #8A8A85 */
+  --accent: oklch(0.2679 0.0036 106.6427); /* #262624 */
+  --accent-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --destructive: oklch(0.6256 0.1933 23.0261); /* #E5484D */
+  --destructive-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --border: oklch(0.3474 0.0051 106.6628); /* #3A3A37 */
+  --input: oklch(0.3474 0.0051 106.6628); /* #3A3A37 */
+  --ring: #ff4f00;
+  --chart-1: #ff4f00;
+  --chart-2: #edede9;
+  --chart-3: #8fd6ae;
+  --chart-4: #8a8a85;
+  --chart-5: #ff8a4c;
+  --sidebar: oklch(0.2170 0.0038 106.7146); /* #1A1A18 */
+  --sidebar-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --sidebar-primary: #ff4f00;
+  --sidebar-primary-foreground: oklch(0.1638 0 0); /* #0E0E0E */
+  --sidebar-accent: oklch(0.2679 0.0036 106.6427); /* #262624 */
+  --sidebar-accent-foreground: oklch(0.9450 0.0053 106.5009); /* #EDEDE9 */
+  --sidebar-border: oklch(0.3474 0.0051 106.6628); /* #3A3A37 */
+  --sidebar-ring: #ff4f00;
+  --raise: #242422;
   --good: #8fd6ae;
   --good-fill: #14291e;
   --wait: #ecc96a;
   --wait-fill: #2d2611;
-  --bad: #ff9a6b;
   --bad-fill: #3a1a0c;
   --fresh: #2a1a12;
-  --chart-1: #ff6a26;
-  --chart-2: #f4f3ec;
-  --chart-3: #8fd6ae;
-  --chart-4: #6cc3ee;
-  --chart-5: #77766d;
 }
 * {
   box-sizing: border-box;
@@ -211,7 +242,7 @@ time {
 }
 .label {
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--primary);
 }
 .label::before {
   content: "";
@@ -252,7 +283,7 @@ time {
   gap: 12px;
 }
 
-/* Controls */
+/* Controls — shadcn Button mapped to Vitro Dynamics tweakcn tokens */
 .button {
   display: inline-flex;
   align-items: center;
@@ -260,28 +291,32 @@ time {
   gap: 8px;
   min-height: 36px;
   padding: 7px 14px;
-  font: 500 12px/1.3 var(--code);
+  font: 500 13.5px/1.3 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
-  color: var(--ink);
-  background: var(--sheet);
-  border: 1px solid var(--edge);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .button:hover:not(:disabled) {
-  background: var(--raise);
-  border-color: var(--ink);
+  background: var(--accent);
+  border-color: var(--foreground);
 }
 .button.primary {
-  color: var(--on-hot);
-  background: var(--hot);
-  border-color: var(--hot);
+  font-weight: 600;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 .button.primary:hover:not(:disabled) {
-  background: #ff6a26;
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
 }
 .button.danger {
-  color: var(--bad);
-  border-color: var(--bad);
+  color: var(--destructive);
+  border-color: var(--destructive);
 }
 .wide {
   width: 100%;
@@ -310,8 +345,8 @@ time {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font: 500 12px/1.4 var(--code);
-  color: var(--accent);
+  font: 500 12px/1.4 var(--font-mono);
+  color: var(--primary);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

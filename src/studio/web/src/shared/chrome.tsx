@@ -9,8 +9,10 @@ export function RailBrand({ surface, close }: {
   return (
     <div className="brand">
       <Logo />
-      <strong>VITRYC</strong>
-      <span>/ {surface}</span>
+      <div className="brand-copy">
+        <strong>VITRYC</strong>
+        <span>{surface}</span>
+      </div>
       <button className="square closer" onClick={close} aria-label="Close menu">
         <Icon name="close" />
       </button>

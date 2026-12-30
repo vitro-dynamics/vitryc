@@ -309,6 +309,13 @@ export function createStudioServer(opts: StudioServerOptions): {
         return;
       }
 
+      // Better Auth SSO provider availability (Google / GitHub OAuth)
+      if (url.pathname === "/api/auth/providers" && req.method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(auth.socialProviders));
+        return;
+      }
+
       // Mount Better Auth HTTP endpoints (/api/auth/*) for team sign-in, orgs & API keys.
       if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
         await auth.ready;

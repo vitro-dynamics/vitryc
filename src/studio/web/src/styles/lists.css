@@ -105,7 +105,7 @@ a.tile:hover {
   letter-spacing: -0.02em;
 }
 .tile.hot strong {
-  color: var(--accent);
+  color: var(--primary);
 }
 .tile.hot {
   box-shadow: inset 0 3px var(--hot);
@@ -139,15 +139,17 @@ a.tile:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 44px 24px;
+  gap: 10px;
+  padding: 44px 28px;
   text-align: center;
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 .empty > .icon {
   width: 22px;
   height: 22px;
   margin-bottom: 4px;
-  color: var(--accent);
+  color: var(--primary);
 }
 .empty > p {
   max-width: 46ch;
@@ -263,7 +265,7 @@ div.tally > :last-child {
   text-decoration: none;
 }
 .events a:hover {
-  color: var(--accent);
+  color: var(--primary);
   text-decoration: underline;
 }
 .events b {

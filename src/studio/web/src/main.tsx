@@ -46,9 +46,54 @@ function Login({
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sso, setSso] = useState<{ google: boolean; github: boolean }>({
+    google: false,
+    github: false,
+  });
   const deepLink = window.location.hash.startsWith("#/")
     ? window.location.hash
     : "";
+
+  useEffect(() => {
+    if (tour) return;
+    let alive = true;
+    fetch("/api/auth/providers", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { google?: boolean; github?: boolean } | null) => {
+        if (alive && data) {
+          setSso({ google: Boolean(data.google), github: Boolean(data.github) });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const startSocialSso = async (provider: "google" | "github") => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth/sign-in/social", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          provider,
+          callbackURL: window.location.href,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (!res.ok || !json.url) {
+        throw new Error(json.message || `Could not start ${provider} sign-in.`);
+      }
+      window.location.href = json.url;
+    } catch (cause) {
+      setBusy(false);
+      setError(cause instanceof Error ? cause.message : "Could not start SSO sign-in.");
+    }
+  };
 
   const submitCloudAuth = async (event: FormEvent) => {
     event.preventDefault();
@@ -177,6 +222,33 @@ function Login({
               ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
               : "Sign in with your Vitryc Cloud account."}
           </p>
+          {(sso.google || sso.github) && (
+            <div className="sso-block">
+              {sso.google && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("google")}
+                >
+                  Continue with Google
+                </button>
+              )}
+              {sso.github && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("github")}
+                >
+                  Continue with GitHub
+                </button>
+              )}
+              <p className="sso-divider">
+                <span>or continue with email</span>
+              </p>
+            </div>
+          )}
           <div className="segments" role="group" aria-label="Account mode">
             <button
               type="button"
