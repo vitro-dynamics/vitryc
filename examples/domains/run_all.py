@@ -1,4 +1,4 @@
-"""Run all four high-risk domain playbooks with optional structured JSONL log sink output.
+"""Run all 10 high-impact domain playbooks with optional structured JSONL log sink output.
 
 Usage:
     python -B -m examples.domains.run_all
@@ -13,10 +13,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from examples.domains import clinical_triage, cloud_deploy, contract_compliance, treasury_wire
+from examples.domains.catalog import TEN_DOMAINS
 from vitryc import ExecutionStore, JsonlSink
-
-PLAYBOOKS = (clinical_triage, treasury_wire, cloud_deploy, contract_compliance)
 
 
 def run_all(*, jsonl_path: Path | None = None) -> list[dict[str, Any]]:
@@ -25,8 +23,8 @@ def run_all(*, jsonl_path: Path | None = None) -> list[dict[str, Any]]:
     with TemporaryDirectory() as tmp:
         store = ExecutionStore(Path(tmp) / "domains.sqlite3")
         try:
-            for mod in PLAYBOOKS:
-                results.append(mod.run_playbook(store, sink=sink))
+            for blueprint in TEN_DOMAINS:
+                results.append(blueprint.run(store, sink=sink))
         finally:
             store.close()
     return results

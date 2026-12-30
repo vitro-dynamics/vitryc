@@ -12,6 +12,12 @@ from vitryc.settings import load
 def register(add):
     config = add("config", help="Validate and print effective JSON settings (no secrets)")
     mcp = add("mcp", help="Serve read-only MCP tools over stdio (requires the MCP SDK)")
+    mcp.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="Optional local SQLite traces DB to expose list_runs, inspect_run, and diff_runs",
+    )
     check = add(
         "check-json", help="Verify a JSON event export or native trace with a configured starter"
     )
@@ -56,7 +62,7 @@ def run(args, parser):
     if args.action == "mcp":
         from vitryc.integrations.mcp import main
 
-        return main(args.config)
+        return main(args.config, args.db)
     settings = load(args.config)
     if args.action == "config":
         return asdict(settings)

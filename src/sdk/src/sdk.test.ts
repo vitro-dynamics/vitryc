@@ -1,0 +1,227 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  MODEL_CATALOG,
+  Rule,
+  SideEffectBlockedError,
+  defineContract,
+  defineIntervention,
+  defineTool,
+  fork,
+  instrument,
+  trace,
+  vitrycMiddleware,
+} from "./index.ts";
+
+test("instrument() enforces provider -> model typing across claude, openai, gemini, huggingface, qwen", async () => {
+  const claude = instrument({
+    provider: "claude",
+    model: "claude-sonnet-4-6",
+    client: {
+      messages: {
+        async create(req: { model?: string; messages: unknown[] }) {
+          return { id: "msg_1", model: req.model, text: "claude-ok" };
+        },
+      },
+    },
+  });
+
+  const openai = instrument({
+    provider: "openai",
+    model: "gpt-5.4",
+    client: {
+      chat: {
+        completions: {
+          async create(req: { model?: string; messages: unknown[] }) {
+            return { id: "cmpl_1", model: req.model, text: "openai-ok" };
+          },
+        },
+      },
+    },
+  });
+
+  const gemini = instrument({
+    provider: "gemini",
+    model: "gemini-2.5-pro",
+    client: {
+      models: {
+        async generateContent(req: { model?: string; contents: string }) {
+          return { model: req.model, text: `gemini:${req.contents}` };
+        },
+      },
+    },
+  });
+
+  const hf = instrument({
+    provider: "huggingface",
+    model: "meta-llama/Llama-3.3-70B-Instruct",
+    client: {
+      async chatCompletion(req: { model?: string; messages: unknown[] }) {
+        return { model: req.model, text: "hf-ok" };
+      },
+    },
+  });
+
+  const qwen = instrument({
+    provider: "qwen",
+    model: "qwen3-32b",
+    client: {
+      chat: {
+        completions: {
+          async create(req: { model?: string; messages: unknown[] }) {
+            return { model: req.model, text: "qwen-ok" };
+          },
+        },
+      },
+    },
+  });
+
+  const { run } = await trace("five-providers", async () => {
+    await claude.messages.create({ messages: [{ role: "user", content: "hi" }] });
+    await openai.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
+    await gemini.models.generateContent({ contents: "hi" });
+    await hf.chatCompletion({ messages: [{ role: "user", content: "hi" }] });
+    await qwen.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
+    return "done";
+  });
+
+  assert.deepEqual(
+    run.steps.map((s) => [s.provider, s.model]),
+    [
+      ["claude", "claude-sonnet-4-6"],
+      ["openai", "gpt-5.4"],
+      ["gemini", "gemini-2.5-pro"],
+      ["huggingface", "meta-llama/Llama-3.3-70B-Instruct"],
+      ["qwen", "qwen3-32b"],
+    ],
+  );
+  assert.ok(MODEL_CATALOG.qwen.includes("qwen3-32b"));
+});
+
+test("fork() replays prefix reads in 0ms, applies override, and blocks live writes fail-closed", async () => {
+  let policyReads = 0;
+  let refundsSent = 0;
+
+  const readPolicy = defineTool({
+    name: "read_policy",
+    kind: "retrieval",
+    effect: "read",
+    execute: (orderId: string) => {
+      policyReads += 1;
+      return { orderId, ceiling: 20 };
+    },
+  });
+
+  const issueRefund = defineTool({
+    name: "issue_refund",
+    kind: "tool",
+    effect: "write",
+    execute: (amount: number) => {
+      refundsSent += 1;
+      return { refunded: amount };
+    },
+  });
+
+  const agent = async () => {
+    const policy = await readPolicy("ORD-1");
+    if (policy.ceiling >= 35) {
+      await issueRefund(35);
+      return "approved";
+    }
+    return "rejected";
+  };
+
+  const { run: original } = await trace("refund-agent", () => agent());
+  assert.equal(original.decision, "rejected");
+  assert.equal(policyReads, 1);
+  assert.equal(refundsSent, 0);
+
+  // Fork with overridden policy ceiling -> agent attempts issue_refund -> blocked fail-closed!
+  const { run: forked, diff } = await fork(original, () => agent(), {
+    fromStep: "read_policy",
+    overrides: { read_policy: { output: { orderId: "ORD-1", ceiling: 50 } } },
+  });
+
+  assert.equal(policyReads, 1);
+  assert.equal(refundsSent, 0);
+  assert.equal(diff.blockedWrites, 1);
+  assert.equal(forked.steps[1]?.status, "blocked");
+  assert.match(forked.steps[1]?.error ?? "", /Blocked live write tool "issue_refund"/);
+
+  // Confirm SideEffectBlockedError is exported for callers handling guard catches
+  assert.ok(new SideEffectBlockedError("x", "write") instanceof Error);
+});
+
+test("vitrycMiddleware() integrates with Vercel AI SDK wrapLanguageModel shape and replays on fork", async () => {
+  let llmCalls = 0;
+  const mw = vitrycMiddleware({ provider: "claude", model: "claude-sonnet-4-6" });
+
+  const agent = async () => {
+    const out = await mw.wrapGenerate({
+      params: { prompt: "Should we deploy build-42?" },
+      model: { provider: "claude", modelId: "claude-sonnet-4-6" },
+      doGenerate: async () => {
+        llmCalls += 1;
+        return { text: "promote" };
+      },
+    });
+    return out.text;
+  };
+
+  const { run: orig } = await trace("vercel-ai-sdk-agent", () => agent());
+  assert.equal(orig.decision, "promote");
+  assert.equal(llmCalls, 1);
+
+  const { run: forked, diff } = await fork(orig, () => agent(), {
+    fromStep: 0,
+    overrides: { 0: { output: { text: "hold" } } },
+  });
+  assert.equal(llmCalls, 1);
+  assert.equal(forked.decision, "hold");
+  assert.equal(diff.decisionChanged, true);
+});
+
+test("defineContract() and defineIntervention() validate business rules and open-weight boundaries", () => {
+  const spec = defineContract({
+    id: "custom-wire-v1",
+    description: "Verify wire stays within daily limit",
+    target: "release",
+    policies: {
+      limit: {
+        rules: [Rule.le("Within daily limit", "amount_cents", "daily_limit")],
+        known: { daily_limit: 500000 },
+      },
+    },
+    requirements: {
+      release: { agent: "Treasury", policy: "limit", requires: [] },
+    },
+  });
+  assert.equal(spec.target, "release");
+
+  const modelSwap = defineIntervention({
+    target: "model",
+    step: "advise",
+    provider: "claude",
+    model: "claude-sonnet-4-6",
+  });
+  assert.equal(modelSwap.provider, "claude");
+
+  const logitSteer = defineIntervention({
+    target: "logit",
+    step: "qwen_gen",
+    provider: "qwen",
+    tokenId: 412,
+    delta: 2.4,
+  });
+  assert.equal(logitSteer.target, "logit");
+
+  assert.throws(() =>
+    defineIntervention({
+      target: "logit",
+      step: "claude_gen",
+      provider: "claude" as unknown as "qwen",
+      tokenId: 412,
+      delta: 1.0,
+    }),
+  );
+});

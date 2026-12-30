@@ -151,6 +151,9 @@
   .pilot .small { margin-top:9px; }
   .pilot .note { color:#bbb; margin-top:8px; }
   .ref { color:var(--muted); font:500 12px/1.4 var(--mono); margin-top:10px; }
+  .compact .row { padding: 6px 0; }
+  .compact .row h3 { font-size: 16px; }
+  .compact .flow { gap: 18px; }
   @media screen and (max-width:815px) {
     :root { --gutter:clamp(19px,5vw,42px); }
     .sheet { margin:0 auto; min-height:auto; box-shadow:none; zoom:1; }
@@ -183,7 +186,7 @@
   @page { size:letter; margin:0; }
   @media print {
     html,body { background:var(--paper); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-    .sheet { margin:0; box-shadow:none; min-height:12.22in; break-after:page; }
+    .sheet { margin:0; box-shadow:none; height:12.22in; overflow:hidden; break-after:page; }
     .sheet:last-child { break-after:auto; }
   }
 </style>
@@ -227,12 +230,12 @@
           <div>
             <div class="caption">02 / Open Weights &amp; Neural Lab</div>
             <h3>Ollama · vLLM · SGLang · HF</h3>
-            <p>First-class local and self-hosted weight tracing plus Level-3 activation and residual interventions inside the offline Neural Lab.</p>
+            <p>First-class local and self-hosted weight tracing plus weights, token-logit, and activation/residual interventions in Neural Lab.</p>
           </div>
           <div>
             <div class="caption">03 / Logging &amp; Real-Time Events</div>
-            <h3>Sinks · Event-Driven SSE · Electric</h3>
-            <p>Zero-dependency JSONL/stdout and HTTP log sinks (Datadog, Loki, Vector, CloudWatch) plus real-time SSE push and Electric SQL—zero polling.</p>
+            <h3>Sinks · GraphQL Subscriptions · Electric</h3>
+            <p>Zero-dependency JSONL/stdout and HTTP log sinks (Datadog, Loki, Vector, CloudWatch) plus GraphQL Subscriptions over SSE and Electric SQL—zero polling.</p>
           </div>
           <div>
             <div class="caption">04 / Surfaces, Data &amp; CI/CD</div>
@@ -263,12 +266,12 @@
       </figure>
     </div>
     <div class="strip dark">
-      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; Launch local Studio with Docker Compose, open the private URL, select <strong>DevTools → release-check</strong>, set <strong>Known by = 30</strong>, and click <strong>Run 6 trials</strong>. Real Python runs, zero provider keys required.</p>
+      <p class="small"><strong><code class="highlight">make try</code></strong> &nbsp; Launch local Studio with Docker Compose, open the private URL, select <strong>DevTools → release-check</strong>, set <strong>Known by = 30</strong>, and click <strong>Causal bisect</strong>. Real Python runs, zero provider keys required.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">01 / 04</span>
+      <span class="folio">01 / 06</span>
     </footer>
   </article>
 
@@ -290,10 +293,10 @@
         <div class="caption">01 / Instrument frontier &amp; open weights + stream logs</div>
         <h3>Capture full payloads, declare side effects, emit structured sinks</h3>
         <p class="small">Wrap tools with <code>@vitryc.tool</code> and instrument OpenAI, Anthropic, Gemini, Ollama/vLLM/HF or LangGraph. Native return objects stay intact while traces save locally and stream to JSONL/stdout or HTTP collectors.</p>
-        <div class="snippet dark"><pre><span class="highlight">vitryc.instrument_openai</span>(client)  # or _anthropic / _gemini / _open_weights
+        <div class="snippet dark"><pre><span class="highlight">vitryc.instrument</span>(client, provider="claude", model="claude-sonnet-4-6")  # openai / gemini / huggingface / qwen
 sinks = <span class="highlight">vitryc.MultiSink</span>([vitryc.JsonlSink("runs.jsonl"), vitryc.HttpLogSink(URL)])
 
-with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, sinks=sinks) as orig:
+with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, on_event=sinks) as orig:
     orig.set_decision(run_agent())</pre></div>
       </section>
       <section class="rule">
@@ -302,10 +305,10 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
         <p class="small">Fork any step from Studio, CLI, MCP, or GraphQL (<code>POST /api/projects/{id}/graphql</code>). Earlier reads replay from the immutable cassette; downstream runs execute in a bounded child process that fail-closes every tool not labelled <code>read</code>—monotonically across nested forks.</p>
         <div class="snippet dark"><pre>vitryc studio --db .vitryc/traces.sqlite3 \
   <span class="highlight">--runner refund-agent=my_agent:run_agent</span></pre></div>
-        <p class="ref">GraphQL + Embedded SDL Docs · Event-Driven SSE (Zero Polling) · fork_run() / compare_runs()</p>
+        <p class="ref">GraphQL Query/Mutation/Subscription (SSE) + Embedded SDL Docs · fork_run() / causal_bisect()</p>
       </section>
       <div class="cols rule">
-        <div><div class="caption">03 / Sham-controlled localization</div><h3>Run six trials</h3><p>Screen candidate upstream reads using forward and reverse <strong>fresh read</strong>, <strong>same-value sham</strong> and <strong>proposed edit</strong> forks. Separate genuine causal leads from noise or nondeterminism.</p></div>
+        <div><div class="caption">03 / Causal Bisect</div><h3>Isolate the exact cause</h3><p>Like <code>git bisect</code> for AI runs: test candidate upstream steps with forward and reverse <strong>control</strong>, <strong>sham</strong>, and <strong>edit</strong> forks—separating true causal leads from nondeterminism.</p></div>
         <div><div class="caption">04 / Drift-gated model matrix</div><h3>Compare models fairly</h3><p>Swap frontier or open-weight models on one exact frozen prefix with an unchanged control every round. If the control drifts, the series aborts automatically instead of reporting noisy rankings.</p></div>
       </div>
       <p class="note accent"><strong>Honest execution modes.</strong> Every run is explicitly typed as <code>recorded</code>, <code>reexecution</code> (live recomputation through a registered runner), or <code>simulation</code> (downstream marked <code>uncomputed</code>)—never fabricating verdicts.</p>
@@ -313,7 +316,7 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">02 / 04</span>
+      <span class="folio">02 / 06</span>
     </footer>
   </article>
 
@@ -332,8 +335,8 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
     </div>
     <div class="flow">
       <section>
-        <h3>Out-of-the-box playbooks for high-risk domains</h3>
-        <p class="small">Shipped in <code>examples/domains/</code>—each demonstrates guarded forking with zero live writes and verifiable recovery.</p>
+        <h3>Out-of-the-box playbooks across 10 high-risk domains</h3>
+        <p class="small">Shipped in <code>examples/domains/catalog.py</code> (Healthcare, Finance, DevOps, Legal, E-Commerce, Payments, Software Release, Logistics, Supply Chain, Governance)—each demonstrates guarded forking with zero live writes and reusable <code>Policy.description</code> contracts.</p>
         <div class="cases small">
           <div class="row caption"><span>Domain</span><span>Agent’s stale signal</span><span>Independent evidence &amp; guarded fix</span></div>
           <div class="row"><h3>Healthcare<code>clinical_triage</code></h3><p>Approves discharge on baseline lab potassium <code>4.1 mmol/L</code>.</p><p>Late lab revision <code>5.8 mmol/L</code> flips verdict to <code>hold_physician_review</code>.</p></div>
@@ -358,12 +361,117 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
     </div>
     <div class="strip dark">
       <div class="eyebrow">Dogfooded in CI/CD / GitHub Actions</div>
-      <p class="small">Vitryc verifies every pull request in our own GitHub Actions workflow—running guarded forks, differential receipts and 6-trial localization, then posting structured, API-recallable JSON receipts directly onto the PR.</p>
+      <p class="small">Vitryc verifies every pull request in our own GitHub Actions workflow—running guarded forks, differential receipts and Causal Bisect, then posting structured, API-recallable JSON receipts directly onto the PR.</p>
     </div>
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">03 / 04</span>
+      <span class="folio">03 / 06</span>
+    </footer>
+  </article>
+
+  <article class="sheet compact">
+    <div class="pad">
+      <header>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">Comparison <span class="slash">/</span> How we solve it</div>
+      </header>
+      <div class="eyebrow">Market Comparison / Why Engineering Teams Choose Vitryc</div>
+      <h2>Dashboards log mistakes. Vitryc proves fixes.</h2>
+      <p class="intro">Observability tools show what broke after the refund or deploy already fired. LLM-as-a-Judge evals grade one model with another. Vitryc replays runs with writes locked and verifies fixes against real records.</p>
+    </div>
+    <div class="flow">
+      <section>
+        <h3>How Vitryc compares</h3>
+        <div class="cases small">
+          <div class="row caption"><span>Capability</span><span>Dashboards &amp; LLM Evals</span><span>Vitryc (Local-First)</span></div>
+          <div class="row"><h3>Safe Replay &amp; Write Lock</h3><p>Logs are read-only; re-running live repeats real API writes and burns tokens.</p><p>Replays prior reads in <strong>0 ms</strong>; locks write tools fail-closed (<strong>0 live writes</strong>).</p></div>
+          <div class="row"><h3>Fact Verification</h3><p>LLM-as-a-Judge self-grades with model drift and silent pass-throughs.</p><p>Declarative 3-valued policies (<code>clear</code> / <code>violation</code> / <code>unknown</code>) over real records.</p></div>
+          <div class="row"><h3>Provider &amp; Depth</h3><p>Closed prompt logs only; no open-weight tensor or logit discipline.</p><p>Unified <code>instrument()</code> (Claude, OpenAI, Gemini, HF, Qwen) + <strong>Neural Lab</strong>.</p></div>
+          <div class="row"><h3>Data Privacy &amp; API</h3><p>Cloud SaaS prompt egress and sprawling custom REST endpoints.</p><p><strong>Zero prompt egress</strong> (SQLite or PG 17 + Electric) + self-documenting GraphQL.</p></div>
+        </div>
+      </section>
+      <section class="rule">
+        <h3>How we solve it — 4 steps from trace to proof</h3>
+        <div class="cols">
+          <div>
+            <h3>01 · Instrument once</h3>
+            <p class="small">Wrap any frontier or open-weight client with <code>vitryc.instrument(client, provider, model)</code> and label write tools with <code>@vitryc.tool(effect="write")</code>.</p>
+            <h3 style="margin-top:14px">03 · Prove against real facts</h3>
+            <p class="small">Evaluate reusable business rules (<code>Policy.description</code>) across point-in-time records and 6/6 repeatable checks—sealed in an offline SHA-256 receipt.</p>
+          </div>
+          <div>
+            <h3>02 · Fork safely (writes locked)</h3>
+            <p class="small">Patch any tool output, prompt, or swap models on one frozen prefix. Upstream reads replay in 0 ms while write tools stay blocked fail-closed.</p>
+            <h3 style="margin-top:14px">04 · Drill down &amp; automate CI</h3>
+            <p class="small">Bridge Frontier APIs to Open-Weight Neural Lab, connect Claude Code / Cursor via MCP, and gate PRs with failure-first multi-policy checks.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">04 / 06</span>
+    </footer>
+  </article>
+
+  <article class="sheet">
+    <div class="pad">
+      <header>
+        <div class="brand">
+          <svg width="42" height="42" aria-hidden="true"><use href="#mark"/></svg>
+          <span>VITRYC<b>.</b></span>
+        </div>
+        <div class="label">FAQ <span class="slash">/</span> Buyer &amp; engineering guide</div>
+      </header>
+      <div class="eyebrow">Frequently Asked Questions / Straight Answers</div>
+      <h2>Clear boundaries. Zero black boxes.</h2>
+      <p class="intro">The exact architectural, security, and adoption questions engineering leads and security reviewers ask before deploying Vitryc.</p>
+    </div>
+    <div class="flow">
+      <div class="cols">
+        <div>
+          <h3>Does Vitryc send prompts to your cloud?</h3>
+          <p class="small">No. Vitryc runs 100% locally on SQLite or inside your own VPC on PostgreSQL 17 + Electric SQL. Prompts, customer records, and tool payloads never leave your environment.</p>
+        </div>
+        <div>
+          <h3>Is the Write Lock a full OS sandbox?</h3>
+          <p class="small">No—we state exact boundaries plainly. It blocks every <code>@vitryc.tool</code> write in a bounded child process with monotonic guard inheritance; unwrapped OS code or external job queues are not sandboxed.</p>
+        </div>
+      </div>
+      <div class="cols rule">
+        <div>
+          <h3>Do we replace Datadog, LangSmith, or Langfuse?</h3>
+          <p class="small">No. Vitryc complements observability by streaming structured logs straight to Datadog, Loki, or Vector via <code>HttpLogSink</code> while adding write-locked safe replay and real-record verification.</p>
+        </div>
+        <div>
+          <h3>Why declarative rules instead of LLM-as-a-Judge?</h3>
+          <p class="small">An LLM grading itself inherits the same blind spots and drifts over time. Closed relational operators prevent policy code injection, eliminate floating-point drift, and keep missing facts explicitly <code>unknown</code>.</p>
+        </div>
+      </div>
+      <div class="cols rule">
+        <div>
+          <h3>Do we need open-weight models to use Vitryc?</h3>
+          <p class="small">No. Tool, prompt, and model forks, write locks, business rules, and offline receipts work on Claude, OpenAI, and Gemini today. Hosting Qwen, Llama, or DeepSeek unlocks weights, logits, and activations in Neural Lab.</p>
+        </div>
+        <div>
+          <h3>How do teams integrate Vitryc internally?</h3>
+          <p class="small">Through our self-documenting Pothos + GraphQL Yoga control plane (built-in GraphiQL Explorer + embedded SDL), read-only MCP for Claude Code / Cursor, and failure-first multi-policy GitHub PR checks.</p>
+        </div>
+      </div>
+    </div>
+    <div class="strip dark">
+      <div class="eyebrow">10 Built-In Domain Playbooks</div>
+      <p class="small">Healthcare · Finance · DevOps · Legal · E-Commerce · Payments · Software Release · Cold-Chain Logistics · Supply Chain · Executive Governance — run all 10 locally with <code>python -m examples.domains.run_all</code>.</p>
+    </div>
+    <footer>
+      <span>Vitro Dynamics Limited</span>
+      <a href="https://vitrodynamics.io">vitrodynamics.io</a>
+      <span class="folio">05 / 06</span>
     </footer>
   </article>
 
@@ -384,7 +492,7 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
       <section>
         <div class="caption">01 / Private Studio, GraphQL &amp; Event-Driven Sync</div>
         <h3>Single-node SQLite or PostgreSQL 17 + Electric SQL</h3>
-        <p class="small">Run <code>make self-host</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for PostgreSQL 17 (<code>wal_level=logical</code>) + <code>electric.ax</code> sync. Studio receives instant state updates over event-driven Server-Sent Events (zero polling), while GraphQL (with embedded SDL docs), CLI, and a read-only MCP stdio server expose every workflow.</p>
+        <p class="small">Run <code>make self-host</code> for hardened, non-root single-node SQLite Studio on <code>127.0.0.1:8129</code>—or <code>make up</code> for PostgreSQL 17 (<code>wal_level=logical</code>) + <code>electric.ax</code> sync + TanStack DB. Our Pothos + GraphQL Yoga control plane ships built-in GraphiQL Explorer, embedded SDL docs, SSE subscriptions (zero polling), CLI, and a read-only MCP stdio server.</p>
       </section>
       <section class="rule">
         <div class="caption">02 / Host-isolated local AI &amp; Open Weights</div>
@@ -394,13 +502,13 @@ with <span class="highlight">vitryc.trace</span>("refund-agent", store=store, si
 HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
   --output "$work" <span class="highlight">--checkpoint "$LOCAL_CHAT_CHECKPOINT"</span></pre></div>
         <p class="small" style="margin-top:13px">Prompts stay separated from independent outcomes. Inspect model calls, raw replies and recomputed GraphQL receipts in DevTools.</p>
-        <p class="ref">docs/outcome-review.md · Omit --checkpoint to run the deterministic baseline.</p>
+        <p class="ref">docs/extending.md · Omit --checkpoint to run the deterministic baseline.</p>
       </section>
       <section class="rule">
-        <div class="caption">03 / Neural Lab · Level-3 open-weight interventions</div>
-        <h3>Drill into transformer activations when open weights allow</h3>
-        <p class="small">Apply the same controlled intervention discipline down to activation and residual swaps using the offline browser canvas (<strong>Studio → Neural Lab</strong>) and separate pinned open-weight checkpoint runner—never fabricating internals for closed APIs.</p>
-        <p class="ref">src/lab/neural/README.md · Offline kit: make neural-lab</p>
+        <div class="caption">03 / Neural Lab · Weights, Token Logits &amp; Activations</div>
+        <h3>Drop the same causal discipline inside open weights</h3>
+        <p class="small">When you run open weights, carry the exact same controlled sham/edit discipline down to token logits, activation patches, and residual swaps (<strong>Studio → Neural Lab</strong>) with a separate pinned checkpoint runner—never fabricating internals for closed APIs.</p>
+        <p class="ref">src/neural/README.md · Offline kit: make neural-lab</p>
       </section>
     </div>
     <section class="pilot dark">
@@ -412,7 +520,7 @@ HF_HUB_OFFLINE=1 python -m examples.integrations.outcome_review \
     <footer>
       <span>Vitro Dynamics Limited</span>
       <a href="https://vitrodynamics.io">vitrodynamics.io</a>
-      <span class="folio">04 / 04</span>
+      <span class="folio">06 / 06</span>
     </footer>
   </article>
 </main>

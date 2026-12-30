@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
+import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
+import { Button } from "../components/ui/button";
 import { Empty, Icon, Load, Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource, useRoute } from "../workspace/hooks";
 import { ExecutionMap, Inspector, Outcome } from "./trace";
+import { DepthBridge, DiagnosticSummary } from "./depth";
 import { Recheck } from "./recheck";
 import { Experiments } from "./experiments";
 import type { DevRunDetail, DevRunSummary, DevSpan, RunComparison } from "./types";
@@ -15,6 +18,10 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   const schema = useResource(project.id, showSchema ? 0 : null, api.graphqlSchema);
   const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
+  const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
+  useEffect(() => {
+    if (runs.data) syncRunsCollection(runsDb, runs.data);
+  }, [runs.data, runsDb]);
   // Appending trial runs must not navigate away from an unlinked recording.
   const first = runs.data?.find((item) => item.mode === "recorded" && item.name === agent);
   const [initial, setInitial] = useState("");
@@ -45,10 +52,10 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               {sync.data.enabled ? "Electric configured" : "Electric off"}
             </span>
           )}
-          <button className="button" onClick={() => setShowSchema(!showSchema)}>
+          <Button onClick={() => setShowSchema(!showSchema)}>
             <Icon name="connect" />
             {showSchema ? "Hide GraphQL Docs" : "GraphQL Schema Docs"}
-          </button>
+          </Button>
         </div>
       </header>
       {showSchema && (
@@ -63,13 +70,12 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
         <aside className="devtools-panel runs-list" aria-label="Recorded executions">
           <div className="panel-bar">
             <h2>Executions</h2>
-            <button
-              className="button"
+            <Button
               disabled={runs.loading || (detail.loading && !!id)}
               onClick={() => { runs.retry(); update((n) => n + 1); }}
             >
               Refresh
-            </button>
+            </Button>
           </div>
           <Load from={runs} what="executions">
             {(items) => (
@@ -166,6 +172,23 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
           />
         )}
         <Outcome run={run} diff={diff} />
+        <DiagnosticSummary
+          run={run}
+          parent={parent}
+          diff={diff}
+          canEdit={can.review}
+          onSelectStep={(next) => {
+            edit(false);
+            select(next);
+            document.querySelector<HTMLElement>(".inspector-box")?.focus();
+          }}
+          onStartFork={(next) => {
+            select(next);
+            edit(true);
+            document.querySelector<HTMLElement>(".inspector-box")?.focus();
+          }}
+        />
+        <DepthBridge run={run} />
         {run.name === "release-check" && run.mode === "recorded" &&
           run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
             <Notice>
@@ -258,6 +281,7 @@ function ForkEditor({
   const { api, project, notify } = useWorkspace();
   const [mode, setMode] = useState("output");
   const [output, setOutput] = useState(JSON.stringify(span.output, null, 2));
+  const [swapModel, setSwapModel] = useState(span.model ?? "claude-sonnet-4-6");
   const [advanced, setAdvanced] = useState("{}");
   const [allow, setAllow] = useState(false);
   const [error, setError] = useState("");
@@ -275,6 +299,13 @@ function ForkEditor({
     try {
       // A single call is identified by the recorded ID, never by a possibly repeated name.
       if (mode === "output") overrides = { [span.id]: { output: JSON.parse(output) } };
+      if (mode === "model") {
+        if (!swapModel.trim()) {
+          setError("Choose a replacement model before running the fork.");
+          return;
+        }
+        overrides = { [span.id]: { model: swapModel.trim() } };
+      }
       if (mode === "advanced") {
         overrides = JSON.parse(advanced);
         if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) {
@@ -345,6 +376,9 @@ function ForkEditor({
             terminal and recheck without an override.
           </Notice>
         )}
+      <div className="write-lock-strip mono" role="note">
+        <strong>Write Lock Active:</strong> Real write tools will NOT execute live during safe replay (0 real side effects unless you opt in under Advanced overrides).
+      </div>
       <label htmlFor="fork-mode">Intervention</label>
       <select
         id="fork-mode"
@@ -356,6 +390,7 @@ function ForkEditor({
         }}
       >
         <option value="output">Replace this call’s output</option>
+        <option value="model">Swap model (Claude / OpenAI / Gemini / Qwen)</option>
         <option value="control">Replay unchanged (control)</option>
         <option value="advanced">Advanced overrides</option>
       </select>
@@ -363,6 +398,25 @@ function ForkEditor({
         <p className="minor">
           No overrides. A registered runner executes again from this step; results can vary.
         </p>
+      ) : mode === "model" ? (
+        <>
+          <label htmlFor="fork-model">Replacement model</label>
+          <input
+            id="fork-model"
+            list="vitryc-models"
+            className="mono"
+            value={swapModel}
+            onChange={(e) => setSwapModel(e.target.value)}
+          />
+          <datalist id="vitryc-models">
+            <option value="claude-sonnet-4-6" />
+            <option value="claude-opus-4-6" />
+            <option value="gpt-5.4" />
+            <option value="gemini-2.5-pro" />
+            <option value="qwen3-32b" />
+            <option value="meta-llama/Llama-3.3-70B-Instruct" />
+          </datalist>
+        </>
       ) : (
         <>
           <label htmlFor="fork-overrides">

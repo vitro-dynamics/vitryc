@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 
 def main():
     run(
-        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/engine"],
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "src/engine", "-t", "."],
         cwd=ROOT,
         check=True,
     )

@@ -5,7 +5,7 @@ The browser app for Vitryc Studio: React and TypeScript, compiled by esbuild. Ne
 ```sh
 cd src/studio/web
 npm ci
-npm run build   # also checks lab/neural/web and emits dist/Neural.html
+npm run build   # also checks src/neural/web and emits dist/Neural.html
 npm test        # Studio mock API plus the self-contained lab in Happy DOM
 ```
 
@@ -51,4 +51,4 @@ and `connect/` owns imports, membership and integrations. Common UI and formatti
 
 ## Neural Lab
 
-The separate [Neural Lab](../../../lab/neural/README.md) page is built by `neural.mjs` from the tracked lab sources. It embeds its own fonts and notices, and opens without a Studio session. The Studio-served copy cannot connect to any API; only the standalone loopback runner serves a connected canvas. After the build, run `python -m tests.studio.neural_journey` at the repository root with the Studio SDK environment to cross-check browser exports against the Python scorer.
+The separate [Neural Lab](../../neural/README.md) page is built by `neural.mjs` from the tracked lab sources. It embeds its own fonts and notices, and opens without a Studio session. The Studio-served copy cannot connect to any API; only the standalone loopback runner serves a connected canvas. After the build, run `python -m src.studio.neural_journey` at the repository root with the Studio SDK environment to cross-check browser exports against the Python scorer.

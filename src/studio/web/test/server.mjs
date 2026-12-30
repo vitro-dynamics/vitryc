@@ -140,6 +140,9 @@ export class Server {
     if (part === "graphql" && caseId === "schema") {
       return [200, '"""Recorded DevTools agent executions"""\ntype Query { runs: [ExecutionRun!]! }\n', "text/plain"];
     }
+    if (part === "graphql" && post && typeof body?.query === "string" && body.query.trim().startsWith("subscription")) {
+      return [200, "", "text/plain"];
+    }
     if (!project.devtoolsRuns) {
       project.devtoolsRuns = new Map([
         [
@@ -338,7 +341,9 @@ export class Server {
   }
 
   fetch = async (path, init) => {
-    this.calls.push({ path, init });
+    if (init?.headers?.Accept !== "text/event-stream") {
+      this.calls.push({ path, init });
+    }
     const answer = (await this.hook?.(path, init)) ?? this.handle(path, init);
     // A fresh copy, as a real network response would be.
     if (answer[2] === "text/plain") {

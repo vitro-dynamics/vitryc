@@ -10,11 +10,19 @@ from .stage_core import ROOT, verify_payload
 
 def build(root: Path = ROOT) -> Path:
     inventory = (root / "release/core-files.txt").read_text().splitlines()
-    expected = {name for name in inventory if name.startswith("src/engine/")}
+    expected = {
+        name
+        for name in inventory
+        if name.startswith("src/engine/")
+        and not Path(name).name.startswith(("test_", "verify_"))
+        and "verify_assurance" not in Path(name).parts
+    }
     actual = {
         path.relative_to(root).as_posix()
         for path in (root / "src/engine").rglob("*")
         if path.is_file()
+        and not path.name.startswith(("test_", "verify_"))
+        and "verify_assurance" not in path.parts
         and path.name != ".DS_Store"
         and "__pycache__" not in path.parts
         and path.suffix != ".pyc"

@@ -42,6 +42,22 @@
   --bad: #932e00;
   --bad-fill: #ffe2d4;
   --fresh: #fff1e9;
+  /* Vitro shadcn semantic token aliases */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--sheet);
+  --card-foreground: var(--ink);
+  --primary: var(--hot);
+  --primary-foreground: var(--on-hot);
+  --secondary: var(--well);
+  --secondary-foreground: var(--ink);
+  --muted: var(--well);
+  --muted-foreground: var(--dim);
+  --destructive: var(--bad);
+  --border: var(--line);
+  --input: var(--edge);
+  --ring: var(--focus);
+  --radius: 0px;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;

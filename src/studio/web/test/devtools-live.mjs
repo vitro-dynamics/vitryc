@@ -137,7 +137,7 @@ try {
   await wait(() => text(table).includes("supported"), "reviewed release");
   await click("30 · Corrected");
   await wait(() => text(table).includes("contradicted"), "corrected registry");
-  await click("Run 6 trials");
+  await click("Causal bisect");
   await wait(() => text(".series-note").includes("Lead"), "localization lead");
   assert.match(text(".investigation"), /Replacing #1 published_build with "build-99" restored support/);
   assert.equal(document.querySelectorAll(table + " tr").length, 7);

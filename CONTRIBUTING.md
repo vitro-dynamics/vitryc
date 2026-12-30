@@ -7,16 +7,15 @@
   and `. .venv/bin/activate`. For MCP and graph integration tests, add
   `python -m pip install -e '.[integrations]'`. An SDK-only editable install
   (`python -m pip install -e .`) maps `src/engine` to `vitryc` but omits Studio dependencies.
-- Follow the dependency direction: Studio → engine → Python standard library.
-  Domain rules and replay belong in the engine, HTTP and PostgreSQL in Studio.
-  Keep existing public imports working; files marked “Compatibility imports” only
-  forward older APIs. Add new behavior to the owning module, not the forwarding files.
-- Keep tests under `tests/engine` or `tests/studio`. Browser tests run with their
-  npm dependencies in `src/studio/web/test`. Use the focused targets in the README.
+- Follow the dependency direction: Studio (`src/studio/`) → engine (`src/engine/`) → Python standard library.
+  Domain rules and replay belong in `src/engine/`, HTTP/GraphQL/Electric/PostgreSQL 17 in `src/studio/`,
+  the zero-dep TypeScript SDK in `src/sdk/`, and open-weight neural lab in `src/neural/`.
+  Keep existing public imports working; add new behavior to the owning module.
+- Colocate Python tests (`test_*.py`) and formal verifiers (`verify_*.py`) beside the modules they check
+  under `src/engine/`, `src/neural/`, and `src/studio/`. TypeScript tests live in `src/sdk/src/`,
+  `src/studio/server/src/`, and `src/studio/web/test/` (React 19 + TanStack DB + Vitro shadcn UI).
 - When adding an engine package or runtime data, update the setuptools declarations
   and `release/core-files.txt`. Use `make core`, not a direct setuptools build: it stages only current inventory files, normalizes modes, and compares wheel payloads. Check the installed wheel as well as the checkout.
-- Use `make setup-lab` and `make test-lab` only for research. Archived CLI commands
-  run via `poetry run python -m lab`. Do not regenerate saved results to make tests pass.
 
 ## Private review policy
 

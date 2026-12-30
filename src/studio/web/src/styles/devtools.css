@@ -105,3 +105,24 @@
   .trace-call { padding-left: 12px; font-size: 12px; }
   .diff-table th, .diff-table td, .code-block { padding: 5px; font-size: 11px; }
 }
+.diag-card, .depth-bridge { margin-top: 14px; border: 1px solid var(--line); border-top: 3px solid var(--hot); background: var(--sheet); padding: 14px 16px; }
+.diag-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.diag-head h3 { margin: 2px 0 0; font-size: 15px; }
+.diag-kicker { font-size: 11px; letter-spacing: 0.08em; color: var(--accent); }
+.diag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.diag-col { border-top: 1px solid var(--line); padding-top: 10px; }
+.diag-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin-bottom: 6px; }
+.diag-col p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--body); }
+.diag-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.diag-model-tag { font-size: 12px; color: var(--dim); }
+.depth-ladder { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.depth-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; list-style: none; font-size: 13px; }
+.depth-summary::-webkit-details-marker { display: none; }
+.depth-summary-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.depth-rung { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); background: var(--raise); }
+.depth-rung.neural-hot { border-color: var(--hot); background: var(--fresh); }
+.depth-rung.boundary { border-style: dashed; background: var(--sheet); }
+.depth-num { font-weight: 700; color: var(--accent); font-size: 13px; }
+.depth-rung p { margin: 2px 0 0; }
+.write-lock-strip { padding: 8px 10px; margin: 8px 0 12px; border-left: 3px solid var(--hot); background: var(--fresh); font-size: 12px; color: var(--ink); }
+@media (max-width: 960px) { .diag-grid { grid-template-columns: 1fr; } }

@@ -1,5 +1,5 @@
 # Vitryc — Docker-first Developer Tools for AI Agents
-# Local Python, Studio, Postgres 16, and Electric Sync (https://electric.ax/) all run in Docker.
+# Local Python, Studio, Postgres 17, and Electric Sync (https://electric.ax/) all run in Docker.
 .DEFAULT_GOAL := help
 CONFIG ?= $(if $(VITRYC_CONFIG),$(VITRYC_CONFIG),vitryc.json)
 PY_RUN := docker compose run --rm --no-deps python
@@ -125,26 +125,29 @@ demo:
 	$(PY_RUN) -m examples.workflows
 
 verify-math:
-	$(PY_RUN) -m lab.verification.check_policy_numeric
+	$(PY_RUN) -m src.engine.rules.verify_policy_numeric
 
 verify-replay:
-	$(PY_RUN) -m lab.verification.check_replay_math
-	$(PY_RUN) -m lab.verification.check_replay_live
-	$(PY_RUN) -m lab.verification.check_guard_removal
+	$(PY_RUN) -m src.engine.sdk.verify_replay_math
+	$(PY_RUN) -m src.engine.sdk.verify_replay_live
+	$(PY_RUN) -m src.engine.sdk.verify_guard_removal
 
 config:
 	$(PY_RUN) -m vitryc.commands.cli config --config "$(CONFIG)"
 
 test-core:
-	$(PY_RUN) -m unittest discover -s tests/engine
+	$(PY_RUN) -m unittest discover -s src/engine -t .
+
+test-neural:
+	$(PY_RUN) -m unittest discover -s src/neural -t .
 
 test-studio:
-	$(PY_RUN) -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
+	$(PY_RUN) -m unittest src/studio/test_electric_proxy.py src/studio/test_local_studio_e2e.py src/studio/test_recovery_drill.py src/studio/test_wal_prevention.py
 
 test-web:
 	docker compose run --rm --build test-web
 
-test: test-core test-studio test-web
+test: test-core test-neural test-studio test-web
 
 # Native developer path. The Docker targets above don't need a host venv.
 PYTHON ?= python3
@@ -169,8 +172,8 @@ pilot-example:
 	  test "$$rc" -eq 1 && printf '%s\n' "$$report" | grep -q '"reason": "contradicted"'
 
 verify-studio:
-	.venv/bin/python -B -m tests.studio.devtools_journey
-	.venv/bin/python -B -m unittest tests.studio.test_recovery_drill tests.engine.integrations.test_outcome_review tests.studio.test_wal_prevention
+	.venv/bin/python -B -m src.studio.devtools_journey
+	.venv/bin/python -B -m unittest src.studio.test_recovery_drill src.engine.integrations.test_outcome_review src.studio.test_wal_prevention
 
 setup: web
 	$(PYTHON) -m venv .venv

@@ -20,7 +20,9 @@ from vitryc.execution import (
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.integrations.connectors import EvidenceAdapter, EventExport, GitHubRun
 from vitryc.integrations.providers import (
+    MODEL_CATALOG,
     DevToolsLangChainRecorder,
+    instrument,
     instrument_anthropic,
     instrument_gemini,
     instrument_google,
@@ -32,7 +34,9 @@ from vitryc.journal.archive import VersionConflict
 from vitryc.observation.claims import verify_field
 from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
+from vitryc.rules.builder import Contract, Intervention, Policy, Rule
 from vitryc.rules.orders import evaluate_order
+from vitryc.sdk.localization import causal_bisect
 from vitryc.sdk.scorecard import score_answers
 from vitryc.sinks import HttpLogSink, JsonlSink, MultiSink
 from vitryc.streams import DurableStreamClient
@@ -59,10 +63,13 @@ __all__ = [
     "current_session",
     "fork_run",
     "compare_runs",
+    "causal_bisect",
     "DurableStreamClient",
     "JsonlSink",
     "HttpLogSink",
     "MultiSink",
+    "MODEL_CATALOG",
+    "instrument",
     "instrument_openai",
     "instrument_anthropic",
     "instrument_google",
@@ -77,6 +84,10 @@ __all__ = [
     "replay",
     "verify_neural",
     "verify_field",
+    "Rule",
+    "Policy",
+    "Contract",
+    "Intervention",
     "evaluate_order",
     "score_answers",
     "diagnose_trials",

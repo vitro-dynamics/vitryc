@@ -48,7 +48,7 @@ Json = dict[str, Any]
 Store = Any
 ROUTE = re.compile(
     r"/api/projects/([0-9a-f-]{36})/"
-    r"(graphql(?:/schema)?|overview|template|members|activity|revision|events|report|captures|playbacks"
+    r"(graphql(?:/schema)?|overview|template|members|activity|revision|report|captures|playbacks"
     r"|runs(?:/([A-Za-z0-9_-]{1,128})(/fork)?)?|compare|electric/status|shapes/([a-z_]{1,32})"
     r"|cases/([0-9a-f-]{36})(/reviews)?)"
 )
@@ -327,11 +327,6 @@ class Handler(BaseHTTPRequestHandler):
                 raise NotFound from exc
             self._notify_project(store, token, project, "run.forked", {"run_id": res["run"]["id"]})
             return res
-        if action == "events":
-            if self.command != "GET":
-                raise NotFound
-            access(store, token, project, {"owner", "reviewer", "viewer"})
-            return ("_sse", project, token)
         post = (
             action in ("playbacks", "captures", "graphql")
             or bool(review)
@@ -355,6 +350,10 @@ class Handler(BaseHTTPRequestHandler):
             if graphql_api is None:
                 raise NotFound
             role = access(store, token, project, {"owner", "writer", "reviewer", "viewer"})
+            gql_body = self.body(graphql_api.MAX_BODY)
+            sub = graphql_api.parse_subscription(gql_body, role)
+            if sub is not None:
+                return ("_gql_sse", project, token, sub)
 
             def _ser_span(s: Json) -> Json:
                 return {
@@ -450,7 +449,7 @@ class Handler(BaseHTTPRequestHandler):
                 return res
 
             return graphql_api.execute(
-                self.body(graphql_api.MAX_BODY),
+                gql_body,
                 role,
                 {
                     "overview": lambda info: store.overview(token, project),
@@ -498,10 +497,15 @@ class Handler(BaseHTTPRequestHandler):
             {"revision": rev, "type": event_type, **extra},
         )
 
-    def _stream_sse(self, project: str, token: str) -> None:
+    def _stream_graphql_subscription(
+        self, project: str, token: str, sub: tuple[Any, Any, str | None]
+    ) -> None:
+        """Stream a validated GraphQL Subscription over Server-Sent Events (graphql-sse)."""
         import queue
 
-        initial = revision(self.server.store, token, project, self.server.client)
+        assert graphql_api is not None
+        document, variables, op_name = sub
+        initial_rev = revision(self.server.store, token, project, self.server.client)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -511,10 +515,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.end_headers()
         q = self.server.events.subscribe(project)
-        try:
-            first = f"event: revision\ndata: {json.dumps(initial, separators=(',', ':'))}\n\n"
-            self.wfile.write(first.encode("utf-8"))
+
+        def push(event_payload: Json) -> None:
+            resolved = graphql_api.execute_subscription_event(
+                document, variables, op_name, event_payload
+            )
+            frame = f"event: next\ndata: {json.dumps(resolved, separators=(',', ':'))}\n\n"
+            self.wfile.write(frame.encode("utf-8"))
             self.wfile.flush()
+
+        try:
+            push({"revision": initial_rev["revision"], "type": "connected", "project": project})
             while True:
                 try:
                     msg = q.get(timeout=15.0)
@@ -523,11 +534,17 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.flush()
                     continue
                 if msg is None:
+                    self.wfile.write(b"event: complete\ndata: {}\n\n")
+                    self.wfile.flush()
                     break
-                payload = json.dumps(msg["data"], separators=(",", ":"))
-                frame = f"event: {msg['event']}\ndata: {payload}\n\n"
-                self.wfile.write(frame.encode("utf-8"))
-                self.wfile.flush()
+                data = msg["data"]
+                push(
+                    {
+                        "revision": data.get("revision"),
+                        "type": str(data.get("type", "revision")),
+                        "project": project,
+                    }
+                )
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
         finally:
@@ -552,8 +569,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             result = self.api()
             if isinstance(result, tuple):
-                if result[0] == "_sse":
-                    return self._stream_sse(result[1], result[2])
+                if result[0] == "_gql_sse":
+                    return self._stream_graphql_subscription(result[1], result[2], result[3])
                 code, raw_bytes, extra = result
                 headers = dict(extra)
                 mime = headers.pop("_mime", "application/json")

@@ -5,8 +5,7 @@ on:
   push:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   product:
@@ -16,29 +15,30 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: Install Vitryc SDK, Studio API, and dev dependencies
         run: python -m pip install --no-cache-dir -e ".[studio,dev]"
       - name: Lint Python sources
-        run: ruff check src tests examples
-      - name: Run engine and Studio test suites
+        run: ruff check src examples
+      - name: Run colocated engine, neural, and Studio test suites
         run: |
-          python -B -m unittest discover -s tests/engine
-          python -B -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
+          python -B -m unittest discover -s src/engine -t .
+          python -B -m unittest discover -s src/neural -t .
+          python -B -m unittest src/studio/test_electric_proxy.py src/studio/test_local_studio_e2e.py src/studio/test_recovery_drill.py src/studio/test_wal_prevention.py
       - name: Run formal policy verification, demos, and Vitryc CI record
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python -B -m lab.verification.check_policy_numeric
+          python -B -m src.engine.rules.verify_policy_numeric
           python -B -m examples.devtools_fork_demo
           python -B -m examples.workflows
           vitryc neural status
@@ -47,14 +47,29 @@ jobs:
             set -- "$@" --pr "${PR_NUMBER}"
           fi
           python -B -m examples.ci_dogfood run "$@"
-      - name: Build and test Studio React/TypeScript frontend
+      - name: Typecheck, audit, and test @vitryc/sdk (TypeScript SDK + Vercel AI middleware)
+        working-directory: src/sdk
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+          npm run check
+          npm test
+      - name: Typecheck, audit, and test Pothos + GraphQL Yoga TypeScript API
+        working-directory: src/studio/server
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+          npm run check
+          npm test
+      - name: Build, audit, and test Studio React/TypeScript frontend
         working-directory: src/studio/web
         run: |
           npm ci --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
           npm run build
           npm test
       - name: Run end-to-end Studio DevTools journey
-        run: python -B -m tests.studio.devtools_journey
+        run: python -B -m src.studio.devtools_journey
       - name: Record Vitryc verification data on PR comment (API-recallable)
         if: >-
           github.event_name == 'pull_request' &&
@@ -90,14 +105,17 @@ jobs:
   images:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Validate Compose and run containerized Python + Web test suites
         run: |
           docker compose --profile '*' config -q
           docker compose build studio python test-web
-          docker compose run --rm --no-deps -T python -m unittest discover -s tests/engine
-          docker compose run --rm --no-deps -T python -m unittest tests/studio/test_electric_proxy.py tests/studio/test_local_studio_e2e.py tests/studio/test_recovery_drill.py tests/studio/test_wal_prevention.py
+          docker compose run --rm --no-deps -T python -m unittest discover -s src/engine -t .
+          docker compose run --rm --no-deps -T python -m unittest discover -s src/neural -t .
+          docker compose run --rm --no-deps -T python -m unittest src/studio/test_electric_proxy.py src/studio/test_local_studio_e2e.py src/studio/test_recovery_drill.py src/studio/test_wal_prevention.py
           docker compose run --rm -T test-web
