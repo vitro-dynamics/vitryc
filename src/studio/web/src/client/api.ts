@@ -257,11 +257,12 @@ export class Api {
         if (tour) return false;
         let response: Response;
         try {
+          const useCookie = this.#token === "";
           response = await fetch(`${base}/graphql`, {
             method: "POST",
-            credentials: "omit",
+            credentials: useCookie ? "same-origin" : "omit",
             headers: {
-              Authorization: `Bearer ${this.#token}`,
+              ...(useCookie ? {} : { Authorization: `Bearer ${this.#token}` }),
               "Content-Type": "application/json",
               Accept: "text/event-stream",
             },
@@ -337,6 +338,13 @@ export class Api {
         this.#send(`${base}/playbacks`, isReceipt, raw),
       graphql: (query: string, variables?: Record<string, unknown>) =>
         this.#graphql(base, query, variables),
+      seedSampleRun: async () => {
+        const data = await this.#graphql(
+          base,
+          `mutation SeedSample { seedSampleRun { id name status evidence_status } }`,
+        );
+        return data.seedSampleRun as Record<string, unknown>;
+      },
       runs: async () => {
         const data = await this.#graphql(
           base,

@@ -44,6 +44,8 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
     if (!initial && !route.id && id) setInitial(id);
   }, [initial, route.id, id]);
   const [generation, update] = useState(0);
+  const [seeding, setSeeding] = useState(false);
+  const navigate = useStudioNavigate();
   const detail = useResource(
     `${project.id}/${id}/${generation}`,
     id ? 0 : null,
@@ -132,9 +134,44 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
           </Load>
         ) : (
           runs.data && (
-            <Empty title="No recorded agent runs yet" icon="devtools">
-              Record an agent with <code>vitryc.start()</code> and{" "}
-              <code>with vitryc.trace(...)</code>, then refresh.
+            <Empty
+              title="No recorded agent runs yet"
+              icon="devtools"
+              action={
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={seeding}
+                  onClick={() =>
+                    void (async () => {
+                      setSeeding(true);
+                      try {
+                        const seeded = await api.seedSampleRun();
+                        const seededId = typeof seeded.id === "string" ? seeded.id : "";
+                        notify("Sample broken release trace loaded (0 live writes).");
+                        runs.retry();
+                        if (seededId) {
+                          setInitial(seededId);
+                          navigate.go(project.id, "devtools", seededId);
+                        }
+                      } catch (err) {
+                        notify(
+                          err instanceof Error
+                            ? err.message
+                            : "Could not load sample trace.",
+                        );
+                      } finally {
+                        setSeeding(false);
+                      }
+                    })()
+                  }
+                >
+                  {seeding ? "Loading sample…" : "Load sample broken agent trace"}
+                </button>
+              }
+            >
+              Load a sample trace to try Auto-Localize and 0-write replay right
+              away, or record your own agent with <code>vitryc.wrap(...)</code>.
             </Empty>
           )
         )}

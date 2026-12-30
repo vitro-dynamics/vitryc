@@ -64,14 +64,22 @@ resource "terraform_data" "northflank_postgres" {
 
 resource "terraform_data" "northflank_studio" {
   input = {
-    resource_kind    = "northflank_service"
-    project          = terraform_data.northflank_project.output.name
-    name             = local.rendered_studio.name
-    instances        = var.studio_instances
-    local_mode       = local.studio_env.VITRYC_LOCAL_MODE
-    hide_owner_token = local.studio_env.VITRYC_HIDE_OWNER_TOKEN
-    public_ports     = length([for p in local.rendered_studio.ports : p if p.public])
-    git_branch       = var.git_branch
+    resource_kind       = "northflank_service"
+    project             = terraform_data.northflank_project.output.name
+    name                = local.rendered_studio.name
+    instances           = var.studio_instances
+    local_mode          = local.studio_env.VITRYC_LOCAL_MODE
+    hide_owner_token    = local.studio_env.VITRYC_HIDE_OWNER_TOKEN
+    public_ports        = length([for p in local.rendered_studio.ports : p if p.public])
+    git_branch          = var.git_branch
+    release_image       = var.release_image_tag != "" ? "ghcr.io/vitro-dynamics/vitryc-studio:${var.release_image_tag}" : ""
+    autoscaling_enabled = var.enable_autoscaling
+    min_instances       = var.studio_min_instances
+    max_instances       = var.studio_max_instances
+    target_cpu_pct      = var.target_cpu_utilization
+    target_memory_pct   = var.target_memory_utilization
+    cloudflare_waf      = var.enable_cloudflare_waf
+    custom_domain       = var.custom_domain
   }
 }
 

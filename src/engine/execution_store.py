@@ -12,7 +12,7 @@ for offline unit tests and zero-dep SDK runs when no Postgres URL is configured.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sqlite3
@@ -31,7 +31,7 @@ from vitryc.execution_models import (
     _utc_now,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DEFAULT_PROJECT_ID = "00000000-0000-0000-0000-000000000000"
 
 
@@ -140,9 +140,13 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.runs (
 ALTER TABLE vitryc_sync.runs
     ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'recorded';
 
+ALTER TABLE vitryc_sync.runs
+    ADD COLUMN IF NOT EXISTS organization_id text NOT NULL DEFAULT 'default';
+
 CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
     id text PRIMARY KEY,
     project_id uuid NOT NULL,
+    organization_id text NOT NULL DEFAULT 'default',
     run_id text NOT NULL REFERENCES vitryc_sync.runs(id) ON DELETE CASCADE,
     seq integer NOT NULL CHECK (seq >= 0),
     parent_id text,
@@ -164,10 +168,41 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
     UNIQUE (run_id, seq)
 );
 
-CREATE INDEX IF NOT EXISTS idx_vitryc_runs_project ON vitryc_sync.runs(project_id, started_at DESC);
-CREATE INDEX IF NOT EXISTS idx_vitryc_spans_run ON vitryc_sync.spans(run_id, seq);
+ALTER TABLE vitryc_sync.spans
+    ADD COLUMN IF NOT EXISTS organization_id text NOT NULL DEFAULT 'default';
 
-INSERT INTO vitryc_sync.schema_migrations(version) VALUES (1), (2) ON CONFLICT DO NOTHING;
+CREATE INDEX IF NOT EXISTS idx_vitryc_runs_project ON vitryc_sync.runs(project_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vitryc_runs_org ON vitryc_sync.runs(organization_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vitryc_spans_run ON vitryc_sync.spans(run_id, seq);
+CREATE INDEX IF NOT EXISTS idx_vitryc_spans_org ON vitryc_sync.spans(organization_id, run_id);
+
+-- Multi-tenant Row-Level Security (SOC 2 tenant isolation on shared Cloud Postgres 17).
+ALTER TABLE vitryc_sync.runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.spans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.runs FORCE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.spans FORCE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'vitryc_sync' AND tablename = 'runs' AND policyname = 'vitryc_runs_org_isolation'
+    ) THEN
+        CREATE POLICY vitryc_runs_org_isolation ON vitryc_sync.runs
+            USING (organization_id = COALESCE(NULLIF(current_setting('app.org_id', true), ''), 'default'))
+            WITH CHECK (organization_id = COALESCE(NULLIF(current_setting('app.org_id', true), ''), 'default'));
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'vitryc_sync' AND tablename = 'spans' AND policyname = 'vitryc_spans_org_isolation'
+    ) THEN
+        CREATE POLICY vitryc_spans_org_isolation ON vitryc_sync.spans
+            USING (organization_id = COALESCE(NULLIF(current_setting('app.org_id', true), ''), 'default'))
+            WITH CHECK (organization_id = COALESCE(NULLIF(current_setting('app.org_id', true), ''), 'default'));
+    END IF;
+END $$;
+
+INSERT INTO vitryc_sync.schema_migrations(version) VALUES (1), (2), (3) ON CONFLICT DO NOTHING;
 """
 
 _MIGRATIONS: list[tuple[int, str]] = [
@@ -230,6 +265,14 @@ _MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'recorded';
         """,
     ),
+    (
+        3,
+        """
+        ALTER TABLE runs ADD COLUMN organization_id TEXT NOT NULL DEFAULT 'default';
+        ALTER TABLE spans ADD COLUMN organization_id TEXT NOT NULL DEFAULT 'default';
+        CREATE INDEX IF NOT EXISTS idx_runs_org ON runs(organization_id, started_at DESC);
+        """,
+    ),
 ]
 
 
@@ -252,6 +295,7 @@ class ExecutionStore:
         *,
         fallback: str | Path = ":memory:",
         project_id: str | None = None,
+        organization_id: str | None = None,
     ) -> ExecutionStore:
         """Open Postgres from VITRYC_DATABASE_URL / VITRYC_STUDIO_DSN / DATABASE_URL, or fallback."""
         env_dsn = (
@@ -260,18 +304,20 @@ class ExecutionStore:
             or os.getenv("DATABASE_URL")
         )
         target = env_dsn.strip() if env_dsn and env_dsn.strip() else fallback
-        return cls(target, project_id=project_id)
+        return cls(target, project_id=project_id, organization_id=organization_id)
 
     def __init__(
         self,
         path: str | Path = ":memory:",
         *,
         project_id: str | None = None,
+        organization_id: str | None = None,
     ) -> None:
         resolved = str(path)
 
         self.path = resolved
         self.project_id = _normalize_project_uuid(project_id)
+        self.organization_id = (organization_id or "default").strip() or "default"
         self.backend = "postgres" if is_postgres_dsn(resolved) else "sqlite"
         self._memory_conn: sqlite3.Connection | None = None
         self._memory_lock = threading.RLock()  # Threads share the one in-memory connection.
@@ -318,10 +364,12 @@ class ExecutionStore:
         return self._pg_conn
 
     @contextmanager
-    def _pg_tx(self) -> Iterator[Any]:
+    def _pg_tx(self, *, set_rls: bool = True) -> Iterator[Any]:
         with self._pg_lock:
             conn = self._connect_pg()
             with conn.transaction():
+                if set_rls:
+                    conn.execute("SELECT set_config('app.org_id', %s, true)", (self.organization_id,))
                 yield conn
 
     def _connect(self) -> sqlite3.Connection:
@@ -354,7 +402,7 @@ class ExecutionStore:
 
     def _migrate(self) -> None:
         if self.backend == "postgres":
-            with self._pg_tx() as conn:
+            with self._pg_tx(set_rls=False) as conn:
                 conn.execute(_PG_SCHEMA_SQL)
             return
         with _MIGRATE_LOCK, self._tx() as conn:
@@ -372,6 +420,20 @@ class ExecutionStore:
                         cols = {r["name"] for r in conn.execute("PRAGMA table_info(runs)").fetchall()}
                         if "mode" not in cols:
                             conn.execute(sql.strip())
+                    elif version == 3:
+                        rcols = {r["name"] for r in conn.execute("PRAGMA table_info(runs)").fetchall()}
+                        if "organization_id" not in rcols:
+                            conn.execute(
+                                "ALTER TABLE runs ADD COLUMN organization_id TEXT NOT NULL DEFAULT 'default'"
+                            )
+                        scols = {r["name"] for r in conn.execute("PRAGMA table_info(spans)").fetchall()}
+                        if "organization_id" not in scols:
+                            conn.execute(
+                                "ALTER TABLE spans ADD COLUMN organization_id TEXT NOT NULL DEFAULT 'default'"
+                            )
+                        conn.execute(
+                            "CREATE INDEX IF NOT EXISTS idx_runs_org ON runs(organization_id, started_at DESC)"
+                        )
                     else:
                         conn.executescript(sql)
                     conn.execute(
@@ -395,11 +457,38 @@ class ExecutionStore:
     def count_runs(self) -> int:
         if self.backend == "postgres":
             with self._pg_tx() as conn:
-                row = conn.execute("SELECT COUNT(*) AS c FROM vitryc_sync.runs").fetchone()
+                row = conn.execute(
+                    "SELECT COUNT(*) AS c FROM vitryc_sync.runs WHERE organization_id = %s",
+                    (self.organization_id,),
+                ).fetchone()
                 return int(row["c"]) if row else 0
         with self._tx() as conn:
-            row = conn.execute("SELECT COUNT(*) AS c FROM runs").fetchone()
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM runs WHERE organization_id = ?",
+                (self.organization_id,),
+            ).fetchone()
             return int(row["c"]) if row else 0
+
+    def prune_runs(self, retention_days: int) -> int:
+        """Delete runs (and cascading spans) for this organization older than ``retention_days``."""
+        days = max(1, int(retention_days))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        if self.backend == "postgres":
+            with self._pg_tx() as conn:
+                cur = conn.execute(
+                    """
+                    DELETE FROM vitryc_sync.runs
+                    WHERE organization_id = %s AND started_at < %s::timestamptz
+                    """,
+                    (self.organization_id, cutoff),
+                )
+                return int(cur.rowcount or 0)
+        with self._tx() as conn:
+            cur = conn.execute(
+                "DELETE FROM runs WHERE organization_id = ? AND started_at < ?",
+                (self.organization_id, cutoff),
+            )
+            return int(cur.rowcount or 0)
 
     def save_run(self, run: RunRecord) -> None:
         ordered_spans = sorted(run.spans, key=lambda s: s.seq)
@@ -408,11 +497,11 @@ class ExecutionStore:
                 conn.execute(
                     """
                     INSERT INTO vitryc_sync.runs (
-                        id, project_id, name, mode, status, parent_run_id, forked_from_span_id,
+                        id, project_id, organization_id, name, mode, status, parent_run_id, forked_from_span_id,
                         overrides_json, evidence_status, evidence_json, metadata_json,
                         started_at, finished_at, latency_ms, input_tokens, output_tokens, decision_json
                     ) VALUES (
-                        %s, %s::uuid, %s, %s, %s, %s, %s,
+                        %s, %s::uuid, %s, %s, %s, %s, %s, %s,
                         %s::jsonb, %s, %s::jsonb, %s::jsonb,
                         %s::timestamptz, %s::timestamptz, %s, %s, %s, %s::jsonb
                     )
@@ -432,6 +521,7 @@ class ExecutionStore:
                     (
                         run.id,
                         self.project_id,
+                        self.organization_id,
                         run.name,
                         run.mode,
                         run.status,
@@ -453,12 +543,12 @@ class ExecutionStore:
                     conn.execute(
                         """
                         INSERT INTO vitryc_sync.spans (
-                            id, project_id, run_id, seq, parent_id, name, kind, effect, status,
+                            id, project_id, organization_id, run_id, seq, parent_id, name, kind, effect, status,
                             model, input_json, output_json, context_json, error,
                             input_tokens, output_tokens, latency_ms,
                             replayed_from_span_id, overridden, created_at
                         ) VALUES (
-                            %s, %s::uuid, %s, %s, %s, %s, %s, %s, %s,
+                            %s, %s::uuid, %s, %s, %s, %s, %s, %s, %s, %s,
                             %s, %s::jsonb, %s::jsonb, %s::jsonb, %s,
                             %s, %s, %s,
                             %s, %s, %s::timestamptz
@@ -474,6 +564,7 @@ class ExecutionStore:
                         (
                             span.id,
                             self.project_id,
+                            self.organization_id,
                             span.run_id,
                             span.seq,
                             span.parent_id,
@@ -500,10 +591,10 @@ class ExecutionStore:
             conn.execute(
                 """
                 INSERT INTO runs (
-                    id, name, mode, status, parent_run_id, forked_from_span_id,
+                    id, organization_id, name, mode, status, parent_run_id, forked_from_span_id,
                     overrides_json, evidence_status, evidence_json, metadata_json,
                     started_at, finished_at, latency_ms, input_tokens, output_tokens, decision_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     mode=excluded.mode,
                     status=excluded.status,
@@ -519,6 +610,7 @@ class ExecutionStore:
                 """,
                 (
                     run.id,
+                    self.organization_id,
                     run.name,
                     run.mode,
                     run.status,
@@ -540,14 +632,15 @@ class ExecutionStore:
                 conn.execute(
                     """
                     INSERT OR REPLACE INTO spans (
-                        id, run_id, seq, parent_id, name, kind, effect, status,
+                        id, organization_id, run_id, seq, parent_id, name, kind, effect, status,
                         model, input_json, output_json, context_json, error,
                         input_tokens, output_tokens, latency_ms,
                         replayed_from_span_id, overridden, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         span.id,
+                        self.organization_id,
                         span.run_id,
                         span.seq,
                         span.parent_id,
@@ -573,21 +666,26 @@ class ExecutionStore:
         if self.backend == "postgres":
             with self._pg_tx() as conn:
                 row = conn.execute(
-                    "SELECT * FROM vitryc_sync.runs WHERE id = %s", (run_id,)
+                    "SELECT * FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                    (run_id, self.organization_id),
                 ).fetchone()
                 if row is None:
                     return None
                 span_rows = conn.execute(
-                    "SELECT * FROM vitryc_sync.spans WHERE run_id = %s ORDER BY seq ASC",
-                    (run_id,),
+                    "SELECT * FROM vitryc_sync.spans WHERE run_id = %s AND organization_id = %s ORDER BY seq ASC",
+                    (run_id, self.organization_id),
                 ).fetchall()
         else:
             with self._tx() as conn:
-                row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+                row = conn.execute(
+                    "SELECT * FROM runs WHERE id = ? AND organization_id = ?",
+                    (run_id, self.organization_id),
+                ).fetchone()
                 if row is None:
                     return None
                 span_rows = conn.execute(
-                    "SELECT * FROM spans WHERE run_id = ? ORDER BY seq ASC", (run_id,)
+                    "SELECT * FROM spans WHERE run_id = ? AND organization_id = ? ORDER BY seq ASC",
+                    (run_id, self.organization_id),
                 ).fetchall()
 
         spans = [
@@ -643,10 +741,11 @@ class ExecutionStore:
                     """
                     SELECT r.*, (SELECT COUNT(*) FROM vitryc_sync.spans s WHERE s.run_id = r.id) AS span_count
                     FROM vitryc_sync.runs r
+                    WHERE r.organization_id = %s
                     ORDER BY r.started_at DESC
                     LIMIT %s
                     """,
-                    (limit,),
+                    (self.organization_id, limit),
                 ).fetchall()
         else:
             with self._tx() as conn:
@@ -654,10 +753,11 @@ class ExecutionStore:
                     """
                     SELECT r.*, (SELECT COUNT(*) FROM spans s WHERE s.run_id = r.id) AS span_count
                     FROM runs r
+                    WHERE r.organization_id = ?
                     ORDER BY r.started_at DESC
                     LIMIT ?
                     """,
-                    (limit,),
+                    (self.organization_id, limit),
                 ).fetchall()
         return [
             {

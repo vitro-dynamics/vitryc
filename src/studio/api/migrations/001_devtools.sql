@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.schema_migrations (
 CREATE TABLE IF NOT EXISTS vitryc_sync.runs (
     id text PRIMARY KEY,
     project_id uuid NOT NULL,
+    organization_id text NOT NULL DEFAULT 'default',
     name text NOT NULL CHECK (length(name) BETWEEN 1 AND 512),
     mode text NOT NULL DEFAULT 'recorded',
     status text NOT NULL CHECK (status IN ('running', 'ok', 'error', 'blocked')),
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.runs (
 CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
     id text PRIMARY KEY,
     project_id uuid NOT NULL,
+    organization_id text NOT NULL DEFAULT 'default',
     run_id text NOT NULL REFERENCES vitryc_sync.runs(id) ON DELETE CASCADE,
     seq integer NOT NULL CHECK (seq >= 0),
     parent_id text,
@@ -55,6 +57,13 @@ CREATE TABLE IF NOT EXISTS vitryc_sync.spans (
 );
 
 CREATE INDEX IF NOT EXISTS idx_vitryc_runs_project ON vitryc_sync.runs(project_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vitryc_runs_org ON vitryc_sync.runs(organization_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_vitryc_spans_run ON vitryc_sync.spans(run_id, seq);
+CREATE INDEX IF NOT EXISTS idx_vitryc_spans_org ON vitryc_sync.spans(organization_id, run_id);
 
-INSERT INTO vitryc_sync.schema_migrations(version) VALUES (1) ON CONFLICT DO NOTHING;
+ALTER TABLE vitryc_sync.runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.spans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.runs FORCE ROW LEVEL SECURITY;
+ALTER TABLE vitryc_sync.spans FORCE ROW LEVEL SECURITY;
+
+INSERT INTO vitryc_sync.schema_migrations(version) VALUES (1), (2), (3) ON CONFLICT DO NOTHING;

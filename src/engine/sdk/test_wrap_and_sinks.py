@@ -565,6 +565,47 @@ class WrapAndLogSinksTest(unittest.TestCase):
         finally:
             vitryc.reset_config()
 
+    def test_multi_tenant_isolation_retention_and_sentry_sink(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from tempfile import TemporaryDirectory
+
+        from vitryc import RunRecord, SentryLogSink
+
+        with TemporaryDirectory() as tmp:
+            db_path = f"{tmp}/multi-tenant.sqlite3"
+            store_a = ExecutionStore(db_path, organization_id="org_alpha")
+            store_b = ExecutionStore(db_path, organization_id="org_beta")
+            try:
+                old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+                fresh_ts = datetime.now(timezone.utc).isoformat()
+                store_a.save_run(
+                    RunRecord(id="run-old", name="old-flow", status="ok", started_at=old_ts)
+                )
+                store_a.save_run(
+                    RunRecord(id="run-fresh", name="fresh-flow", status="ok", started_at=fresh_ts)
+                )
+
+                # Tenant B cannot see or fetch Tenant A's runs
+                self.assertEqual(len(store_a.list_runs()), 2)
+                self.assertEqual(len(store_b.list_runs()), 0)
+                self.assertIsNone(store_b.get_run("run-fresh"))
+
+                # Retention pruning deletes only expired runs for this tenant
+                pruned = store_a.prune_runs(14)
+                self.assertEqual(pruned, 1)
+                self.assertEqual([r["id"] for r in store_a.list_runs()], ["run-fresh"])
+            finally:
+                store_a.close()
+                store_b.close()
+
+        sentry = SentryLogSink("https://abc123key@o42.ingest.sentry.io/999", async_send=False)
+        payload = sentry.format_sentry(
+            {"type": "policy_violation", "tool": "send_wire", "enforce": "block"}
+        )
+        self.assertEqual(payload["level"], "error")
+        self.assertEqual(payload["tags"]["vitryc.tool"], "send_wire")
+        self.assertIn("send_wire", payload["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

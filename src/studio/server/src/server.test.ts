@@ -559,6 +559,8 @@ test("GraphQL billingPlans, billingStatus, Stripe webhook HMAC, githubAppStatus,
 
 test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, and static SPA", async () => {
   const work = mkdtempSync(join(tmpdir(), "vitryc-cloud-test-"));
+  symlinkSync(join(REPO, "src/engine"), join(work, "vitryc"));
+  const pythonPath = `${work}:${REPO}`;
   const dbPath = join(work, "traces.sqlite3");
   const authDbPath = join(work, "auth.sqlite3");
   const staticDir = join(work, "dist");
@@ -569,6 +571,7 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     db: dbPath,
     localFirst: false,
     staticDir,
+    worker: new PythonEngineWorker({ pythonPath }),
     auth: { authDbPath, localFirst: false, secret: "vitryc-test-cloud-secret-1234567890" },
     billing: { authDbPath },
   });
@@ -617,6 +620,49 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
       headers: { Cookie: cookieHeader },
     });
     assert.equal(ovRes.status, 200);
+
+    // Seed a sample run in Org A and verify strict tenant isolation against a second Org B signup
+    const seedRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({ query: "mutation { seedSampleRun { id name status } }" }),
+    });
+    assert.equal(seedRes.status, 200);
+    const seedJson = (await seedRes.json()) as { data: { seedSampleRun: { id: string; name: string } } };
+    const orgARunId = seedJson.data.seedSampleRun.id;
+    assert.ok(orgARunId);
+
+    const signUpB = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: baseUrl },
+      body: JSON.stringify({
+        name: "Liam Rival",
+        email: "liam@othercorp.ai",
+        password: "StrongPassword123!",
+      }),
+    });
+    assert.equal(signUpB.status, 200);
+    const cookieB = (signUpB.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
+    const meB = (await (await fetch(`${baseUrl}/api/me`, { headers: { Cookie: cookieB } })).json()) as {
+      projects: Array<{ id: string }>;
+    };
+    const orgBRuns = (await (
+      await fetch(`${baseUrl}/api/projects/${meB.projects[0]!.id}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieB },
+        body: JSON.stringify({ query: "{ runs { id } }" }),
+      })
+    ).json()) as { data: { runs: Array<{ id: string }> } };
+    assert.equal(orgBRuns.data.runs.length, 0);
+
+    const orgBLeak = (await (
+      await fetch(`${baseUrl}/api/projects/${meB.projects[0]!.id}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieB },
+        body: JSON.stringify({ query: `query($id: ID!) { run(id: $id) { id } }`, variables: { id: orgARunId } }),
+      })
+    ).json()) as { errors?: Array<{ message: string }> };
+    assert.ok((orgBLeak.errors?.length ?? 0) > 0, "Org B must never read Org A runs");
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

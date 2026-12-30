@@ -45,6 +45,7 @@ from vitryc.sinks import (
     LangfuseSink,
     MultiSink,
     OtlpLogSink,
+    SentryLogSink,
     import_trace_to_store,
 )
 from vitryc.streams import DurableStreamClient
@@ -83,6 +84,7 @@ __all__ = [
     "OtlpLogSink",
     "DatadogLogSink",
     "LangfuseSink",
+    "SentryLogSink",
     "MultiSink",
     "import_trace_to_store",
     "MODEL_CATALOG",

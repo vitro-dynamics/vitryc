@@ -141,7 +141,9 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
     db_target: str | Path = (
         db_raw.strip() if is_postgres_dsn(db_raw) else Path(db_raw).expanduser().resolve()
     )
-    store = ExecutionStore(db_target)
+    org_raw = req.get("organizationId")
+    organization_id = str(org_raw).strip() if isinstance(org_raw, str) and org_raw.strip() else "default"
+    store = ExecutionStore(db_target, organization_id=organization_id)
     try:
         if op == "db_status":
             info = store.info()
@@ -155,6 +157,24 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
                     "projectId": info["project_id"],
                 },
             }
+
+        if op == "seed_sample_run":
+            _ensure_builtin_runners()
+            from examples import registry_agent
+
+            registry_agent.record(store)
+            recent = store.list_runs(limit=1)
+            if not recent:
+                return {"ok": False, "code": "SEED_FAILED", "error": "Failed to record sample run"}
+            found = store.get_run(str(recent[0]["id"]))
+            if found is None:
+                return {"ok": False, "code": "SEED_FAILED", "error": "Sample run not found after seed"}
+            return {"ok": True, "result": _serialize_run(found.to_dict())}
+
+        if op == "prune_runs":
+            days = int(req.get("retentionDays", 90))
+            deleted = store.prune_runs(days)
+            return {"ok": True, "result": {"deleted": deleted, "retentionDays": max(1, days)}}
 
         if op == "list_runs":
             rows = store.list_runs()
