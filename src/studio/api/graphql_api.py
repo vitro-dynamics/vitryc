@@ -322,6 +322,15 @@ _MUTATION_ROLES: dict[str, set[str]] = {
 }
 
 
+def _not_found(info: Any, **kwargs: Any) -> None:
+    raise NotFound
+
+
+# Experiments are bound to one project and need an execution store. Elsewhere these fields
+# have no resolver, and null is not a valid answer for them. `differential` is nullable.
+_UNBOUND = dict.fromkeys(("modelMatrix", "localize", "issueReceipt", "verifyReceipt"), _not_found)
+
+
 def schema_sdl() -> str:
     """Return the documented GraphQL SDL for embedded docs and tooling."""
     return SCHEMA_SDL.strip() + "\n"
@@ -383,7 +392,11 @@ def execute(body: Json, role: str, root: Json) -> Json:
         raise Forbidden
 
     result = execute_sync(
-        _SCHEMA, document, root_value=root, variable_values=variables, operation_name=name
+        _SCHEMA,
+        document,
+        root_value={**_UNBOUND, **root},
+        variable_values=variables,
+        operation_name=name,
     )
     if result.errors:
         error = result.errors[0]

@@ -7,15 +7,18 @@
 import asyncio
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import Context, copy_context
+import fcntl
 from functools import partial
 import multiprocessing
 import os
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
 from unittest import TestCase
+from unittest.mock import patch
 import _thread
 
 from vitryc.execution import (
@@ -217,6 +220,21 @@ def leave_a_child_running() -> int:
     return read()
 
 
+def hang() -> None:
+    """Never finish, with a temporary folder to remove and a child that ignores SIGTERM."""
+    folder = os.environ["VITRYC_TEST_FOLDER"]
+    if os.fork() == 0:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        with open(os.path.join(folder, "child"), "w") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            time.sleep(60)
+        os._exit(0)
+    read()
+    with TemporaryDirectory(dir=folder):
+        open(os.path.join(folder, "started"), "w").close()
+        time.sleep(60)
+
+
 def crash() -> None:
     read()
     raise LookupError("agent failed")
@@ -241,6 +259,7 @@ def vanish() -> None:
 class ForkGuardTests(TestCase):
     def setUp(self) -> None:
         self.store = ExecutionStore(":memory:")
+        self.addCleanup(self.store.close)
         writes.clear()
 
     def record(self, agent) -> str:
@@ -461,6 +480,33 @@ class ForkGuardTests(TestCase):
         began = time.monotonic()
         fork_run(self.store, self.record(read), from_span=0, agent_fn=leave_a_child_running)
         self.assertLess(time.monotonic() - began, 10)
+
+    def test_a_fork_that_never_finishes_is_stopped_and_cleaned_up(self) -> None:
+        source = self.record(read)
+        before = len(self.store.list_runs())
+        limit = "VITRYC_FORK_TIMEOUT_SECONDS"
+        for value in ("0", "-1", "nan", "inf", "soon", ""):
+            with self.subTest(value), patch.dict(os.environ, {limit: value}):
+                with self.assertRaisesRegex(ForkUnavailable, limit):
+                    fork_run(self.store, source, from_span=0, agent_fn=read)
+        with TemporaryDirectory() as folder:
+            with patch.dict(os.environ, {limit: "5", "VITRYC_TEST_FOLDER": folder}):
+                began = time.monotonic()
+                with self.assertRaisesRegex(ForkUnavailable, "did not finish within 5 seconds"):
+                    fork_run(self.store, source, from_span=0, agent_fn=hang)
+                self.assertLess(time.monotonic() - began, 15)
+            self.assertEqual(sorted(os.listdir(folder)), ["child", "started"])
+            with open(os.path.join(folder, "child")) as held:
+                for _ in range(50):
+                    try:
+                        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        time.sleep(0.1)
+                else:
+                    self.fail("The agent's child outlived the fork")
+        self.assertEqual(len(self.store.list_runs()), before)
+        self.assertEqual(fork_run(self.store, source, from_span=0, agent_fn=read).decision, 1)
 
     def test_own_process_reports_results_events_and_failures(self) -> None:
         source = self.record(read)

@@ -187,8 +187,8 @@ class GraphQL(unittest.TestCase):
         self.assertNotIn("secret", response.text)
         for payload, code in (
             ([], 400),
-            ({"query": "x" * 4097}, 400),
-            ({"query": "x" * 131072}, 413),
+            ({"query": "x" * 8193}, 400),
+            ({"query": "x" * (256 * 1024)}, 413),
         ):
             self.assertEqual(
                 self.api.post(self.url, headers=self.owner, json=payload).status_code, code

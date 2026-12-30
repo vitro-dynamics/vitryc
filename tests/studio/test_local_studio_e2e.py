@@ -1,6 +1,7 @@
 """End-to-end HTTP tests for zero-Docker SQLite LocalStore, GraphQL SDL docs, and DevTools Fork & Replay."""
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from itertools import chain
 import json
 import os
@@ -16,7 +17,7 @@ from uuid import uuid4
 
 from lab.verification import check_replay_live, check_replay_math
 from vitryc.capture import observe
-from vitryc.execution import ExecutionStore, RunnerRegistry, trace
+from vitryc.execution import ExecutionStore, RunnerRegistry, fork_run, tool, trace
 from src.studio.api.devtools import fork_stored_run, seed_devtools_runs
 from src.studio.api.local_store import LocalStore
 from src.studio.api.server import Server
@@ -49,6 +50,7 @@ class LocalStudioE2ETests(unittest.TestCase):
         cls.store.install()
         cls.project, cls.token = cls.store.create_owned("Vitro", "DevTools")
         cls.executions = ExecutionStore(":memory:")
+        cls.addClassCleanup(cls.executions.close)
         cls.orig_id, cls.fork_id = seed_devtools_runs(cls.executions)
         cls.server = Server(cls.store, {}, port=0, executions=cls.executions)
         cls.thread = Thread(target=cls.server.serve_forever, kwargs={"poll_interval": 0.05})
@@ -119,6 +121,85 @@ class LocalStudioE2ETests(unittest.TestCase):
             finally:
                 server.shutdown()
                 worker.join()
+
+    def test_experiment_fields_outside_the_bound_project_are_not_found(self) -> None:
+        from src.studio.api.experiments import Experiments
+
+        other, _ = self.store.create_owned("Vitro", "Secondary", owner_token=self.token)
+        viewer = self.store.issue(other, "observer", "viewer")
+        lab = Experiments.configured(self.project)
+        clocks = "at:20, known:30"
+        required = (
+            f'mutation {{ modelMatrix(runId:"x", spanId:"y", models:["z"], {clocks}) {{ planned }} }}',
+            f'mutation {{ localize(runId:"x", candidates:[], {clocks}) {{ status }} }}',
+            f'mutation {{ issueReceipt(runId:"x", branches:[], {clocks}) {{ pin }} }}',
+            f'{{ verifyReceipt(canonical:"x", pin:"y", {clocks}) {{ reference_status }} }}',
+        )
+        nullable = '{ differential(runId:"x") { runnable } }'
+        # A second project, no execution store, and no experiment configured at all.
+        for project, executions, experiments in (
+            (other, self.executions, lab),
+            (self.project, None, lab),
+            (self.project, self.executions, None),
+        ):
+            with Server(self.store, {}, 0, executions=executions, experiments=experiments) as server:
+                worker = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+                worker.start()
+                try:
+                    def post(query, token=self.token):
+                        code, body, _ = _http(
+                            server.url, "POST", f"/api/projects/{project}/graphql", token, {"query": query}
+                        )
+                        return code, json.loads(body)
+
+                    for query in required:
+                        with self.subTest(query, bound=project == self.project):
+                            self.assertEqual(post(query), (404, {"error": "Not found in this project"}))
+                            if project == other and query.startswith("mutation"):
+                                self.assertEqual(post(query, viewer)[0], 403)
+                    self.assertEqual(post(nullable), (200, {"data": {"differential": None}}))
+                finally:
+                    server.shutdown()
+                    worker.join()
+
+    def test_the_largest_model_matrix_can_be_compared_and_issued(self) -> None:
+        from examples import registry_agent
+        from src.studio.api.experiments import Experiments
+
+        @tool(kind="model", effect="read")
+        def recommend(*, model, context):
+            return {"model": model, "decision": "promote" if model.endswith("registry") else "hold"}
+
+        executions = ExecutionStore(":memory:")
+        self.addCleanup(executions.close)
+        runners = RunnerRegistry()
+        runners.register("release-check", registry_agent.run)
+        models = [f"fixture/{n}" for n in range(8)]
+        lab = Experiments(
+            self.project, agent="release-check", starter="publish", positive="promote",
+            negative="hold", at=20, known=30, models=models,
+        )
+        fields = lab.fields(self.project, executions, runners)
+        # In this process only to keep 45 forks quick.
+        quick = partial(fork_run, unsafe_in_process=True)
+        with patch.object(registry_agent, "recommend", recommend), patch(
+            "vitryc.sdk.experiments.fork_run", quick
+        ):
+            registry_agent.record(executions)
+            root = executions.get_run(executions.list_runs()[0]["id"])
+            matrix = fields["modelMatrix"](
+                None, root.id, root.spans[2].id, models, repeats=5, at=20, known=30
+            )
+        self.assertEqual((matrix["stopped"], matrix["planned"]), (False, 45))
+        branches = [t["run"] for t in matrix["trials"]]
+        again = fields["differential"](None, root.id, branches=branches, at=20, known=30)
+        self.assertEqual(again["runs"], matrix["comparison"]["runs"])
+        clocks = {"at": 20, "known": 30}
+        receipt = fields["issueReceipt"](None, runId=root.id, branches=branches, **clocks)
+        self.assertEqual(len(fields["verifyReceipt"](None, **receipt, **clocks)["observations"]), 46)
+        for method in ("differential", "issueReceipt"):
+            with self.assertRaisesRegex(ValueError, "At most 45"):
+                fields[method](None, runId=root.id, branches=[*branches, "extra"], **clocks)
 
     def test_experiment_file_validation_and_symlinked_local_runner(self) -> None:
         from src.studio.api.devtools import LocalRunner

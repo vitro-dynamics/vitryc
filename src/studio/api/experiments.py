@@ -16,6 +16,11 @@ from vitryc.sdk.localization import screen
 from .errors import Conflict, NotFound
 
 
+# The largest series Studio can run: a model matrix of 5 rounds of a control and 8 models.
+# Every series must fit in one comparison and one receipt (which allows 63 branches).
+MAX_BRANCHES = 5 * (1 + 8)
+
+
 class Experiments:
     def __init__(self, project, *, agent, starter, positive, negative, at, known, models):
         self.project = project
@@ -78,8 +83,8 @@ class Experiments:
             )
 
         def inputs(runId, branches=(), **times):
-            if len(branches) > 24:
-                raise ValueError("At most 24 trial runs")
+            if len(branches) > MAX_BRANCHES:
+                raise ValueError(f"At most {MAX_BRANCHES} trial runs")
             root = load(runId)
             if not matches(root):
                 raise ValueError("No operator binding for this run")

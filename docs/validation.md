@@ -16,6 +16,11 @@
 
 ## What the Replay Guard Covers
 
+**Time limit.** A guarded subprocess has 600 seconds by default, including startup.
+Set `VITRYC_FORK_TIMEOUT_SECONDS` to a positive number up to 86400 on the host.
+On timeout Vitryc stops the child (and its process group on POSIX) and reports the
+missing result. This is not a sandbox; already completed external calls are not undone.
+
 **The guarantee.** A fork without `allow_side_effects=True` runs in a new Python process. In that process, from startup until it exits, a function wrapped with `@vitryc.tool` does not run unless it is labelled `read`. It is blocked in nested `trace()` calls, nested forks, threads, `async` code and children made with `os.fork`, while the agent is being imported, and during cleanup. `multiprocessing` workers can't be started the normal way. Steps recorded with `TraceSession.step()` follow the same rule.
 
 **What it doesn't cover.** The guard is not a sandbox, and it doesn't mean a fork can never write. In a fork's own process, these still can:
