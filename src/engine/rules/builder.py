@@ -44,7 +44,15 @@ class Rule:
         return cls(description, "eq", left, right)
 
     @classmethod
+    def equals(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "eq", left, right)
+
+    @classmethod
     def ne(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "ne", left, right)
+
+    @classmethod
+    def not_equals(cls, description: str, left: str, right: str) -> Rule:
         return cls(description, "ne", left, right)
 
     @classmethod
@@ -52,11 +60,31 @@ class Rule:
         return cls(description, "le", left, right)
 
     @classmethod
+    def at_most(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "le", left, right)
+
+    @classmethod
+    def at_least(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "le", right, left)
+
+    @classmethod
     def lt(cls, description: str, left: str, right: str) -> Rule:
         return cls(description, "lt", left, right)
 
     @classmethod
+    def below(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "lt", left, right)
+
+    @classmethod
+    def above(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "lt", right, left)
+
+    @classmethod
     def sum_le(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "sum_le", left, right)
+
+    @classmethod
+    def total_at_most(cls, description: str, left: str, right: str) -> Rule:
         return cls(description, "sum_le", left, right)
 
     @classmethod
@@ -64,25 +92,47 @@ class Rule:
         return cls(description, "in", left, right)
 
     @classmethod
+    def one_of(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "in", left, right)
+
+    @classmethod
     def subset(cls, description: str, left: str, right: str) -> Rule:
+        return cls(description, "subset", left, right)
+
+    @classmethod
+    def all_within(cls, description: str, left: str, right: str) -> Rule:
         return cls(description, "subset", left, right)
 
 
 @dataclass(frozen=True)
 class Policy:
-    """Named bundle of deterministic ``Rule`` checks with operator-known constants."""
+    """Named bundle of deterministic ``Rule`` checks with a reusable plain-English description."""
 
     rules: tuple[Rule, ...]
     known: dict[str, Any] = field(default_factory=dict)
+    description: str = ""
 
-    def __init__(self, *rules: Rule, known: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        *rules: Rule,
+        known: dict[str, Any] | None = None,
+        description: str = "",
+    ) -> None:
         if not rules:
             raise ValueError("Policy requires at least one Rule")
         object.__setattr__(self, "rules", tuple(rules))
         object.__setattr__(self, "known", dict(known or {}))
+        object.__setattr__(self, "description", description or "; ".join(r.description for r in rules))
 
     def to_dict(self) -> dict[str, Any]:
         return {"rules": [r.to_list() for r in self.rules], "known": dict(self.known)}
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "description": self.description,
+            "rules": [r.description for r in self.rules],
+            "known": dict(self.known),
+        }
 
     def evaluate(self, evidence: dict[str, Any]) -> dict[str, Any]:
         """Evaluate this policy in 3-valued fail-closed mode (`clear`, `violation`, `unknown`)."""

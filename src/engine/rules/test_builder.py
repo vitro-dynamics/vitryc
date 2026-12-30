@@ -9,13 +9,18 @@ from vitryc import Contract, Intervention, Policy, Rule
 class RuleAndInterventionBuilderTests(unittest.TestCase):
     def test_fluent_contract_compiles_and_evaluates_three_valued(self) -> None:
         limit = Policy(
-            Rule.sum_le("Within daily wire limit", "wires", "daily_limit"),
+            Rule.total_at_most("Within daily wire limit", "wires", "daily_limit"),
             known={"daily_limit": 500000},
+            description="Ensure cumulative outgoing wires never exceed the approved daily limit.",
         )
         gate = Policy(
-            Rule.eq("Dual approval granted", "approved", "required"),
+            Rule.equals("Dual approval granted", "approved", "required"),
             known={"required": "yes"},
+            description="Require dual operator approval before wire release.",
         )
+        self.assertIn("cumulative outgoing wires", limit.description)
+        self.assertEqual(limit.summary()["description"], limit.description)
+        self.assertEqual(Rule.at_least("Min reserve", "reserved", "ordered").to_list(), ["Min reserve", "le", "ordered", "reserved"])
         spec = (
             Contract("treasury-wire-v1", description="Approve wire within daily limit.")
             .policy("limit", limit)

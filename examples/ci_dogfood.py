@@ -219,7 +219,16 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     short_sha = str(record["commit"])[:12]
     repo = record["repository"]
     pr_ref = record["pr"] if record["pr"] is not None else "<PR_NUMBER>"
-    overall = "Passed" if record.get("all_passed") else "Failed"
+    passed = bool(record.get("all_passed"))
+    overall = "Passed" if passed else "Failed"
+    contract_id = str(df.get("contract") or "publish-v1")
+    policy_description = str(
+        df.get("policy_description")
+        or (
+            "Confirm an AI release agent only recommends promoting a build that matches "
+            "the verified package registry — never a stale or superseded build."
+        )
+    )
 
     run_id = record.get("workflow_run_id")
     run_link = (
@@ -229,9 +238,9 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
     )
 
     rows = [
-        f"| **Safe Replay (Writes Locked)** | **{overall}** | Replayed earlier read steps from cache, blocked the live write action, and confirmed the decision changed from `{fg['original_decision']}` to `{fg['verified_decision']}` with **{fg['guarded_live_writes']} real side effects**. |",
-        f"| **Independent Fact Check** | **{overall}** | Checked the output against real records (never an LLM grading itself). The bug failed, the fix passed, and the proof was sealed in an offline receipt (`{df['receipt_pin'][:12]}…`). |",
-        f"| **Root-Cause Check ({loc['trials']}/{loc['trials']} Stable)** | **{overall}** | Re-ran the scenario {loc['trials']} times—unchanged, with a no-op change, and with the fix (forwards and backwards)—confirming `{loc['candidate']}` caused the issue with zero flakiness. |",
+        f"| **Write Lock** | **{overall}** | Replayed earlier reads from cache, blocked the live write action, and confirmed the decision changed (`{fg['original_decision']}` → `{fg['verified_decision']}`) with **{fg['guarded_live_writes']} real side effects**. |",
+        f"| **Policy Fact Check** | **{overall}** | Evaluated against independent registry records (never LLM self-grading): stale build failed, patched build passed, sealed offline (`{df['receipt_pin'][:12]}…`). |",
+        f"| **Root-Cause Proof ({loc['trials']}/{loc['trials']})** | **{overall}** | Isolated `{loc['candidate']}` across {loc['trials']} runs (unchanged, no-op, and fix in both orders) — {loc['trials']}/{loc['trials']} stable. |",
     ]
 
     kind_labels = {
@@ -321,29 +330,43 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             ]
         )
 
+    next_steps = (
+        [
+            "**Next Steps:**",
+            "- **Ready to merge:** All policy gates passed with **0 live side effects**.",
+            "- **Inspect trace or point-in-time evidence locally:** `vitryc dev`",
+            "- **Hand off to Claude Code / Cursor via MCP:** `vitryc mcp --db .vitryc/dev-traces.sqlite3`",
+        ]
+        if passed
+        else [
+            "**Next Steps (Action Required):**",
+            f"- **Do not merge yet:** Policy `{contract_id}` failed verification on commit `{short_sha}`.",
+            "- **Reproduce safely with writes locked:** Run `vitryc dev` and inspect the failing step diff.",
+            f"- **Debug with your coding agent:** Run `vitryc mcp --db .vitryc/dev-traces.sqlite3` and inspect `{loc['candidate']}`.",
+        ]
+    )
+
     return "\n".join(
         [
             COMMENT_MARKER,
-            f"### Vitryc AI Check — {overall} (`{short_sha}`)",
+            f"### Vitryc Verification — {overall} (`{short_sha}`)",
             "",
-            f"**What we tested ({run_link}):** Vitryc replayed a failing AI agent decision from this commit while locking all real-world actions (**{fg['guarded_live_writes']} live side effects executed**). It confirmed that fixing `{loc['candidate']}` resolves the error and proved the result against independent records.",
+            f"**Policy Tested (`{contract_id}`):** {policy_description}",
             "",
-            "| Check | Status | What Happened |",
+            f"**Outcome ({run_link}):** Caught the failing decision, replayed with real writes locked (**{fg['guarded_live_writes']} live writes**), proved fixing `{loc['candidate']}` resolves the failure, and sealed an offline receipt (`{df['receipt_pin'][:12]}…`).",
+            "",
+            "| Gate | Result | Actionable Detail |",
             "| :--- | :--- | :--- |",
             *rows,
             "",
+            *next_steps,
+            "",
             *drill_sections,
             "<details>",
-            f"<summary><strong>Inspect locally in Studio, GraphiQL, or Claude Code / Cursor ({len(history)} PR runs)</strong></summary>",
+            f"<summary><strong>PR Run History &amp; GitHub API Recall ({len(history)} runs)</strong></summary>",
             "",
             "```sh",
-            "# Open visual trace inspector & GraphiQL Explorer locally",
-            "vitryc dev",
-            "",
-            "# Let Claude Code or Cursor inspect runs and diffs directly via MCP",
-            "vitryc mcp --db .vitryc/dev-traces.sqlite3",
-            "",
-            "# Fetch structured JSON history for this PR from GitHub API",
+            "# Fetch structured JSON verification history for this PR via GitHub API",
             f"gh api repos/{repo}/issues/{pr_ref}/comments | python -B -m examples.ci_dogfood recall",
             "```",
             "",

@@ -129,15 +129,21 @@ const ForkRunInput = builder.inputType("ForkRunInput", {
 });
 
 const DomainSummaryType = builder
-  .objectRef<{ id: string; industry: string; title: string; writeTool: string; evidenceSource: string }>(
-    "DomainPlaybook",
-  )
+  .objectRef<{
+    id: string;
+    industry: string;
+    title: string;
+    policyDescription: string;
+    writeTool: string;
+    evidenceSource: string;
+  }>("DomainPlaybook")
   .implement({
     description: "Built-in high-impact domain verification playbook shipped with Vitryc.",
     fields: (t) => ({
       id: t.exposeID("id"),
       industry: t.exposeString("industry"),
       title: t.exposeString("title"),
+      policyDescription: t.exposeString("policyDescription"),
       writeTool: t.exposeString("writeTool"),
       evidenceSource: t.exposeString("evidenceSource"),
     }),
@@ -170,7 +176,14 @@ builder.queryType({
       description: "All 10 built-in high-impact domain verification playbooks.",
       resolve: (_root, _args, ctx) =>
         ctx.worker.call<
-          Array<{ id: string; industry: string; title: string; writeTool: string; evidenceSource: string }>
+          Array<{
+            id: string;
+            industry: string;
+            title: string;
+            policyDescription: string;
+            writeTool: string;
+            evidenceSource: string;
+          }>
         >({ op: "list_domains" }),
     }),
     electricStatus: t.field({

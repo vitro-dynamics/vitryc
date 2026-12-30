@@ -70,6 +70,7 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
                     "id": d.id,
                     "industry": d.industry,
                     "title": d.title,
+                    "policyDescription": d.policy.description,
                     "writeTool": d.write_tool,
                     "evidenceSource": d.evidence_source,
                 }

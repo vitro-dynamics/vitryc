@@ -16,15 +16,25 @@ export type RuleTuple = [description: string, op: RuleOperator, left: string, ri
 
 export const Rule = {
   eq: (description: string, left: string, right: string): RuleTuple => [description, "eq", left, right],
+  equals: (description: string, left: string, right: string): RuleTuple => [description, "eq", left, right],
   ne: (description: string, left: string, right: string): RuleTuple => [description, "ne", left, right],
+  notEquals: (description: string, left: string, right: string): RuleTuple => [description, "ne", left, right],
   le: (description: string, left: string, right: string): RuleTuple => [description, "le", left, right],
+  atMost: (description: string, left: string, right: string): RuleTuple => [description, "le", left, right],
+  atLeast: (description: string, left: string, right: string): RuleTuple => [description, "le", right, left],
   lt: (description: string, left: string, right: string): RuleTuple => [description, "lt", left, right],
+  below: (description: string, left: string, right: string): RuleTuple => [description, "lt", left, right],
+  above: (description: string, left: string, right: string): RuleTuple => [description, "lt", right, left],
   sumLe: (description: string, left: string, right: string): RuleTuple => [description, "sum_le", left, right],
+  totalAtMost: (description: string, left: string, right: string): RuleTuple => [description, "sum_le", left, right],
   memberOf: (description: string, left: string, right: string): RuleTuple => [description, "in", left, right],
+  oneOf: (description: string, left: string, right: string): RuleTuple => [description, "in", left, right],
   subset: (description: string, left: string, right: string): RuleTuple => [description, "subset", left, right],
+  allWithin: (description: string, left: string, right: string): RuleTuple => [description, "subset", left, right],
 } as const;
 
 export interface PolicySpec {
+  description?: string;
   rules: RuleTuple[];
   known: Record<string, string | number | Array<string | number>>;
 }

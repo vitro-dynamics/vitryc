@@ -25,8 +25,9 @@ class CiDogfoodTests(unittest.TestCase):
 
         body_one = ci_dogfood.render_comment(first)
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
-        self.assertIn("Safe Replay (Writes Locked)", body_one)
-        self.assertIn("Root-Cause Check (6/6 Stable)", body_one)
+        self.assertIn("Policy Tested (`publish-v1`)", body_one)
+        self.assertIn("Write Lock", body_one)
+        self.assertIn("Next Steps:", body_one)
         self.assertIn("Patched with fix", body_one)
 
         second = ci_dogfood.run_checks(

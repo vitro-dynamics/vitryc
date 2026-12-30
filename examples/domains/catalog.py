@@ -86,6 +86,7 @@ class DomainBlueprint:
             "domain": bp.id,
             "industry": bp.industry,
             "title": bp.title,
+            "policy_description": bp.policy.description,
             "evidence_source": bp.evidence_source,
             "write_tool": bp.write_tool,
             "original_verdict": orig_verdict,
