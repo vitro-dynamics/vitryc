@@ -19,6 +19,7 @@ import type { Filter } from "../shared/format";
 export type View =
   | "overview"
   | "devtools"
+  | "neural"
   | "cases"
   | "case"
   | "activity"
@@ -29,6 +30,7 @@ export type View =
 export const VIEWS: readonly View[] = [
   "overview",
   "devtools",
+  "neural",
   "cases",
   "case",
   "activity",
@@ -53,6 +55,10 @@ const METRICS = new Set(["latency", "tokens"]);
 export type ForkMode = "output" | "model" | "control" | "advanced";
 export type ChartMetric = "latency" | "tokens";
 
+const CONNECT_TABS = new Set(["quickstart", "models", "auth", "billing", "access"]);
+
+export type ConnectTab = "quickstart" | "models" | "auth" | "billing" | "access";
+
 export type StudioSearch = {
   // Cases triage filters
   kind?: Exclude<Filter["kind"], "all"> | undefined;
@@ -69,6 +75,8 @@ export type StudioSearch = {
   after?: number | undefined;
   changed?: "1" | undefined;
   sort?: "slowest" | undefined;
+  // Connect page single-focus tab
+  tab?: ConnectTab | undefined;
 };
 
 function nonNegInt(raw: unknown): number | undefined {
@@ -113,6 +121,9 @@ export function validateStudioSearch(
     out.changed = "1";
   }
   if (raw.sort === "slowest") out.sort = "slowest";
+  if (typeof raw.tab === "string" && CONNECT_TABS.has(raw.tab)) {
+    out.tab = raw.tab as ConnectTab;
+  }
   return out;
 }
 

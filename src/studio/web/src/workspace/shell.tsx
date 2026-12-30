@@ -1,14 +1,48 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Activity,
+  BrainCircuit,
+  Database,
+  FolderKanban,
+  LayoutDashboard,
+  Plug,
+  Terminal,
+  Upload,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { tour, type Api } from "../client/api";
-import { ActivityView, OverviewView } from "../review/overview";
-import { CasesView, Search } from "../review/cases";
-import { CaseView } from "../review/case";
-import { DevToolsView } from "../devtools/devtools";
-import { ConnectView } from "../connect/connect";
+import { access, type Me, type Project } from "../client/types";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "../components/ui/sidebar";
 import { SidebarUpgradeCard } from "../connect/billing_panel";
+import { ConnectView } from "../connect/connect";
 import { DatabaseView } from "../connect/database";
+import { ImportView } from "../connect/intake";
+import { useOpenWeightModel } from "../connect/models";
+import { OfflineTools, showTools } from "../connect/tools";
+import { DevToolsView } from "../devtools/devtools";
+import { NeuralLabView } from "../neural/studio_neural";
+import { CaseView } from "../review/case";
+import { CasesView, Search } from "../review/cases";
 import type { Drafts } from "../review/drafts";
+import { ActivityView, OverviewView } from "../review/overview";
+import { RailBrand } from "../shared/chrome";
 import { needsAttention, type Filter } from "../shared/format";
+import { Empty } from "../shared/ui";
+import { WorkspaceProvider, type Workspace } from "./context";
 import {
   filterToSearch,
   href,
@@ -18,16 +52,9 @@ import {
   useStudioNavigate,
   type View,
 } from "./hooks";
-import { ImportView } from "../connect/intake";
-import { showTools, OfflineTools } from "../connect/tools";
-import { access, type Me, type Project } from "../client/types";
-import { Empty, Icon, type IconName } from "../shared/ui";
-import { RailBrand, Topbar } from "../shared/chrome";
-import { WorkspaceProvider, type Workspace } from "./context";
-
 import { useRevision } from "./revision";
 
-export function Shell({
+function ShellFrame({
   api: root,
   me,
   project,
@@ -46,9 +73,12 @@ export function Shell({
 }) {
   const route = useRoute();
   const navigate = useStudioNavigate();
+  const { setOpenMobile } = useSidebar();
   const can = access(project.role);
   const api = useMemo(() => root.project(project.id), [root, project.id]);
   const { revision, link, sync } = useRevision(api, can.read, onRefused);
+  const { connected: openWeightConnected } = useOpenWeightModel(project.id);
+
   const filter = useMemo<Filter>(
     () => searchToFilter(route.search),
     [route.search],
@@ -70,7 +100,6 @@ export function Shell({
       navigate.go(project.id, "cases", "", search);
     }
   };
-  const [menu, setMenu] = useState(false);
   const main = useRef<HTMLElement>(null);
   const overview = useResource(project.id, revision, api.overview);
   const activity = useResource(project.id, revision, api.activity);
@@ -80,6 +109,7 @@ export function Shell({
   const allowed: Record<View, boolean> = {
     overview: can.read,
     devtools: can.read && !tour,
+    neural: can.read && !tour,
     cases: can.read,
     case: can.read && route.id !== "",
     activity: can.read,
@@ -92,10 +122,13 @@ export function Shell({
       ? route.view
       : allowed.devtools && me.experiment?.project === project.id
         ? "devtools"
-        : can.read ? "overview" : "import";
+        : can.read
+          ? "overview"
+          : "import";
   const title = {
     overview: "Overview",
     devtools: "DevTools",
+    neural: "Neural Lab",
     cases: "Cases",
     case: items.find((item) => item.id === route.id)?.title ?? "Case",
     activity: "Activity",
@@ -104,24 +137,18 @@ export function Shell({
     connect: "Connect",
   }[view];
   useEffect(() => {
-    document.title = `${title} · ${project.name} · Vitryc Studio`;
+    document.title = `Vitryc | ${title} · ${project.name}`;
   }, [title, project.name]);
+
   const place = `${view}/${route.id}`;
   const lastPlace = useRef(place);
   useEffect(() => {
     if (lastPlace.current === place) return;
     lastPlace.current = place;
-    setMenu(false);
+    setOpenMobile(false);
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
-  }, [place]);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: KeyboardEvent) =>
-      event.key === "Escape" && setMenu(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menu]);
+  }, [place, setOpenMobile]);
 
   const workspace: Workspace = {
     project,
@@ -136,29 +163,32 @@ export function Shell({
     sync,
     notify,
   };
-  const nav = (
+
+  const navItem = (
     to: Exclude<View, "case">,
-    icon: IconName,
+    IconComp: typeof LayoutDashboard,
     label: string,
     count?: number,
-  ) =>
-    allowed[to] && (
-      <a
-        href={href(project.id, to)}
-        aria-current={
-          view === to || (to === "cases" && view === "case")
-            ? "page"
-            : undefined
-        }
-        onClick={() => {
-          setMenu(false);
-        }}
-      >
-        <Icon name={icon} />
-        {label}
-        {count !== undefined && <span className="count">{count}</span>}
-      </a>
+  ) => {
+    if (!allowed[to]) return null;
+    const active = view === to || (to === "cases" && view === "case");
+    return (
+      <SidebarMenuItem key={to}>
+        <SidebarMenuButton asChild isActive={active} tooltip={label}>
+          <a
+            href={href(project.id, to)}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setOpenMobile(false)}
+          >
+            <IconComp size={16} className="sb-icon" aria-hidden="true" />
+            <span className="sb-label">{label}</span>
+            {count !== undefined && <span className="count">{count}</span>}
+          </a>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     );
+  };
+
   const organizations = [...new Set(me.projects.map((p) => p.organization))];
 
   return (
@@ -173,11 +203,12 @@ export function Shell({
       >
         Skip to content
       </a>
-      <div className={menu ? "shell open" : "shell"}>
-        <aside className="rail" id="rail">
-          <RailBrand surface="Studio" close={() => setMenu(false)} />
-          <div className="switcher">
-            <label htmlFor="project">Project</label>
+
+      <Sidebar id="rail" collapsible="icon">
+        <SidebarHeader>
+          <RailBrand surface="Studio" close={() => setOpenMobile(false)} />
+          <div className="switcher sb-hide-collapsed">
+            <label htmlFor="project">Workspace</label>
             <select
               id="project"
               value={project.id}
@@ -202,40 +233,55 @@ export function Shell({
               <span className="role">{project.role}</span>
             </p>
           </div>
-          <nav aria-label="Workspace">
-            {nav("overview", "overview", "Overview")}
-            {nav("devtools", "devtools", "DevTools")}
-            {!tour && can.read && (
-              <a href="/tools/Neural.html" target="_blank" rel="noopener noreferrer">
-                <Icon name="neural" /> Neural Lab
-                <span className="sr"> (offline research, opens in a new tab)</span>
-                <Icon name="out" />
-              </a>
-            )}
-            {nav(
-              "cases",
-              "cases",
-              "Cases",
-              overview.data ? items.length : undefined,
-            )}
-            {nav("activity", "activity", "Activity")}
-            {nav("import", "import", "Import")}
-            {!tour && nav("database", "database", "Database")}
-            {!tour && nav("connect", "connect", "Connect")}
-          </nav>
+        </SidebarHeader>
+
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+            <nav aria-label="Workspace">
+              <SidebarMenu>
+                {navItem("overview", LayoutDashboard, "Overview")}
+                {navItem("devtools", Terminal, "DevTools")}
+                {openWeightConnected &&
+                  navItem("neural", BrainCircuit, "Neural Lab")}
+                {navItem(
+                  "cases",
+                  FolderKanban,
+                  "Cases",
+                  overview.data ? items.length : undefined,
+                )}
+                {navItem("activity", Activity, "Activity")}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>Operations</SidebarGroupLabel>
+            <nav aria-label="Operations">
+              <SidebarMenu>
+                {navItem("import", Upload, "Import")}
+                {!tour && navItem("database", Database, "Database")}
+                {!tour && navItem("connect", Plug, "Connect")}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroup>
+
           {can.read && (
-            <section className="queue" aria-labelledby="queue-title">
+            <section
+              className="queue sb-hide-collapsed"
+              aria-labelledby="queue-title"
+            >
               <h2 id="queue-title">
                 Needs attention <span>{overview.data && attention.length}</span>
               </h2>
-              {attention.slice(0, 8).map((item) => (
+              {attention.slice(0, 6).map((item) => (
                 <a
                   key={item.id}
                   href={href(project.id, "case", item.id)}
                   aria-current={
                     view === "case" && route.id === item.id ? "page" : undefined
                   }
-                  onClick={() => setMenu(false)}
+                  onClick={() => setOpenMobile(false)}
                 >
                   <i className={`dot ${item.status}`} aria-hidden="true" />
                   <span>{item.title}</span>
@@ -248,88 +294,113 @@ export function Shell({
               )}
             </section>
           )}
+
           {showTools && (
-            <section className="aside-tools">
+            <section className="aside-tools sb-hide-collapsed">
               <h2>Offline tools</h2>
               <OfflineTools />
             </section>
           )}
+        </SidebarContent>
+
+        <SidebarFooter>
           {!tour && can.read && (
-            <SidebarUpgradeCard
-              projectId={project.id}
-              connectHref={href(project.id, "connect")}
-              onNavigate={() => setMenu(false)}
-            />
+            <div className="sb-hide-collapsed">
+              <SidebarUpgradeCard
+                projectId={project.id}
+                connectHref={href(project.id, "connect", "", {
+                  tab: "billing",
+                })}
+                onNavigate={() => setOpenMobile(false)}
+              />
+            </div>
           )}
           {account}
-        </aside>
-        <button
-          className="shade"
-          aria-label="Close menu"
-          tabIndex={-1}
-          onClick={() => setMenu(false)}
-        />
-        <div className="stage">
-          <Topbar expanded={menu} open={() => setMenu(true)}>
-            {can.read ? <Search items={items} /> : <span />}
-            {can.read && (
-              <span
-                className={link ? "sync off" : "sync"}
-                role="status"
-                title={
-                  link
-                    ? link.message
-                    : tour
-                      ? "Read-only synthetic data"
-                      : "Checks for changes every 5 seconds while this tab is visible"
-                }
-              >
-                {link
-                  ? "Reconnecting"
-                  : revision === null
-                    ? "Connecting"
-                    : tour
-                      ? "Offline tour"
-                      : "Live"}
-              </span>
-            )}
-          </Topbar>
-          <main id="main" ref={main} tabIndex={-1}>
-            {revision === null && link && can.read && view !== "connect" ? (
-              <Empty
-                title="Can’t reach this project"
-                icon="violation"
-                action={
-                  <button className="button" onClick={workspace.sync}>
-                    Try again
-                  </button>
-                }
-              >
-                {link.message}
-              </Empty>
-            ) : view === "overview" ? (
-              <OverviewView />
-            ) : view === "devtools" ? (
-              <DevToolsView
-                key={project.id}
-                agent={me.experiment?.project === project.id ? me.experiment.agent : undefined}
-              />
-            ) : view === "cases" ? (
-              <CasesView />
-            ) : view === "case" ? (
-              <CaseView key={route.id} id={route.id} />
-            ) : view === "activity" ? (
-              <ActivityView />
-            ) : view === "import" ? (
-              <ImportView />
-            ) : view === "database" ? (
-              <DatabaseView />
-            ) : (
-              <ConnectView />
-            )}
-          </main>
-        </div>
-      </div>
+        </SidebarFooter>
+
+        <SidebarRail />
+      </Sidebar>
+
+      <SidebarInset>
+        <header className="topbar">
+          <div className="topbar-left">
+            <SidebarTrigger />
+            <span className="topbar-sep" aria-hidden="true" />
+            <span className="topbar-crumb">{title}</span>
+          </div>
+          {can.read ? <Search items={items} /> : <span />}
+          {can.read && (
+            <span
+              className={link ? "sync off" : "sync"}
+              role="status"
+              title={
+                link
+                  ? link.message
+                  : tour
+                    ? "Read-only synthetic data"
+                    : "Checks for changes every 5 seconds while this tab is visible"
+              }
+            >
+              {link
+                ? "Reconnecting"
+                : revision === null
+                  ? "Connecting"
+                  : tour
+                    ? "Offline tour"
+                    : "Live"}
+            </span>
+          )}
+        </header>
+
+        <main id="main" ref={main} tabIndex={-1}>
+          {revision === null && link && can.read && view !== "connect" ? (
+            <Empty
+              title="Can’t reach this project"
+              icon="violation"
+              action={
+                <button className="button" onClick={workspace.sync}>
+                  Try again
+                </button>
+              }
+            >
+              {link.message}
+            </Empty>
+          ) : view === "overview" ? (
+            <OverviewView />
+          ) : view === "devtools" ? (
+            <DevToolsView
+              key={project.id}
+              agent={
+                me.experiment?.project === project.id
+                  ? me.experiment.agent
+                  : undefined
+              }
+            />
+          ) : view === "neural" ? (
+            <NeuralLabView />
+          ) : view === "cases" ? (
+            <CasesView />
+          ) : view === "case" ? (
+            <CaseView key={route.id} id={route.id} />
+          ) : view === "activity" ? (
+            <ActivityView />
+          ) : view === "import" ? (
+            <ImportView />
+          ) : view === "database" ? (
+            <DatabaseView />
+          ) : (
+            <ConnectView />
+          )}
+        </main>
+      </SidebarInset>
     </WorkspaceProvider>
+  );
+}
+
+export function Shell(props: Parameters<typeof ShellFrame>[0]) {
+  return (
+    <SidebarProvider>
+      <ShellFrame {...props} />
+    </SidebarProvider>
   );
 }
