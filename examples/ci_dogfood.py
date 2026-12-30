@@ -229,12 +229,41 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             "the verified package registry — never a stale or superseded build."
         )
     )
+    policies: list[dict[str, Any]] = list(record.get("policies") or [])
+    if not policies:
+        policies = [
+            {
+                "id": contract_id,
+                "description": policy_description,
+                "passed": passed,
+                "live_writes": fg["guarded_live_writes"],
+                "candidate": loc["candidate"],
+                "receipt_pin": df["receipt_pin"],
+            }
+        ]
+    # Failure-first ordering so broken policies always surface at the top of large PR suites.
+    ordered_policies = sorted(policies, key=lambda p: bool(p.get("passed")))
+    passed_count = sum(1 for p in ordered_policies if p.get("passed"))
+    total_policies = len(ordered_policies)
+    total_live_writes = sum(int(p.get("live_writes", 0)) for p in ordered_policies)
+    failed_policies = [p for p in ordered_policies if not p.get("passed")]
 
     run_id = record.get("workflow_run_id")
     run_link = (
         f"[Workflow #{run_id}](https://github.com/{repo}/actions/runs/{run_id})"
         if run_id
         else "`local`"
+    )
+
+    policy_rows = [
+        f"| `{p['id']}` | {p['description']} | **{'Passed' if p.get('passed') else 'Failed'}** | "
+        f"`{p.get('live_writes', 0)}` | `{str(p.get('receipt_pin', ''))[:12]}…` |"
+        for p in ordered_policies[:25]
+    ]
+    overflow_note = (
+        f"\n*Showing 25 of {total_policies} policies (all failures shown first). Run `vitryc dev` or inspect the CI artifact for the full suite.*"
+        if total_policies > 25
+        else ""
     )
 
     rows = [
@@ -330,36 +359,45 @@ def render_comment(record: dict[str, Any], existing_body: str | None = None) -> 
             ]
         )
 
+    failed_ids = ", ".join(f"`{p['id']}`" for p in failed_policies[:5])
     next_steps = (
         [
             "**Next Steps:**",
-            "- **Ready to merge:** All policy gates passed with **0 live side effects**.",
-            "- **Inspect trace or point-in-time evidence locally:** `vitryc dev`",
-            "- **Hand off to Claude Code / Cursor via MCP:** `vitryc mcp --db .vitryc/dev-traces.sqlite3`",
+            f"- **Ready to merge:** {passed_count}/{total_policies} policies passed with **{total_live_writes} live side effects**.",
+            "- **Inspect locally:** `vitryc dev` (Studio & GraphiQL) · `vitryc mcp --db .vitryc/dev-traces.sqlite3` (Claude Code / Cursor)",
         ]
         if passed
         else [
             "**Next Steps (Action Required):**",
-            f"- **Do not merge yet:** Policy `{contract_id}` failed verification on commit `{short_sha}`.",
-            "- **Reproduce safely with writes locked:** Run `vitryc dev` and inspect the failing step diff.",
-            f"- **Debug with your coding agent:** Run `vitryc mcp --db .vitryc/dev-traces.sqlite3` and inspect `{loc['candidate']}`.",
+            f"- **Do not merge yet:** {len(failed_policies)} of {total_policies} polic{'y' if len(failed_policies) == 1 else 'ies'} failed ({failed_ids}).",
+            f"- **Reproduce safely (writes locked):** `vitryc dev` · inspect `{failed_policies[0].get('candidate', loc['candidate'])}` via `vitryc mcp`.",
         ]
     )
 
+    policy_word = "policy" if total_policies == 1 else "policies"
     return "\n".join(
         [
             COMMENT_MARKER,
-            f"### Vitryc Verification — {overall} (`{short_sha}`)",
+            f"### Vitryc Verification — {overall} ({passed_count}/{total_policies} {policy_word} · {total_live_writes} live writes · `{short_sha}`)",
             "",
-            f"**Policy Tested (`{contract_id}`):** {policy_description}",
+            f"**Policies Tested ({run_link}):**",
             "",
-            f"**Outcome ({run_link}):** Caught the failing decision, replayed with real writes locked (**{fg['guarded_live_writes']} live writes**), proved fixing `{loc['candidate']}` resolves the failure, and sealed an offline receipt (`{df['receipt_pin'][:12]}…`).",
+            "| Policy | What It Enforces | Status | Live Writes | Offline Receipt |",
+            "| :--- | :--- | :--- | :---: | :--- |",
+            *policy_rows,
+            *([] if not overflow_note else [overflow_note]),
+            "",
+            *next_steps,
+            "",
+            "<details>",
+            f"<summary><strong>Verification gates (`{contract_id}` · Write Lock, Fact Check, Root-Cause Proof)</strong></summary>",
             "",
             "| Gate | Result | Actionable Detail |",
             "| :--- | :--- | :--- |",
             *rows,
             "",
-            *next_steps,
+            "</details>",
+            "",
             "",
             *drill_sections,
             "<details>",

@@ -25,10 +25,25 @@ class CiDogfoodTests(unittest.TestCase):
 
         body_one = ci_dogfood.render_comment(first)
         self.assertIn(ci_dogfood.COMMENT_MARKER, body_one)
-        self.assertIn("Policy Tested (`publish-v1`)", body_one)
+        self.assertIn("Policies Tested", body_one)
+        self.assertIn("`publish-v1`", body_one)
         self.assertIn("Write Lock", body_one)
         self.assertIn("Next Steps:", body_one)
         self.assertIn("Patched with fix", body_one)
+
+        # Multi-policy PR comment surfaces failing policies first with clear Action Required steps
+        multi = {
+            **first,
+            "all_passed": False,
+            "policies": [
+                {"id": "refund-v1", "description": "Refund stays within original charge.", "passed": True, "live_writes": 0, "candidate": "read_ledger", "receipt_pin": "aaaa1111bbbb2222"},
+                {"id": "wire-v1", "description": "Treasury wire stays under daily limit.", "passed": False, "live_writes": 0, "candidate": "read_wire_policy", "receipt_pin": "cccc3333dddd4444"},
+            ],
+        }
+        multi_body = ci_dogfood.render_comment(multi)
+        self.assertIn("1/2 policies", multi_body)
+        self.assertIn("Action Required", multi_body)
+        self.assertLess(multi_body.index("`wire-v1`"), multi_body.index("`refund-v1`"))
 
         second = ci_dogfood.run_checks(
             repository="vitro-dynamics/vitryc",
