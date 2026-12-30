@@ -1,192 +1,104 @@
-@font-face {
-  font-family: Geist;
-  src: url(geist.woff2);
-}
-@font-face {
-  font-family: Mono;
-  src: url(geist-mono.woff2);
-}
-@font-face {
-  font-family: Doto;
-  src: url(doto.woff2);
-}
+/* Studio supplies the brand, typography, controls, rail and responsive shell. */
 :root {
-  --ink: #191a17;
-  --paper: #f6f6f2;
-  --sheet: #fff;
-  --line: #dedfd8;
-  --dim: #61635c;
-  --hot: #ff6a21;
-  --on: #a83a06;
-  --wash: #fff0e6;
-  --radius: 15px;
-  --shadow: 0 1px 2px #191a1709, 0 4px 16px #191a1703;
-  color-scheme: light;
-  accent-color: var(--on);
-}
-* {
-  box-sizing: border-box;
+  --on: var(--accent);
+  --wash: var(--fresh);
+  accent-color: var(--accent);
 }
 [hidden] {
   display: none !important;
 }
-body {
-  margin: 0;
-  background: var(--paper);
+.rail > nav {
+  border-top: 1px solid var(--line);
+}
+.rail nav button {
+  width: 100%;
+  text-align: left;
+}
+.rail .aside-tools p {
+  padding: 0 8px;
+}
+.lab-location {
+  flex: 1;
+  color: var(--dim);
+  font: 500 12px/1.5 var(--code);
+}
+.lab-location strong {
   color: var(--ink);
-  font:
-    15px/1.5 Geist,
-    Arial,
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font-weight: 500;
 }
-header {
-  background: var(--sheet);
-  border-bottom: 1px solid var(--line);
+#localStatus:not(.connected)::before {
+  background: currentColor;
 }
-.bar,
-main {
-  width: min(1184px, 92%);
-  margin: auto;
+#runCount {
+  margin-left: auto;
+  color: var(--dim);
+  font: 500 11px/1 var(--code);
 }
-.bar,
 .row,
 .top,
-.brand,
-nav,
-.badge,
 .duration {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.bar,
 .top {
   justify-content: space-between;
 }
-.bar {
-  min-height: 72px;
-}
-.brand {
-  font:
-    900 25px/1 Doto,
-    monospace;
-  gap: 9px;
-  white-space: nowrap;
-}
-.brand svg {
-  width: 32px;
-}
-.brand span {
-  font:
-    590 15px/1.3 Geist,
-    sans-serif;
-  letter-spacing: -0.025em;
-  padding-left: 14px;
-  margin-left: 5px;
-  border-left: 1px solid var(--line);
-}
-.badge,
-.duration {
-  font-size: 12px;
-  font-weight: 550;
-  gap: 6px;
-  color: var(--dim);
-}
 .badge {
-  border-radius: 100px;
-  padding: 4px 10px;
   background: var(--wash);
   color: var(--on);
 }
-#localStatus {
+.duration {
   color: var(--dim);
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px #191a170d;
-}
-#localStatus::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  border-radius: 50%;
+  font-size: 12px;
 }
 .label,
 caption,
 .headings,
 .stats span {
-  font:
-    550 11px/1.45 Mono,
-    monospace;
+  font: 550 11px/1.45 var(--code);
   text-transform: uppercase;
   letter-spacing: 0.065em;
   color: var(--on);
 }
-button,
-select,
+:where(main) button:not(.button),
+main select,
 label,
 summary {
-  font:
-    540 13px/1.4 Geist,
-    sans-serif;
+  font: 500 13px/1.4 var(--sans);
 }
-button,
-select {
-  border-radius: 8px;
-  color: inherit;
-  cursor: pointer;
+:where(main button:not(.button)),
+main select {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
   background: var(--sheet);
-  border: 1px solid #d2d4cc;
-  min-height: 37px;
-  padding: 8px 12px;
 }
-select {
-  font-weight: 430;
-  font-size: 14px;
+main select {
+  width: auto;
   max-width: 100%;
-  padding: 8px;
 }
-button.ghost,
-.link {
+main button.ghost,
+main button.link {
   border-color: transparent;
   background: transparent;
   color: var(--dim);
 }
-button:where(:hover:not(:disabled)) {
-  background-color: #eeefe9;
-  border-color: #b6b8ae;
+:where(main button:hover:not(:disabled)) {
+  border-color: var(--ink);
+  background: var(--raise);
 }
-button.ghost:hover {
-  border-color: transparent;
-  background: var(--paper);
-  color: var(--ink);
-}
-button.primary,
+main button.primary,
 #execute {
   background: var(--hot);
-  color: #201609;
-  font-weight: 640;
-  border-color: #281a0810;
-  min-height: 43px;
-  padding-inline: 18px;
-  font-size: 14px;
-  box-shadow: 0 1px 2px #20160919;
+  color: var(--on-hot);
+  border-color: var(--hot);
 }
-button.primary:hover:not(:disabled),
+main button.primary:hover:not(:disabled),
 #execute:hover {
-  background: #ff803f;
+  background: #ff6a26;
 }
-button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-:focus-visible {
-  outline: 3px solid #066796;
-  outline-offset: 2px;
-}
-button .lucide,
-.badge .lucide,
-.duration .lucide {
+.lucide {
   width: 16px;
   height: 16px;
   vertical-align: -3px;
@@ -198,61 +110,17 @@ button .lucide,
   width: 14px;
   height: 14px;
 }
-button:not(.g-cut) > .lucide {
+main button:not(.button, .g-cut) > .lucide {
   margin-right: 7px;
 }
-nav {
-  gap: 4px;
-}
-nav .button {
-  min-height: 40px;
-  padding: 9px 12px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-nav .button[aria-pressed="true"] {
-  color: var(--ink);
-  background: #f0f0eb;
-}
-nav .button[aria-pressed="true"] svg {
-  color: #d94d0a;
-}
-#runCount {
-  margin-left: 6px;
-  color: var(--on);
-  font-size: 12px;
-}
 #feedback:not(:empty) {
-  margin-top: 12px;
+  margin-bottom: 12px;
   overflow-wrap: anywhere;
   color: var(--on);
   font-size: 13px;
 }
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1 {
-  font-size: clamp(29px, 3vw, 38px);
-  line-height: 1.14;
-  letter-spacing: -0.05em;
-  font-weight: 590;
-}
-h2 {
-  font-size: 23px;
-  letter-spacing: -0.04em;
-  line-height: 1.25;
-  font-weight: 590;
-}
-h3 {
-  font-size: 18px;
-  letter-spacing: -0.025em;
-  font-weight: 590;
-}
 .page-title {
-  margin: 31px 0 22px;
+  margin-bottom: 22px;
   gap: 18px;
 }
 #intro {
@@ -271,7 +139,6 @@ section,
   background: var(--sheet);
   min-width: 0;
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 section p,
 article p,
@@ -299,20 +166,15 @@ mark {
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font:
-    13px/1.55 Mono,
-    monospace;
+  font: 13px/1.55 var(--code);
   background: var(--paper);
   padding: 13px;
   margin-top: 10px;
-  border-radius: 8px;
 }
 table {
   border-collapse: collapse;
   width: 100%;
-  font:
-    13px/1.4 Mono,
-    monospace;
+  font: 13px/1.4 var(--code);
   font-variant-numeric: tabular-nums;
 }
 caption {
@@ -372,19 +234,6 @@ footer {
   margin-top: 34px;
   padding: 18px 0 30px;
 }
-@media (max-width: 1030px) {
-  .bar {
-    flex-wrap: wrap;
-    padding: 14px 0 8px;
-  }
-  nav {
-    order: 3;
-    flex: 0 0 100%;
-  }
-  nav .button {
-    flex: 1;
-  }
-}
 @media (max-width: 800px) {
   .top {
     flex-wrap: wrap;
@@ -402,35 +251,6 @@ footer {
   }
 }
 @media (max-width: 670px) {
-  .brand {
-    font-size: 21px;
-    gap: 6px;
-  }
-  .brand svg {
-    width: 28px;
-  }
-  .brand span {
-    font-size: 14px;
-    padding-left: 10px;
-  }
-  #localStatus {
-    font-size: 11px;
-    padding-inline: 8px;
-  }
-  nav {
-    gap: 1px;
-  }
-  nav .button {
-    font-size: clamp(10px, 2.8vw, 12px);
-    padding: 7px 2px;
-  }
-  nav button .lucide {
-    display: block;
-    margin: 0 auto 5px !important;
-  }
-  #runCount {
-    display: none;
-  }
   #runGraph {
     width: 100%;
   }

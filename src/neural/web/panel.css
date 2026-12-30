@@ -51,9 +51,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--dim);
-  font:
-    500 12px/1.4 Mono,
-    monospace;
+  font: 500 12px/1.4 var(--code);
   text-transform: none;
 }
 #designer input[type="text"],
@@ -64,7 +62,7 @@
   min-height: 38px;
   padding: 8px 10px;
   border: 1px solid #d2d4cc;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: #fff;
   color: var(--ink);
   font:
@@ -74,9 +72,7 @@
 #designer textarea {
   min-height: 190px;
   resize: vertical;
-  font:
-    13px/1.55 Mono,
-    monospace;
+  font: 13px/1.55 var(--code);
 }
 #designer [aria-invalid="true"] {
   border-color: var(--on);
@@ -87,7 +83,6 @@
 }
 #designer .d-work {
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr);
   border: 1px solid var(--line);
@@ -117,7 +112,7 @@
   text-transform: none;
 }
 #designer .d-seg button:not(:first-child) {
-  border-radius: 0 8px 8px 0;
+  border-radius: var(--radius);
   border-left: 0;
 }
 #designer .d-seg button:not(:last-child) {
@@ -215,9 +210,7 @@
   margin-top: 14px;
   padding: 11px 13px;
   background: var(--paper);
-  font:
-    13px/1.6 Mono,
-    monospace;
+  font: 13px/1.6 var(--code);
   overflow-wrap: anywhere;
 }
 #designer #d-diff mark {
@@ -266,24 +259,20 @@
   margin-block: 14px 10px;
 }
 #designer code {
-  font:
-    13px Mono,
-    monospace;
+  font: 13px var(--code);
 }
 #designer dl {
   margin: 12px 0 0;
   font-size: 14px;
 }
 #designer dt {
-  font:
-    13px Mono,
-    monospace;
+  font: 13px var(--code);
 }
 #designer dd {
   margin: 2px 0 11px;
   color: var(--dim);
 }
-@media (max-width: 900px) {
+@media (max-width: 1120px) {
   #designer .d-work,
   #designer .d-finish {
     grid-template-columns: minmax(0, 1fr);

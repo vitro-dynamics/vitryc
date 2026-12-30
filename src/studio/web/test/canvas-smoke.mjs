@@ -47,10 +47,28 @@ try {
       : readFileSync(process.argv[2], "utf8"),
   );
   if (!url) {
+    assert.equal(id("resultsPage").hidden, false);
+    assert.equal(id("quick").hidden, true);
+    assert.equal(id("resultsTab").getAttribute("aria-pressed"), "true");
+    assert.equal(id("quickTab").closest("nav").getAttribute("aria-label"), "Simulations");
+    id("quickTab").click();
     assert.equal(id("quick").hidden, false);
     assert.equal(id("workbench").hidden, true);
     assert.equal(id("q-swap").dataset.slot, "button");
     assert.equal(id("quickTab").getAttribute("aria-pressed"), "true");
+    assert.match(document.querySelector(".rail .brand").textContent, /VITRYC.*Neural Lab/);
+    const menu = document.querySelector(".topbar .opener");
+    menu.click();
+    assert.equal(menu.getAttribute("aria-expanded"), "true");
+    assert.equal(id("lab-stage").inert, true);
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(menu.getAttribute("aria-expanded"), "false");
+    assert.equal(id("lab-stage").inert, false);
+    menu.click();
+    id("resultsTab").click();
+    assert.equal(menu.getAttribute("aria-expanded"), "false");
+    assert.equal(id("lab-location").textContent, "Validation results");
+    id("quickTab").click();
     assert.equal(id("q-right").textContent, "Review");
     id("q-swap").click();
     assert.equal(id("q-left").textContent, "Review");

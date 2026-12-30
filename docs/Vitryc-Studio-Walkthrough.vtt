@@ -1,118 +1,121 @@
 WEBVTT
 
-00:00.350 --> 00:02.204
-Start with a fresh Studio database.
+00:00:00.200 --> 00:00:03.135
+Open the recorded refund
+investigation in Studio.
 
-00:02.204 --> 00:06.600
-Open DevTools and select the recorded
-refund investigation, not the existing fork.
+00:00:03.135 --> 00:00:06.550
+This example uses a scripted
+agent and fictional orders.
 
-00:07.200 --> 00:11.200
-Select the policy lookup. The agent
-saw a limit of two thousand cents,
+00:00:07.160 --> 00:00:10.241
+Select the policy lookup.
+The agent saw a limit of two
 
-00:11.200 --> 00:13.600
-so it rejected a forty-two dollar refund.
+00:00:10.241 --> 00:00:13.550
+thousand cents, so it rejected
+a forty-two dollar refund.
 
-00:14.200 --> 00:17.694
+00:00:14.150 --> 00:00:17.688
 Fork from that step. Replace two
 thousand with five thousand,
 
-00:17.694 --> 00:20.500
-leave the write lock on, and run the
-comparison.
+00:00:17.688 --> 00:00:20.530
+leave the write lock on,
+and run the comparison.
 
-00:21.100 --> 00:24.188
-Follow the new branch. The order came
-from the recording.
+00:00:21.130 --> 00:00:24.180
+Follow the new branch. The
+order came from the recording.
 
-00:24.188 --> 00:27.600
-The decision changed, and the wrapped
-refund call was blocked.
+00:00:24.180 --> 00:00:27.550
+The decision changed, and the
+wrapped refund call was blocked.
 
-00:28.200 --> 00:31.939
-Now recheck the current agent without
-the edit. The old limit comes back.
+00:00:28.130 --> 00:00:31.394
+Recheck the current agent
+without the edit. The old limit
 
-00:31.939 --> 00:34.500
-You've found a change to test, not a
-fix to ship.
+00:00:31.394 --> 00:00:34.600
+comes back. That's a change
+to test, not a fix to ship.
 
-00:35.200 --> 00:38.970
-Next, open the release example. At
-time twenty-one the review is missing.
+00:00:35.100 --> 00:00:37.732
+Now open the release
+example. At time twenty-one,
 
-00:38.970 --> 00:41.500
-At twenty-five, the evidence supports
-promotion.
+00:00:37.732 --> 00:00:41.600
+the review is missing. At twenty-five,
+the evidence supports promotion.
 
-00:42.250 --> 00:45.779
-Select thirty. A registry correction
-now contradicts the same recommendation.
+00:00:42.140 --> 00:00:45.533
+Select thirty. A registry
+correction now contradicts
 
-00:45.779 --> 00:48.300
-The model hasn't run again. Only the
-evidence changed.
+00:00:45.533 --> 00:00:48.600
+the recommendation. Only
+the evidence changed.
 
-00:49.200 --> 00:51.514
-Choose Causal Bisect. Test the
-published build.
+00:00:49.150 --> 00:00:52.074
+Choose causal bisect. Compare
+the original behavior,
 
-00:51.514 --> 00:55.600
-Two rounds compare the original
-behavior, a same-value replacement, and your edit.
+00:00:52.074 --> 00:00:55.560
+a same-value replacement, and
+an edit to the published build.
 
-00:56.200 --> 00:58.367
-Only the edits restore support.
-That's a lead.
+00:00:56.200 --> 00:00:58.710
+Only the edits restore
+support. That's a lead.
 
-00:58.367 --> 01:02.700
-Use the model matrix to see whether
-changing the requested model also changes the decision.
+00:00:58.710 --> 00:01:02.530
+The model matrix here uses scripted
+alternatives, not live providers.
 
-01:03.150 --> 01:06.050
-Export the receipt and verify it
-against the same records.
+00:01:03.160 --> 00:01:05.976
+Run the separate receipt
+example in the Python SDK.
 
-01:06.050 --> 01:09.700
-This checks the calculation, not
-whether the data source told the truth.
+00:01:05.976 --> 00:01:09.620
+It checks the calculation, not
+whether the source told the truth.
 
-01:10.100 --> 01:12.750
-For your own agent, wrap reads and
-writes in the SDK.
+00:01:10.150 --> 00:01:13.238
+For your own agent, wrap
+reads and writes in the SDK.
 
-01:12.750 --> 01:16.700
-Record a baseline and register a
-trusted runner to recompute downstream steps.
+00:01:13.238 --> 00:01:16.560
+Register a trusted runner to
+recompute downstream steps.
 
-01:17.120 --> 01:19.540
-Turn that case into a regression test.
+00:01:17.120 --> 00:01:20.243
+Turn the case into a regression
+test. Check the replay,
 
-01:19.600 --> 01:23.700
-Check the replay, the blocked action,
-and the decision against your evidence.
+00:01:20.243 --> 00:01:23.650
+the blocked action, and the
+decision against your evidence.
 
-01:24.150 --> 01:27.264
-For a different level of
-investigation, open Neural Lab.
+00:01:24.120 --> 00:01:27.504
+Now open Results in Neural Lab.
+These are recorded experiments
 
-01:27.264 --> 01:30.600
-Swap channel three in this
-simulation. Both answers change.
+00:01:27.504 --> 00:01:30.670
+on local model weights. Both
+runs exchanged every target.
 
-01:31.150 --> 01:34.014
-In Canvas, compare another window and
-run the graph.
+00:01:31.140 --> 00:01:34.701
+Only the reference passed. Two
+controls failed on the second set.
 
-01:34.014 --> 01:37.650
-Real activation experiments require a
-supported local checkpoint.
+00:01:34.701 --> 00:01:37.660
+Inspect the prompt pairs
+before drawing a conclusion.
 
-01:38.250 --> 01:41.700
-Bring one disputed decision. Give the
-recording to a second engineer.
+00:01:38.200 --> 00:01:41.725
+Bring one disputed decision. Give
+the recording to a second engineer.
 
-01:41.700 --> 01:44.250
-Can they reproduce the finding and
-verify the fix?
+00:01:41.725 --> 00:01:44.330
+Can they reproduce the
+finding and verify the fix?

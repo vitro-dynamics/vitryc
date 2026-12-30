@@ -33,9 +33,7 @@
 }
 #bench output,
 #pending {
-  font:
-    12px Mono,
-    monospace;
+  font: 12px var(--code);
   color: var(--on);
 }
 #bench output {
@@ -69,9 +67,7 @@
   line-height: 1.45;
 }
 #probe {
-  font:
-    13px/1.5 Mono,
-    monospace;
+  font: 13px/1.5 var(--code);
   border-top: 1px solid #51534f;
   padding-top: 14px;
 }
@@ -85,13 +81,11 @@
 }
 .readout,
 .stimulus {
-  border-radius: 8px;
+  border-radius: var(--radius);
   display: flex;
   gap: 16px;
   align-items: center;
-  font:
-    12px Mono,
-    monospace;
+  font: 12px var(--code);
   color: #cdd1c8;
   background: #222420;
   border: 1px solid #60655b;
@@ -146,9 +140,7 @@
   outline-color: white;
 }
 #units small {
-  font:
-    12px Mono,
-    monospace;
+  font: 12px var(--code);
 }
 .wires {
   width: 100%;

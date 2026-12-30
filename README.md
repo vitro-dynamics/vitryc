@@ -68,7 +68,7 @@ Use fresh output folders. The first command records original, unchanged, edited 
 
 ## Neural Lab
 
-Open **Neural Lab** from Studio or build the offline kit with `make neural-lab`. **Quick test** is a browser simulation. **Canvas** can run paired interventions on local open weights with a separately registered checkpoint. **Results** separates discovery, replication, controls and changes outside the selected blocks. Closed model APIs do not expose these activations.
+Open **Neural Lab** from Studio or build the offline kit with `make neural-lab`. The offline page opens on **Results**, with the two recorded checkpoint studies. **Simulations** contains separate teaching examples. **Canvas** can run paired interventions on local open weights with a separately registered checkpoint. **Results** separates discovery, replication, controls and changes outside the selected blocks. Closed model APIs do not expose these activations.
 
 On pinned Qwen3-14B, blocks 16–23 reproduced the historical exchange on all 24 target directions. The default transfer study also moved all 24, **but failed two controls**. The latter is not a pass. Compare both under **Results** or audit the saved scores locally.
 

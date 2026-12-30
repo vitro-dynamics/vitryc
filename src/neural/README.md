@@ -6,7 +6,7 @@ Private research preview for authorized evaluation. Run in the extracted directo
 
 ## Validate a recorded exchange
 
-**Results → Recorded runs** compares two pinned Qwen3-14B measurements. Select **Inspect prompts** to see each pair. **Quick test** is a simulation; it never counts as a checkpoint result. Results from a new graph stay separate from these records.
+Studio and the offline file open on **Results**. The connected runner opens on **Canvas**. **Results → Recorded runs** compares two pinned Qwen3-14B measurements. Select **Inspect prompts** to see each pair. **Quick test** is a simulation; it never counts as a checkpoint result. Results from a new graph stay separate from these records.
 
 The input changes only `hold` to `denial` in a reminder. The correct decision does not change. On each target one wording produces an error. We exchanged attention keys and values for that token in decoder blocks **16–23** (zero-based), not model weights. Both label directions must move as predicted. All controls must remain correct and exchanging the other 32 blocks must leave every decision alone. Identity and full swaps must also pass the endpoint checks. Transferring the error is not fixing it.
 

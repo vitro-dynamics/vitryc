@@ -79,6 +79,33 @@ const tabs = {
     "Compare both panels for each intervention. Results apply only to the tested pairs and model.",
   ],
 } as const;
+const menuOpener = document.querySelector<HTMLButtonElement>(".opener")!;
+const closer = document.querySelector<HTMLButtonElement>(".closer")!;
+const shade = document.querySelector<HTMLButtonElement>(".shade")!;
+function menu(open: boolean) {
+  el("lab-shell").classList.toggle("open", open);
+  menuOpener.setAttribute("aria-expanded", String(open));
+  el("lab-stage").inert = open;
+  if (open) closer.focus();
+  else menuOpener.focus();
+}
+menuOpener.onclick = () => menu(true);
+closer.onclick = shade.onclick = () => menu(false);
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && el("lab-shell").classList.contains("open")) menu(false);
+});
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 900 && el("lab-shell").classList.contains("open")) menu(false);
+});
+function locationChanged(tab: string) {
+  set("lab-location", tab);
+  document.title = tab + " · Vitryc Neural Lab";
+  if (el("lab-shell").classList.contains("open")) {
+    menu(false);
+    el("main").focus({ preventScroll: true });
+  }
+  window.scrollTo(0, 0);
+}
 function openTab(tab: keyof typeof tabs) {
   for (const [id, [page]] of Object.entries(tabs)) {
     el(page).hidden = tab !== id;
@@ -87,6 +114,7 @@ function openTab(tab: keyof typeof tabs) {
   showQuick(false);
   button("runGraph").hidden = tab !== "canvasTab";
   set("mode", tabs[tab][1]);
+  locationChanged(tabs[tab][1]);
   set("intro", tabs[tab][2]);
   set("feedback", "");
   if (tab === "canvasTab") canvasLab.refresh();
@@ -104,6 +132,7 @@ for (const tab of Object.keys(tabs) as (keyof typeof tabs)[])
 
 function showQuick(on: boolean) {
   el("quick").hidden = !on;
+  if (on) locationChanged("Quick test");
   button("quickTab").setAttribute("aria-pressed", String(on));
   el("workbench").hidden = on;
   if (on)
@@ -115,7 +144,6 @@ if (!freshDemo) set("q-lab-label", "Return to Canvas");
 button("quickTab").onclick = () => showQuick(true);
 button("goCanvas").onclick = button("q-lab").onclick = () => {
   button("canvasTab").click();
-  button("canvasTab").focus();
+  el("main").focus({ preventScroll: true });
 };
-openTab("canvasTab");
-showQuick(freshDemo);
+openTab(freshDemo ? "resultsTab" : "canvasTab");

@@ -116,11 +116,13 @@ export function buildNeural(root) {
     "<body>",
     () => `<body><div hidden>${bank}<pre>${notices}</pre></div>`,
   );
-  const css = ["style", ...parts]
-    .map((p) => source(p + ".css"))
+  const css = [
+    ...["base", "shell", "responsive"].map((p) => read("src/styles/" + p + ".css")),
+    ...["style", ...parts].map((p) => source(p + ".css")),
+  ]
     .join("\n")
     .replace(
-      /url\(([\w-]+\.woff2)\)/g,
+      /url\(\/?([\w-]+\.woff2)\)/g,
       (_, font) =>
         "url(data:font/woff2;base64," +
         readFileSync(join(root, "fonts", font)).toString("base64") +

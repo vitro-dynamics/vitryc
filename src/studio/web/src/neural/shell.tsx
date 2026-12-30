@@ -15,63 +15,45 @@ import {
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader } from "../components/ui/card";
 import { UiBadge } from "../components/ui/badge";
+import { RailBrand, Topbar } from "../shared/chrome";
 
 // This tree is rendered once at build time. The offline lab owns the DOM
 // after that, including the contents of the per-run template.
 function Navigation() {
   return (
-    <header>
-      <div className="bar">
-        <div className="brand">
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <defs>
-              <pattern
-                id="mesh"
-                width="4"
-                height="4"
-                patternUnits="userSpaceOnUse"
-              >
-                <circle cx="2" cy="2" r=".8" fill="#67645c" />
-              </pattern>
-            </defs>
-            <rect width="36" height="36" rx="7" />
-            <rect x="4" y="4" width="28" height="28" fill="url(#mesh)" />
-            <path
-              d="M6 10L18 26 30 10M10 10L18 21 26 10"
-              fill="none"
-              stroke="#ff670d"
-              strokeWidth="2.3"
-              strokeDasharray="2 2.8"
-            />
-          </svg>
-          VITRYC <span>Neural Lab</span>
-        </div>
-        <nav aria-label="Experiments">
-          <Button variant="ghost" id="quickTab">
-            <Zap />
-            Quick test
-          </Button>
-          <Button variant="ghost" id="canvasTab">
-            <Workflow />
-            Canvas
-          </Button>
-          <Button variant="ghost" id="playground">
-            <FlaskConical />
-            Playground
-          </Button>
-          <Button variant="ghost" id="prompts" aria-label="Prompt designer">
-            <TextCursorInput />
-            Prompts
-          </Button>
-          <Button variant="ghost" id="resultsTab">
-            <ChartColumn />
-            Results
-            <span id="runCount" hidden />
-          </Button>
-        </nav>
-        <UiBadge id="localStatus">Offline</UiBadge>
+    <aside className="rail" id="rail">
+      <RailBrand surface="Neural Lab" />
+      <nav aria-label="Experiments">
+        <button id="resultsTab">
+          <ChartColumn />
+          Results
+          <span id="runCount" hidden />
+        </button>
+        <button id="prompts" aria-label="Prompt designer">
+          <TextCursorInput />
+          Prompts
+        </button>
+        <button id="canvasTab">
+          <Workflow />
+          Canvas
+        </button>
+      </nav>
+      <nav aria-label="Simulations">
+        <h2>Simulations</h2>
+        <button id="quickTab">
+          <Zap />
+          Quick test
+        </button>
+        <button id="playground">
+          <FlaskConical />
+          Playground
+        </button>
+      </nav>
+      <div className="aside-tools">
+        <h2>Research preview</h2>
+        <p className="minor">Local checkpoints only. Studio traces and API credentials stay separate.</p>
       </div>
-    </header>
+    </aside>
   );
 }
 
@@ -274,39 +256,46 @@ function Results({ records }: Records) {
 
 export function Shell({ records }: Records) {
   return (
-    <>
+    <div className="shell" id="lab-shell">
       <Navigation />
-      <main>
-        <QuickTest />
-        <div id="workbench" hidden>
-          <div id="feedback" role="status" />
-          <div className="top page-title">
-            <div>
-              <h1 id="mode" />
-              <p id="intro" />
+      <button className="shade" aria-label="Close menu" tabIndex={-1} />
+      <div className="stage" id="lab-stage">
+        <Topbar>
+          <div className="lab-location"><span>Neural Lab</span> / <strong id="lab-location" /></div>
+          <span className="sync" id="localStatus" role="status">Offline</span>
+        </Topbar>
+        <main id="main" tabIndex={-1}>
+          <QuickTest />
+          <div id="workbench" hidden>
+            <div id="feedback" role="status" />
+            <div className="top page-title">
+              <div>
+                <h1 id="mode" />
+                <p id="intro" />
+              </div>
+              <Button id="runGraph" variant="primary" disabled>
+                <Play />
+                Run graph
+              </Button>
             </div>
-            <Button id="runGraph" variant="primary" disabled>
-              <Play />
-              Run graph
-            </Button>
+            <div id="canvasPage">CANVAS_BODY</div>
+            <div id="bench" hidden>
+              BENCH_BODY
+            </div>
+            <div id="designer" hidden>
+              PANEL_BODY
+            </div>
+            <Results records={records} />
           </div>
-          <div id="canvasPage">CANVAS_BODY</div>
-          <div id="bench" hidden>
-            BENCH_BODY
-          </div>
-          <div id="designer" hidden>
-            PANEL_BODY
-          </div>
-          <Results records={records} />
-        </div>
-        <footer>
-          <span>Vitro Dynamics Limited · Research preview</span>
-          <span>
-            A swap tests one intervention, not a model’s reasoning or the truth
-            of its answer.
-          </span>
-        </footer>
-      </main>
-    </>
+          <footer>
+            <span>Vitro Dynamics Limited · Research preview</span>
+            <span>
+              A swap tests one intervention, not a model’s reasoning or the truth
+              of its answer.
+            </span>
+          </footer>
+        </main>
+      </div>
+    </div>
   );
 }

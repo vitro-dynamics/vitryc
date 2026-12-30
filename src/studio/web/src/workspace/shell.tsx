@@ -19,7 +19,8 @@ import {
 import { ImportView } from "../connect/intake";
 import { showTools, OfflineTools } from "../connect/tools";
 import { access, type Me, type Project } from "../client/types";
-import { Empty, Icon, Logo, type IconName } from "../shared/ui";
+import { Empty, Icon, type IconName } from "../shared/ui";
+import { RailBrand, Topbar } from "../shared/chrome";
 import { WorkspaceProvider, type Workspace } from "./context";
 
 import { useRevision } from "./revision";
@@ -170,18 +171,7 @@ export function Shell({
       </a>
       <div className={menu ? "shell open" : "shell"}>
         <aside className="rail" id="rail">
-          <div className="brand">
-            <Logo />
-            <strong>VITRYC</strong>
-            <span>/ Studio</span>
-            <button
-              className="square closer"
-              onClick={() => setMenu(false)}
-              aria-label="Close menu"
-            >
-              <Icon name="close" />
-            </button>
-          </div>
+          <RailBrand surface="Studio" close={() => setMenu(false)} />
           <div className="switcher">
             <label htmlFor="project">Project</label>
             <select
@@ -268,16 +258,7 @@ export function Shell({
           onClick={() => setMenu(false)}
         />
         <div className="stage">
-          <header className="topbar">
-            <button
-              className="square opener"
-              aria-label="Open menu"
-              aria-expanded={menu}
-              aria-controls="rail"
-              onClick={() => setMenu(true)}
-            >
-              <Icon name="menu" />
-            </button>
+          <Topbar expanded={menu} open={() => setMenu(true)}>
             {can.read ? <Search items={items} /> : <span />}
             {can.read && (
               <span
@@ -300,7 +281,7 @@ export function Shell({
                       : "Live"}
               </span>
             )}
-          </header>
+          </Topbar>
           <main id="main" ref={main} tabIndex={-1}>
             {revision === null && link && can.read && view !== "connect" ? (
               <Empty

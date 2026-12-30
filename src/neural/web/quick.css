@@ -1,9 +1,5 @@
-#quick {
-  margin-top: clamp(18px, 2.8vw, 40px);
-}
 #quick h1 {
   margin: 10px 0;
-  font-size: clamp(29px, 3.6vw, 45px);
   text-wrap: balance;
 }
 #quick .q-lede {
@@ -21,9 +17,7 @@
 }
 .q-kicker,
 .q-pair small {
-  font:
-    500 11px/1.45 Mono,
-    monospace;
+  font: 500 11px/1.45 var(--code);
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }
@@ -124,9 +118,7 @@
   background: transparent;
   color: #f5f7ed;
   border: none;
-  font:
-    550 16px Mono,
-    monospace;
+  font: 550 16px var(--code);
   min-height: 50px;
 }
 #q-channels button:before {
@@ -182,7 +174,7 @@
 }
 #q-result {
   background: var(--paper);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 15px;
   margin-top: 18px;
   font-size: 14px;
@@ -236,7 +228,7 @@
   color: var(--dim);
   font-size: 14px;
 }
-@media (max-width: 840px) {
+@media (max-width: 840px), (min-width: 901px) and (max-width: 1090px) {
   .q-work {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

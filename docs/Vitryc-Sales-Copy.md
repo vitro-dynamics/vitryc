@@ -82,7 +82,7 @@ If you lead an agent team, what’s the one read you’d want to change? We’re
 
 Maya,
 
-Here’s the [two-page brief](Vitryc-Sales-Brochure.pdf) from our walkthrough. The distinction worth sharing with your reviewers: the first fork showed a refund **attempt**. The second reached **approved** because we supplied a mock response. Neither fork issued a refund.
+Here’s the [two-page brief](Vitryc-Sales-Brochure.pdf). The Studio walkthrough shows a blocked refund **attempt**. The separate Python SDK example goes one step further: a second fork finishes with **approved** because we supply a mock response. Neither example issues a refund.
 
 For your returns queue, I’d pick one handoff the team disagrees about. Could you bring a fictional order, the two policy excerpts and the action your policy owner expects? Please leave customer data, credentials and production traces out of the example.
 

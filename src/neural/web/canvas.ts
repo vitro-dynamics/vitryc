@@ -946,6 +946,7 @@ function initCanvas() {
         pins = info.pins;
         online = true;
         set("localStatus", "Local runner");
+        el("localStatus").classList.add("connected");
         set("runnerState", "Local runner connected");
         set(
           "jobState",

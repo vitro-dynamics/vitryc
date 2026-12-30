@@ -14,7 +14,7 @@ From the checkout with Studio dependencies installed (`make setup`):
 
 Open the local URL printed by the command. Use `--port 0` to pick a free port. With an empty SQLite store, Studio seeds the guided `release-check` agent and registers an editable copy. [Fork and recheck the stale registry read](../README.md#first-investigation). Restarting with a populated database reopens its traces and creates a new editable copy. Keep edits you want to reuse. The MCP command requires the optional integration dependencies.
 
-For the refund investigation in the films, use `.venv/bin/vitryc studio --db .vitryc/walkthrough.sqlite3` with a new database. The films and field guide show the prior interface; Neural Lab now has a separate **Results** tab. See [the current guide](../src/neural/README.md).
+For the refund investigation in the films, use `.venv/bin/vitryc studio --db .vitryc/walkthrough.sqlite3` with a new database. The walkthrough and field guide show **Neural Lab → Results**, including the failed transfer controls. These are saved checkpoint measurements. The separate **Simulations** section does not run a model. See [the current guide](../src/neural/README.md).
 
 ## 2. Docker Compose Stacks (No Host Python/Node Required)
 

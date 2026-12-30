@@ -110,9 +110,7 @@
   height: 34px;
   flex: none;
   color: #ff955d;
-  font:
-    500 12px/1 Mono,
-    monospace;
+  font: 500 12px/1 var(--code);
 }
 #graph .g-grip {
   display: grid;
@@ -216,9 +214,7 @@
   border-radius: 50%;
   background: #161815;
   color: #ffb48f;
-  font:
-    500 16px/1 Mono,
-    monospace;
+  font: 500 16px/1 var(--code);
   text-decoration: none;
 }
 #graph .g-cut:hover,
@@ -252,9 +248,7 @@
   border-top: 1px solid #3b3e37;
   background: #161815;
   color: #bec1b8;
-  font:
-    12px/1.6 Mono,
-    monospace;
+  font: 12px/1.6 var(--code);
 }
 @media (prefers-reduced-motion: reduce) {
   #graph .g-line.g-active {
