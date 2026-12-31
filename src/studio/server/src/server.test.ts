@@ -633,26 +633,46 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     assert.equal(typeof providersJson.github, "boolean");
     assert.equal(typeof providersJson.microsoft, "boolean");
 
-    // Verify Better Auth Organization Team Management (list members, invite, revoke)
+    // Verify Better Auth Organization Team Management (owner RBAC, invite, resend, last-owner guard, revoke)
     const teamBefore = (await (
       await fetch(`${baseUrl}/api/auth/graphql`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Cookie: cookieHeader },
         body: JSON.stringify({
-          query: "{ organizationTeam { organizationId members { email role } invitations { id } } }",
+          query:
+            "{ organizationTeam { organizationId organizationSlug currentUserRole canManageTeam members { id email role } invitations { id } } }",
         }),
       })
     ).json()) as {
       data: {
         organizationTeam: {
           organizationId: string;
-          members: Array<{ email: string; role: string }>;
+          organizationSlug: string;
+          currentUserRole: string;
+          canManageTeam: boolean;
+          members: Array<{ id: string; email: string; role: string }>;
           invitations: Array<{ id: string }>;
         };
       };
     };
+    assert.equal(teamBefore.data.organizationTeam.currentUserRole, "owner");
+    assert.equal(teamBefore.data.organizationTeam.canManageTeam, true);
     assert.equal(teamBefore.data.organizationTeam.members.length, 1);
     assert.equal(teamBefore.data.organizationTeam.members[0]?.email, "maya@acme.ai");
+
+    // Demoting the sole remaining Owner must be blocked cleanly
+    const soleOwnerDemote = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query:
+            "mutation($id: ID!) { updateOrganizationMemberRole(memberId: $id, role: \"member\") }",
+          variables: { id: teamBefore.data.organizationTeam.members[0]!.id },
+        }),
+      })
+    ).json()) as { errors?: Array<{ message: string }> };
+    assert.ok((soleOwnerDemote.errors?.length ?? 0) > 0, "Must block demoting the last Owner");
 
     const invited = (await (
       await fetch(`${baseUrl}/api/auth/graphql`, {
@@ -672,13 +692,34 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     assert.equal(invited.data.inviteOrganizationMember.role, "admin");
     assert.ok(invited.data.inviteOrganizationMember.inviteUrl.includes("invite="));
 
+    const resent = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query:
+            "mutation($id: ID!) { resendOrganizationInvitation(invitationId: $id) { id email role inviteUrl } }",
+          variables: { id: invited.data.inviteOrganizationMember.id },
+        }),
+      })
+    ).json()) as {
+      data: {
+        resendOrganizationInvitation: { id: string; email: string; role: string; inviteUrl: string };
+      };
+    };
+    assert.equal(resent.data.resendOrganizationInvitation.email, "teammate@acme.ai");
+    assert.notEqual(
+      resent.data.resendOrganizationInvitation.id,
+      invited.data.inviteOrganizationMember.id,
+    );
+
     const revoked = (await (
       await fetch(`${baseUrl}/api/auth/graphql`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Cookie: cookieHeader },
         body: JSON.stringify({
           query: "mutation($id: ID!) { cancelOrganizationInvitation(invitationId: $id) }",
-          variables: { id: invited.data.inviteOrganizationMember.id },
+          variables: { id: resent.data.resendOrganizationInvitation.id },
         }),
       })
     ).json()) as { data: { cancelOrganizationInvitation: boolean } };
@@ -776,6 +817,46 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
       headers: { Cookie: cookieB },
     });
     assert.equal(orgBDetail.status, 404);
+
+    // Regression: Exact Studio Web DevTools queries (ExecutionRun.recordReview + Query.differential)
+    const runDetailRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `query Run($id: ID!) { run(id: $id) { recordReview { state origin source revision coverage witness corroboration prevention { status case arm change cases trials } field op claim fact reason reference verdict at known canonical } id name mode status parent_run_id forked_from_span_id evidence_status started_at latency_ms input_tokens output_tokens span_count decisionJson evidenceJson overridesJson spans { id seq parent_id name kind effect status model error input_tokens output_tokens latency_ms replayed_from_span_id overridden inputJson outputJson contextJson } } }`,
+        variables: { id: orgARunId },
+      }),
+    });
+    assert.equal(runDetailRes.status, 200);
+    const runDetailJson = (await runDetailRes.json()) as {
+      errors?: Array<{ message: string }>;
+      data?: { run?: { id: string; recordReview: unknown; spans: Array<{ name: string }> } };
+    };
+    assert.equal(runDetailJson.errors, undefined, `Unexpected GraphQL errors: ${JSON.stringify(runDetailJson.errors)}`);
+    assert.equal(runDetailJson.data?.run?.id, orgARunId);
+    assert.equal(runDetailJson.data?.run?.recordReview, null);
+    assert.ok((runDetailJson.data?.run?.spans.length ?? 0) > 0);
+
+    const diffRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `query CompareSupport($id: ID!, $branches: [ID!]!, $at: Int, $known: Int) {
+          differential(runId: $id, branches: $branches, at: $at, known: $known) {
+            runnable models sources { name at seen } question { subject contract positive negative at known }
+            reference { status target failed missing } runs { run decision support measured changed { decision support path } }
+          }
+        }`,
+        variables: { id: orgARunId, branches: [] },
+      }),
+    });
+    assert.equal(diffRes.status, 200);
+    const diffJson = (await diffRes.json()) as {
+      errors?: Array<{ message: string }>;
+      data?: { differential: unknown };
+    };
+    assert.equal(diffJson.errors, undefined, `Unexpected differential errors: ${JSON.stringify(diffJson.errors)}`);
+    assert.equal(diffJson.data?.differential, null);
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

@@ -1,7 +1,7 @@
 import {
   Activity,
   BrainCircuit,
-  CornerDownLeft,
+  Clock,
   Database,
   FolderKanban,
   LayoutDashboard,
@@ -11,31 +11,40 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  SearchModal,
+  SearchModalEmpty,
+  SearchModalGroups,
+  SearchModalInput,
+  SearchModalShortcut,
+  SearchModalTags,
+  useRecentSearches,
+  type SearchResult,
+  type SearchResultGroup,
+  type SearchTag,
+} from "@/components/ui/search-modal";
 import type { Item } from "../client/types";
 import { kindLabel } from "../shared/format";
 import { useStudioNavigate, type View } from "../workspace/hooks";
 
-type SearchHit =
+type StudioEntry =
   | {
       kind: "view";
       id: string;
+      scope: "pages" | "connect";
       title: string;
-      subtitle: string;
+      meta: string;
       view: Exclude<View, "case">;
       icon: typeof LayoutDashboard;
+      shortcut?: string;
     }
   | {
       kind: "case";
       id: string;
+      scope: "cases";
       title: string;
-      subtitle: string;
+      meta: string;
       status: Item["status"];
       caseId: string;
     };
@@ -54,7 +63,9 @@ export function StudioSearchModal({
   const navigate = useStudioNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
+  const [scope, setScope] = useState<string | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [recent, remember] = useRecentSearches(`vitryc.studio.recent.${projectId}`, 5);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -70,7 +81,8 @@ export function StudioSearchModal({
         !event.altKey &&
         !(
           event.target instanceof HTMLElement &&
-          ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)
+          (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) ||
+            event.target.isContentEditable)
         )
       ) {
         event.preventDefault();
@@ -81,31 +93,44 @@ export function StudioSearchModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const navHits = useMemo<SearchHit[]>(() => {
-    const candidates: Array<Extract<SearchHit, { kind: "view" }>> = [
+  const tags = useMemo<SearchTag[]>(
+    () => [
+      { id: "cases", label: "Cases", icon: <FolderKanban className="size-3.5" /> },
+      { id: "pages", label: "Pages", icon: <LayoutDashboard className="size-3.5" /> },
+      { id: "connect", label: "Connect", icon: <Plug className="size-3.5" /> },
+    ],
+    [],
+  );
+
+  const navEntries = useMemo<Array<Extract<StudioEntry, { kind: "view" }>>>(() => {
+    const candidates: Array<Extract<StudioEntry, { kind: "view" }>> = [
       {
         kind: "view",
-        id: "nav-overview",
+        id: "view-overview",
+        scope: "pages",
         title: "Overview",
-        subtitle: "Workspace verdict summary and recent activity",
+        meta: "Workspace verdict summary and recent activity",
         view: "overview",
         icon: LayoutDashboard,
       },
       {
         kind: "view",
-        id: "nav-devtools",
+        id: "view-devtools",
+        scope: "pages",
         title: "DevTools",
-        subtitle: "Controlled experiments, 0-write replay & Auto-Localize",
+        meta: "Controlled experiments, 0-write replay & Auto-Localize",
         view: "devtools",
         icon: Terminal,
+        shortcut: "D",
       },
       ...(openWeightConnected
         ? [
             {
               kind: "view" as const,
-              id: "nav-neural",
+              id: "view-neural",
+              scope: "pages" as const,
               title: "Neural Lab",
-              subtitle: "Open-weight interpretability canvas & patching",
+              meta: "Open-weight interpretability canvas & patching",
               view: "neural" as const,
               icon: BrainCircuit,
             },
@@ -113,41 +138,47 @@ export function StudioSearchModal({
         : []),
       {
         kind: "view",
-        id: "nav-cases",
+        id: "view-cases",
+        scope: "pages",
         title: "Cases",
-        subtitle: "Policy playbacks and captured agent runs",
+        meta: "Policy playbacks and captured agent runs",
         view: "cases",
         icon: FolderKanban,
       },
       {
         kind: "view",
-        id: "nav-activity",
+        id: "view-activity",
+        scope: "pages",
         title: "Activity",
-        subtitle: "Timeline of imports, notes, and dispositions",
+        meta: "Timeline of imports, notes, and dispositions",
         view: "activity",
         icon: Activity,
       },
       {
         kind: "view",
-        id: "nav-import",
+        id: "view-import",
+        scope: "pages",
         title: "Import",
-        subtitle: "Upload JSON captures or policy playback files",
+        meta: "Upload JSON captures or policy playback files",
         view: "import",
         icon: Upload,
+        shortcut: "I",
       },
       {
         kind: "view",
-        id: "nav-database",
+        id: "view-database",
+        scope: "connect",
         title: "Database",
-        subtitle: "PostgreSQL 17 storage, Electric sync & DSN tester",
+        meta: "PostgreSQL 17 storage, Electric sync & DSN tester",
         view: "database",
         icon: Database,
       },
       {
         kind: "view",
-        id: "nav-connect",
+        id: "view-connect",
+        scope: "connect",
         title: "Connect",
-        subtitle: "GitHub App CI, open-weight models, API keys, billing & team",
+        meta: "GitHub App CI, open-weight models, API keys, billing & team",
         view: "connect",
         icon: Plug,
       },
@@ -155,185 +186,222 @@ export function StudioSearchModal({
     return candidates.filter((c) => allowed[c.view]);
   }, [allowed, openWeightConnected]);
 
-  const results = useMemo<SearchHit[]>(() => {
-    const q = query.trim().toLowerCase();
-    const matchedViews = q
-      ? navHits.filter(
-          (v) =>
-            v.title.toLowerCase().includes(q) ||
-            v.subtitle.toLowerCase().includes(q),
-        )
-      : navHits;
-
-    const matchedCases: SearchHit[] = items
-      .filter((item) => {
-        if (!q) return true;
-        return (
-          item.title.toLowerCase().includes(q) ||
-          item.run.toLowerCase().includes(q) ||
-          item.source.toLowerCase().includes(q) ||
-          item.status.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, q ? 10 : 5)
-      .map((item) => ({
+  const entryMap = useMemo(() => {
+    const map = new Map<string, StudioEntry>();
+    for (const v of navEntries) map.set(v.id, v);
+    for (const item of items) {
+      map.set(`case-${item.id}`, {
         kind: "case",
         id: `case-${item.id}`,
+        scope: "cases",
         title: item.title,
-        subtitle: `${kindLabel[item.kind]} · ${item.run} · ${item.source}`,
+        meta: `${kindLabel[item.kind]} · ${item.run} · ${item.source}`,
         status: item.status,
         caseId: item.id,
-      }));
+      });
+    }
+    return map;
+  }, [items, navEntries]);
 
-    return [...matchedCases, ...matchedViews];
-  }, [items, navHits, query]);
+  const groups = useMemo<SearchResultGroup[]>(() => {
+    const q = query.trim().toLowerCase();
+    const out: SearchResultGroup[] = [];
+
+    if (!q && !scope && recent.length > 0) {
+      const recentRows: SearchResult[] = recent
+        .filter((r) => entryMap.has(r.id))
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          meta: r.meta ?? undefined,
+          leading: <Clock className="size-4" aria-hidden="true" />,
+        }));
+      if (recentRows.length > 0) {
+        out.push({ id: "recent", heading: "Recent", results: recentRows });
+      }
+    }
+
+    if (!scope || scope === "cases") {
+      const matchedCases: SearchResult[] = items
+        .filter((item) => {
+          if (!q) return true;
+          return (
+            item.title.toLowerCase().includes(q) ||
+            item.run.toLowerCase().includes(q) ||
+            item.source.toLowerCase().includes(q) ||
+            item.status.toLowerCase().includes(q)
+          );
+        })
+        .slice(0, q || scope === "cases" ? 12 : 4)
+        .map((item) => ({
+          id: `case-${item.id}`,
+          title: item.title,
+          meta: `${kindLabel[item.kind]} · ${item.run} · ${item.source}`,
+          chip: item.status,
+          leading: <i className={`dot ${item.status}`} aria-hidden="true" />,
+        }));
+      if (matchedCases.length > 0) {
+        out.push({ id: "cases", heading: "Cases", results: matchedCases });
+      }
+    }
+
+    if (!scope || scope === "pages" || scope === "connect") {
+      const matchedPages: SearchResult[] = navEntries
+        .filter((entry) => {
+          if (scope && entry.scope !== scope) return false;
+          if (!q) return true;
+          return (
+            entry.title.toLowerCase().includes(q) ||
+            entry.meta.toLowerCase().includes(q)
+          );
+        })
+        .map((entry) => ({
+          id: entry.id,
+          title: entry.title,
+          meta: entry.meta,
+          leading: <entry.icon className="size-4" aria-hidden="true" />,
+          shortcut: entry.shortcut,
+        }));
+      if (matchedPages.length > 0) {
+        out.push({
+          id: scope === "connect" ? "connect" : "pages",
+          heading: scope === "connect" ? "Connect & Infra" : "Pages",
+          results: matchedPages,
+        });
+      }
+    }
+
+    return out;
+  }, [entryMap, items, navEntries, query, recent, scope]);
+
+  const flatRows = useMemo(
+    () =>
+      groups.flatMap((group) =>
+        group.results.map((result) => ({
+          key: `${group.id}:${result.id}`,
+          result,
+          group,
+        })),
+      ),
+    [groups],
+  );
+
+  const effectiveActiveKey =
+    activeKey && flatRows.some((r) => r.key === activeKey)
+      ? activeKey
+      : (flatRows[0]?.key ?? null);
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
       setQuery("");
-      setSelected(0);
+      setScope(null);
+      setActiveKey(null);
     }
   };
 
-  const selectHit = (hit: SearchHit) => {
+  const selectResult = (result: SearchResult, group: SearchResultGroup) => {
+    const entry = entryMap.get(result.id);
+    if (!entry) return;
+    remember({
+      id: entry.id,
+      group: group.id,
+      title: entry.title,
+      meta: entry.meta,
+    });
     handleOpenChange(false);
-    if (hit.kind === "case") {
-      navigate.go(projectId, "case", hit.caseId);
+    if (entry.kind === "case") {
+      navigate.go(projectId, "case", entry.caseId);
     } else {
-      navigate.go(projectId, hit.view);
+      navigate.go(projectId, entry.view);
+    }
+  };
+
+  const handleKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (event) => {
+    if (flatRows.length === 0) return;
+    const currentIndex = Math.max(
+      0,
+      flatRows.findIndex((row) => row.key === effectiveActiveKey),
+    );
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = flatRows[(currentIndex + 1) % flatRows.length];
+      if (next) setActiveKey(next.key);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const prev = flatRows[(currentIndex - 1 + flatRows.length) % flatRows.length];
+      if (prev) setActiveKey(prev.key);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = flatRows[currentIndex];
+      if (target) selectResult(target.result, target.group);
     }
   };
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        onClick={() => setOpen(true)}
+        variant="outline"
+        size="sm"
         aria-label="Search Studio (Command K)"
-        className="inline-flex h-8 w-full max-w-xs items-center justify-between gap-3 border border-border bg-card px-3 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+        data-testid="header-search-trigger"
+        onClick={() => setOpen(true)}
+        className="hidden h-9 w-56 justify-start gap-2 border-border bg-muted/40 px-3 font-normal text-muted-foreground hover:border-primary hover:bg-card hover:text-foreground sm:inline-flex"
       >
-        <span className="inline-flex min-w-0 items-center gap-2 truncate">
-          <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">Search cases, pages…</span>
-        </span>
-        <kbd className="hidden shrink-0 border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
-          ⌘K
-        </kbd>
-      </button>
+        <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <span className="truncate text-xs">Search</span>
+        <SearchModalShortcut>⌘K</SearchModalShortcut>
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="Search Studio (Command K)"
+        onClick={() => setOpen(true)}
+        className="size-9 sm:hidden"
+      >
+        <Search className="size-4 text-primary" aria-hidden="true" />
+      </Button>
 
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent
-          showCloseButton={false}
-          className="top-[14vh] max-w-xl translate-y-0 gap-0 border-border bg-card p-0"
-        >
-          <DialogHeader className="sr-only">
-            <DialogTitle>Search Vitryc Studio</DialogTitle>
-            <DialogDescription>
-              Jump to a recorded case, policy playback, or Studio section.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-            <Search className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <input
-              type="search"
-              autoFocus
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setSelected(0);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowDown" && results.length > 0) {
-                  event.preventDefault();
-                  setSelected((i) => (i + 1) % results.length);
-                } else if (event.key === "ArrowUp" && results.length > 0) {
-                  event.preventDefault();
-                  setSelected((i) => (i - 1 + results.length) % results.length);
-                } else if (event.key === "Enter" && results[selected]) {
-                  event.preventDefault();
-                  selectHit(results[selected]!);
-                }
-              }}
-              placeholder="Search cases, runs, or jump to any Studio page…"
-              aria-label="Search Studio"
-              className="w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <kbd className="shrink-0 border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              ESC
-            </kbd>
-          </div>
-
-          <div className="max-h-[55vh] overflow-y-auto p-2">
-            {results.length === 0 ? (
-              <p className="px-3 py-8 text-center font-mono text-xs text-muted-foreground">
-                No matching cases or pages for &ldquo;{query}&rdquo;.
-              </p>
-            ) : (
-              <ul role="listbox" aria-label="Search results" className="space-y-0.5">
-                {results.map((hit, idx) => {
-                  const active = idx === selected;
-                  return (
-                    <li
-                      key={hit.id}
-                      role="option"
-                      aria-selected={active}
-                    >
-                      <button
-                        type="button"
-                        onMouseEnter={() => setSelected(idx)}
-                        onClick={() => selectHit(hit)}
-                        className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors ${
-                          active
-                            ? "bg-primary/10 text-foreground shadow-[inset_3px_0_0_var(--primary)]"
-                            : "text-foreground/85 hover:bg-muted"
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          {hit.kind === "view" ? (
-                            <hit.icon
-                              className={`size-4 shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`}
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <i
-                              className={`dot ${hit.status} shrink-0`}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
-                              {hit.title}
-                            </p>
-                            <p className="truncate font-mono text-[11px] text-muted-foreground">
-                              {hit.subtitle}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-                          {hit.kind === "case" ? hit.status : "Page"}
-                          {active && (
-                            <CornerDownLeft
-                              className="size-3 text-primary"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-border bg-muted/50 px-4 py-2 font-mono text-[10px] text-muted-foreground">
-            <span>↑↓ Navigate · ↵ Open</span>
-            <span>{items.length} indexed cases</span>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SearchModal
+        open={open}
+        onOpenChange={handleOpenChange}
+        title="Search Vitryc Studio"
+        description="Search recorded cases, executions, or jump to any Studio page."
+      >
+        <SearchModalInput
+          value={query}
+          onChange={(next) => {
+            setQuery(next);
+            setActiveKey(null);
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder="Search cases, runs, or jump to a Studio page…"
+          ariaLabel="Search Studio"
+        />
+        <SearchModalTags
+          tags={tags}
+          active={scope}
+          onToggle={(id) => {
+            setScope((prev) => (prev === id ? null : id));
+            setActiveKey(null);
+          }}
+        />
+        {flatRows.length === 0 ? (
+          <SearchModalEmpty
+            title="No matching results"
+            description={`Nothing in Studio matched “${query}”. Try another term or clear the scope filter.`}
+          />
+        ) : (
+          <SearchModalGroups
+            groups={groups}
+            activeKey={effectiveActiveKey}
+            onHover={setActiveKey}
+            onSelect={selectResult}
+          />
+        )}
+      </SearchModal>
     </>
   );
 }

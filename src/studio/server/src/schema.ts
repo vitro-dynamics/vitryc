@@ -20,7 +20,14 @@ import type { BillingPlan, OrgBillingState, PlanId, StudioBilling } from "./bill
 import type { CloudCaseStore } from "./cases.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
 import type { GitHubAppClient, GitHubAppStatus } from "./github_app.ts";
-import type { EngineComparison, EngineRun, EngineSpan, PythonEngineWorker } from "./worker.ts";
+import type {
+  EngineComparison,
+  EnginePreventionFinding,
+  EngineRecordReview,
+  EngineRun,
+  EngineSpan,
+  PythonEngineWorker,
+} from "./worker.ts";
 
 export interface StudioContext {
   project: string;
@@ -100,6 +107,176 @@ const ExecutionSpanType = builder.objectRef<EngineSpan>("ExecutionSpan").impleme
   }),
 });
 
+const PreventionFindingType = builder
+  .objectRef<EnginePreventionFinding>("PreventionFinding")
+  .implement({
+    description: "Historical panel prevention check associated with a record review.",
+    fields: (t) => ({
+      status: t.exposeString("status"),
+      case: t.exposeString("case"),
+      arm: t.exposeString("arm"),
+      change: t.exposeString("change"),
+      cases: t.exposeInt("cases"),
+      trials: t.exposeInt("trials"),
+    }),
+  });
+
+const RecordReviewType = builder.objectRef<EngineRecordReview>("RecordReview").implement({
+  description: "Operator-provisioned independent record review recomputed on the server.",
+  fields: (t) => ({
+    state: t.exposeString("state"),
+    origin: t.exposeString("origin", { nullable: true }),
+    source: t.exposeString("source", { nullable: true }),
+    field: t.exposeString("field", { nullable: true }),
+    op: t.exposeString("op", { nullable: true }),
+    witness: t.exposeString("witness", { nullable: true }),
+    corroboration: t.exposeString("corroboration", { nullable: true }),
+    prevention: t.field({
+      type: PreventionFindingType,
+      nullable: true,
+      resolve: (r) => r.prevention ?? null,
+    }),
+    revision: t.exposeString("revision", { nullable: true }),
+    coverage: t.exposeString("coverage", { nullable: true }),
+    claim: t.exposeString("claim", { nullable: true }),
+    fact: t.exposeString("fact", { nullable: true }),
+    reason: t.exposeString("reason", { nullable: true }),
+    reference: t.exposeString("reference", { nullable: true }),
+    verdict: t.exposeString("verdict", { nullable: true }),
+    at: t.exposeString("at", { nullable: true }),
+    known: t.exposeString("known", { nullable: true }),
+    canonical: t.exposeString("canonical", { nullable: true }),
+  }),
+});
+
+const EvidenceSourceType = builder
+  .objectRef<{ name: string; at: string; seen: string }>("EvidenceSource")
+  .implement({
+    fields: (t) => ({
+      name: t.exposeString("name"),
+      at: t.exposeString("at"),
+      seen: t.exposeString("seen"),
+    }),
+  });
+
+const ExperimentQuestionType = builder
+  .objectRef<{
+    subject: string;
+    contract: string;
+    positive: string;
+    negative: string;
+    at: number;
+    known: number;
+  }>("ExperimentQuestion")
+  .implement({
+    fields: (t) => ({
+      subject: t.exposeString("subject"),
+      contract: t.exposeString("contract"),
+      positive: t.exposeString("positive"),
+      negative: t.exposeString("negative"),
+      at: t.exposeInt("at"),
+      known: t.exposeInt("known"),
+    }),
+  });
+
+const ReferenceFindingType = builder
+  .objectRef<{
+    status: string;
+    contract_pin: string;
+    target: string;
+    failed: string[];
+    missing: string[];
+  }>("ReferenceFinding")
+  .implement({
+    fields: (t) => ({
+      status: t.exposeString("status"),
+      contract_pin: t.exposeString("contract_pin"),
+      target: t.exposeString("target"),
+      failed: t.exposeStringList("failed"),
+      missing: t.exposeStringList("missing"),
+    }),
+  });
+
+const ChangeAxesType = builder
+  .objectRef<{ decision: boolean | null; support: boolean | null; path: boolean | null }>(
+    "ChangeAxes",
+  )
+  .implement({
+    fields: (t) => ({
+      decision: t.exposeBoolean("decision", { nullable: true }),
+      support: t.exposeBoolean("support", { nullable: true }),
+      path: t.exposeBoolean("path", { nullable: true }),
+    }),
+  });
+
+const ExperimentRunType = builder
+  .objectRef<{
+    run: string;
+    decision: string | null;
+    support: string;
+    measured: boolean;
+    status: string;
+    replayed: number;
+    changed: { decision: boolean | null; support: boolean | null; path: boolean | null } | null;
+  }>("ExperimentRun")
+  .implement({
+    fields: (t) => ({
+      run: t.exposeID("run"),
+      decision: t.exposeString("decision", { nullable: true }),
+      support: t.exposeString("support"),
+      measured: t.exposeBoolean("measured"),
+      status: t.exposeString("status"),
+      replayed: t.exposeInt("replayed"),
+      changed: t.field({
+        type: ChangeAxesType,
+        nullable: true,
+        resolve: (r) => r.changed ?? null,
+      }),
+    }),
+  });
+
+const DifferentialType = builder
+  .objectRef<{
+    sources: Array<{ name: string; at: string; seen: string }>;
+    question: {
+      subject: string;
+      contract: string;
+      positive: string;
+      negative: string;
+      at: number;
+      known: number;
+    };
+    reference: {
+      status: string;
+      contract_pin: string;
+      target: string;
+      failed: string[];
+      missing: string[];
+    };
+    runs: Array<{
+      run: string;
+      decision: string | null;
+      support: string;
+      measured: boolean;
+      status: string;
+      replayed: number;
+      changed: { decision: boolean | null; support: boolean | null; path: boolean | null } | null;
+    }>;
+    models: string[];
+    runnable: boolean;
+  }>("Differential")
+  .implement({
+    description: "Independent differential support report when configured by the operator.",
+    fields: (t) => ({
+      sources: t.field({ type: [EvidenceSourceType], resolve: (d) => d.sources }),
+      question: t.field({ type: ExperimentQuestionType, resolve: (d) => d.question }),
+      reference: t.field({ type: ReferenceFindingType, resolve: (d) => d.reference }),
+      runs: t.field({ type: [ExperimentRunType], resolve: (d) => d.runs }),
+      models: t.exposeStringList("models"),
+      runnable: t.exposeBoolean("runnable"),
+    }),
+  });
+
 const ExecutionRunType = builder.objectRef<EngineRun>("ExecutionRun").implement({
   description: "Recorded agent execution or guarded forked replay captured by Vitryc.",
   fields: (t) => ({
@@ -119,6 +296,12 @@ const ExecutionRunType = builder.objectRef<EngineRun>("ExecutionRun").implement(
     decisionJson: t.exposeString("decisionJson", { nullable: true }),
     evidenceJson: t.exposeString("evidenceJson", { nullable: true }),
     overridesJson: t.exposeString("overridesJson", { nullable: true }),
+    recordReview: t.field({
+      type: RecordReviewType,
+      nullable: true,
+      description: "Independent operator-provisioned record review when configured for this run.",
+      resolve: (run) => run.recordReview ?? null,
+    }),
     spans: t.field({
       type: [ExecutionSpanType],
       resolve: (run) => run.spans,
@@ -368,10 +551,14 @@ const OrgInvitationType = builder
   });
 
 const OrgTeamType = builder.objectRef<OrgTeamSummary>("OrganizationTeam").implement({
-  description: "Members and pending invitations for the active Better Auth organization.",
+  description: "Members, current actor permissions, and pending invitations for the active Better Auth organization.",
   fields: (t) => ({
     organizationId: t.exposeID("organizationId"),
     organizationName: t.exposeString("organizationName"),
+    organizationSlug: t.exposeString("organizationSlug"),
+    currentUserId: t.exposeID("currentUserId", { nullable: true }),
+    currentUserRole: t.exposeString("currentUserRole"),
+    canManageTeam: t.exposeBoolean("canManageTeam"),
     members: t.field({ type: [OrgMemberType], resolve: (o) => o.members }),
     invitations: t.field({ type: [OrgInvitationType], resolve: (o) => o.invitations }),
   }),
@@ -601,8 +788,12 @@ builder.queryType({
     organizationTeam: t.field({
       type: OrgTeamType,
       nullable: true,
-      description: "Active Better Auth organization members and pending invitations.",
-      resolve: (_root, _args, ctx) => ctx.auth.getOrganizationTeam(ctx.req, ctx.identity),
+      description: "Active Better Auth organization members, role capabilities, and pending invitations.",
+      args: {
+        organization: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.getOrganizationTeam(ctx.req, ctx.identity, args.organization),
     }),
     runs: t.field({
       type: [ExecutionRunType],
@@ -625,6 +816,18 @@ builder.queryType({
           organizationId: resolveOrgScope(ctx),
           id: String(args.id),
         }),
+    }),
+    differential: t.field({
+      type: DifferentialType,
+      nullable: true,
+      description: "Null unless the recording matches an independent experiment question configured by the operator.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        branches: t.arg.idList({ required: false, defaultValue: [] }),
+        at: t.arg.int({ required: false }),
+        known: t.arg.int({ required: false }),
+      },
+      resolve: () => null,
     }),
     compareRuns: t.field({
       type: RunComparisonType,
@@ -673,13 +876,20 @@ builder.mutationType({
       args: {
         email: t.arg.string({ required: true }),
         role: t.arg.string({ required: false }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) => {
         const role =
           args.role === "owner" || args.role === "admin" || args.role === "member"
             ? args.role
             : "member";
-        return ctx.auth.inviteOrganizationMember(ctx.req, ctx.identity, args.email, role);
+        return ctx.auth.inviteOrganizationMember(
+          ctx.req,
+          ctx.identity,
+          args.email,
+          role,
+          args.organization,
+        );
       },
     }),
     updateOrganizationMemberRole: t.field({
@@ -688,6 +898,7 @@ builder.mutationType({
       args: {
         memberId: t.arg.id({ required: true }),
         role: t.arg.string({ required: true }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) => {
         if (args.role !== "owner" && args.role !== "admin" && args.role !== "member") {
@@ -698,6 +909,7 @@ builder.mutationType({
           ctx.identity,
           String(args.memberId),
           args.role,
+          args.organization,
         );
       },
     }),
@@ -706,9 +918,15 @@ builder.mutationType({
       description: "Remove a member from the active organization.",
       args: {
         memberIdOrEmail: t.arg.string({ required: true }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) =>
-        ctx.auth.removeOrganizationMember(ctx.req, ctx.identity, args.memberIdOrEmail),
+        ctx.auth.removeOrganizationMember(
+          ctx.req,
+          ctx.identity,
+          args.memberIdOrEmail,
+          args.organization,
+        ),
     }),
     cancelOrganizationInvitation: t.field({
       type: "Boolean",
@@ -718,6 +936,21 @@ builder.mutationType({
       },
       resolve: (_root, args, ctx) =>
         ctx.auth.cancelOrganizationInvitation(ctx.req, ctx.identity, String(args.invitationId)),
+    }),
+    resendOrganizationInvitation: t.field({
+      type: OrgInvitationType,
+      description: "Revoke and re-issue a pending invitation with a fresh expiry and shareable link.",
+      args: {
+        invitationId: t.arg.id({ required: true }),
+        organization: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.resendOrganizationInvitation(
+          ctx.req,
+          ctx.identity,
+          String(args.invitationId),
+          args.organization,
+        ),
     }),
     acceptOrganizationInvitation: t.field({
       type: "Boolean",

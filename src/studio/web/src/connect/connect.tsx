@@ -53,6 +53,7 @@ export function ConnectView() {
   const [customEndpoint, setCustomEndpoint] = useState(
     model?.endpointUrl ?? OPEN_WEIGHT_PRESETS[0]?.endpointUrl ?? "",
   );
+  const [hasCloudTeam, setHasCloudTeam] = useState(false);
 
   const setTab = (next: string) => {
     navigate.patchSearch(
@@ -519,8 +520,8 @@ jobs:
         {/* TAB 5: Team, Project Access & Reference */}
         <TabsContent value="access" className="connect-pane">
           <div className="connect-single">
-            <TeamManagementPanel />
-            {project.role === "owner" && <Members />}
+            <TeamManagementPanel onAvailability={setHasCloudTeam} />
+            {project.role === "owner" && !hasCloudTeam && <Members />}
             <section className="panel">
               <header>
                 <h2>

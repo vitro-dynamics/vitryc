@@ -284,9 +284,9 @@ export function BillingPanel() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {p.id === "team"
-                    ? "No hard limits during Free Beta — please be kind & mindful of shared resources"
+                    ? "No hard limits during Free Beta — be kind and mindful, don't be that guy"
                     : p.id === "enterprise"
-                      ? "Dedicated single-tenant VPC, SOC 2 Type II & custom SLA (in progress)"
+                      ? "Dedicated BYOC VPC via Northflank (AWS / GCP / Azure), private networking, PITR backups & SAML/OIDC SSO"
                       : "Unlimited local Docker Postgres 17 + Electric Studio (Apache-2.0)"}
                 </p>
               </div>
@@ -299,7 +299,7 @@ export function BillingPanel() {
                     variant="outline"
                     size="sm"
                     disabled
-                    title="Enterprise VPC & SOC 2 Type II are currently in progress"
+                    title="Managed Enterprise VPC via Northflank is coming soon"
                   >
                     Coming soon
                   </Button>

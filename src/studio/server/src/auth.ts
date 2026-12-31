@@ -175,6 +175,10 @@ export interface OrgInvitationSummary {
 export interface OrgTeamSummary {
   organizationId: string;
   organizationName: string;
+  organizationSlug: string;
+  currentUserId: string | null;
+  currentUserRole: string;
+  canManageTeam: boolean;
   members: OrgMemberSummary[];
   invitations: OrgInvitationSummary[];
 }
@@ -203,29 +207,42 @@ export interface StudioAuth {
     identity: AuthIdentity,
     organizationId: string,
   ): Promise<OrgSummary>;
-  getOrganizationTeam(req: IncomingMessage, identity: AuthIdentity): Promise<OrgTeamSummary | null>;
+  getOrganizationTeam(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    organizationSlugOrId?: string | null,
+  ): Promise<OrgTeamSummary | null>;
   inviteOrganizationMember(
     req: IncomingMessage,
     identity: AuthIdentity,
     email: string,
     role: "member" | "admin" | "owner",
+    organizationSlugOrId?: string | null,
   ): Promise<OrgInvitationSummary>;
   updateOrganizationMemberRole(
     req: IncomingMessage,
     identity: AuthIdentity,
     memberId: string,
     role: "member" | "admin" | "owner",
+    organizationSlugOrId?: string | null,
   ): Promise<boolean>;
   removeOrganizationMember(
     req: IncomingMessage,
     identity: AuthIdentity,
     memberIdOrEmail: string,
+    organizationSlugOrId?: string | null,
   ): Promise<boolean>;
   cancelOrganizationInvitation(
     req: IncomingMessage,
     identity: AuthIdentity,
     invitationId: string,
   ): Promise<boolean>;
+  resendOrganizationInvitation(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    invitationId: string,
+    organizationSlugOrId?: string | null,
+  ): Promise<OrgInvitationSummary>;
   acceptOrganizationInvitation(
     req: IncomingMessage,
     identity: AuthIdentity,
@@ -629,21 +646,39 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       }
       return { id: updated.id, name: updated.name, slug: updated.slug, role: identity.role };
     },
-    async getOrganizationTeam(req, identity) {
+    async getOrganizationTeam(req, identity, organizationSlugOrId) {
       await ready;
       const headers = await headersForIdentity(req, identity);
-      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
+      const list = (await auth.api.listOrganizations({ headers })) as
+        | Array<{ id: string; name: string; slug: string }>
+        | undefined;
+      const orgs = list ?? [];
+      const matched = organizationSlugOrId
+        ? orgs.find((o) => o.id === organizationSlugOrId || o.slug === organizationSlugOrId)
+        : undefined;
+      const orgId =
+        matched?.id ??
+        identity.organizationId ??
+        orgs[0]?.id ??
+        localOwner?.organizationId ??
+        undefined;
+      if (!orgId) return null;
+      if (!identity.organizationId || (matched && matched.id !== identity.organizationId)) {
+        await auth.api.setActiveOrganization({ body: { organizationId: orgId }, headers }).catch(() => {});
+      }
       const full = (await auth.api.getFullOrganization({
-        query: orgId ? { organizationId: orgId } : {},
+        query: { organizationId: orgId },
         headers,
       })) as {
         id?: string;
         name?: string;
+        slug?: string;
         members?: Array<Record<string, unknown>>;
         invitations?: Array<Record<string, unknown>>;
       } | null;
       if (!full?.id) return null;
       const origin = (process.env.VITRYC_STUDIO_URL?.trim() || baseURL).replace(/\/+$/, "");
+      const orgSlug = full.slug || matched?.slug || "default";
       const members: OrgMemberSummary[] = (full.members ?? []).map((m) => {
         const u = (m.user ?? {}) as Record<string, unknown>;
         return {
@@ -658,6 +693,13 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
               : String(m.createdAt ?? new Date().toISOString()),
         };
       });
+      const currentMember = members.find(
+        (m) =>
+          (identity.userId && m.userId === identity.userId) ||
+          (identity.email && m.email.toLowerCase() === identity.email.toLowerCase()),
+      );
+      const currentUserRole = currentMember?.role ?? (identity.mode === "local-first" ? "owner" : "member");
+      const canManageTeam = currentUserRole === "owner" || currentUserRole === "admin";
       const invitations: OrgInvitationSummary[] = (full.invitations ?? [])
         .filter((inv) => String(inv.status ?? "pending") === "pending")
         .map((inv) => {
@@ -671,29 +713,45 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
               inv.expiresAt instanceof Date
                 ? inv.expiresAt.toISOString()
                 : String(inv.expiresAt ?? ""),
-            inviteUrl: `${origin}/#/default/connect?tab=access&invite=${encodeURIComponent(id)}`,
+            inviteUrl: `${origin}/#/${encodeURIComponent(orgSlug)}/connect?tab=access&invite=${encodeURIComponent(id)}`,
           };
         });
       return {
         organizationId: full.id,
         organizationName: full.name ?? "Workspace",
+        organizationSlug: orgSlug,
+        currentUserId: identity.userId ?? currentMember?.userId ?? null,
+        currentUserRole,
+        canManageTeam,
         members,
         invitations,
       };
     },
-    async inviteOrganizationMember(req, identity, email, role) {
+    async inviteOrganizationMember(req, identity, email, role, organizationSlugOrId) {
       await ready;
       const cleanEmail = email.trim().toLowerCase();
       if (!cleanEmail || !cleanEmail.includes("@")) {
         throw new Error("Enter a valid teammate email address.");
       }
+      const team = await this.getOrganizationTeam(req, identity, organizationSlugOrId);
+      if (!team) {
+        throw new Error("No active organization found for your account.");
+      }
+      if (!team.canManageTeam) {
+        throw new Error("Only organization Owners and Admins can invite new members.");
+      }
+      if (role === "owner" && team.currentUserRole !== "owner") {
+        throw new Error("Only an Owner can invite another Owner.");
+      }
+      if (team.members.some((m) => m.email.toLowerCase() === cleanEmail)) {
+        throw new Error(`${cleanEmail} is already a member of ${team.organizationName}.`);
+      }
       const headers = await headersForIdentity(req, identity);
-      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
       const created = (await auth.api.createInvitation({
         body: {
           email: cleanEmail,
           role,
-          ...(orgId ? { organizationId: orgId } : {}),
+          organizationId: team.organizationId,
         },
         headers,
       })) as Record<string, unknown>;
@@ -708,31 +766,64 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
           created.expiresAt instanceof Date
             ? created.expiresAt.toISOString()
             : String(created.expiresAt ?? ""),
-        inviteUrl: `${origin}/#/default/connect?tab=access&invite=${encodeURIComponent(id)}`,
+        inviteUrl: `${origin}/#/${encodeURIComponent(team.organizationSlug)}/connect?tab=access&invite=${encodeURIComponent(id)}`,
       };
     },
-    async updateOrganizationMemberRole(req, identity, memberId, role) {
+    async updateOrganizationMemberRole(req, identity, memberId, role, organizationSlugOrId) {
       await ready;
+      const team = await this.getOrganizationTeam(req, identity, organizationSlugOrId);
+      if (!team) throw new Error("No active organization found.");
+      if (!team.canManageTeam) {
+        throw new Error("Only organization Owners and Admins can change roles.");
+      }
+      const target = team.members.find((m) => m.id === memberId);
+      if (!target) throw new Error("Member not found in this organization.");
+      if ((target.role === "owner" || role === "owner") && team.currentUserRole !== "owner") {
+        throw new Error("Only an Owner can assign or modify Owner roles.");
+      }
+      if (target.role === "owner" && role !== "owner") {
+        const ownerCount = team.members.filter((m) => m.role === "owner").length;
+        if (ownerCount <= 1) {
+          throw new Error(
+            "At least one Owner must remain in the organization. Promote another member to Owner first.",
+          );
+        }
+      }
       const headers = await headersForIdentity(req, identity);
-      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
       await auth.api.updateMemberRole({
         body: {
           memberId,
           role,
-          ...(orgId ? { organizationId: orgId } : {}),
+          organizationId: team.organizationId,
         },
         headers,
       });
       return true;
     },
-    async removeOrganizationMember(req, identity, memberIdOrEmail) {
+    async removeOrganizationMember(req, identity, memberIdOrEmail, organizationSlugOrId) {
       await ready;
+      const team = await this.getOrganizationTeam(req, identity, organizationSlugOrId);
+      if (!team) throw new Error("No active organization found.");
+      if (!team.canManageTeam) {
+        throw new Error("Only organization Owners and Admins can remove members.");
+      }
+      const target = team.members.find(
+        (m) => m.id === memberIdOrEmail || m.email.toLowerCase() === memberIdOrEmail.toLowerCase(),
+      );
+      if (target?.role === "owner") {
+        if (team.currentUserRole !== "owner") {
+          throw new Error("Only an Owner can remove another Owner.");
+        }
+        const ownerCount = team.members.filter((m) => m.role === "owner").length;
+        if (ownerCount <= 1) {
+          throw new Error("Cannot remove the last Owner from the organization.");
+        }
+      }
       const headers = await headersForIdentity(req, identity);
-      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
       await auth.api.removeMember({
         body: {
           memberIdOrEmail,
-          ...(orgId ? { organizationId: orgId } : {}),
+          organizationId: team.organizationId,
         },
         headers,
       });
@@ -746,6 +837,23 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
         headers,
       });
       return true;
+    },
+    async resendOrganizationInvitation(req, identity, invitationId, organizationSlugOrId) {
+      await ready;
+      const team = await this.getOrganizationTeam(req, identity, organizationSlugOrId);
+      if (!team) throw new Error("No active organization found.");
+      if (!team.canManageTeam) {
+        throw new Error("Only organization Owners and Admins can resend invitations.");
+      }
+      const prev = team.invitations.find((inv) => inv.id === invitationId);
+      if (!prev) throw new Error("Pending invitation not found.");
+      const headers = await headersForIdentity(req, identity);
+      await auth.api.cancelInvitation({ body: { invitationId }, headers }).catch(() => {});
+      const role =
+        prev.role === "owner" || prev.role === "admin" || prev.role === "member"
+          ? prev.role
+          : "member";
+      return this.inviteOrganizationMember(req, identity, prev.email, role, team.organizationId);
     },
     async acceptOrganizationInvitation(req, identity, invitationId) {
       await ready;

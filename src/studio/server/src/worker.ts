@@ -28,6 +28,36 @@ export interface EngineSpan {
   contextJson: string | null;
 }
 
+export interface EnginePreventionFinding {
+  status: string;
+  case: string;
+  arm: string;
+  change: string;
+  cases: number;
+  trials: number;
+}
+
+export interface EngineRecordReview {
+  state: string;
+  origin: string | null;
+  source: string | null;
+  field: string | null;
+  op: string | null;
+  witness: string | null;
+  corroboration: string | null;
+  prevention: EnginePreventionFinding | null;
+  revision: string | null;
+  coverage: string | null;
+  claim: string | null;
+  fact: string | null;
+  reason: string | null;
+  reference: string | null;
+  verdict: string | null;
+  at: string | null;
+  known: string | null;
+  canonical: string | null;
+}
+
 export interface EngineRun {
   id: string;
   name: string;
@@ -45,6 +75,7 @@ export interface EngineRun {
   decisionJson: string | null;
   evidenceJson: string | null;
   overridesJson: string | null;
+  recordReview?: EngineRecordReview | null;
   spans: EngineSpan[];
 }
 
