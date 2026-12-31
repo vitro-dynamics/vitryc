@@ -1,5 +1,21 @@
+import { FolderKanban, GitPullRequest, Search as SearchIcon, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { PageHeader, PageShell } from "@/components/page-shell";
+import { PageHeader, PageShell, StudioTabsList } from "@/components/page-shell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsTrigger } from "@/components/ui/tabs";
 import { everything, kindLabel, matches, plural, type Filter } from "../shared/format";
 import { filterToSearch, href, useStudioNavigate } from "../workspace/hooks";
 import type { Item } from "../client/types";
@@ -44,11 +60,6 @@ export const CaseRows = ({ items }: { items: Item[] }) => {
 export function CasesView() {
   const { overview, filter, setFilter, notify } = useWorkspace();
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
-  const kinds = [
-    ["all", "All"],
-    ["playback", "Policy playbacks"],
-    ["capture", "Captured runs"],
-  ] as const;
   return (
     <PageShell>
       <PageHeader
@@ -63,6 +74,28 @@ export function CasesView() {
           />
         }
       />
+      <Tabs
+        value={filter.kind}
+        onValueChange={(kind) =>
+          change({ kind: kind as Filter["kind"], status: "all" })
+        }
+        className="w-full gap-6"
+      >
+        <StudioTabsList label="Case type">
+          <TabsTrigger value="all">
+            <FolderKanban size={14} aria-hidden="true" />
+            All
+          </TabsTrigger>
+          <TabsTrigger value="playback">
+            <ShieldCheck size={14} aria-hidden="true" />
+            Policy playbacks
+          </TabsTrigger>
+          <TabsTrigger value="capture">
+            <GitPullRequest size={14} aria-hidden="true" />
+            Captured runs
+          </TabsTrigger>
+        </StudioTabsList>
+      </Tabs>
       <Load from={overview} what="cases">
         {({ items }) => {
           const shown = items.filter((item) => matches(item, filter));
@@ -70,99 +103,101 @@ export function CasesView() {
             ([key, value]) => value !== everything[key as keyof Filter],
           );
           return (
-            <section className="panel">
-              <div className="filters">
-                <div className="segments" role="group" aria-label="Case type">
-                  {kinds.map(([kind, label]) => (
-                    <button
-                      key={kind}
-                      aria-pressed={filter.kind === kind}
-                      onClick={() => change({ kind, status: "all" })}
+            <Card className="gap-0 py-0">
+              <CardContent className="p-0">
+                <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+                  <div className="min-w-[220px] flex-1">
+                    <InputGroup>
+                      <InputGroupAddon align="inline-start">
+                        <SearchIcon size={14} aria-hidden="true" />
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        type="search"
+                        aria-label="Filter by text"
+                        value={filter.query}
+                        placeholder="Filter by title, run or source"
+                        onChange={(event) => change({ query: event.target.value })}
+                      />
+                    </InputGroup>
+                  </div>
+                  <div className="w-44">
+                    <Select
+                      value={filter.status}
+                      onValueChange={(value) =>
+                        change({ status: value as Filter["status"] })
+                      }
                     >
-                      {label}
-                    </button>
-                  ))}
+                      <SelectTrigger className="w-full text-xs" aria-label="Finding">
+                        <SelectValue placeholder="Any finding" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Any finding</SelectItem>
+                        <SelectItem value="attention">Needs attention</SelectItem>
+                        {filter.kind !== "capture" && (
+                          <>
+                            <SelectItem value="violation">Violation</SelectItem>
+                            <SelectItem value="unknown">Unknown</SelectItem>
+                            <SelectItem value="clear">Clear</SelectItem>
+                          </>
+                        )}
+                        {filter.kind !== "playback" && (
+                          <>
+                            <SelectItem value="error">Run error</SelectItem>
+                            <SelectItem value="ok">Run ok</SelectItem>
+                          </>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="w-44">
+                    <Select
+                      value={filter.disposition}
+                      onValueChange={(value) =>
+                        change({ disposition: value as Filter["disposition"] })
+                      }
+                    >
+                      <SelectTrigger className="w-full text-xs" aria-label="Disposition">
+                        <SelectValue placeholder="Any disposition" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Any disposition</SelectItem>
+                        <SelectItem value="open">Open</SelectItem>
+                        <SelectItem value="escalate">Escalated</SelectItem>
+                        <SelectItem value="resolved">Resolved</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {filtered && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setFilter(everything)}
+                    >
+                      Clear filters
+                    </Button>
+                  )}
                 </div>
-                <label>
-                  <span className="sr">Filter by text</span>
-                  <input
-                    type="search"
-                    value={filter.query}
-                    placeholder="Filter by title, run or source"
-                    onChange={(event) => change({ query: event.target.value })}
-                  />
-                </label>
-                <label>
-                  <span className="sr">Finding</span>
-                  <select
-                    value={filter.status}
-                    onChange={(event) =>
-                      change({ status: event.target.value as Filter["status"] })
-                    }
-                  >
-                    <option value="all">Any finding</option>
-                    <option value="attention">Needs attention</option>
-                    {filter.kind !== "capture" && (
-                      <optgroup label="Policy">
-                        <option value="violation">Violation</option>
-                        <option value="unknown">Unknown</option>
-                        <option value="clear">Clear</option>
-                      </optgroup>
-                    )}
-                    {filter.kind !== "playback" && (
-                      <optgroup label="Run">
-                        <option value="error">Run error</option>
-                        <option value="ok">Run ok</option>
-                      </optgroup>
-                    )}
-                  </select>
-                </label>
-                <label>
-                  <span className="sr">Disposition</span>
-                  <select
-                    value={filter.disposition}
-                    onChange={(event) =>
-                      change({
-                        disposition: event.target
-                          .value as Filter["disposition"],
-                      })
-                    }
-                  >
-                    <option value="all">Any disposition</option>
-                    <option value="open">Open</option>
-                    <option value="escalate">Escalated</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                </label>
-              </div>
-              <div className="tally">
-                <span role="status">
-                  {filtered
-                    ? `${shown.length} of ${plural(items.length, "case")}`
-                    : plural(items.length, "case")}
-                </span>
-                {filtered && (
-                  <button
-                    className="more"
-                    onClick={() => setFilter(everything)}
-                  >
-                    Clear filters
-                  </button>
+                <div className="tally">
+                  <span role="status">
+                    {filtered
+                      ? `${shown.length} of ${plural(items.length, "case")}`
+                      : plural(items.length, "case")}
+                  </span>
+                  <span>Newest activity first</span>
+                </div>
+                {shown.length ? (
+                  <CaseRows items={shown} />
+                ) : items.length ? (
+                  <Empty title="No matching cases" icon="search">
+                    Try fewer words or clear the filters.
+                  </Empty>
+                ) : (
+                  <Empty title="No cases yet">
+                    Imported playbacks and captured runs will be listed here.
+                  </Empty>
                 )}
-                <span>Newest activity first</span>
-              </div>
-              {shown.length ? (
-                <CaseRows items={shown} />
-              ) : items.length ? (
-                <Empty title="No matching cases" icon="search">
-                  Try fewer words or clear the filters.
-                </Empty>
-              ) : (
-                <Empty title="No cases yet">
-                  Imported playbacks and captured runs will be listed here.
-                </Empty>
-              )}
-            </section>
+              </CardContent>
+            </Card>
           );
         }}
       </Load>

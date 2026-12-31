@@ -48,7 +48,7 @@ from vitryc.execution_models import (
 from vitryc.execution_store import SCHEMA_VERSION, ExecutionStore
 from vitryc.fork_guard import SideEffectBlocked
 
-_DIRECT_OVERRIDE_KEYS = {"output", "context", "model", "kwargs", "input"}
+_DIRECT_OVERRIDE_KEYS = {"output", "context", "model", "kwargs", "input", "skip"}
 
 
 @dataclass
@@ -453,6 +453,28 @@ class TraceSession:
             override = self.replay_plan.override_for(seq, name)
             if override:
                 overridden = True
+                if override.get("skip") is True:
+                    self._skip_children(seq, name)
+                    in_snapshot = _safe_snapshot(override.get("input", {"args": list(args), "kwargs": dict(kwargs)}))
+                    ctx_snapshot = _safe_snapshot(override.get("context", effective_context))
+                    span = SpanRecord(
+                        id=span_id,
+                        run_id=self.run.id,
+                        seq=seq,
+                        parent_id=parent_id,
+                        name=name,
+                        kind=kind,
+                        effect=effect,
+                        status="skipped",
+                        model=override.get("model", effective_model),
+                        input=self.redact(in_snapshot),
+                        output=None,
+                        context=self.redact(ctx_snapshot),
+                        overridden=True,
+                    )
+                    self.run.spans.append(span)
+                    self._emit("span.overridden", span.to_dict())
+                    return _SkippedStep(None)
                 if "output" in override:
                     self._skip_children(seq, name)
                     out_snapshot = _safe_snapshot(override["output"])
@@ -490,6 +512,12 @@ class TraceSession:
                     effective_model = override["model"]
                     if "model" in kwargs:
                         kwargs["model"] = effective_model
+                if "input" in override and isinstance(override["input"], dict):
+                    ov_in = deepcopy(override["input"])
+                    if "args" in ov_in and isinstance(ov_in["args"], list):
+                        args = tuple(ov_in["args"])
+                    if "kwargs" in ov_in and isinstance(ov_in["kwargs"], dict):
+                        kwargs.update(ov_in["kwargs"])
                 if "kwargs" in override and isinstance(override["kwargs"], dict):
                     kwargs.update(deepcopy(override["kwargs"]))
                     if context_key is not None and context_key in override["kwargs"]:

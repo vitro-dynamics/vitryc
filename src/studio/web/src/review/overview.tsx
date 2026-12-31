@@ -36,10 +36,10 @@ export function ExportReport() {
     }
   };
   return (
-    <button className="button" disabled={busy} onClick={() => void run()}>
+    <Button type="button" variant="outline" disabled={busy} onClick={() => void run()}>
       <Icon name="export" />
       {busy ? "Preparing…" : "Export report"}
-    </button>
+    </Button>
   );
 }
 
@@ -129,20 +129,21 @@ function FirstCase() {
       icon="import"
       action={
         <>
-          <div className="actions">
-            <button
-              className="button primary"
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              type="button"
+              variant="default"
               disabled={busy}
               onClick={() => void add()}
             >
               {busy ? "Adding…" : "Add the example case"}
-            </button>
-            <a className="button" href={href(project.id, "import")}>
-              Import your own
-            </a>
-            <a className="button" href={href(project.id, "connect")}>
-              Connect an app
-            </a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={href(project.id, "import")}>Import your own</a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={href(project.id, "connect")}>Connect an app</a>
+            </Button>
           </div>
           {error && (
             <p className="problem" role="alert">
@@ -177,10 +178,12 @@ function Guide({ item }: { item: Item }) {
           known before and after.
         </p>
       </div>
-      <a className="button" href={href(project.id, "case", item.id)}>
-        Open the example
-        <Icon name="next" />
-      </a>
+      <Button asChild variant="outline">
+        <a href={href(project.id, "case", item.id)}>
+          Open the example
+          <Icon name="next" />
+        </a>
+      </Button>
     </section>
   );
 }
@@ -196,6 +199,12 @@ export function OverviewView() {
         actions={
           <>
             <ExportReport />
+            <Button asChild variant="outline">
+              <a href={href(project.id, "devtools")}>
+                <Icon name="devtools" />
+                DevTools
+              </a>
+            </Button>
             {can.playback && (
               <Button asChild variant="default">
                 <a href={href(project.id, "import")}>

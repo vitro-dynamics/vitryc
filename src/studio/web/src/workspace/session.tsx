@@ -94,6 +94,7 @@ export function Session({
         onSignOut={() => onLeave("")}
         notify={setToast}
         onRefused={recheck}
+        onRefreshMe={recheck}
       />
       <div className="toast" role="status">
         {toast}

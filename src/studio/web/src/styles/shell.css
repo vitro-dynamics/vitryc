@@ -157,9 +157,10 @@
   background: var(--primary);
 }
 .connect-single {
-  max-width: 860px;
+  width: 100%;
+  max-width: none;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 .connect-head-meta {
   display: flex;
