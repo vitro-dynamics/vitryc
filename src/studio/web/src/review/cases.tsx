@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { PageHeader, PageShell } from "@/components/page-shell";
 import { everything, kindLabel, matches, plural, type Filter } from "../shared/format";
 import { filterToSearch, href, useStudioNavigate } from "../workspace/hooks";
 import type { Item } from "../client/types";
@@ -49,20 +50,19 @@ export function CasesView() {
     ["capture", "Captured runs"],
   ] as const;
   return (
-    <>
-      <div className="head">
-        <div>
-          <p className="label">Decisions and runs</p>
-          <h1>Cases</h1>
-        </div>
-        <div className="actions">
+    <PageShell>
+      <PageHeader
+        eyebrow="Decisions and runs"
+        title="Cases"
+        description="Policy playbacks, captured agent runs, and synced GitHub Actions checks."
+        actions={
           <ShareLinkButton
             onCopied={() =>
               notify("Shareable queue link copied (filters encoded in URL).")
             }
           />
-        </div>
-      </div>
+        }
+      />
       <Load from={overview} what="cases">
         {({ items }) => {
           const shown = items.filter((item) => matches(item, filter));
@@ -166,7 +166,7 @@ export function CasesView() {
           );
         }}
       </Load>
-    </>
+    </PageShell>
   );
 }
 

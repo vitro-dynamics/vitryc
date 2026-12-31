@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { PageHeader, PageShell } from "@/components/page-shell";
 import { JsonEditor } from "@/components/ui/json-editor";
 import { ApiError } from "../client/api";
 import {
@@ -118,13 +119,12 @@ export function ImportView() {
     }
   };
   return (
-    <>
-      <div className="head">
-        <div>
-          <p className="label">Add to {project.name}</p>
-          <h1>Import</h1>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow={`Add to ${project.name}`}
+        title="Import"
+        description="Upload a policy playback or captured execution JSON to evaluate and review."
+      />
       <div className="columns">
         <form
           className="panel form"
@@ -287,6 +287,6 @@ export function ImportView() {
           </div>
         </section>
       </div>
-    </>
+    </PageShell>
   );
 }

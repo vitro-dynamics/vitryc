@@ -10,6 +10,8 @@ export interface OpenWeightModelConfig {
   connectedAt: string;
 }
 
+export const HF_ROUTER_ENDPOINT = "https://router.huggingface.co/v1";
+
 export const OPEN_WEIGHT_PRESETS: ReadonlyArray<{
   id: string;
   label: string;
@@ -20,23 +22,23 @@ export const OPEN_WEIGHT_PRESETS: ReadonlyArray<{
   {
     id: "olmo-2-13b",
     label: "Allen AI OLMo 2 13B Instruct",
-    family: "Allen AI (via Hugging Face)",
+    family: "Hugging Face Inference Router",
     modelId: "allenai/OLMo-2-1124-13B-Instruct",
-    endpointUrl: "http://127.0.0.1:8000/v1",
+    endpointUrl: HF_ROUTER_ENDPOINT,
   },
   {
     id: "llama-3.3-70b",
     label: "Meta Llama 3.3 70B Instruct",
-    family: "Hugging Face / vLLM",
+    family: "Hugging Face Inference Router",
     modelId: "meta-llama/Llama-3.3-70B-Instruct",
-    endpointUrl: "http://127.0.0.1:8000/v1",
+    endpointUrl: HF_ROUTER_ENDPOINT,
   },
   {
     id: "qwen3-32b",
     label: "Qwen 3 32B",
-    family: "Hugging Face / vLLM",
+    family: "Hugging Face Inference Router",
     modelId: "Qwen/Qwen3-32B",
-    endpointUrl: "http://127.0.0.1:8000/v1",
+    endpointUrl: HF_ROUTER_ENDPOINT,
   },
 ];
 
@@ -63,7 +65,7 @@ export function readOpenWeightModel(
         provider: "huggingface",
         modelId: parsed.modelId.trim(),
         label: (parsed.label || parsed.modelId).trim(),
-        endpointUrl: (parsed.endpointUrl || "http://127.0.0.1:8000/v1").trim(),
+        endpointUrl: (parsed.endpointUrl || HF_ROUTER_ENDPOINT).trim(),
         connectedAt: parsed.connectedAt || new Date().toISOString(),
       };
     }

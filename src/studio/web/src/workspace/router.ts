@@ -314,6 +314,7 @@ export function useStudioNavigate() {
         to: loc.pathname as never,
         search: next as never,
         replace: options?.replace ?? true,
+        resetScroll: false,
       });
     },
   };

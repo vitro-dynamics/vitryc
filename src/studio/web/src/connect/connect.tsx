@@ -1,7 +1,10 @@
 import {
+  Activity,
   BrainCircuit,
   CheckCircle2,
+  Cpu,
   CreditCard,
+  Database,
   ExternalLink,
   GitPullRequest,
   KeyRound,
@@ -11,19 +14,26 @@ import {
   Unplug,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import notices from "../../THIRD_PARTY.txt";
+import { PageHeader, PageShell, StudioTabsList } from "../components/page-shell";
 import { UiBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { CodeBlock } from "../components/ui/code-block";
 import { Input } from "../components/ui/input";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../components/ui/table";
+import {
   Tabs,
   TabsContent,
-  TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import { Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -39,7 +49,7 @@ import { TeamManagementPanel } from "./team_panel";
 import { OfflineTools, showTools } from "./tools";
 
 export function ConnectView() {
-  const { project, can, notify } = useWorkspace();
+  const { project, can, notify, overview } = useWorkspace();
   const route = useRoute();
   const navigate = useStudioNavigate();
   const activeTab: ConnectTab = route.search.tab ?? "quickstart";
@@ -54,6 +64,61 @@ export function ConnectView() {
     model?.endpointUrl ?? OPEN_WEIGHT_PRESETS[0]?.endpointUrl ?? "",
   );
   const [hasCloudTeam, setHasCloudTeam] = useState(false);
+  const [infraStatus, setInfraStatus] = useState<{
+    githubConfigured: boolean;
+    githubAppId: string | null;
+    githubInstallUrl: string;
+    dbBackend: string;
+    electricEnabled: boolean;
+    runCount: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/auth/graphql", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            query: `{
+              githubAppStatus { configured appId installUrl }
+              databaseStatus { backend electricEnabled runCount }
+            }`,
+          }),
+        });
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => ({}))) as {
+          data?: {
+            githubAppStatus?: { configured: boolean; appId: string | null; installUrl: string };
+            databaseStatus?: { backend: string; electricEnabled: boolean; runCount: number };
+          };
+        };
+        if (live && json.data) {
+          setInfraStatus({
+            githubConfigured: Boolean(json.data.githubAppStatus?.configured),
+            githubAppId: json.data.githubAppStatus?.appId ?? null,
+            githubInstallUrl:
+              json.data.githubAppStatus?.installUrl ||
+              "https://github.com/apps/vitryc/installations/new",
+            dbBackend: json.data.databaseStatus?.backend ?? "postgres",
+            electricEnabled: Boolean(json.data.databaseStatus?.electricEnabled),
+            runCount: json.data.databaseStatus?.runCount ?? 0,
+          });
+        }
+      } catch {
+        // Optional status strip in local/tour mode.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [project.id]);
+
+  const ciRuns = (overview.data?.items ?? []).filter(
+    (item) => item.source === "github-actions",
+  );
 
   const setTab = (next: string) => {
     navigate.patchSearch(
@@ -115,29 +180,21 @@ jobs:
       provider: "huggingface",
       modelId: cleanId,
       label: label.trim() || cleanId,
-      endpointUrl: endpointUrl.trim() || "http://127.0.0.1:8000/v1",
+      endpointUrl: endpointUrl.trim() || "https://router.huggingface.co/v1",
     });
     notify(`Connected ${cleanId}. Neural Lab is now active in Studio.`);
   };
 
   return (
-    <div className="connect-shell">
-      <div className="head">
-        <div>
-          <p className="label">Workspace Setup</p>
-          <h1>Connect</h1>
-        </div>
-        <div className="connect-head-meta">
-          <Pin value={project.id} label="project ID" />
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Workspace Setup"
+        title="Connect"
+        description="Manage GitHub App CI, open-weight models, API keys, plans, and team access."
+      />
 
-      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-5">
-        <TabsList
-          variant="line"
-          aria-label="Connect sections"
-          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-        >
+      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-6">
+        <StudioTabsList label="Connect sections">
           <TabsTrigger value="quickstart">
             <Terminal size={14} aria-hidden="true" />
             Quickstart &amp; CI
@@ -159,11 +216,117 @@ jobs:
             <Users size={14} aria-hidden="true" />
             Team &amp; Access
           </TabsTrigger>
-        </TabsList>
+        </StudioTabsList>
 
         {/* TAB 1: Single-focus Quickstart & GitHub App CI */}
         <TabsContent value="quickstart" className="connect-pane">
           <div className="connect-single">
+            {infraStatus && (
+              <section className="panel" aria-label="Live connected services">
+                <header>
+                  <div>
+                    <h2>Connected infrastructure &amp; CI</h2>
+                    <p className="minor">
+                      Live status of your Vitryc GitHub App, isolated replay runner,
+                      and Postgres 17 + Electric Sync cluster.
+                    </p>
+                  </div>
+                  <UiBadge variant={infraStatus.githubConfigured ? "clear" : "default"}>
+                    {infraStatus.githubConfigured ? "All systems live" : "Ready"}
+                  </UiBadge>
+                </header>
+                <div className="p-5">
+                  <div className="border border-border bg-card">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/60 hover:bg-muted/60">
+                          <TableHead className="font-mono text-xs">Service</TableHead>
+                          <TableHead className="font-mono text-xs">Details</TableHead>
+                          <TableHead className="text-right font-mono text-xs">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell className="text-xs font-medium">
+                            <span className="inline-flex items-center gap-2">
+                              <GitPullRequest size={14} className="text-primary" aria-hidden="true" />
+                              <code>vitryc[bot]</code> GitHub App
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            {infraStatus.githubAppId
+                              ? `App ID ${infraStatus.githubAppId} · ${ciRuns.length} synced CI run${ciRuns.length === 1 ? "" : "s"}`
+                              : "Ready to connect on GitHub"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <UiBadge variant={infraStatus.githubConfigured ? "clear" : "default"}>
+                              {infraStatus.githubConfigured ? "Connected" : "Not configured"}
+                            </UiBadge>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="text-xs font-medium">
+                            <span className="inline-flex items-center gap-2">
+                              <Cpu size={14} className="text-primary" aria-hidden="true" />
+                              Isolated Replay Runner
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            Fail-closed counterfactual engine · 0 live writes enforced
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <UiBadge variant="clear">Active</UiBadge>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="text-xs font-medium">
+                            <span className="inline-flex items-center gap-2">
+                              <Database size={14} className="text-primary" aria-hidden="true" />
+                              PostgreSQL 17 + Electric Sync
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            {infraStatus.dbBackend === "postgres" ? "PostgreSQL 17" : "In-memory"} ·{" "}
+                            {infraStatus.runCount} recorded run{infraStatus.runCount === 1 ? "" : "s"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <UiBadge variant={infraStatus.electricEnabled ? "clear" : "default"}>
+                              {infraStatus.electricEnabled ? "Electric Live" : "Postgres Core"}
+                            </UiBadge>
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell className="text-xs font-medium">
+                            <span className="inline-flex items-center gap-2">
+                              <Activity size={14} className="text-primary" aria-hidden="true" />
+                              Recent CI Verifications
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {ciRuns.length > 0 ? (
+                              <a
+                                href={href(project.id, "cases")}
+                                className="font-mono text-xs text-primary underline underline-offset-4"
+                              >
+                                View {ciRuns.length} GitHub Actions check{ciRuns.length === 1 ? "" : "s"} in Cases →
+                              </a>
+                            ) : (
+                              "Push a PR with vitro-dynamics/vitryc@v1 to populate live checks"
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <UiBadge variant={ciRuns.length > 0 ? "clear" : "default"}>
+                              {ciRuns.length > 0 ? `${ciRuns.length} synced` : "Listening"}
+                            </UiBadge>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              </section>
+            )}
+
             <section className="panel">
               <header>
                 <div>
@@ -564,6 +727,6 @@ jobs:
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 }

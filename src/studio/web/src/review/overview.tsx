@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PageHeader, PageShell } from "@/components/page-shell";
+import { Button } from "@/components/ui/button";
 import { CaseRows } from "./cases";
 import { OverviewVerdictChart } from "./charts";
 import {
@@ -186,22 +188,25 @@ function Guide({ item }: { item: Item }) {
 export function OverviewView() {
   const { overview, activity, project, can } = useWorkspace();
   return (
-    <>
-      <div className="head">
-        <div>
-          <p className="label">{project.organization}</p>
-          <h1>{project.name}</h1>
-        </div>
-        <div className="actions">
-          <ExportReport />
-          {can.playback && (
-            <a className="button primary" href={href(project.id, "import")}>
-              <Icon name="import" />
-              Import
-            </a>
-          )}
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow={project.organization}
+        title={project.name}
+        description="Workspace verdict summary, synced CI checks, and recent decisions."
+        actions={
+          <>
+            <ExportReport />
+            {can.playback && (
+              <Button asChild variant="default">
+                <a href={href(project.id, "import")}>
+                  <Icon name="import" />
+                  Import
+                </a>
+              </Button>
+            )}
+          </>
+        }
+      />
       <Load from={overview} what="the overview">
         {({ items }) => {
           if (!items.length)
@@ -331,7 +336,7 @@ export function OverviewView() {
           );
         }}
       </Load>
-    </>
+    </PageShell>
   );
 }
 
@@ -366,13 +371,12 @@ const Events = ({ events }: { events: Activity["events"] }) => {
 export function ActivityView() {
   const { activity } = useWorkspace();
   return (
-    <>
-      <div className="head">
-        <div>
-          <p className="label">Project history</p>
-          <h1>Activity</h1>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Project history"
+        title="Activity"
+        description="Chronological log of imports, CI verifications, notes, and dispositions."
+      />
       <Load from={activity} what="activity">
         {({ events }) => {
           const days = new Map<string, Activity["events"]>();
@@ -402,6 +406,6 @@ export function ActivityView() {
           );
         }}
       </Load>
-    </>
+    </PageShell>
   );
 }

@@ -23,6 +23,12 @@ export const CLOUD_STARTERS = [
   "publish",
   "payment-review",
   "cold-chain",
+  "treasury-wire",
+  "clinical-triage",
+  "cloud-deploy",
+  "contract-compliance",
+  "secops-iam",
+  "claims-adjuster",
 ] as const;
 
 export type CaseItem = {

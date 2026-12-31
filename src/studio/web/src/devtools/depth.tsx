@@ -146,19 +146,51 @@ export function DiagnosticSummary({
           <div className="diag-label mono">3 · How to fix &amp; verify</div>
           <p>{fixText}</p>
           {candidate && (
-            <div className="diag-actions">
-              <Button size="sm" onClick={() => onSelectStep(candidate.seq)}>
-                Inspect #{candidate.seq} {candidate.name}
-              </Button>
-              {canEdit && (
-                <Button variant="default" size="sm" onClick={() => onStartFork(candidate.seq)}>
-                  <Icon name="devtools" /> Patch &amp; safe replay
-                </Button>
-              )}
-              {canEdit && !isFork && evBad && topSuggestion?.suggestedOverrideJson && onAutoLocalize && (
-                <Button size="sm" disabled={localizing} onClick={onAutoLocalize}>
-                  {localizing ? "Localizing…" : "Auto-localize fix"}
-                </Button>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {canEdit && !isFork && evBad && topSuggestion?.suggestedOverrideJson && onAutoLocalize ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={localizing}
+                    onClick={onAutoLocalize}
+                  >
+                    {localizing ? "Localizing…" : "Auto-localize fix"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onStartFork(candidate.seq)}
+                  >
+                    <Icon name="devtools" /> Patch &amp; safe replay
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onSelectStep(candidate.seq)}
+                  >
+                    Inspect #{candidate.seq} {candidate.name}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {canEdit && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      onClick={() => onStartFork(candidate.seq)}
+                    >
+                      <Icon name="devtools" /> Patch &amp; safe replay
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onSelectStep(candidate.seq)}
+                  >
+                    Inspect #{candidate.seq} {candidate.name}
+                  </Button>
+                </>
               )}
             </div>
           )}

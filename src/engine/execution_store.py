@@ -312,12 +312,19 @@ class ExecutionStore:
         *,
         project_id: str | None = None,
         organization_id: str | None = None,
+        alias_organization_ids: list[str] | None = None,
     ) -> None:
         resolved = str(path)
 
         self.path = resolved
         self.project_id = _normalize_project_uuid(project_id)
         self.organization_id = (organization_id or "default").strip() or "default"
+        aliases: list[str] = [self.organization_id]
+        for alias in alias_organization_ids or []:
+            cleaned = str(alias).strip()
+            if cleaned and cleaned not in aliases:
+                aliases.append(cleaned)
+        self.read_organization_ids = tuple(aliases)
         self.backend = "postgres" if is_postgres_dsn(resolved) else "sqlite"
         self._memory_conn: sqlite3.Connection | None = None
         self._memory_lock = threading.RLock()  # Threads share the one in-memory connection.
@@ -364,12 +371,13 @@ class ExecutionStore:
         return self._pg_conn
 
     @contextmanager
-    def _pg_tx(self, *, set_rls: bool = True) -> Iterator[Any]:
+    def _pg_tx(self, *, set_rls: bool = True, org_id: str | None = None) -> Iterator[Any]:
+        scope = (org_id or self.organization_id).strip() or "default"
         with self._pg_lock:
             conn = self._connect_pg()
             with conn.transaction():
                 if set_rls:
-                    conn.execute("SELECT set_config('app.org_id', %s, true)", (self.organization_id,))
+                    conn.execute("SELECT set_config('app.org_id', %s, true)", (scope,))
                 yield conn
 
     def _connect(self) -> sqlite3.Connection:
@@ -456,16 +464,20 @@ class ExecutionStore:
 
     def count_runs(self) -> int:
         if self.backend == "postgres":
-            with self._pg_tx() as conn:
-                row = conn.execute(
-                    "SELECT COUNT(*) AS c FROM vitryc_sync.runs WHERE organization_id = %s",
-                    (self.organization_id,),
-                ).fetchone()
-                return int(row["c"]) if row else 0
+            total = 0
+            for scope_id in self.read_organization_ids:
+                with self._pg_tx(org_id=scope_id) as conn:
+                    row = conn.execute(
+                        "SELECT COUNT(*) AS c FROM vitryc_sync.runs WHERE organization_id = %s",
+                        (scope_id,),
+                    ).fetchone()
+                    total += int(row["c"]) if row else 0
+            return total
+        placeholders = ",".join("?" for _ in self.read_organization_ids)
         with self._tx() as conn:
             row = conn.execute(
-                "SELECT COUNT(*) AS c FROM runs WHERE organization_id = ?",
-                (self.organization_id,),
+                f"SELECT COUNT(*) AS c FROM runs WHERE organization_id IN ({placeholders})",
+                tuple(self.read_organization_ids),
             ).fetchone()
             return int(row["c"]) if row else 0
 
@@ -663,29 +675,37 @@ class ExecutionStore:
                 )
 
     def get_run(self, run_id: str) -> RunRecord | None:
+        row: Any = None
+        span_rows: list[Any] = []
         if self.backend == "postgres":
-            with self._pg_tx() as conn:
-                row = conn.execute(
-                    "SELECT * FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
-                    (run_id, self.organization_id),
-                ).fetchone()
-                if row is None:
-                    return None
-                span_rows = conn.execute(
-                    "SELECT * FROM vitryc_sync.spans WHERE run_id = %s AND organization_id = %s ORDER BY seq ASC",
-                    (run_id, self.organization_id),
-                ).fetchall()
+            for scope_id in self.read_organization_ids:
+                with self._pg_tx(org_id=scope_id) as conn:
+                    found = conn.execute(
+                        "SELECT * FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                        (run_id, scope_id),
+                    ).fetchone()
+                    if found is not None:
+                        row = found
+                        span_rows = conn.execute(
+                            "SELECT * FROM vitryc_sync.spans WHERE run_id = %s AND organization_id = %s ORDER BY seq ASC",
+                            (run_id, scope_id),
+                        ).fetchall()
+                        break
+            if row is None:
+                return None
         else:
+            org_ids = list(self.read_organization_ids)
+            placeholders = ",".join("?" for _ in org_ids)
             with self._tx() as conn:
                 row = conn.execute(
-                    "SELECT * FROM runs WHERE id = ? AND organization_id = ?",
-                    (run_id, self.organization_id),
+                    f"SELECT * FROM runs WHERE id = ? AND organization_id IN ({placeholders})",
+                    (run_id, *org_ids),
                 ).fetchone()
                 if row is None:
                     return None
                 span_rows = conn.execute(
-                    "SELECT * FROM spans WHERE run_id = ? AND organization_id = ? ORDER BY seq ASC",
-                    (run_id, self.organization_id),
+                    f"SELECT * FROM spans WHERE run_id = ? AND organization_id IN ({placeholders}) ORDER BY seq ASC",
+                    (run_id, *org_ids),
                 ).fetchall()
 
         is_pg = self.backend == "postgres"
@@ -736,29 +756,41 @@ class ExecutionStore:
         )
 
     def list_runs(self, limit: int = 100) -> list[dict[str, Any]]:
+        rows: list[Any] = []
         if self.backend == "postgres":
-            with self._pg_tx() as conn:
-                rows = conn.execute(
-                    """
-                    SELECT r.*, (SELECT COUNT(*) FROM vitryc_sync.spans s WHERE s.run_id = r.id) AS span_count
-                    FROM vitryc_sync.runs r
-                    WHERE r.organization_id = %s
-                    ORDER BY r.started_at DESC
-                    LIMIT %s
-                    """,
-                    (self.organization_id, limit),
-                ).fetchall()
+            seen: set[str] = set()
+            for scope_id in self.read_organization_ids:
+                with self._pg_tx(org_id=scope_id) as conn:
+                    part = conn.execute(
+                        """
+                        SELECT r.*, (SELECT COUNT(*) FROM vitryc_sync.spans s WHERE s.run_id = r.id) AS span_count
+                        FROM vitryc_sync.runs r
+                        WHERE r.organization_id = %s
+                        ORDER BY r.started_at DESC
+                        LIMIT %s
+                        """,
+                        (scope_id, limit),
+                    ).fetchall()
+                    for item in part:
+                        rid = str(item["id"])
+                        if rid not in seen:
+                            seen.add(rid)
+                            rows.append(item)
+            rows.sort(key=lambda r: _iso_or_none(r["started_at"]) or "", reverse=True)
+            rows = rows[:limit]
         else:
+            org_ids = list(self.read_organization_ids)
+            placeholders = ",".join("?" for _ in org_ids)
             with self._tx() as conn:
                 rows = conn.execute(
-                    """
+                    f"""
                     SELECT r.*, (SELECT COUNT(*) FROM spans s WHERE s.run_id = r.id) AS span_count
                     FROM runs r
-                    WHERE r.organization_id = ?
+                    WHERE r.organization_id IN ({placeholders})
                     ORDER BY r.started_at DESC
                     LIMIT ?
                     """,
-                    (self.organization_id, limit),
+                    (*org_ids, limit),
                 ).fetchall()
         is_pg = self.backend == "postgres"
         return [
