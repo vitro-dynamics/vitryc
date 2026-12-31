@@ -855,7 +855,7 @@ export function TeamManagementPanel({
           ) : (
             <form onSubmit={(e) => void handleInvite(e)} className="min-w-0 space-y-4">
               {error && <Notice tone="bad">{error}</Notice>}
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="invite-email">Email</Label>
                 <Input
                   id="invite-email"
@@ -867,7 +867,7 @@ export function TeamManagementPanel({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="invite-role-select">Role</Label>
                 <div className="grid gap-1.5">
                   {ROLE_OPTIONS.map((opt) => {

@@ -151,7 +151,7 @@ export function VerifyAssignCard({
       <CardHeader className="border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-sm">
+            <CardTitle className="flex items-center gap-2">
               <UserCheck size={15} className="text-primary" aria-hidden="true" />
               Team verification review
             </CardTitle>
@@ -176,14 +176,14 @@ export function VerifyAssignCard({
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <form onSubmit={(e) => void handleAssign(e)} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:items-end">
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label>Assignee</Label>
             {members.length > 0 ? (
               <Select
                 value={selectedEmail || "__custom__"}
                 onValueChange={(v) => setSelectedEmail(v)}
               >
-                <SelectTrigger className="w-full text-xs">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Choose teammate" />
                 </SelectTrigger>
                 <SelectContent>
@@ -209,7 +209,7 @@ export function VerifyAssignCard({
           </div>
 
           {selectedEmail === "__custom__" && members.length > 0 ? (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor={`verify-email-${targetId}`}>Teammate email</Label>
               <Input
                 id={`verify-email-${targetId}`}
@@ -220,7 +220,7 @@ export function VerifyAssignCard({
               />
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor={`verify-note-${targetId}`}>Verification note (optional)</Label>
               <Input
                 id={`verify-note-${targetId}`}

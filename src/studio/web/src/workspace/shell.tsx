@@ -765,7 +765,7 @@ function ShellFrame({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void handleCreateProject(e)} className="space-y-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-proj-name">Project name</Label>
               <Input
                 id="new-proj-name"
@@ -776,7 +776,7 @@ function ShellFrame({
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="new-proj-desc">Description (optional)</Label>
               <Input
                 id="new-proj-desc"

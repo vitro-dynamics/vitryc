@@ -430,7 +430,7 @@ export function DatabaseView() {
 
             <CardContent className="space-y-4 pt-5">
               <form onSubmit={(e) => void runProbe(e)} className="space-y-3">
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="pg-dsn-input">PostgreSQL connection URL</Label>
                   <Input
                     id="pg-dsn-input"

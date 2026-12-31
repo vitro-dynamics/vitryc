@@ -218,7 +218,7 @@ agent = vitryc.wrap(
             const executionsCard = (
               <Card className="runs-list gap-0 py-0" aria-label="Recorded executions">
                 <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-3">
-                  <CardTitle className="text-sm">Executions</CardTitle>
+                  <CardTitle>Executions</CardTitle>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {runs.data ? runs.data.length : "—"}
                   </span>
@@ -508,7 +508,7 @@ function Execution({
             <p className="font-mono text-[11px] text-muted-foreground">
               {run.mode} · {run.id.slice(0, 12)}
             </p>
-            <CardTitle className="mt-0.5 truncate text-lg">{run.name}</CardTitle>
+            <CardTitle className="mt-0.5 truncate">{run.name}</CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {run.evidence_status ? (
@@ -561,7 +561,7 @@ function Execution({
         {(span || before) && (
           <Card className="inspector-box" tabIndex={-1}>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-              <h2 className="text-base font-semibold leading-none tracking-tight text-foreground">
+              <h2 className="text-base font-semibold leading-snug tracking-tight text-foreground">
                 Step #{seq}: {(span ?? before)?.name}
               </h2>
               {can.review && span && !editing && (
@@ -878,7 +878,7 @@ function ForkEditor({
         replay (0 real side effects unless opted in under Advanced overrides).
       </div>
 
-      <div className="space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="fork-mode">Intervention</Label>
         <select
           id="fork-mode"
@@ -905,7 +905,7 @@ function ForkEditor({
           No overrides. A registered runner executes again from this step; results can vary.
         </p>
       ) : mode === "model" ? (
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="fork-model">Replacement model</Label>
           <Input
             id="fork-model"
@@ -922,7 +922,7 @@ function ForkEditor({
         </div>
       ) : mode === "sequence" ? (
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="fork-overrides">Edited input for #{span.seq} {span.name} (JSON)</Label>
             <JsonEditor
               id="fork-overrides"
@@ -972,7 +972,7 @@ function ForkEditor({
           </div>
         </div>
       ) : (
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="fork-overrides">
             {mode === "output"
               ? "Replacement output (JSON)"

@@ -28,7 +28,7 @@ export function Notes({
   return (
     <Card className="notes gap-0 py-0">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border px-5 py-4">
-        <CardTitle className="text-base">Review notes</CardTitle>
+        <CardTitle>Review notes</CardTitle>
         <span className="font-mono text-xs text-muted-foreground">{reviews.length}</span>
       </CardHeader>
       <CardContent className="space-y-4 p-5">
@@ -101,7 +101,7 @@ function Composer({
   };
   return (
     <form className="composer space-y-3" onSubmit={(event) => void send(event)}>
-      <div className="space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="note">Add a note</Label>
         <Textarea
           id="note"
@@ -123,7 +123,7 @@ function Composer({
           <span className={length > 2000 ? "text-destructive" : ""}>{length}/2000</span>
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         <p className="label">Review outcome</p>
         <fieldset className="segments" disabled={locked}>
           <legend className="sr">Disposition</legend>

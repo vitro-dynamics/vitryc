@@ -204,12 +204,12 @@ export function ExecutionMap({
     <Card className="trace-map gap-0 py-0">
       <CardHeader className="border-b border-border px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-sm">Execution map</CardTitle>
+          <CardTitle>Execution map</CardTitle>
           <span className="font-mono text-[11px] text-muted-foreground">
             {positions.length} step{positions.length === 1 ? "" : "s"}
           </span>
         </div>
-        <CardDescription className="text-[11px]">
+        <CardDescription>
           {parent
             ? "Select any step to compare Original vs. Fork payloads."
             : "Select any step to inspect inputs, prompts & outputs."}
@@ -320,7 +320,7 @@ export function Inspector({
       <div className="payload-row grid gap-3 sm:grid-cols-2">
         {pair.map((s, i) => (
           <div key={i} className="border border-border bg-background px-3 py-2.5">
-            <h3 className="text-xs font-semibold text-foreground">
+            <h3 className="text-sm font-semibold text-foreground">
               {parent ? (i ? "Fork" : "Original") : "Recorded call"} · {s?.name ?? "No call"}
             </h3>
             {s && (

@@ -122,7 +122,7 @@ export function Recheck({ original, edit, busy, setBusy, refresh }: Props) {
     <Card className="recheck" aria-label="Check current agent">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
-          <CardTitle className="text-sm">Does the change hold without the override?</CardTitle>
+          <CardTitle>Does the change hold without the override?</CardTitle>
           <CardDescription>
             Save your fix first. Runs the registered agent from the beginning with no replacements.
           </CardDescription>

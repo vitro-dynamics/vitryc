@@ -135,7 +135,7 @@
 }
 .diag-card, .depth-bridge { margin-top: 14px; border: 1px solid var(--line); border-top: 3px solid var(--hot); background: var(--sheet); padding: 14px 16px; }
 .diag-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-.diag-head h3 { margin: 2px 0 0; font-size: 15px; }
+.diag-head h3 { margin: 2px 0 0; }
 .diag-kicker { font-size: 11px; letter-spacing: 0.08em; color: var(--primary); }
 .diag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .diag-col { border-top: 1px solid var(--line); padding-top: 10px; }
