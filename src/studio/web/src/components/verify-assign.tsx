@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { tour } from "../client/api";
+import { authGraphql, tour } from "../client/api";
 import { useWorkspace } from "../workspace/context";
 
 type TeamMember = {
@@ -70,28 +70,19 @@ export function VerifyAssignCard({
     let alive = true;
     void (async () => {
       try {
-        const [teamRes, assignRes] = await Promise.all([
-          fetch("/api/auth/graphql", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-              query: `query Team($org: String) {
-                organizationTeam(organization: $org) {
-                  members { id email name role }
-                }
-              }`,
-              variables: { org: project.id },
-            }),
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
+        const [teamData, assignRes] = await Promise.all([
+          authGraphql<{ organizationTeam?: { members?: TeamMember[] } }>(
+            `query Team($org: String) {
+              organizationTeam(organization: $org) {
+                members { id email name role }
+              }
+            }`,
+            { org: project.id },
+          ).catch(() => null),
           api.verificationAssignments(targetType, targetId).catch(() => []),
         ]);
         if (!alive) return;
-        const list =
-          (teamRes as { data?: { organizationTeam?: { members?: TeamMember[] } } } | null)
-            ?.data?.organizationTeam?.members ?? [];
+        const list = teamData?.organizationTeam?.members ?? [];
         setMembers(list);
         if (list[0]?.email) setSelectedEmail((prev) => prev || list[0]!.email);
         setAssignments(assignRes as Assignment[]);

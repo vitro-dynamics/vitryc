@@ -429,23 +429,23 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
     return { ...localOwner, cookieHeaders };
   }
 
-  /** Resolve verified organization (id + slug) for a user or explicit orgId in Cloud/PG or SQLite mode. */
+  /** Resolve verified organization (id, slug, name) for a user or explicit orgId in Cloud/PG or SQLite mode. */
   async function lookupOrgRecord(
     userId: string | null,
     orgId: string | null,
-  ): Promise<{ id: string; slug: string } | null> {
+  ): Promise<{ id: string; slug: string; name: string } | null> {
     try {
       if (pgPool) {
         if (orgId) {
-          const r = await pgPool.query<{ id: string; slug: string }>(
-            `SELECT id, slug FROM "organization" WHERE id = $1 LIMIT 1`,
+          const r = await pgPool.query<{ id: string; slug: string; name: string }>(
+            `SELECT id, slug, name FROM "organization" WHERE id = $1 LIMIT 1`,
             [orgId],
           );
           if (r.rows[0]) return r.rows[0];
         }
         if (userId) {
-          const r = await pgPool.query<{ id: string; slug: string }>(
-            `SELECT o.id, o.slug FROM "organization" o
+          const r = await pgPool.query<{ id: string; slug: string; name: string }>(
+            `SELECT o.id, o.slug, o.name FROM "organization" o
              INNER JOIN "member" m ON m."organizationId" = o.id
              WHERE m."userId" = $1
              ORDER BY o."createdAt" ASC LIMIT 1`,
@@ -456,20 +456,20 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       } else if (sqliteDb) {
         if (orgId) {
           const row = sqliteDb
-            .prepare(`SELECT id, slug FROM organization WHERE id = ? LIMIT 1`)
-            .get(orgId) as { id?: string; slug?: string } | undefined;
-          if (row?.id && row?.slug) return { id: row.id, slug: row.slug };
+            .prepare(`SELECT id, slug, name FROM organization WHERE id = ? LIMIT 1`)
+            .get(orgId) as { id?: string; slug?: string; name?: string } | undefined;
+          if (row?.id && row?.slug) return { id: row.id, slug: row.slug, name: row.name || row.slug };
         }
         if (userId) {
           const row = sqliteDb
             .prepare(
-              `SELECT o.id, o.slug FROM organization o
+              `SELECT o.id, o.slug, o.name FROM organization o
                INNER JOIN member m ON m.organizationId = o.id
                WHERE m.userId = ?
                ORDER BY o.createdAt ASC LIMIT 1`,
             )
-            .get(userId) as { id?: string; slug?: string } | undefined;
-          if (row?.id && row?.slug) return { id: row.id, slug: row.slug };
+            .get(userId) as { id?: string; slug?: string; name?: string } | undefined;
+          if (row?.id && row?.slug) return { id: row.id, slug: row.slug, name: row.name || row.slug };
         }
       }
     } catch {

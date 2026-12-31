@@ -3,8 +3,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { PageHeader, PageShell, StudioTabsList } from "@/components/page-shell";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -17,6 +25,7 @@ import {
   TabsContent,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { authGraphql } from "../client/api";
 import { Notice } from "../shared/ui";
 
 type DatabaseStatus = {
@@ -145,26 +154,8 @@ store = vitryc.ExecutionStore(":memory:")`,
   },
 ];
 
-async function dbGql<T>(
-  query: string,
-  variables?: Record<string, unknown>,
-): Promise<T | null> {
-  const res = await fetch("/api/auth/graphql", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    credentials: "same-origin",
-    cache: "no-store",
-    body: JSON.stringify(variables ? { query, variables } : { query }),
-  });
-  if (!res.ok) return null;
-  const json = (await res.json()) as {
-    data?: T;
-    errors?: Array<{ message: string }>;
-  };
-  if (json.errors?.length)
-    throw new Error(json.errors[0]?.message || "Database request failed");
-  return json.data ?? null;
-}
+const dbGql = <T,>(query: string, variables?: Record<string, unknown>) =>
+  authGraphql<T>(query, variables, { fallbackError: "Database request failed" });
 
 export function DatabaseView() {
   const [status, setStatus] = useState<DatabaseStatus | null>(null);
@@ -260,24 +251,23 @@ export function DatabaseView() {
           </TabsTrigger>
         </StudioTabsList>
 
-        <TabsContent value="status">
-          <div className="connect-single">
-            <section className="panel" aria-label="Active database status">
-              <header>
-                <div>
-                  <h2>Active storage</h2>
-                  <p className="minor">
-                    PostgreSQL 17 is the single unified database for Vitryc
-                    traces, forks, Better Auth organizations/API keys, and live
-                    Electric Sync.
-                  </p>
-                </div>
-                <UiBadge variant={status?.electricEnabled ? "clear" : "default"}>
-                  {status?.electricEnabled ? "Electric Live" : "Postgres Core"}
-                </UiBadge>
-              </header>
+        <TabsContent value="status" className="mt-5">
+          <Card aria-label="Active database status">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <CardTitle>Active storage</CardTitle>
+                <CardDescription>
+                  PostgreSQL 17 is the single unified database for Vitryc
+                  traces, forks, Better Auth organizations/API keys, and live
+                  Electric Sync.
+                </CardDescription>
+              </div>
+              <UiBadge variant={status?.electricEnabled ? "clear" : "default"}>
+                {status?.electricEnabled ? "Electric Live" : "Postgres Core"}
+              </UiBadge>
+            </CardHeader>
 
-              <div className="space-y-4 p-5">
+            <CardContent className="space-y-4 pt-5">
                 {status ? (
                   <div className="border border-border bg-card">
                     <Table>
@@ -354,28 +344,26 @@ export function DatabaseView() {
                     <code>VITRYC_STUDIO_DSN</code> to any deployed Postgres URL.
                   </p>
                 )}
-              </div>
-            </section>
-          </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="providers">
-          <div className="connect-single">
-            <section className="panel" aria-label="Database deployment options">
-              <header>
-                <div>
-                  <h2>Connect a database</h2>
-                  <p className="minor">
-                    Pick a standalone local container or any managed Postgres
-                    provider. Vitryc creates <code>vitryc_sync.runs</code> and{" "}
-                    <code>vitryc_sync.spans</code> automatically on first
-                    connect.
-                  </p>
-                </div>
-                <UiBadge variant="default">PostgreSQL 17</UiBadge>
-              </header>
+        <TabsContent value="providers" className="mt-5">
+          <Card aria-label="Database deployment options">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <CardTitle>Connect a database</CardTitle>
+                <CardDescription>
+                  Pick a standalone local container or any managed Postgres
+                  provider. Vitryc creates <code>vitryc_sync.runs</code> and{" "}
+                  <code>vitryc_sync.spans</code> automatically on first
+                  connect.
+                </CardDescription>
+              </div>
+              <UiBadge variant="default">PostgreSQL 17</UiBadge>
+            </CardHeader>
 
-              <div className="space-y-5 p-5">
+            <CardContent className="space-y-5 pt-5">
                 <Tabs
                   value={selected}
                   onValueChange={(v) => setSelected(v as PresetId)}
@@ -422,71 +410,62 @@ export function DatabaseView() {
                     </TabsContent>
                   ))}
                 </Tabs>
-              </div>
-            </section>
-          </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="probe">
-          <div className="connect-single">
-            <section
-              className="panel"
-              aria-label="Test deployed Postgres connection"
-            >
-              <header>
-                <div>
-                  <h2>Test a Postgres URL</h2>
-                  <p className="minor">
-                    Verify connectivity, server version, latency, and Electric{" "}
-                    <code>wal_level=logical</code> support for any deployed
-                    Postgres. Credentials are never saved or logged.
-                  </p>
-                </div>
-                <UiBadge variant="default">Read-only probe</UiBadge>
-              </header>
-
-              <div className="space-y-4 p-5">
-                <form onSubmit={(e) => void runProbe(e)} className="space-y-3">
-                  <label
-                    htmlFor="pg-dsn-input"
-                    className="block space-y-1.5 text-xs font-medium text-foreground"
-                  >
-                    <span>PostgreSQL connection URL</span>
-                    <Input
-                      id="pg-dsn-input"
-                      type="password"
-                      placeholder="postgresql://user:pass@host:5432/vitryc?sslmode=require"
-                      value={dsn}
-                      disabled={testing}
-                      autoComplete="off"
-                      spellCheck={false}
-                      onChange={(e) => setDsn(e.target.value)}
-                    />
-                  </label>
-                  <Button
-                    type="submit"
-                    variant="default"
-                    disabled={testing || !dsn.trim()}
-                  >
-                    {testing ? "Testing…" : "Test connection"}
-                  </Button>
-                </form>
-
-                {probeError && <Notice tone="bad">{probeError}</Notice>}
-                {probe && (
-                  <Notice tone={probe.electricReady ? "good" : "warn"}>
-                    Connected to <code>{probe.targetRedacted}</code> (
-                    {probe.database}) in <b>{probe.latencyMs} ms</b> — Postgres{" "}
-                    {probe.serverVersion}, <code>wal_level={probe.walLevel}</code>{" "}
-                    {probe.electricReady
-                      ? "(Electric Sync ready)"
-                      : "(set wal_level=logical for Electric Sync)"}
-                    .
-                  </Notice>
-                )}
+        <TabsContent value="probe" className="mt-5">
+          <Card aria-label="Test deployed Postgres connection">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <CardTitle>Test a Postgres URL</CardTitle>
+                <CardDescription>
+                  Verify connectivity, server version, latency, and Electric{" "}
+                  <code>wal_level=logical</code> support for any deployed
+                  Postgres. Credentials are never saved or logged.
+                </CardDescription>
               </div>
-            </section>
-          </div>
+              <UiBadge variant="default">Read-only probe</UiBadge>
+            </CardHeader>
+
+            <CardContent className="space-y-4 pt-5">
+              <form onSubmit={(e) => void runProbe(e)} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pg-dsn-input">PostgreSQL connection URL</Label>
+                  <Input
+                    id="pg-dsn-input"
+                    type="password"
+                    placeholder="postgresql://user:pass@host:5432/vitryc?sslmode=require"
+                    value={dsn}
+                    disabled={testing}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) => setDsn(e.target.value)}
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  variant="default"
+                  disabled={testing || !dsn.trim()}
+                >
+                  {testing ? "Testing…" : "Test connection"}
+                </Button>
+              </form>
+
+              {probeError && <Notice tone="bad">{probeError}</Notice>}
+              {probe && (
+                <Notice tone={probe.electricReady ? "good" : "warn"}>
+                  Connected to <code>{probe.targetRedacted}</code> (
+                  {probe.database}) in <b>{probe.latencyMs} ms</b> — Postgres{" "}
+                  {probe.serverVersion}, <code>wal_level={probe.walLevel}</code>{" "}
+                  {probe.electricReady
+                    ? "(Electric Sync ready)"
+                    : "(set wal_level=logical for Electric Sync)"}
+                  .
+                </Notice>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </PageShell>

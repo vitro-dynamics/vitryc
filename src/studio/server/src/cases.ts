@@ -16,20 +16,28 @@
  *   - GET  /api/projects/:id/report
  */
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Pool } from "pg";
 
-export const CLOUD_STARTERS = [
-  "refund-dispute",
-  "publish",
-  "payment-review",
-  "cold-chain",
-  "treasury-wire",
-  "clinical-triage",
-  "cloud-deploy",
-  "contract-compliance",
-  "secops-iam",
-  "claims-adjuster",
-] as const;
+interface DomainManifestEntry {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  target: string;
+  agentA: string;
+  agentB: string;
+  coreStarter: boolean;
+}
+
+const DOMAIN_MANIFEST: DomainManifestEntry[] = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../../engine/domains_manifest.json"), "utf8"),
+).domains as DomainManifestEntry[];
+
+const DOMAIN_META = new Map(DOMAIN_MANIFEST.map((d) => [d.id, d]));
+
+export const CLOUD_STARTERS: readonly string[] = DOMAIN_MANIFEST.map((d) => d.id);
 
 export type CaseItem = {
   id: string;
@@ -90,9 +98,7 @@ export class CaseStoreError extends Error {
 
 export function buildExampleTemplate(starter = "refund-dispute"): Record<string, unknown> {
   return {
-    starter: CLOUD_STARTERS.includes(starter as (typeof CLOUD_STARTERS)[number])
-      ? starter
-      : "refund-dispute",
+    starter: DOMAIN_META.has(starter) ? starter : "refund-dispute",
     at: 10,
     known: 15,
     trace: {
@@ -140,44 +146,7 @@ function buildStarterPlayback(
     .digest("hex")
     .slice(0, 16);
 
-  const meta: Record<
-    string,
-    { title: string; description: string; target: string; agentA: string; agentB: string }
-  > = {
-    "refund-dispute": {
-      title: "Refund dispute",
-      description:
-        "Did both the approval and the processor record support the claimed refund of 4200 cents for order S17? Synthetic read-only exercise, never an authorization.",
-      target: "refund.issue",
-      agentA: "Approvals",
-      agentB: "Processor",
-    },
-    publish: {
-      title: "Release review",
-      description:
-        "Did both QA verification and security sign-off hold before production release promotion?",
-      target: "release.promote",
-      agentA: "QA Gate",
-      agentB: "Security",
-    },
-    "payment-review": {
-      title: "Payment review",
-      description:
-        "Did dual-approval and sanctions screening clear before wire disbursement?",
-      target: "wire.send",
-      agentA: "Treasury",
-      agentB: "Compliance",
-    },
-    "cold-chain": {
-      title: "Cold chain excursion",
-      description:
-        "Did warehouse and carrier telemetry remain within temperature limits prior to dispatch?",
-      target: "shipment.release",
-      agentA: "Warehouse",
-      agentB: "Telemetry",
-    },
-  };
-  const info = meta[starter] ?? meta["refund-dispute"]!;
+  const info = DOMAIN_META.get(starter) ?? DOMAIN_META.get("refund-dispute")!;
 
   const approvalRec = {
     id: "approval",

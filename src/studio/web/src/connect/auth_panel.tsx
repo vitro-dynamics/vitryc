@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authGraphql } from "../client/api";
 import { Copy, Notice } from "../shared/ui";
 
 type Org = { id: string; name: string; slug: string; role: string };
@@ -26,31 +27,8 @@ type ViewerState = {
   organizations: Org[];
 };
 
-async function authGql<T>(
-  query: string,
-  variables?: Record<string, unknown>,
-): Promise<T | null> {
-  try {
-    const res = await fetch("/api/auth/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      cache: "no-store",
-      body: JSON.stringify(variables ? { query, variables } : { query }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      data?: T;
-      errors?: Array<{ message: string }>;
-    };
-    if (json.errors?.length)
-      throw new Error(json.errors[0]?.message || "Auth operation failed");
-    return json.data ?? null;
-  } catch (err) {
-    if (err instanceof Error && err.message !== "Failed to fetch") throw err;
-    return null;
-  }
-}
+const authGql = <T,>(query: string, variables?: Record<string, unknown>) =>
+  authGraphql<T>(query, variables, { fallbackError: "Auth operation failed" });
 
 export function BetterAuthPanel() {
   const [viewer, setViewer] = useState<ViewerState | null>(null);

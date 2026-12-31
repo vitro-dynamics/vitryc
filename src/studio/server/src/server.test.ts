@@ -901,16 +901,30 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     };
     assert.equal(createProjJson.data?.createProject.slug, "sede");
 
-    const ciReportRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+    // Verify API-key authenticated reportCiCheck (how GitHub Actions actually calls Studio!)
+    // auto-registers the repo project ("vitryc") under the org and populates its Overview!
+    const ciKeyRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation { createApiKey(name: "gha-ci", role: "writer") { key } }`,
+      }),
+    });
+    const ciKeyJson = (await ciKeyRes.json()) as {
+      data?: { createApiKey: { key: string } };
+    };
+    const ghaKey = ciKeyJson.data!.createApiKey.key;
+
+    const ciReportRes = await fetch(`${baseUrl}/api/projects/default/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": ghaKey },
       body: JSON.stringify({
         query: `mutation R($r: String!) { reportCiCheck(recordJson: $r) { delivered mode } }`,
         variables: {
           r: JSON.stringify({
             repository: "vitro-dynamics/vitryc",
             commit: "abcdef1234567",
-            pr: 25,
+            pr: 26,
             all_passed: true,
             policies: [{ id: "release-gate", passed: true }],
           }),
