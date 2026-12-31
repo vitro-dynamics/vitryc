@@ -368,10 +368,14 @@ const OrgInvitationType = builder
   });
 
 const OrgTeamType = builder.objectRef<OrgTeamSummary>("OrganizationTeam").implement({
-  description: "Members and pending invitations for the active Better Auth organization.",
+  description: "Members, current actor permissions, and pending invitations for the active Better Auth organization.",
   fields: (t) => ({
     organizationId: t.exposeID("organizationId"),
     organizationName: t.exposeString("organizationName"),
+    organizationSlug: t.exposeString("organizationSlug"),
+    currentUserId: t.exposeID("currentUserId", { nullable: true }),
+    currentUserRole: t.exposeString("currentUserRole"),
+    canManageTeam: t.exposeBoolean("canManageTeam"),
     members: t.field({ type: [OrgMemberType], resolve: (o) => o.members }),
     invitations: t.field({ type: [OrgInvitationType], resolve: (o) => o.invitations }),
   }),
@@ -601,8 +605,12 @@ builder.queryType({
     organizationTeam: t.field({
       type: OrgTeamType,
       nullable: true,
-      description: "Active Better Auth organization members and pending invitations.",
-      resolve: (_root, _args, ctx) => ctx.auth.getOrganizationTeam(ctx.req, ctx.identity),
+      description: "Active Better Auth organization members, role capabilities, and pending invitations.",
+      args: {
+        organization: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.getOrganizationTeam(ctx.req, ctx.identity, args.organization),
     }),
     runs: t.field({
       type: [ExecutionRunType],
@@ -673,13 +681,20 @@ builder.mutationType({
       args: {
         email: t.arg.string({ required: true }),
         role: t.arg.string({ required: false }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) => {
         const role =
           args.role === "owner" || args.role === "admin" || args.role === "member"
             ? args.role
             : "member";
-        return ctx.auth.inviteOrganizationMember(ctx.req, ctx.identity, args.email, role);
+        return ctx.auth.inviteOrganizationMember(
+          ctx.req,
+          ctx.identity,
+          args.email,
+          role,
+          args.organization,
+        );
       },
     }),
     updateOrganizationMemberRole: t.field({
@@ -688,6 +703,7 @@ builder.mutationType({
       args: {
         memberId: t.arg.id({ required: true }),
         role: t.arg.string({ required: true }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) => {
         if (args.role !== "owner" && args.role !== "admin" && args.role !== "member") {
@@ -698,6 +714,7 @@ builder.mutationType({
           ctx.identity,
           String(args.memberId),
           args.role,
+          args.organization,
         );
       },
     }),
@@ -706,9 +723,15 @@ builder.mutationType({
       description: "Remove a member from the active organization.",
       args: {
         memberIdOrEmail: t.arg.string({ required: true }),
+        organization: t.arg.string({ required: false }),
       },
       resolve: (_root, args, ctx) =>
-        ctx.auth.removeOrganizationMember(ctx.req, ctx.identity, args.memberIdOrEmail),
+        ctx.auth.removeOrganizationMember(
+          ctx.req,
+          ctx.identity,
+          args.memberIdOrEmail,
+          args.organization,
+        ),
     }),
     cancelOrganizationInvitation: t.field({
       type: "Boolean",
@@ -718,6 +741,21 @@ builder.mutationType({
       },
       resolve: (_root, args, ctx) =>
         ctx.auth.cancelOrganizationInvitation(ctx.req, ctx.identity, String(args.invitationId)),
+    }),
+    resendOrganizationInvitation: t.field({
+      type: OrgInvitationType,
+      description: "Revoke and re-issue a pending invitation with a fresh expiry and shareable link.",
+      args: {
+        invitationId: t.arg.id({ required: true }),
+        organization: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.resendOrganizationInvitation(
+          ctx.req,
+          ctx.identity,
+          String(args.invitationId),
+          args.organization,
+        ),
     }),
     acceptOrganizationInvitation: t.field({
       type: "Boolean",

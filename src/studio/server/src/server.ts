@@ -364,7 +364,10 @@ export function createStudioServer(opts: StudioServerOptions): {
             const wsName = `${identity.name || "Personal"}'s Workspace`;
             const uniqueSlug = `${(identity.name || "workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "workspace"}-${identity.userId.slice(0, 6).toLowerCase()}`;
             const firstOrg = await auth.createOrganization(req, identity, wsName, uniqueSlug);
+            await auth.setActiveOrganization(req, identity, firstOrg.id).catch(() => {});
             orgs = [firstOrg];
+          } else if (orgs.length > 0 && !identity.organizationId) {
+            await auth.setActiveOrganization(req, identity, orgs[0]!.id).catch(() => {});
           }
           const projects =
             orgs.length > 0

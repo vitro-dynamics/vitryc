@@ -88,6 +88,22 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: ".*Organization Team.*"
     timeout: 10000
+- assertVisible: ".*Roles & Permissions Matrix.*"
+- tapOn: ".*Invite member.*"
+- extendedWaitUntil:
+    visible: "Assign role & permissions"
+    timeout: 10000
+- tapOn: "teammate@company.com"
+- inputText: "alex@vitro.test"
+- tapOn: "Day-to-day team & CI operations"
+- tapOn: ".*Create invitation.*"
+- extendedWaitUntil:
+    visible: ".*INVITATION READY.*"
+    timeout: 10000
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: "alex@vitro.test"
+    timeout: 10000
 - tapOn: "Open-Weight Models"
 - extendedWaitUntil:
     visible: "Allen AI OLMo 2 13B Instruct"
