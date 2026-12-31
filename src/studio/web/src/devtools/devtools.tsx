@@ -477,7 +477,11 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             )}
           </TabsContent>
 
-          <TabsContent value="investigation" className="mt-4 space-y-4">
+          <TabsContent
+            value="investigation"
+            forceMount
+            className="mt-4 space-y-4 data-[state=inactive]:hidden"
+          >
             {(parent ?? run).mode === "recorded" && (
               <Experiments
                 root={parent ?? run}
@@ -495,7 +499,11 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             <DepthBridge run={run} />
           </TabsContent>
 
-          <TabsContent value="telemetry" className="mt-4 space-y-4">
+          <TabsContent
+            value="telemetry"
+            forceMount
+            className="mt-4 space-y-4 data-[state=inactive]:hidden"
+          >
             <StepTelemetryChart
               run={run}
               parent={parent}
