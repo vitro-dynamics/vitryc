@@ -9,6 +9,7 @@ COPY src/studio/web/build.mjs src/studio/web/THIRD_PARTY.txt src/studio/web/tsco
 COPY src/studio/web/src/ src/
 COPY src/studio/web/neural.mjs ./
 COPY src/studio/web/fonts/ fonts/
+COPY src/engine/domains_manifest.json /engine/domains_manifest.json
 COPY src/neural/web/ /neural/web/
 COPY src/neural/payments.json src/neural/reference-95.json /neural/
 COPY src/neural/records/reference/summary.json /neural/records/reference/summary.json
