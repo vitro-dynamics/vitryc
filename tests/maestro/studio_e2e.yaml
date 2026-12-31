@@ -81,7 +81,7 @@ url: ${STUDIO_URL}
     timeout: 10000
 - tapOn: "Billing & Plan"
 - extendedWaitUntil:
-    visible: "Included in Free Beta"
+    visible: "Request Free Beta"
     timeout: 10000
 - assertVisible: "Coming soon"
 - tapOn: "Team & Access"
@@ -92,9 +92,7 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: "Allen AI OLMo 2 13B Instruct"
     timeout: 10000
-- tapOn:
-    text: "Connect"
-    index: 1
+- tapOn: "Connect & Enable Neural Lab"
 - extendedWaitUntil:
     visible: "Open Neural Lab"
     timeout: 10000

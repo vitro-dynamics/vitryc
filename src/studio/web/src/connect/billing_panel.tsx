@@ -79,8 +79,11 @@ async function startCheckout(planId: string, projectId = "default"): Promise<str
   return data?.createCheckoutSession?.url ?? null;
 }
 
+const BETA_MAILTO =
+  "mailto:hello@vitrodynamics.io?subject=Vitryc%20Team%20Cloud%20Free%20Beta%20Access&body=Hi%20Vitro%20Dynamics%2C%0A%0AI%27d%20like%20to%20request%20Free%20Beta%20access%20for%20Vitryc%20Team%20Cloud.%0A%0AWorkspace%20%2F%20Org%3A%20%0AGitHub%20Repo%3A%20%0AUse%20case%3A%20";
+
 /**
- * Clean shadcn-aligned sidebar upgrade card shown whenever the workspace is on the Free plan.
+ * Clean shadcn-aligned sidebar Free Beta card.
  * Zero overflow inside the 16rem sidebar rail.
  */
 export function SidebarUpgradeCard({
@@ -93,7 +96,6 @@ export function SidebarUpgradeCard({
   onNavigate?: () => void;
 }) {
   const [status, setStatus] = useState<BillingStatus | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -115,28 +117,6 @@ export function SidebarUpgradeCard({
   }, [projectId]);
 
   if (!status || status.planId !== "free") return null;
-
-  async function startTrial() {
-    if (busy) return;
-    if (!status?.stripeConfigured) {
-      onNavigate?.();
-      window.location.hash = connectHref.replace(/^#/, "");
-      return;
-    }
-    setBusy(true);
-    try {
-      const url = await startCheckout("team", projectId);
-      if (url) {
-        window.location.assign(url);
-        return;
-      }
-    } catch {
-      onNavigate?.();
-      window.location.hash = connectHref.replace(/^#/, "");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <aside
@@ -162,16 +142,16 @@ export function SidebarUpgradeCard({
         </p>
       </div>
       <div className="flex flex-col gap-1.5 pt-0.5">
-        <Button
-          type="button"
-          variant="default"
-          size="sm"
-          className="w-full justify-center text-xs"
-          disabled={busy}
-          onClick={() => void startTrial()}
-        >
-          {busy ? "Opening…" : "View beta plans"}
+        <Button asChild variant="default" size="sm" className="w-full justify-center text-xs">
+          <a href={BETA_MAILTO}>Request Free Beta</a>
         </Button>
+        <a
+          href={connectHref}
+          onClick={() => onNavigate?.()}
+          className="text-center font-mono text-[11px] font-medium text-primary hover:underline"
+        >
+          View beta details →
+        </a>
       </div>
     </aside>
   );
@@ -337,7 +317,9 @@ export function BillingPanel() {
                       Join Free Beta
                     </Button>
                   ) : (
-                    <UiBadge variant="clear">Included in Free Beta</UiBadge>
+                    <Button asChild variant="default" size="sm">
+                      <a href={BETA_MAILTO}>Request Free Beta</a>
+                    </Button>
                   )
                 ) : null}
               </div>
