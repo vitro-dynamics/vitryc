@@ -213,7 +213,7 @@ function Login({
           <p className="lede">
             Inspect recorded runs, fork from any step with 0 live writes, and
             enforce deterministic policies across Python, TypeScript, and GitHub PRs.
-            Free locally forever · 14-day free trial on Team Cloud.
+            Free locally forever · Team Cloud is currently in Free Beta.
           </p>
           <div className="clocks" aria-hidden="true">
             <span>Happened</span>
@@ -238,7 +238,7 @@ function Login({
           <h2>{authMode === "signup" ? "Create your free workspace" : "Sign in to Studio"}</h2>
           <p>
             {authMode === "signup"
-              ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
+              ? "Team Cloud is currently in Free Beta — hosted Postgres 17 & vitryc[bot] PR checks included."
               : "Sign in with your Vitryc Cloud account."}
           </p>
           {(sso.google || sso.github || sso.microsoft) && (

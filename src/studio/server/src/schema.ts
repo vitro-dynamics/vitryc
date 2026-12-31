@@ -17,6 +17,7 @@ import type {
   StudioAuth,
 } from "./auth.ts";
 import type { BillingPlan, OrgBillingState, PlanId, StudioBilling } from "./billing.ts";
+import type { CloudCaseStore } from "./cases.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
 import type { GitHubAppClient, GitHubAppStatus } from "./github_app.ts";
 import type { EngineComparison, EngineRun, EngineSpan, PythonEngineWorker } from "./worker.ts";
@@ -29,6 +30,7 @@ export interface StudioContext {
   events: ProjectEventBus;
   auth: StudioAuth;
   billing: StudioBilling;
+  cases: CloudCaseStore;
   githubApp: GitHubAppClient;
   identity: AuthIdentity;
   req: IncomingMessage;
@@ -794,6 +796,45 @@ builder.mutationType({
       resolve: async (_root, args, ctx) => {
         const parsed = JSON.parse(args.recordJson) as import("./github_app.ts").CiRecordReport;
         const result = await ctx.githubApp.reportCheck(parsed);
+        // Automatically persist every CI verification report as a Studio Case in Postgres 17
+        // so teams immediately see GitHub Actions runs in Overview, Cases, and Activity.
+        try {
+          const targetProject = ctx.identity.organizationSlug || ctx.project || "default";
+          const shaShort = (parsed.commit || "head").slice(0, 7);
+          const prSuffix = parsed.pr ? `PR #${parsed.pr}` : "CI";
+          const repoLabel = parsed.repository || "github-actions";
+          const policies = Array.isArray(parsed.policies) ? parsed.policies : [];
+          const spans =
+            policies.length > 0
+              ? policies.map((pol) => ({
+                  name: pol.id || "policy-check",
+                  kind: "step" as const,
+                  status: pol.passed ? ("ok" as const) : ("error" as const),
+                  duration_ms: 0,
+                  input_tokens: null,
+                  output_tokens: null,
+                }))
+              : [
+                  {
+                    name: "vitryc.verify",
+                    kind: "step" as const,
+                    status: parsed.all_passed ? ("ok" as const) : ("error" as const),
+                    duration_ms: 0,
+                    input_tokens: null,
+                    output_tokens: null,
+                  },
+                ];
+          await ctx.cases.ingestCapture(targetProject, "vitryc[bot]", {
+            format: "vitryc-capture-1",
+            run: `${repoLabel} ${prSuffix} (${shaShort})`,
+            source: "github-actions",
+            status: parsed.all_passed ? "ok" : "error",
+            duration_ms: 0,
+            spans,
+          });
+        } catch {
+          // Never fail GitHub Check Run reporting if optional case capture ingestion throws.
+        }
         ctx.events.publish(ctx.project, "ci.reported");
         return result;
       },

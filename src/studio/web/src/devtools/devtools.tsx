@@ -125,6 +125,7 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
                 {seeding ? "Loading sample…" : "Load sample broken agent trace"}
               </button>
               <Button
+                variant="outline"
                 disabled={runs.loading}
                 onClick={() => { runs.retry(); update((n) => n + 1); }}
               >
@@ -155,6 +156,8 @@ agent = vitryc.wrap(
           <div className="panel-bar">
             <h2>Executions</h2>
             <Button
+              variant="outline"
+              size="sm"
               disabled={runs.loading || (detail.loading && !!id)}
               onClick={() => { runs.retry(); update((n) => n + 1); }}
             >

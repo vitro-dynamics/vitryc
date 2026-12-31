@@ -1,0 +1,25 @@
+{
+  "name": "vitryc-electric",
+  "description": "Internal Electric Sync service streaming PostgreSQL 17 logical replication shapes to Vitryc Studio.",
+  "billing": {
+    "deploymentPlan": "nf-compute-50"
+  },
+  "deployment": {
+    "instances": 1,
+    "external": {
+      "imagePath": "electricsql/electric:latest"
+    }
+  },
+  "ports": [
+    {
+      "name": "http",
+      "internalPort": 3000,
+      "public": false,
+      "protocol": "HTTP"
+    }
+  ],
+  "runtimeEnvironment": {
+    "ELECTRIC_INSECURE": "true",
+    "ELECTRIC_MANUAL_TABLE_PUBLISHING": "true"
+  }
+}

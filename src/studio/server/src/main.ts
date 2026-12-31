@@ -14,13 +14,14 @@ const db =
   process.env.VITRYC_TRACES_DB?.trim() ||
   databaseUrl ||
   resolve(".vitryc/dev-traces.sqlite3");
-const authDbPath = resolve(process.env.VITRYC_AUTH_DB ?? ".vitryc/auth.sqlite3");
+const rawAuthDb = process.env.VITRYC_AUTH_DB?.trim();
+const authDbPath = rawAuthDb === ":memory:" ? ":memory:" : resolve(rawAuthDb || ".vitryc/auth.sqlite3");
 const token = process.env.VITRYC_TOKEN;
 const electricOrigin = process.env.VITRYC_ELECTRIC_URL ?? null;
 const upstreamOrigin = process.env.VITRYC_UPSTREAM_URL?.trim() || null;
 const { localFirst, defaultOrgName } = readLocalFirstConfig();
 
-if (!databaseUrl) {
+if (!databaseUrl && authDbPath !== ":memory:") {
   mkdirSync(dirname(authDbPath), { recursive: true });
 }
 

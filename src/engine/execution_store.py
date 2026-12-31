@@ -72,9 +72,9 @@ def _iso_or_none(val: Any) -> str | None:
     return str(val)
 
 
-def _decode_json_field(val: Any) -> Any:
-    if val is None:
-        return None
+def _decode_json_field(val: Any, *, already_decoded: bool = False) -> Any:
+    if val is None or already_decoded:
+        return val
     if isinstance(val, str):
         return _from_json(val)
     return val
@@ -688,6 +688,7 @@ class ExecutionStore:
                     (run_id, self.organization_id),
                 ).fetchall()
 
+        is_pg = self.backend == "postgres"
         spans = [
             SpanRecord(
                 id=s["id"],
@@ -699,9 +700,9 @@ class ExecutionStore:
                 effect=s["effect"],
                 status=s["status"],
                 model=s["model"],
-                input=_decode_json_field(s["input_json"]),
-                output=_decode_json_field(s["output_json"]),
-                context=_decode_json_field(s["context_json"]),
+                input=_decode_json_field(s["input_json"], already_decoded=is_pg),
+                output=_decode_json_field(s["output_json"], already_decoded=is_pg),
+                context=_decode_json_field(s["context_json"], already_decoded=is_pg),
                 error=s["error"],
                 input_tokens=int(s["input_tokens"]),
                 output_tokens=int(s["output_tokens"]),
@@ -712,8 +713,8 @@ class ExecutionStore:
             )
             for s in span_rows
         ]
-        overrides_val = _decode_json_field(row["overrides_json"])
-        metadata_val = _decode_json_field(row["metadata_json"])
+        overrides_val = _decode_json_field(row["overrides_json"], already_decoded=is_pg)
+        metadata_val = _decode_json_field(row["metadata_json"], already_decoded=is_pg)
         return RunRecord(
             id=row["id"],
             name=row["name"],
@@ -723,14 +724,14 @@ class ExecutionStore:
             forked_from_span_id=row["forked_from_span_id"],
             overrides=overrides_val if isinstance(overrides_val, dict) else {},
             evidence_status=row["evidence_status"],
-            evidence=_decode_json_field(row["evidence_json"]),
+            evidence=_decode_json_field(row["evidence_json"], already_decoded=is_pg),
             metadata=metadata_val if isinstance(metadata_val, dict) else {},
             started_at=_iso_or_none(row["started_at"]) or _utc_now(),
             finished_at=_iso_or_none(row["finished_at"]),
             latency_ms=float(row["latency_ms"]),
             input_tokens=int(row["input_tokens"]),
             output_tokens=int(row["output_tokens"]),
-            decision=_decode_json_field(row["decision_json"]),
+            decision=_decode_json_field(row["decision_json"], already_decoded=is_pg),
             spans=spans,
         )
 
@@ -759,6 +760,7 @@ class ExecutionStore:
                     """,
                     (self.organization_id, limit),
                 ).fetchall()
+        is_pg = self.backend == "postgres"
         return [
             {
                 "id": r["id"],
@@ -773,7 +775,7 @@ class ExecutionStore:
                 "latency_ms": round(float(r["latency_ms"]), 3),
                 "input_tokens": int(r["input_tokens"]),
                 "output_tokens": int(r["output_tokens"]),
-                "decision": _decode_json_field(r["decision_json"]),
+                "decision": _decode_json_field(r["decision_json"], already_decoded=is_pg),
                 "span_count": int(r["span_count"]),
             }
             for r in rows

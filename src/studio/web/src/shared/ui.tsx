@@ -319,6 +319,7 @@ export function ShareLinkButton({
   };
   return (
     <Button
+      variant="outline"
       size="sm"
       onClick={() => void share()}
       aria-label={copied ? "Link copied" : label}

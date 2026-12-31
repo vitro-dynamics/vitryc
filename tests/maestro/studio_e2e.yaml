@@ -1,0 +1,111 @@
+url: ${STUDIO_URL}
+---
+- launchApp
+
+# 1. Sign up and enter Cloud Studio
+- extendedWaitUntil:
+    visible: "Create free workspace"
+    timeout: 15000
+- tapOn:
+    id: "cloud-name"
+- inputText: "Maestro QA"
+- tapOn:
+    id: "cloud-org"
+- inputText: "Vitro QA"
+- tapOn:
+    id: "cloud-email"
+- inputText: "qa@vitro.test"
+- tapOn:
+    id: "cloud-password"
+- inputText: "StrongPassword123!"
+- tapOn: "Create free workspace"
+
+# 2. Verify Studio shell (sidebar-07, Free Beta card, Modal Search) & DevTools sample trace
+- extendedWaitUntil:
+    visible: "Controlled experiments"
+    timeout: 15000
+- assertVisible: "Currently in Free Beta"
+- assertVisible: "Search cases, pages.*"
+- extendedWaitUntil:
+    visible: "Load sample broken agent trace"
+    timeout: 15000
+- tapOn: "Load sample broken agent trace"
+- extendedWaitUntil:
+    visible: "Executions"
+    timeout: 15000
+
+# 3. Navigate to Overview & test "Add the example case" end-to-end (template -> playback -> Case -> Review note)
+- tapOn: "Overview"
+- extendedWaitUntil:
+    visible: "Add the example case"
+    timeout: 15000
+- tapOn: "Add the example case"
+- extendedWaitUntil:
+    visible: "Two clocks"
+    timeout: 15000
+- assertVisible: "Refund dispute"
+- assertVisible: "Violation"
+- tapOn:
+    id: "note"
+- inputText: "Verified T15 chargeback violation in Maestro E2E."
+- tapOn: "Save note"
+- extendedWaitUntil:
+    visible: "Verified T15 chargeback violation in Maestro E2E."
+    timeout: 10000
+
+# 4. Test Modal Search (Cmd+K) jumping directly to Database
+- tapOn: "Search cases, pages.*"
+- extendedWaitUntil:
+    visible: ".*Search cases, runs.*"
+    timeout: 10000
+- inputText: "Database"
+- tapOn: "PostgreSQL 17 storage, Electric sync & DSN tester"
+
+# 5. Test Tabbed Database view (Storage & Sync / Connect Provider / Test Connection)
+- extendedWaitUntil:
+    visible: "Active storage"
+    timeout: 10000
+- tapOn: "Connect Provider"
+- assertVisible: "Docker Local"
+- tapOn: "Neon"
+- assertVisible: "Neon Serverless Postgres"
+- tapOn: "AWS / Azure"
+- assertVisible: "AWS RDS / Azure Flexible Server / Cloud SQL"
+- tapOn: "Test Connection"
+- assertVisible: "Test a Postgres URL"
+
+# 6. Test Connect tabs, Free Beta + Enterprise Coming Soon, Team Management & Open-Weight -> Neural Lab unlock
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Streamlined GitHub PR Checks (2 Steps)"
+    timeout: 10000
+- tapOn: "Billing & Plan"
+- extendedWaitUntil:
+    visible: "Included in Free Beta"
+    timeout: 10000
+- assertVisible: "Coming soon"
+- tapOn: "Team & Access"
+- extendedWaitUntil:
+    visible: "Organization Team"
+    timeout: 10000
+- tapOn: "Open-Weight Models"
+- extendedWaitUntil:
+    visible: "Allen AI OLMo 2 13B Instruct"
+    timeout: 10000
+- tapOn:
+    text: "Connect"
+    index: 1
+- extendedWaitUntil:
+    visible: "Open Neural Lab"
+    timeout: 10000
+- tapOn: "Open Neural Lab"
+- extendedWaitUntil:
+    visible: "allenai/OLMo-2-1124-13B-Instruct"
+    timeout: 10000
+
+# 7. Test shadcn sidebar-07 Account Card dropdown
+- tapOn: "qa@vitro.test"
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 10000
+- assertVisible: "Plan & Billing"

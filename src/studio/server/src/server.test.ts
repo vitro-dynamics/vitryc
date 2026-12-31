@@ -726,6 +726,56 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
       })
     ).json()) as { errors?: Array<{ message: string }> };
     assert.ok((orgBLeak.errors?.length ?? 0) > 0, "Org B must never read Org A runs");
+
+    // Verify self-contained Cloud Studio "Add the example case" (template -> playback -> overview -> detail -> review)
+    const projA = meJson.projects[0]!.id;
+    const tplRes = await fetch(`${baseUrl}/api/projects/${projA}/template`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(tplRes.status, 200);
+    const tpl = (await tplRes.json()) as Record<string, unknown>;
+    assert.equal(tpl.starter, "refund-dispute");
+
+    const playRes = await fetch(`${baseUrl}/api/projects/${projA}/playbacks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify(tpl),
+    });
+    assert.equal(playRes.status, 200);
+    const receipt = (await playRes.json()) as { id: string; pin: string };
+    assert.ok(receipt.id && receipt.pin);
+
+    const caseOvRes = await fetch(`${baseUrl}/api/projects/${projA}/overview`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(caseOvRes.status, 200);
+    const ov = (await caseOvRes.json()) as { revision: number; items: Array<{ id: string; title: string; status: string }> };
+    assert.equal(ov.items.length, 1);
+    assert.equal(ov.items[0]!.id, receipt.id);
+    assert.equal(ov.items[0]!.status, "violation");
+
+    const revRes = await fetch(`${baseUrl}/api/projects/${projA}/cases/${receipt.id}/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        submission: "sub-1",
+        expected_version: 0,
+        pin: receipt.pin,
+        before: 10,
+        after: 15,
+        disposition: "escalate",
+        note: "Chargeback arrived at T15 after approval.",
+      }),
+    });
+    assert.equal(revRes.status, 200);
+    const revJson = (await revRes.json()) as { version: number };
+    assert.equal(revJson.version, 1);
+
+    // Org B must never see Org A cases
+    const orgBDetail = await fetch(`${baseUrl}/api/projects/${meB.projects[0]!.id}/cases/${receipt.id}`, {
+      headers: { Cookie: cookieB },
+    });
+    assert.equal(orgBDetail.status, 404);
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

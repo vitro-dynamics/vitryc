@@ -14,6 +14,13 @@ import {
   type StudioAuth,
 } from "./auth.ts";
 import { createStudioBilling, type BillingConfig, type StudioBilling } from "./billing.ts";
+import {
+  buildExampleTemplate,
+  CaseStoreError,
+  CLOUD_STARTERS,
+  createCloudCaseStore,
+  type ReviewSubmission,
+} from "./cases.ts";
 import { ProjectEventBus } from "./events.ts";
 import {
   createGitHubAppClient,
@@ -62,7 +69,10 @@ export interface StudioServerOptions {
 }
 
 const PROJECT_GQL = /^\/api\/projects\/([^/]+)\/graphql(\/schema)?$/;
-const PROJECT_OVERVIEW = /^\/api\/projects\/([^/]+)\/(overview|activity|revision)$/;
+const PROJECT_CLOUD_ROUTE =
+  /^\/api\/projects\/([^/]+)\/(overview|activity|revision|template|playbacks|captures|report)$/;
+const PROJECT_CASE_ROUTE =
+  /^\/api\/projects\/([^/]+)\/cases\/([^/]+)(?:\/(reviews))?$/;
 const AUTH_GQL = /^\/api\/auth\/graphql(\/schema)?$/;
 const PROJECT_SLUG = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
@@ -178,6 +188,9 @@ export function createStudioServer(opts: StudioServerOptions): {
     ...opts.billing,
   });
   const githubApp = createGitHubAppClient(opts.githubApp);
+  const cases = createCloudCaseStore({
+    databaseUrl: opts.auth?.databaseUrl ?? opts.billing?.databaseUrl ?? null,
+  });
   const candidateStatic =
     opts.staticDir === undefined
       ? resolve(import.meta.dirname, "../../web/dist")
@@ -302,6 +315,7 @@ export function createStudioServer(opts: StudioServerOptions): {
           events,
           auth,
           billing,
+          cases,
           githubApp,
           identity,
           req,
@@ -375,7 +389,7 @@ export function createStudioServer(opts: StudioServerOptions): {
               experiment: { project: projects[0]!.id, agent: "Vitryc Cloud" },
               projects,
               settings: {
-                starters: [],
+                starters: [...CLOUD_STARTERS],
                 pollMs: 10000,
                 requestTimeoutMs: 30000,
               },
@@ -384,24 +398,121 @@ export function createStudioServer(opts: StudioServerOptions): {
           return;
         }
 
-        const projMatch = PROJECT_OVERVIEW.exec(url.pathname);
-        if (projMatch && req.method === "GET") {
+        const projMatch = PROJECT_CLOUD_ROUTE.exec(url.pathname);
+        if (projMatch) {
           const identity = await auth.resolveRequest(req);
           if (!identity.authenticated) {
             res.writeHead(401, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ error: "Unauthorized" }));
             return;
           }
-          const kind = projMatch[2];
-          res.writeHead(200, { "Content-Type": "application/json" });
-          if (kind === "overview") {
-            res.end(JSON.stringify({ revision: 0, items: [] }));
-          } else if (kind === "activity") {
-            res.end(JSON.stringify({ revision: 0, events: [] }));
-          } else {
-            res.end(JSON.stringify({ revision: 0 }));
+          const projectId = decodeURIComponent(projMatch[1] ?? "");
+          const action = projMatch[2];
+          if (!PROJECT_SLUG.test(projectId)) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Invalid project identifier" }));
+            return;
           }
-          return;
+          const actor = identity.email || identity.name || "owner";
+          try {
+            if (req.method === "GET" && action === "overview") {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(await cases.overview(projectId)));
+              return;
+            }
+            if (req.method === "GET" && action === "activity") {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(await cases.activity(projectId)));
+              return;
+            }
+            if (req.method === "GET" && action === "revision") {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(await cases.revision(projectId)));
+              return;
+            }
+            if (req.method === "GET" && action === "template") {
+              const starter = url.searchParams.get("starter") ?? "refund-dispute";
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(buildExampleTemplate(starter)));
+              return;
+            }
+            if (req.method === "GET" && action === "report") {
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(await cases.report(projectId)));
+              return;
+            }
+            if (req.method === "POST" && (action === "playbacks" || action === "captures")) {
+              const rawBody = await readRequestBody(req, 4 * 1024 * 1024);
+              const parsed = JSON.parse(rawBody) as Record<string, unknown>;
+              const receipt =
+                action === "playbacks"
+                  ? await cases.ingestPlayback(projectId, actor, parsed)
+                  : await cases.ingestCapture(projectId, actor, parsed);
+              events.publish(projectId, `case.${action}`);
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(receipt));
+              return;
+            }
+          } catch (err) {
+            const status = err instanceof CaseStoreError ? err.status : 400;
+            res.writeHead(status, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({
+                error: err instanceof Error ? err.message : "Case request failed",
+              }),
+            );
+            return;
+          }
+        }
+
+        const caseMatch = PROJECT_CASE_ROUTE.exec(url.pathname);
+        if (caseMatch) {
+          const identity = await auth.resolveRequest(req);
+          if (!identity.authenticated) {
+            res.writeHead(401, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Unauthorized" }));
+            return;
+          }
+          const projectId = decodeURIComponent(caseMatch[1] ?? "");
+          const caseId = decodeURIComponent(caseMatch[2] ?? "");
+          const sub = caseMatch[3];
+          if (!PROJECT_SLUG.test(projectId)) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: "Invalid project identifier" }));
+            return;
+          }
+          const actor = identity.email || identity.name || "owner";
+          try {
+            if (!sub && req.method === "GET") {
+              const detail = await cases.detail(projectId, caseId);
+              if (!detail) {
+                res.writeHead(404, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({ error: "Case not found" }));
+                return;
+              }
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(detail));
+              return;
+            }
+            if (sub === "reviews" && req.method === "POST") {
+              const rawBody = await readRequestBody(req);
+              const parsed = JSON.parse(rawBody) as ReviewSubmission;
+              const result = await cases.addReview(projectId, caseId, actor, parsed);
+              events.publish(projectId, "case.review");
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(result));
+              return;
+            }
+          } catch (err) {
+            const status = err instanceof CaseStoreError ? err.status : 400;
+            res.writeHead(status, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({
+                error: err instanceof Error ? err.message : "Case request failed",
+              }),
+            );
+            return;
+          }
         }
 
         if (staticRoot && (req.method === "GET" || req.method === "HEAD")) {
@@ -464,6 +575,7 @@ export function createStudioServer(opts: StudioServerOptions): {
         events,
         auth,
         billing,
+        cases,
         githubApp,
         identity,
         req,
@@ -480,6 +592,7 @@ export function createStudioServer(opts: StudioServerOptions): {
     worker.close();
     void auth.close();
     void billing.close();
+    void cases.close();
   });
 
   return { server, events, worker, auth, billing, githubApp };
