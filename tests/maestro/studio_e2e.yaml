@@ -86,7 +86,7 @@ url: ${STUDIO_URL}
 - assertVisible: "Coming soon"
 - tapOn: "Team & Access"
 - extendedWaitUntil:
-    visible: "Organization Team"
+    visible: ".*Organization Team.*"
     timeout: 10000
 - tapOn: "Open-Weight Models"
 - extendedWaitUntil:

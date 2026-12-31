@@ -156,8 +156,9 @@ export function SidebarUpgradeCard({
           Currently in Free Beta
         </p>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Hosted Postgres 17, <code>vitryc[bot]</code> PR checks &amp; 50k
-          runs/mo are free during open beta.
+          No hard limits during Free Beta. Be kind and mindful with shared
+          compute — don&apos;t be that guy, or we&apos;ll have to pull the beta
+          card for everyone.
         </p>
       </div>
       <div className="flex flex-col gap-1.5 pt-0.5">
@@ -255,9 +256,10 @@ export function BillingPanel() {
         <div>
           <h2>Plan &amp; GitHub App</h2>
           <p className="minor">
-            Vitryc Cloud Studio is <b>currently in Free Beta</b>. Team Cloud
-            features are unlocked at no cost during open beta; Enterprise VPC is
-            coming soon.
+            Vitryc Cloud Studio is <b>currently in Free Beta</b> with no hard
+            limits. Be kind and mindful with shared resources — don&apos;t be
+            that guy, or we&apos;ll have to pull the beta card for everyone.
+            Enterprise VPC is coming soon.
           </p>
         </div>
         <UiBadge variant="clear">Free Beta</UiBadge>
@@ -303,8 +305,11 @@ export function BillingPanel() {
                   ) : null}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Up to {p.monthlyRunLimit.toLocaleString()} runs/mo ·{" "}
-                  {p.retentionDays}-day retention
+                  {p.id === "team"
+                    ? "No hard limits during Free Beta — please be kind & mindful of shared resources"
+                    : p.id === "enterprise"
+                      ? "Dedicated single-tenant VPC, SOC 2 Type II & custom SLA (in progress)"
+                      : "Unlimited local Docker Postgres 17 + Electric Studio (Apache-2.0)"}
                 </p>
               </div>
               <div className="shrink-0">
