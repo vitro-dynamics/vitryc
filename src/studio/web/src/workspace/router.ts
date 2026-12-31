@@ -49,15 +49,15 @@ const STATUSES = new Set([
   "error",
 ]);
 const DISPOSITIONS = new Set(["open", "escalate", "resolved"]);
-const FORK_MODES = new Set(["output", "model", "control", "advanced"]);
+const FORK_MODES = new Set(["output", "input", "sequence", "model", "control", "advanced"]);
 const METRICS = new Set(["latency", "tokens"]);
 
-export type ForkMode = "output" | "model" | "control" | "advanced";
+export type ForkMode = "output" | "input" | "sequence" | "model" | "control" | "advanced";
 export type ChartMetric = "latency" | "tokens";
 
-const CONNECT_TABS = new Set(["quickstart", "models", "auth", "billing", "access"]);
+const CONNECT_TABS = new Set(["quickstart", "models", "alerts", "auth", "billing", "access"]);
 
-export type ConnectTab = "quickstart" | "models" | "auth" | "billing" | "access";
+export type ConnectTab = "quickstart" | "models" | "alerts" | "auth" | "billing" | "access";
 
 export type StudioSearch = {
   // Cases triage filters

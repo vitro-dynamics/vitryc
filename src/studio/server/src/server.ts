@@ -13,6 +13,8 @@ import {
   type AuthConfig,
   type StudioAuth,
 } from "./auth.ts";
+import { getStudioOrigin } from "./config.ts";
+import { createAlertStore, type AlertStore } from "./alerts.ts";
 import { createStudioBilling, type BillingConfig, type StudioBilling } from "./billing.ts";
 import {
   buildExampleTemplate,
@@ -27,6 +29,7 @@ import {
   type GitHubAppClient,
   type GitHubAppConfig,
 } from "./github_app.ts";
+import { createProjectStore, type StudioProjectStore } from "./projects.ts";
 import { schema, schemaSdl, type StudioContext } from "./schema.ts";
 import { PythonEngineWorker } from "./worker.ts";
 
@@ -188,8 +191,15 @@ export function createStudioServer(opts: StudioServerOptions): {
     ...opts.billing,
   });
   const githubApp = createGitHubAppClient(opts.githubApp);
+  const dbUrl = opts.auth?.databaseUrl ?? opts.billing?.databaseUrl ?? null;
   const cases = createCloudCaseStore({
-    databaseUrl: opts.auth?.databaseUrl ?? opts.billing?.databaseUrl ?? null,
+    databaseUrl: dbUrl,
+  });
+  const projects = createProjectStore({
+    databaseUrl: dbUrl,
+  });
+  const alerts = createAlertStore({
+    databaseUrl: dbUrl,
   });
   const candidateStatic =
     opts.staticDir === undefined
@@ -316,6 +326,8 @@ export function createStudioServer(opts: StudioServerOptions): {
           auth,
           billing,
           cases,
+          projects,
+          alerts,
           githubApp,
           identity,
           req,
@@ -369,28 +381,48 @@ export function createStudioServer(opts: StudioServerOptions): {
           } else if (orgs.length > 0 && !identity.organizationId) {
             await auth.setActiveOrganization(req, identity, orgs[0]!.id).catch(() => {});
           }
-          const projects =
-            orgs.length > 0
-              ? orgs.map((org) => ({
-                  id: org.slug || org.id,
+          const orgIds = orgs.map((o) => o.id);
+          const customProjects = await projects.listForOrganizations(orgIds);
+          const projectList: Array<{ id: string; organization: string; name: string; role: string }> = [];
+          const seenSlugs = new Set<string>();
+          if (orgs.length > 0) {
+            for (const org of orgs) {
+              const role = org.role === "owner" || org.role === "admin" ? "owner" : "reviewer";
+              const orgSlug = org.slug || org.id;
+              if (!seenSlugs.has(orgSlug)) {
+                seenSlugs.add(orgSlug);
+                projectList.push({
+                  id: orgSlug,
                   organization: org.name,
                   name: org.name,
-                  role: org.role === "owner" || org.role === "admin" ? "owner" : "reviewer",
-                }))
-              : [
-                  {
-                    id: "default",
-                    organization: "Vitryc Cloud",
-                    name: "Default",
-                    role: "owner",
-                  },
-                ];
+                  role,
+                });
+              }
+              for (const cp of customProjects) {
+                if (cp.organizationId !== org.id || seenSlugs.has(cp.slug)) continue;
+                seenSlugs.add(cp.slug);
+                projectList.push({
+                  id: cp.slug,
+                  organization: org.name,
+                  name: cp.name,
+                  role,
+                });
+              }
+            }
+          } else {
+            projectList.push({
+              id: "default",
+              organization: "Vitryc Cloud",
+              name: "Default",
+              role: "owner",
+            });
+          }
           res.writeHead(200, { "Content-Type": "application/json" });
           res.end(
             JSON.stringify({
               actor: identity.email || identity.name || "owner",
-              experiment: { project: projects[0]!.id, agent: "Vitryc Cloud" },
-              projects,
+              experiment: { project: projectList[0]!.id, agent: "Vitryc Cloud" },
+              projects: projectList,
               settings: {
                 starters: [...CLOUD_STARTERS],
                 pollMs: 10000,
@@ -452,6 +484,20 @@ export function createStudioServer(opts: StudioServerOptions): {
                   ? await cases.ingestPlayback(projectId, actor, parsed)
                   : await cases.ingestCapture(projectId, actor, parsed);
               events.publish(projectId, `case.${action}`);
+              const ingested = await cases.detail(projectId, receipt.id).catch(() => null);
+              if (ingested && (ingested.item.status === "violation" || ingested.item.status === "error")) {
+                const origin = getStudioOrigin();
+                void alerts
+                  .notifyViolation({
+                    projectId,
+                    organizationId: identity.organizationId ?? projectId,
+                    kind: "violation",
+                    title: `${ingested.item.title} (${ingested.item.status})`,
+                    summary: `Case ${receipt.id.slice(0, 8)} recorded status "${ingested.item.status}" in ${projectId} by ${actor}.`,
+                    studioUrl: `${origin}/#/${encodeURIComponent(projectId)}/case/${encodeURIComponent(receipt.id)}`,
+                  })
+                  .catch(() => {});
+              }
               res.writeHead(200, { "Content-Type": "application/json" });
               res.end(JSON.stringify(receipt));
               return;
@@ -579,6 +625,8 @@ export function createStudioServer(opts: StudioServerOptions): {
         auth,
         billing,
         cases,
+        projects,
+        alerts,
         githubApp,
         identity,
         req,
@@ -596,6 +644,8 @@ export function createStudioServer(opts: StudioServerOptions): {
     void auth.close();
     void billing.close();
     void cases.close();
+    void projects.close();
+    void alerts.close();
   });
 
   return { server, events, worker, auth, billing, githubApp };

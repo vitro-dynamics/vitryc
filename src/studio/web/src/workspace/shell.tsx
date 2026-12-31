@@ -10,15 +10,24 @@ import {
   LogOut,
   Moon,
   Plug,
+  Plus,
   Sun,
   Terminal,
   Upload,
   Users,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { StudioSearchModal } from "@/components/studio-search-modal";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +37,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -54,7 +65,6 @@ import { ConnectView } from "../connect/connect";
 import { DatabaseView } from "../connect/database";
 import { ImportView } from "../connect/intake";
 import { useOpenWeightModel } from "../connect/models";
-import { OfflineTools, showTools } from "../connect/tools";
 import { DevToolsView } from "../devtools/devtools";
 import { NeuralLabView } from "../neural/studio_neural";
 import { CaseView } from "../review/case";
@@ -76,16 +86,18 @@ import {
 } from "./hooks";
 import { useRevision } from "./revision";
 
-/** Official shadcn sidebar-07 Team / Workspace Switcher */
+/** Official shadcn sidebar-07 Team / Workspace & Multi-Project Switcher */
 function TeamSwitcher({
   me,
   project,
   onSelectProject,
+  onNewProject,
   onManageTeam,
 }: {
   me: Me;
   project: Project;
   onSelectProject: (projectId: string) => void;
+  onNewProject: () => void;
   onManageTeam: () => void;
 }) {
   const { isMobile } = useSidebar();
@@ -159,6 +171,13 @@ function TeamSwitcher({
             {!tour && (
               <>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={onNewProject}
+                  className="gap-2 py-2 font-medium"
+                >
+                  <Plus className="size-4 text-primary" />
+                  <span>New project</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={onManageTeam}
                   className="gap-2 py-2 font-medium"
@@ -347,6 +366,7 @@ function ShellFrame({
   onSignOut,
   notify,
   onRefused,
+  onRefreshMe,
 }: {
   api: Api;
   me: Me;
@@ -358,6 +378,7 @@ function ShellFrame({
   onSignOut: () => void;
   notify: (message: string) => void;
   onRefused: () => void;
+  onRefreshMe?: () => void;
 }) {
   const route = useRoute();
   const navigate = useStudioNavigate();
@@ -366,6 +387,36 @@ function ShellFrame({
   const api = useMemo(() => root.project(project.id), [root, project.id]);
   const { revision, link, sync } = useRevision(api, can.read, onRefused);
   const { connected: openWeightConnected } = useOpenWeightModel(project.id);
+  const [newProjOpen, setNewProjOpen] = useState(false);
+  const [newProjName, setNewProjName] = useState("");
+  const [newProjDesc, setNewProjDesc] = useState("");
+  const [creatingProj, setCreatingProj] = useState(false);
+
+  async function handleCreateProject(e: FormEvent) {
+    e.preventDefault();
+    const clean = newProjName.trim();
+    if (!clean || creatingProj) return;
+    setCreatingProj(true);
+    try {
+      const created = await api.createProject({
+        name: clean,
+        ...(newProjDesc.trim() ? { description: newProjDesc.trim() } : {}),
+      });
+      const slug = created && typeof created.slug === "string" ? created.slug : "";
+      setNewProjName("");
+      setNewProjDesc("");
+      setNewProjOpen(false);
+      onRefreshMe?.();
+      notify(`Created project "${clean}" under ${project.organization}.`);
+      if (slug) {
+        navigate.go(slug, "overview");
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not create project.");
+    } finally {
+      setCreatingProj(false);
+    }
+  }
 
   const filter = useMemo<Filter>(
     () => searchToFilter(route.search),
@@ -499,6 +550,10 @@ function ShellFrame({
               setOpenMobile(false);
               navigate.go(projectId, "overview");
             }}
+            onNewProject={() => {
+              setOpenMobile(false);
+              setNewProjOpen(true);
+            }}
             onManageTeam={() => {
               setOpenMobile(false);
               navigate.go(project.id, "connect", "", { tab: "access" });
@@ -572,17 +627,6 @@ function ShellFrame({
                       {items.length ? "All caught up." : "No cases yet."}
                     </p>
                   )}
-                </div>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          )}
-
-          {showTools && (
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-              <SidebarGroupLabel>Offline tools</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <div className="px-1">
-                  <OfflineTools />
                 </div>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -710,6 +754,56 @@ function ShellFrame({
           )}
         </div>
       </SidebarInset>
+
+      <Dialog open={newProjOpen} onOpenChange={setNewProjOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create project in {project.organization}</DialogTitle>
+            <DialogDescription>
+              Isolate agent executions, CI checks, and policy cases per repo or product
+              (for example, <code>vitryc</code> or <code>sede</code>) while sharing the same team &amp; RBAC.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleCreateProject(e)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="new-proj-name">Project name</Label>
+              <Input
+                id="new-proj-name"
+                value={newProjName}
+                onChange={(e) => setNewProjName(e.target.value)}
+                placeholder="e.g. vitryc or sede"
+                autoFocus
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-proj-desc">Description (optional)</Label>
+              <Input
+                id="new-proj-desc"
+                value={newProjDesc}
+                onChange={(e) => setNewProjDesc(e.target.value)}
+                placeholder="Production agent verification & CI telemetry"
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setNewProjOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="default"
+                disabled={creatingProj || !newProjName.trim()}
+              >
+                {creatingProj ? "Creating…" : "Create project"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </WorkspaceProvider>
   );
 }

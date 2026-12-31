@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   BrainCircuit,
   CheckCircle2,
   Cpu,
@@ -41,12 +42,12 @@ import {
   useStudioNavigate,
   type ConnectTab,
 } from "../workspace/hooks";
+import { AlertsPanel } from "./alerts_panel";
 import { BetterAuthPanel } from "./auth_panel";
 import { BillingPanel } from "./billing_panel";
 import { Members } from "./members";
 import { OPEN_WEIGHT_PRESETS, useOpenWeightModel } from "./models";
 import { TeamManagementPanel } from "./team_panel";
-import { OfflineTools, showTools } from "./tools";
 
 export function ConnectView() {
   const { project, can, notify, overview } = useWorkspace();
@@ -204,6 +205,10 @@ jobs:
             Open-Weight Models
             {connected && <span className="tab-dot" aria-label="Connected" />}
           </TabsTrigger>
+          <TabsTrigger value="alerts">
+            <Bell size={14} aria-hidden="true" />
+            Alerts
+          </TabsTrigger>
           <TabsTrigger value="auth">
             <KeyRound size={14} aria-hidden="true" />
             Auth &amp; API Keys
@@ -337,7 +342,7 @@ jobs:
                     in 4 lines of YAML.
                   </p>
                 </div>
-                <Button asChild variant="default" size="sm">
+                <Button asChild variant="default">
                   <a
                     href="https://github.com/apps/vitryc/installations/new"
                     target="_blank"
@@ -586,7 +591,6 @@ jobs:
                         </div>
                         <Button
                           variant={isSelected ? "outline" : "default"}
-                          size="sm"
                           onClick={() => {
                             setCustomModelId(preset.modelId);
                             setCustomEndpoint(preset.endpointUrl);
@@ -639,7 +643,7 @@ jobs:
                   </label>
                 </div>
                 <div>
-                  <Button type="submit" variant="default" size="sm">
+                  <Button type="submit" variant="default">
                     <BrainCircuit size={14} aria-hidden="true" /> Connect &amp;
                     Enable Neural Lab
                   </Button>
@@ -650,7 +654,14 @@ jobs:
           </div>
         </TabsContent>
 
-        {/* TAB 3: Auth & API Keys */}
+        {/* TAB 3: Violation & CI Alerts */}
+        <TabsContent value="alerts" className="connect-pane">
+          <div className="connect-single">
+            <AlertsPanel />
+          </div>
+        </TabsContent>
+
+        {/* TAB 4: Auth & API Keys */}
         <TabsContent value="auth" className="connect-pane">
           <div className="connect-single">
             <BetterAuthPanel />
@@ -704,20 +715,6 @@ jobs:
                 </dd>
               </dl>
             </section>
-            {showTools && (
-              <section className="panel">
-                <header>
-                  <h2>Offline tools</h2>
-                </header>
-                <div className="prose">
-                  <p>
-                    Separate pages with synthetic examples. They can’t read or
-                    change this project.
-                  </p>
-                  <OfflineTools />
-                </div>
-              </section>
-            )}
             <details className="panel fold">
               <summary>Open-source licenses</summary>
               <pre className="licenses" tabIndex={0}>

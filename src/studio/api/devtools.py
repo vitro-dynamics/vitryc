@@ -310,9 +310,10 @@ def fork_stored_run(
         elif span.seq == fork_seq:
             override = plan.override_for(span.seq, span.name) or {}
             has_ov = bool(override)
-            mocked = "output" in override
+            skipped = override.get("skip") is True
+            mocked = "output" in override and not skipped
             # Editing only the step's inputs leaves its output unknown: nothing ran.
-            stale = has_ov and not mocked
+            stale = has_ov and not mocked and not skipped
             new_spans.append(
                 SpanRecord(
                     id=new_ids[span.id],
@@ -322,12 +323,12 @@ def fork_stored_run(
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
-                    status="ok" if mocked else "uncomputed" if stale else span.status,
+                    status="skipped" if skipped else "ok" if mocked else "uncomputed" if stale else span.status,
                     model=override.get("model", span.model) if has_ov else span.model,
                     input=override.get("input", span.input) if has_ov else span.input,
-                    output=override["output"] if mocked else None if stale else span.output,
+                    output=None if skipped else override["output"] if mocked else None if stale else span.output,
                     context=override.get("context", span.context) if has_ov else span.context,
-                    error=None if mocked else _NOT_RECOMPUTED if stale else span.error,
+                    error=None if (mocked or skipped) else _NOT_RECOMPUTED if stale else span.error,
                     input_tokens=span.input_tokens,
                     output_tokens=span.output_tokens,
                     latency_ms=0.0,
@@ -336,6 +337,10 @@ def fork_stored_run(
                 )
             )
         else:
+            downstream_ov = plan.override_for(span.seq, span.name) or {}
+            downstream_skipped = downstream_ov.get("skip") is True
+            downstream_has_ov = bool(downstream_ov)
+            downstream_mocked = "output" in downstream_ov and not downstream_skipped
             new_spans.append(
                 SpanRecord(
                     id=new_ids[span.id],
@@ -345,13 +350,13 @@ def fork_stored_run(
                     name=span.name,
                     kind=span.kind,
                     effect=span.effect,
-                    status="uncomputed",
-                    model=span.model,
-                    input=None,
-                    output=None,
-                    context=None,
-                    error=_NOT_RECOMPUTED,
-                    overridden=False,
+                    status="skipped" if downstream_skipped else "ok" if downstream_mocked else "uncomputed",
+                    model=downstream_ov.get("model", span.model) if downstream_has_ov else span.model,
+                    input=downstream_ov.get("input") if "input" in downstream_ov else None,
+                    output=downstream_ov["output"] if downstream_mocked else None,
+                    context=downstream_ov.get("context") if "context" in downstream_ov else None,
+                    error=None if (downstream_skipped or downstream_mocked) else _NOT_RECOMPUTED,
+                    overridden=downstream_has_ov,
                     created_at=now,
                 )
             )

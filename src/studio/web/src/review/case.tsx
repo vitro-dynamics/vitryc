@@ -1,4 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { PageHeader, PageShell } from "@/components/page-shell";
+import { Button } from "@/components/ui/button";
+import { VerifyAssignCard } from "@/components/verify-assign";
 import { initial, type Draft } from "./drafts";
 import {
   duration,
@@ -76,30 +79,38 @@ function CaseDetail({ detail }: { detail: Detail }) {
         }
       : baseDraft;
   return (
-    <>
-      <div className="head">
-        <div>
-          <p className="label">{kindLabel[item.kind]}</p>
-          <h1>{item.title}</h1>
-          <p className="meta">
+    <PageShell>
+      <PageHeader
+        eyebrow={kindLabel[item.kind]}
+        title={item.title}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-2">
             <Badge status={item.status} />
             <Decision value={item.disposition} />
             <span>{item.source}</span>
             <span>
               Added <Time stamp={item.created} />
             </span>
-          </p>
-        </div>
-        <div className="actions">
-          <ShareLinkButton
-            onCopied={() =>
-              notify("Shareable case link copied (cutoffs & view encoded in URL).")
-            }
-          />
-        </div>
-      </div>
+          </span>
+        }
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <a href={href(project.id, "devtools")}>
+                <Icon name="devtools" />
+                Open in DevTools
+              </a>
+            </Button>
+            <ShareLinkButton
+              onCopied={() =>
+                notify("Shareable case link copied (cutoffs & view encoded in URL).")
+              }
+            />
+          </>
+        }
+      />
       <div className="columns case">
-        <div>
+        <div className="space-y-5">
           {payload.format === "vitryc-playback-1" ? (
             <PlaybackDetail
               key={item.id}
@@ -116,6 +127,11 @@ function CaseDetail({ detail }: { detail: Detail }) {
           ) : (
             <CaptureDetail key={item.id} run={payload} />
           )}
+          <VerifyAssignCard
+            targetType="case"
+            targetId={item.id}
+            targetTitle={item.title}
+          />
           <details className="panel fold">
             <summary>Source and pins</summary>
             <dl>
@@ -150,7 +166,7 @@ function CaseDetail({ detail }: { detail: Detail }) {
         </div>
         <Notes id={key} detail={detail} draft={draft} />
       </div>
-    </>
+    </PageShell>
   );
 }
 

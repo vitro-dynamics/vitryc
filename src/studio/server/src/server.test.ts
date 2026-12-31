@@ -857,6 +857,136 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     };
     assert.equal(diffJson.errors, undefined, `Unexpected differential errors: ${JSON.stringify(diffJson.errors)}`);
     assert.equal(diffJson.data?.differential, null);
+
+    // Wave 2: Open-Weight Hugging Face proxy (status, deterministic sweep, SSRF block)
+    const owRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation {
+          runOpenWeightProbe(
+            modelId: "allenai/OLMo-2-1124-13B-Instruct"
+            cleanPrompt: "Registry shows build-99 signed."
+            corruptedPrompt: "Cache shows stale build-41."
+            layer: 18
+            hook: "resid_post"
+            intervention: "patch"
+          ) {
+            live providerLabel modelId endpointUrl layer baselineProb patchedProb delta
+            sweep { layer recovery baseline }
+          }
+        }`,
+      }),
+    });
+    assert.equal(owRes.status, 200);
+    const owJson = (await owRes.json()) as {
+      errors?: Array<{ message: string }>;
+      data?: { runOpenWeightProbe: { layer: number; endpointUrl: string; sweep: Array<{ layer: number }> } };
+    };
+    assert.equal(owJson.errors, undefined);
+    assert.equal(owJson.data?.runOpenWeightProbe.layer, 18);
+    assert.equal(owJson.data?.runOpenWeightProbe.endpointUrl, "https://router.huggingface.co/v1");
+    assert.ok((owJson.data?.runOpenWeightProbe.sweep.length ?? 0) >= 10);
+
+    // Wave 2: Multi-project org control plane + reportCiCheck auto-routing repo project "vitryc"
+    const createProjRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation { createProject(name: "Sede", description: "Sede agent workflows") { id slug name organizationName } }`,
+      }),
+    });
+    const createProjJson = (await createProjRes.json()) as {
+      data?: { createProject: { slug: string; name: string } };
+    };
+    assert.equal(createProjJson.data?.createProject.slug, "sede");
+
+    const ciReportRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation R($r: String!) { reportCiCheck(recordJson: $r) { delivered mode } }`,
+        variables: {
+          r: JSON.stringify({
+            repository: "vitro-dynamics/vitryc",
+            commit: "abcdef1234567",
+            pr: 25,
+            all_passed: true,
+            policies: [{ id: "release-gate", passed: true }],
+          }),
+        },
+      }),
+    });
+    assert.equal(ciReportRes.status, 200);
+
+    const meAfter = (await (await fetch(`${baseUrl}/api/me`, { headers: { Cookie: cookieHeader } })).json()) as {
+      projects: Array<{ id: string; name: string; organization: string }>;
+    };
+    const slugs = meAfter.projects.map((p) => p.id);
+    assert.ok(slugs.includes("sede"), `Expected custom project 'sede' in ${JSON.stringify(slugs)}`);
+    assert.ok(slugs.includes("vitryc"), `Expected auto-connected CI project 'vitryc' in ${JSON.stringify(slugs)}`);
+
+    const vitrycOv = (await (
+      await fetch(`${baseUrl}/api/projects/vitryc/overview`, { headers: { Cookie: cookieHeader } })
+    ).json()) as { items: Array<{ source: string; title: string }> };
+    assert.ok(
+      vitrycOv.items.some((i) => i.source === "github-actions"),
+      "Expected vitryc project overview to contain synced GitHub Actions telemetry",
+    );
+
+    // Wave 2: Violation Alerts + Teammate Verification Assignments
+    const alertSaveRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation {
+          updateAlertSettings(
+            emailEnabled: true
+            recipients: ["oncall@vitrodynamics.io"]
+            onViolation: true
+            onCiFail: true
+          ) { projectId recipients emailEnabled onViolation onCiFail }
+        }`,
+      }),
+    });
+    const alertSaveJson = (await alertSaveRes.json()) as {
+      data?: { updateAlertSettings: { recipients: string[]; emailEnabled: boolean } };
+    };
+    assert.deepEqual(alertSaveJson.data?.updateAlertSettings.recipients, ["oncall@vitrodynamics.io"]);
+
+    const assignRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation {
+          assignVerification(
+            targetType: "run"
+            targetId: "${orgARunId}"
+            targetTitle: "release-check"
+            assigneeEmail: "reviewer@vitrodynamics.io"
+            assigneeName: "Reviewer"
+            note: "Please verify fork output"
+          ) { id status assigneeEmail note }
+        }`,
+      }),
+    });
+    const assignJson = (await assignRes.json()) as {
+      data?: { assignVerification: { id: string; status: string; assigneeEmail: string } };
+    };
+    assert.equal(assignJson.data?.assignVerification.status, "pending");
+    const assignId = assignJson.data!.assignVerification.id;
+
+    const verifyRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `mutation { updateVerificationStatus(assignmentId: "${assignId}", status: "verified") { id status } }`,
+      }),
+    });
+    const verifyJson = (await verifyRes.json()) as {
+      data?: { updateVerificationStatus: { status: string } };
+    };
+    assert.equal(verifyJson.data?.updateVerificationStatus.status, "verified");
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

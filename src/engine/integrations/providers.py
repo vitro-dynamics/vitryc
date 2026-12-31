@@ -9,6 +9,8 @@ propagates ``context`` overrides into actual provider request parameters
 
 from __future__ import annotations
 
+import json
+import os
 from typing import Any, Literal, overload
 
 from vitryc.execution import current_session
@@ -60,7 +62,9 @@ MODEL_CATALOG: dict[str, tuple[str, ...]] = {
     "gemini": ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
     "google": ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
     "huggingface": (
+        "allenai/OLMo-2-1124-13B-Instruct",
         "meta-llama/Llama-3.3-70B-Instruct",
+        "Qwen/Qwen3-32B",
         "mistralai/Mistral-Small-24B-Instruct-2501",
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
     ),
@@ -71,11 +75,29 @@ MODEL_CATALOG: dict[str, tuple[str, ...]] = {
         "qwen2.5-coder-32b-instruct",
     ),
     "open_weights": (
-        "qwen3-32b",
+        "allenai/OLMo-2-1124-13B-Instruct",
+        "Qwen/Qwen3-32B",
         "meta-llama/Llama-3.3-70B-Instruct",
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
     ),
 }
+
+
+def get_model_catalog() -> dict[str, tuple[str, ...]]:
+    """Return the provider model catalog with optional VITRYC_MODEL_CATALOG_JSON overrides."""
+    catalog = dict(MODEL_CATALOG)
+    raw = os.getenv("VITRYC_MODEL_CATALOG_JSON", "").strip()
+    if not raw:
+        return catalog
+    try:
+        overrides = json.loads(raw)
+    except json.JSONDecodeError:
+        return catalog
+    if isinstance(overrides, dict):
+        for key, vals in overrides.items():
+            if isinstance(key, str) and isinstance(vals, list) and all(isinstance(v, str) for v in vals):
+                catalog[key] = tuple(vals)
+    return catalog
 
 
 class _AttrDict(dict):

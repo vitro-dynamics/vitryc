@@ -202,7 +202,7 @@
     cursor: default;
     opacity: 0.5;
   }
-  input:not([data-slot]):not([type="radio"], [type="file"], [type="range"]),
+  input:not([data-slot]):not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
   select:not([data-slot]),
   textarea:not([data-slot]) {
     width: 100%;
@@ -212,7 +212,7 @@
     background: var(--raise);
     border: 1px solid var(--edge);
   }
-  input:not([data-slot]):not([type="radio"], [type="file"], [type="range"]),
+  input:not([data-slot]):not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
   select:not([data-slot]) {
     height: var(--control-h);
   }

@@ -8,6 +8,14 @@ import type { IncomingMessage } from "node:http";
 import SchemaBuilder from "@pothos/core";
 import { GraphQLError, printSchema } from "graphql";
 import type {
+  AlertDispatchResult,
+  AlertSettings,
+  AlertStore,
+  VerificationAssignment,
+  VerificationStatus,
+  VerificationTargetType,
+} from "./alerts.ts";
+import type {
   ApiKeySummary,
   AuthIdentity,
   OrgInvitationSummary,
@@ -17,9 +25,18 @@ import type {
   StudioAuth,
 } from "./auth.ts";
 import type { BillingPlan, OrgBillingState, PlanId, StudioBilling } from "./billing.ts";
+import { getStudioOrigin } from "./config.ts";
 import type { CloudCaseStore } from "./cases.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
 import type { GitHubAppClient, GitHubAppStatus } from "./github_app.ts";
+import {
+  getOpenWeightStatus,
+  runOpenWeightProbe,
+  type LayerSweepPoint,
+  type OpenWeightProbeResult,
+  type OpenWeightStatus,
+} from "./huggingface.ts";
+import type { StudioProjectRecord, StudioProjectStore } from "./projects.ts";
 import type {
   EngineComparison,
   EnginePreventionFinding,
@@ -38,6 +55,8 @@ export interface StudioContext {
   auth: StudioAuth;
   billing: StudioBilling;
   cases: CloudCaseStore;
+  projects: StudioProjectStore;
+  alerts: AlertStore;
   githubApp: GitHubAppClient;
   identity: AuthIdentity;
   req: IncomingMessage;
@@ -664,6 +683,114 @@ const AutoLocalizeResultType = builder.objectRef<EngineAutoLocalizeResult>("Auto
   }),
 });
 
+const OpenWeightStatusType = builder.objectRef<OpenWeightStatus>("OpenWeightStatus").implement({
+  description: "Server-side Hugging Face Inference Router readiness and supported open-weight providers.",
+  fields: (t) => ({
+    serverTokenConfigured: t.exposeBoolean("serverTokenConfigured"),
+    defaultRouterUrl: t.exposeString("defaultRouterUrl"),
+    supportedProviders: t.exposeStringList("supportedProviders"),
+  }),
+});
+
+const LayerSweepPointType = builder.objectRef<LayerSweepPoint>("LayerSweepPoint").implement({
+  description: "One layer recovery measurement point from an open-weight activation sweep.",
+  fields: (t) => ({
+    layer: t.exposeInt("layer"),
+    recovery: t.exposeFloat("recovery"),
+    baseline: t.exposeFloat("baseline"),
+  }),
+});
+
+const OpenWeightProbeResultType = builder
+  .objectRef<OpenWeightProbeResult>("OpenWeightProbeResult")
+  .implement({
+    description: "Server-side Hugging Face / vLLM clean vs. corrupted probe readout and layer sweep.",
+    fields: (t) => ({
+      live: t.exposeBoolean("live"),
+      providerLabel: t.exposeString("providerLabel"),
+      modelId: t.exposeString("modelId"),
+      endpointUrl: t.exposeString("endpointUrl"),
+      cleanOutput: t.exposeString("cleanOutput", { nullable: true }),
+      corruptedOutput: t.exposeString("corruptedOutput", { nullable: true }),
+      latencyMs: t.exposeInt("latencyMs"),
+      promptTokens: t.exposeInt("promptTokens"),
+      completionTokens: t.exposeInt("completionTokens"),
+      baselineProb: t.exposeFloat("baselineProb"),
+      patchedProb: t.exposeFloat("patchedProb"),
+      delta: t.exposeFloat("delta"),
+      layer: t.exposeInt("layer"),
+      hook: t.exposeString("hook"),
+      intervention: t.exposeString("intervention"),
+      sweep: t.field({
+        type: [LayerSweepPointType],
+        resolve: (res) => res.sweep,
+      }),
+      note: t.exposeString("note"),
+    }),
+  });
+
+const StudioProjectType = builder.objectRef<StudioProjectRecord>("StudioProject").implement({
+  description: "A project workspace scoped under a Better Auth organization control plane.",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    organizationId: t.exposeString("organizationId"),
+    organizationName: t.exposeString("organizationName"),
+    slug: t.exposeString("slug"),
+    name: t.exposeString("name"),
+    description: t.exposeString("description"),
+    createdBy: t.exposeString("createdBy"),
+    createdAt: t.exposeString("createdAt"),
+  }),
+});
+
+const AlertSettingsType = builder.objectRef<AlertSettings>("AlertSettings").implement({
+  description: "Violation email, webhook, and browser push notification rules for a project.",
+  fields: (t) => ({
+    projectId: t.exposeString("projectId"),
+    organizationId: t.exposeString("organizationId"),
+    emailEnabled: t.exposeBoolean("emailEnabled"),
+    recipients: t.exposeStringList("recipients"),
+    webhookUrl: t.exposeString("webhookUrl"),
+    onViolation: t.exposeBoolean("onViolation"),
+    onCiFail: t.exposeBoolean("onCiFail"),
+    browserPush: t.exposeBoolean("browserPush"),
+    updatedAt: t.exposeString("updatedAt"),
+  }),
+});
+
+const AlertDispatchResultType = builder
+  .objectRef<AlertDispatchResult>("AlertDispatchResult")
+  .implement({
+    description: "Delivery result from dispatching a violation or test alert.",
+    fields: (t) => ({
+      emailSent: t.exposeBoolean("emailSent"),
+      webhookSent: t.exposeBoolean("webhookSent"),
+      recipientsNotified: t.exposeInt("recipientsNotified"),
+      note: t.exposeString("note"),
+    }),
+  });
+
+const VerificationAssignmentType = builder
+  .objectRef<VerificationAssignment>("VerificationAssignment")
+  .implement({
+    description: "Teammate verification review assignment on a case or execution run.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      projectId: t.exposeString("projectId"),
+      targetType: t.exposeString("targetType"),
+      targetId: t.exposeString("targetId"),
+      targetTitle: t.exposeString("targetTitle"),
+      assigneeEmail: t.exposeString("assigneeEmail"),
+      assigneeName: t.exposeString("assigneeName"),
+      assignedBy: t.exposeString("assignedBy"),
+      status: t.exposeString("status"),
+      note: t.exposeString("note"),
+      emailSent: t.exposeBoolean("emailSent"),
+      createdAt: t.exposeString("createdAt"),
+      updatedAt: t.exposeString("updatedAt"),
+    }),
+  });
+
 function resolveOrgScope(ctx: StudioContext): string {
   if (ctx.auth.localFirst || ctx.identity.mode === "legacy-token") {
     return "default";
@@ -884,6 +1011,42 @@ builder.queryType({
           experiment: String(args.experiment),
         }),
     }),
+    openWeightStatus: t.field({
+      type: OpenWeightStatusType,
+      description: "Server-side Hugging Face Inference Router configuration and open-weight provider readiness.",
+      resolve: () => getOpenWeightStatus(),
+    }),
+    orgProjects: t.field({
+      type: [StudioProjectType],
+      description: "Projects managed under the active organization control plane.",
+      resolve: async (_root, _args, ctx) => {
+        const orgs = await ctx.auth.listOrganizations(ctx.req, ctx.identity);
+        const ids = orgs.map((o) => o.id);
+        if (ctx.identity.organizationId && !ids.includes(ctx.identity.organizationId)) {
+          ids.push(ctx.identity.organizationId);
+        }
+        return ctx.projects.listForOrganizations(ids);
+      },
+    }),
+    alertSettings: t.field({
+      type: AlertSettingsType,
+      description: "Email, webhook, and browser alert settings for this project.",
+      resolve: (_root, _args, ctx) =>
+        ctx.alerts.getAlertSettings(ctx.project, resolveOrgScope(ctx)),
+    }),
+    verificationAssignments: t.field({
+      type: [VerificationAssignmentType],
+      description: "Teammate verification review assignments for cases and executions in this project.",
+      args: {
+        targetType: t.arg.string({ required: false }),
+        targetId: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.alerts.listAssignments(ctx.project, {
+          targetType: args.targetType ?? null,
+          targetId: args.targetId ?? null,
+        }),
+    }),
   }),
 });
 
@@ -1069,12 +1232,46 @@ builder.mutationType({
         const parsed = JSON.parse(args.recordJson) as import("./github_app.ts").CiRecordReport;
         const result = await ctx.githubApp.reportCheck(parsed);
         // Automatically persist every CI verification report as a Studio Case in Postgres 17
-        // so teams immediately see GitHub Actions runs in Overview, Cases, and Activity.
+        // and auto-register a repo-scoped project (e.g. "vitryc" for vitro-dynamics/vitryc)
+        // under the authenticated organization so multi-project control planes populate immediately.
         try {
-          const targetProject = ctx.identity.organizationSlug || ctx.project || "default";
+          const orgSlug = ctx.identity.organizationSlug || ctx.project || "default";
+          const repoLabel = parsed.repository || "github-actions";
+          const repoShort = repoLabel.includes("/")
+            ? repoLabel.split("/").pop()!.trim()
+            : repoLabel.trim();
+          const repoSlug = repoShort
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 48);
+
+          const targetProjects = new Set<string>([orgSlug]);
+          if (repoSlug && repoSlug !== "github-actions" && ctx.identity.organizationId) {
+            const orgs = await ctx.auth.listOrganizations(ctx.req, ctx.identity).catch(() => []);
+            const activeOrg =
+              orgs.find((o) => o.id === ctx.identity.organizationId) ??
+              orgs.find((o) => o.slug === orgSlug);
+            if (activeOrg) {
+              const existing = await ctx.projects.listForOrganizations([activeOrg.id]).catch(() => []);
+              if (!existing.some((p) => p.slug === repoSlug) && repoSlug !== activeOrg.slug) {
+                await ctx.projects
+                  .createProject({
+                    organizationId: activeOrg.id,
+                    organizationName: activeOrg.name,
+                    name: repoShort,
+                    slug: repoSlug,
+                    description: `Auto-connected GitHub CI telemetry for ${repoLabel}`,
+                    createdBy: "vitryc[bot]",
+                  })
+                  .catch(() => {});
+              }
+              targetProjects.add(repoSlug);
+            }
+          }
+
           const shaShort = (parsed.commit || "head").slice(0, 7);
           const prSuffix = parsed.pr ? `PR #${parsed.pr}` : "CI";
-          const repoLabel = parsed.repository || "github-actions";
           const policies = Array.isArray(parsed.policies) ? parsed.policies : [];
           const spans =
             policies.length > 0
@@ -1096,14 +1293,32 @@ builder.mutationType({
                     output_tokens: null,
                   },
                 ];
-          await ctx.cases.ingestCapture(targetProject, "vitryc[bot]", {
+          const capturePayload = {
             format: "vitryc-capture-1",
             run: `${repoLabel} ${prSuffix} (${shaShort})`,
             source: "github-actions",
             status: parsed.all_passed ? "ok" : "error",
             duration_ms: 0,
             spans,
-          });
+          };
+          for (const targetProject of targetProjects) {
+            await ctx.cases.ingestCapture(targetProject, "vitryc[bot]", capturePayload);
+            ctx.events.publish(targetProject, "ci.reported");
+          }
+          if (!parsed.all_passed) {
+            const alertTarget = repoSlug && targetProjects.has(repoSlug) ? repoSlug : orgSlug;
+            const origin = getStudioOrigin();
+            void ctx.alerts
+              .notifyViolation({
+                projectId: alertTarget,
+                organizationId: resolveOrgScope(ctx),
+                kind: "ci_fail",
+                title: `CI verification failed on ${repoLabel} ${prSuffix} (${shaShort})`,
+                summary: `${policies.filter((p) => !p.passed).length || 1} policy check(s) failed with 0 live writes executed.`,
+                studioUrl: `${origin}/#/${encodeURIComponent(alertTarget)}/cases`,
+              })
+              .catch(() => {});
+          }
         } catch {
           // Never fail GitHub Check Run reporting if optional case capture ingestion throws.
         }
@@ -1204,6 +1419,186 @@ builder.mutationType({
         });
         ctx.events.publish(ctx.project, "run.forked");
         return result;
+      },
+    }),
+    runOpenWeightProbe: t.field({
+      type: OpenWeightProbeResultType,
+      description: "Execute a server-side Hugging Face Inference Router or self-hosted open-weight clean vs. corrupted probe with layer recovery sweep.",
+      args: {
+        modelId: t.arg.string({ required: true }),
+        endpointUrl: t.arg.string({ required: false }),
+        cleanPrompt: t.arg.string({ required: true }),
+        corruptedPrompt: t.arg.string({ required: true }),
+        layer: t.arg.int({ required: true }),
+        maxLayers: t.arg.int({ required: false }),
+        hook: t.arg.string({ required: true }),
+        intervention: t.arg.string({ required: true }),
+        apiToken: t.arg.string({ required: false }),
+      },
+      resolve: async (_root, args) => {
+        try {
+          return await runOpenWeightProbe({
+            modelId: args.modelId,
+            endpointUrl: args.endpointUrl ?? null,
+            cleanPrompt: args.cleanPrompt,
+            corruptedPrompt: args.corruptedPrompt,
+            layer: args.layer,
+            maxLayers: args.maxLayers ?? undefined,
+            hook: args.hook,
+            intervention: args.intervention,
+            apiToken: args.apiToken ?? null,
+          });
+        } catch (err) {
+          throw new GraphQLError(err instanceof Error ? err.message : "Open-weight probe failed");
+        }
+      },
+    }),
+    createProject: t.field({
+      type: StudioProjectType,
+      description: "Create a new isolated project under the active Better Auth organization control plane.",
+      args: {
+        name: t.arg.string({ required: true }),
+        slug: t.arg.string({ required: false }),
+        description: t.arg.string({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const orgs = await ctx.auth.listOrganizations(ctx.req, ctx.identity);
+        const activeOrg =
+          orgs.find((o) => o.id === ctx.identity.organizationId) ??
+          orgs.find((o) => o.slug === ctx.identity.organizationSlug) ??
+          orgs[0];
+        const orgId = activeOrg?.id ?? resolveOrgScope(ctx);
+        const orgName = activeOrg?.name ?? "Vitryc Cloud";
+        try {
+          const rec = await ctx.projects.createProject({
+            organizationId: orgId,
+            organizationName: orgName,
+            name: args.name,
+            slug: args.slug ?? null,
+            description: args.description ?? null,
+            createdBy: ctx.identity.email || ctx.identity.name || "owner",
+          });
+          ctx.events.publish(ctx.project, "project.created");
+          return rec;
+        } catch (err) {
+          throw new GraphQLError(err instanceof Error ? err.message : "Could not create project");
+        }
+      },
+    }),
+    deleteProject: t.field({
+      type: "Boolean",
+      description: "Remove a custom project from the active organization.",
+      args: {
+        projectIdOrSlug: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const orgId = ctx.identity.organizationId ?? resolveOrgScope(ctx);
+        return ctx.projects.deleteProject(orgId, args.projectIdOrSlug);
+      },
+    }),
+    updateAlertSettings: t.field({
+      type: AlertSettingsType,
+      description: "Save violation email, webhook, and browser alert settings for this project.",
+      args: {
+        emailEnabled: t.arg.boolean({ required: false }),
+        recipients: t.arg.stringList({ required: false }),
+        webhookUrl: t.arg.string({ required: false }),
+        onViolation: t.arg.boolean({ required: false }),
+        onCiFail: t.arg.boolean({ required: false }),
+        browserPush: t.arg.boolean({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        try {
+          const saved = await ctx.alerts.updateAlertSettings({
+            projectId: ctx.project,
+            organizationId: resolveOrgScope(ctx),
+            emailEnabled: args.emailEnabled ?? undefined,
+            recipients: args.recipients ?? undefined,
+            webhookUrl: args.webhookUrl ?? undefined,
+            onViolation: args.onViolation ?? undefined,
+            onCiFail: args.onCiFail ?? undefined,
+            browserPush: args.browserPush ?? undefined,
+          });
+          ctx.events.publish(ctx.project, "alerts.updated");
+          return saved;
+        } catch (err) {
+          throw new GraphQLError(err instanceof Error ? err.message : "Invalid alert settings");
+        }
+      },
+    }),
+    sendTestAlert: t.field({
+      type: AlertDispatchResultType,
+      description: "Dispatch a test violation alert to configured email recipients and webhook URL.",
+      resolve: async (_root, _args, ctx) => {
+        const origin = getStudioOrigin();
+        return ctx.alerts.notifyViolation({
+          projectId: ctx.project,
+          organizationId: resolveOrgScope(ctx),
+          kind: "test",
+          title: `Test alert from ${ctx.project}`,
+          summary: `Triggered by ${ctx.identity.email || ctx.identity.name || "owner"} to verify Vitryc alert delivery.`,
+          studioUrl: `${origin}/#/${encodeURIComponent(ctx.project)}/connect?tab=alerts`,
+        });
+      },
+    }),
+    assignVerification: t.field({
+      type: VerificationAssignmentType,
+      description: "Assign a case or execution run to a teammate for independent verification review.",
+      args: {
+        targetType: t.arg.string({ required: true }),
+        targetId: t.arg.string({ required: true }),
+        targetTitle: t.arg.string({ required: true }),
+        assigneeEmail: t.arg.string({ required: true }),
+        assigneeName: t.arg.string({ required: false }),
+        note: t.arg.string({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const targetType: VerificationTargetType = args.targetType === "run" ? "run" : "case";
+        const origin = getStudioOrigin();
+        const view = targetType === "run" ? "devtools" : "case";
+        const studioUrl = `${origin}/#/${encodeURIComponent(ctx.project)}/${view}/${encodeURIComponent(args.targetId)}`;
+        try {
+          const rec = await ctx.alerts.createAssignment({
+            projectId: ctx.project,
+            targetType,
+            targetId: args.targetId,
+            targetTitle: args.targetTitle,
+            assigneeEmail: args.assigneeEmail,
+            assigneeName: args.assigneeName ?? null,
+            assignedBy: ctx.identity.name || ctx.identity.email || "owner",
+            note: args.note ?? null,
+            studioUrl,
+          });
+          ctx.events.publish(ctx.project, "verification.assigned");
+          return rec;
+        } catch (err) {
+          throw new GraphQLError(err instanceof Error ? err.message : "Could not assign verification");
+        }
+      },
+    }),
+    updateVerificationStatus: t.field({
+      type: VerificationAssignmentType,
+      description: "Update the status of a teammate verification review assignment (pending, verified, or rejected).",
+      args: {
+        assignmentId: t.arg.id({ required: true }),
+        status: t.arg.string({ required: true }),
+        note: t.arg.string({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const status: VerificationStatus =
+          args.status === "verified" || args.status === "rejected" ? args.status : "pending";
+        try {
+          const rec = await ctx.alerts.updateAssignmentStatus(
+            ctx.project,
+            String(args.assignmentId),
+            status,
+            args.note ?? null,
+          );
+          ctx.events.publish(ctx.project, "verification.updated");
+          return rec;
+        } catch (err) {
+          throw new GraphQLError(err instanceof Error ? err.message : "Could not update verification");
+        }
       },
     }),
   }),

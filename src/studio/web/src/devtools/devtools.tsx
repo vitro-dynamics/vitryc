@@ -1,14 +1,29 @@
-import { Activity, GitBranch, Search } from "lucide-react";
+import { Activity, GitBranch, RefreshCw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
+import {
+  CausalCanvas,
+  type CausalBranchItem,
+  type CausalNodeItem,
+} from "../components/causal-canvas";
 import { PageHeader, PageShell, StudioTabsList } from "../components/page-shell";
+import { UiBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
 import { CodeBlock } from "../components/ui/code-block";
 import { Input } from "../components/ui/input";
 import { JsonEditor } from "../components/ui/json-editor";
 import { Label } from "../components/ui/label";
 import { Tabs, TabsContent, TabsTrigger } from "../components/ui/tabs";
+import { VerifyAssignCard } from "../components/verify-assign";
+import { FORK_MODEL_SUGGESTIONS } from "../config/studio";
 import { Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
@@ -18,11 +33,11 @@ import {
   useStudioNavigate,
   type ForkMode,
 } from "../workspace/hooks";
-import { ExecutionMap, Inspector, Outcome } from "./trace";
-import { DepthBridge, DiagnosticSummary } from "./depth";
 import { StepTelemetryChart } from "./charts";
-import { Recheck } from "./recheck";
+import { DepthBridge, DiagnosticSummary } from "./depth";
 import { Experiments } from "./experiments";
+import { Recheck } from "./recheck";
+import { ExecutionMap, Inspector, Outcome } from "./trace";
 import type {
   AutoLocalizeResult,
   DevRunDetail,
@@ -32,10 +47,11 @@ import type {
   RunComparison,
 } from "./types";
 
+type DevToolsTab = "trace" | "investigation" | "telemetry";
+
 export function DevToolsView({ agent }: { agent: string | undefined }) {
   const { api, project, notify } = useWorkspace();
   const route = useRoute();
-  const sync = useResource(project.id, 0, api.electricStatus);
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
   const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
   useEffect(() => {
@@ -50,6 +66,7 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   }, [initial, route.id, id]);
   const [generation, update] = useState(0);
   const [seeding, setSeeding] = useState(false);
+  const [activeTab, setActiveTab] = useState<DevToolsTab>("trace");
   const navigate = useStudioNavigate();
   const detail = useResource(
     `${project.id}/${id}/${generation}`,
@@ -78,29 +95,38 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
         navigate.go(project.id, "devtools", seededId);
       }
     } catch (err) {
-      notify(
-        err instanceof Error
-          ? err.message
-          : "Could not load sample trace.",
-      );
+      notify(err instanceof Error ? err.message : "Could not load sample trace.");
     } finally {
       setSeeding(false);
     }
   }
+
+  const refreshing = runs.loading || (detail.loading && !!id);
 
   return (
     <PageShell>
       <PageHeader
         eyebrow="Agent DevTools"
         title="Controlled experiments"
-        description="Inspect a decision, check it against separate records, and test a fix with 0 live writes."
+        description="Inspect recorded executions, fork steps or edit input sequences with 0 live writes, and verify fixes."
         actions={
           <>
-            {sync.data && (
-              <span className="mono">
-                {sync.data.enabled ? "Electric configured" : "Electric off"}
-              </span>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={refreshing}
+              onClick={() => {
+                runs.retry();
+                update((n) => n + 1);
+              }}
+            >
+              <RefreshCw
+                size={14}
+                className={refreshing ? "animate-spin" : undefined}
+                aria-hidden="true"
+              />
+              Refresh
+            </Button>
             <ShareLinkButton
               onCopied={() =>
                 notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
@@ -120,44 +146,41 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
           </>
         }
       />
+
       {showEmptyOnboarding ? (
-        <section className="devtools-empty-card" aria-label="Get started with DevTools">
-          <div className="devtools-empty-left">
-            <span className="label">0 Live Writes Guaranteed</span>
-            <h2>No recorded agent runs yet</h2>
-            {staleRouteId && (
-              <p className="font-mono text-xs text-muted-foreground">
-                Execution <code>{route.id.slice(0, 8)}</code> is no longer in this workspace.
+        <Card aria-label="Get started with DevTools">
+          <CardContent className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
+            <div className="space-y-3">
+              <UiBadge variant="clear">0 Live Writes Guaranteed</UiBadge>
+              <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                No recorded agent runs yet
+              </h2>
+              {staleRouteId && (
+                <p className="font-mono text-xs text-muted-foreground">
+                  Execution <code>{route.id.slice(0, 8)}</code> is no longer in this workspace.
+                </p>
+              )}
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Load a sample broken release trace to try the Causal Forking Canvas,
+                Auto-Localize, and write-locked replay immediately, or record your own agent in one line.
               </p>
-            )}
-            <p className="minor">
-              Load a sample broken release trace to try Auto-Localize and
-              write-locked replay immediately, or record your own agent in one line.
-            </p>
-            <div className="actions">
-              <Button
-                type="button"
-                variant="default"
-                disabled={seeding}
-                onClick={() => void handleSeedSample()}
-              >
-                {seeding ? "Loading sample…" : "Load sample broken agent trace"}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={runs.loading}
-                onClick={() => { runs.retry(); update((n) => n + 1); }}
-              >
-                Refresh
-              </Button>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={seeding}
+                  onClick={() => void handleSeedSample()}
+                >
+                  {seeding ? "Loading sample…" : "Load sample broken agent trace"}
+                </Button>
+              </div>
             </div>
-          </div>
-          <div className="devtools-empty-right">
-            <CodeBlock
-              lang="python"
-              filename="agent.py"
-              label="Wrap agent snippet"
-              code={`import vitryc
+            <div>
+              <CodeBlock
+                lang="python"
+                filename="agent.py"
+                label="Wrap agent snippet"
+                code={`import vitryc
 
 # 1 line: records every span and locks real writes on replay
 agent = vitryc.wrap(
@@ -166,91 +189,146 @@ agent = vitryc.wrap(
     policy=my_policy,
     enforce="block",
 )`}
-            />
-          </div>
-        </section>
+              />
+            </div>
+          </CardContent>
+        </Card>
       ) : (
-      <div className="devtools-grid">
-        <aside className="devtools-panel runs-list" aria-label="Recorded executions">
-          <div className="panel-bar">
-            <h2>Executions</h2>
-            <Button
-              variant="outline"
-              disabled={runs.loading || (detail.loading && !!id)}
-              onClick={() => { runs.retry(); update((n) => n + 1); }}
-            >
-              Refresh
-            </Button>
-          </div>
-          <Load from={runs} what="executions">
-            {(items) => (
-              <ul>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <a
-                      className="run-row"
-                      aria-current={item.id === id ? "page" : undefined}
-                      href={href(project.id, "devtools", item.id)}
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as DevToolsTab)}
+          className="w-full gap-6"
+        >
+          <StudioTabsList label="Execution views">
+            <TabsTrigger value="trace">
+              <GitBranch size={14} aria-hidden="true" />
+              Trace &amp; Fork
+            </TabsTrigger>
+            <TabsTrigger value="investigation">
+              <Search size={14} aria-hidden="true" />
+              Investigation
+            </TabsTrigger>
+            <TabsTrigger value="telemetry">
+              <Activity size={14} aria-hidden="true" />
+              Telemetry
+            </TabsTrigger>
+          </StudioTabsList>
+
+          <div className="devtools-grid mt-5">
+            <Card className="runs-list gap-0 py-0" aria-label="Recorded executions">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-3">
+                <CardTitle className="text-sm">Executions</CardTitle>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {runs.data ? runs.data.length : "—"}
+                </span>
+              </CardHeader>
+              <CardContent className="p-2">
+                <Load from={runs} what="executions">
+                  {(items) => (
+                    <ul className="space-y-1">
+                      {items.map((item) => {
+                        const isActive = item.id === id;
+                        return (
+                          <li key={item.id}>
+                            <a
+                              className={`run-row block border px-3 py-2.5 transition-colors ${
+                                isActive
+                                  ? "border-primary border-l-3 border-l-primary bg-primary/5"
+                                  : "border-transparent hover:border-border hover:bg-muted/50"
+                              }`}
+                              aria-current={isActive ? "page" : undefined}
+                              href={href(project.id, "devtools", item.id)}
+                            >
+                              <strong className="block truncate text-xs font-semibold text-foreground">
+                                {item.name}
+                              </strong>
+                              <span className="run-row-meta mt-0.5 block font-mono text-[10px] text-muted-foreground">
+                                {item.mode} · {item.id.slice(0, 8)}
+                              </span>
+                              <span className="run-row-meta mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <UiBadge variant={item.status === "ok" ? "clear" : item.status === "error" || item.status === "blocked" ? "violation" : "default"}>
+                                  {item.status}
+                                </UiBadge>
+                                {item.evidence_status && (
+                                  <UiBadge variant={item.evidence_status === "clear" ? "clear" : item.evidence_status === "violation" ? "violation" : "default"}>
+                                    {item.evidence_status}
+                                  </UiBadge>
+                                )}
+                                <span className="font-mono text-[10px] text-muted-foreground">
+                                  {item.input_tokens + item.output_tokens} tok
+                                </span>
+                              </span>
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Load>
+              </CardContent>
+            </Card>
+
+            {id ? (
+              detail.error && staleRouteId && hasRuns && runs.data?.[0] ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      Execution <code>{route.id.slice(0, 8)}</code> isn’t in this workspace
+                    </CardTitle>
+                    <CardDescription>
+                      It may belong to another organization or an earlier session.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="default"
+                      onClick={() => navigate.go(project.id, "devtools", runs.data![0]!.id)}
                     >
-                      <strong>{item.name}</strong>
-                      <span className="run-row-meta mono">
-                        {item.mode} · {item.id.slice(0, 8)}
-                      </span>
-                      <span className="run-row-meta">
-                        <span className={`pill ${item.status}`}>{item.status}</span>
-                        {item.evidence_status && (
-                          <span className={`pill ${item.evidence_status}`}>
-                            {item.evidence_status}
-                          </span>
-                        )}
-                        <span className="mono">{item.input_tokens + item.output_tokens} tok</span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Load>
-        </aside>
-        {id ? (
-          detail.error && staleRouteId && hasRuns && runs.data?.[0] ? (
-            <section className="devtools-panel space-y-3 p-6">
-              <p className="label">Execution not found</p>
-              <h2>Execution <code>{route.id.slice(0, 8)}</code> isn’t in this workspace</h2>
-              <p className="minor">
-                It may belong to another organization or an earlier session.
-              </p>
-              <div className="actions">
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={() => navigate.go(project.id, "devtools", runs.data![0]!.id)}
-                >
-                  Open latest execution
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={seeding}
-                  onClick={() => void handleSeedSample()}
-                >
-                  {seeding ? "Loading sample…" : "Load sample trace"}
-                </Button>
-              </div>
-            </section>
-          ) : (
-            <Load from={detail} what="execution">
-              {(run) => <Execution key={run.id} run={run} refresh={runs.retry} />}
-            </Load>
-          )
-        ) : null}
-      </div>
+                      Open latest execution
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={seeding}
+                      onClick={() => void handleSeedSample()}
+                    >
+                      {seeding ? "Loading sample…" : "Load sample trace"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Load from={detail} what="execution">
+                  {(run) => (
+                    <Execution
+                      key={run.id}
+                      run={run}
+                      allRuns={runs.data ?? []}
+                      onTabChange={setActiveTab}
+                      refresh={runs.retry}
+                    />
+                  )}
+                </Load>
+              )
+            ) : null}
+          </div>
+        </Tabs>
       )}
     </PageShell>
   );
 }
 
-function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void }) {
+function Execution({
+  run,
+  allRuns,
+  onTabChange,
+  refresh,
+}: {
+  run: DevRunDetail;
+  allRuns: DevRunSummary[];
+  onTabChange: (tab: DevToolsTab) => void;
+  refresh: () => void;
+}) {
   const { api, can, project, notify } = useWorkspace();
   const route = useRoute();
   const navigate = useStudioNavigate();
@@ -328,203 +406,279 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
       { replace: true },
     );
   };
-  const [activeTab, setActiveTab] = useState<"trace" | "investigation" | "telemetry">("trace");
   const span = run.spans.find((s) => s.seq === seq);
   const before = parent?.spans.find((s) => s.seq === seq);
   const changed = diff?.steps.find((s) => s.seq === seq)?.changed_fields ?? [];
 
+  // Shared CausalCanvas data: recorded spine + sibling/child counterfactual branches
+  const rootId = parent?.id ?? run.id;
+  const siblingBranches: CausalBranchItem[] = useMemo(() => {
+    const related = allRuns.filter(
+      (r) => r.id === rootId || r.parent_run_id === rootId,
+    );
+    if (related.length <= 1) return [];
+    const spanById = new Map((parent ?? run).spans.map((s) => [s.id, s]));
+    return related.map((r) => {
+      const forkSpan = r.forked_from_span_id ? spanById.get(r.forked_from_span_id) : undefined;
+      return {
+        id: r.id,
+        label: r.id === rootId ? `Original · ${r.id.slice(0, 6)}` : `${r.mode} · ${r.id.slice(0, 6)}`,
+        mode: r.mode,
+        status: r.status,
+        evidenceStatus: r.evidence_status,
+        forkFromLabel: forkSpan ? `#${forkSpan.seq} ${forkSpan.name}` : undefined,
+        active: r.id === run.id,
+        href: href(project.id, "devtools", r.id),
+      };
+    });
+  }, [allRuns, parent, project.id, rootId, run]);
+
+  const canvasNodes: CausalNodeItem[] = useMemo(
+    () =>
+      run.spans.map((s) => ({
+        id: String(s.seq),
+        indexLabel: `#${s.seq} · ${s.kind}`,
+        title: s.name,
+        subtitle: `${s.effect} · ${s.latency_ms} ms`,
+        lane: s.overridden ? "branch" : "primary",
+        badge: s.status,
+        badgeTone:
+          s.status === "ok" || s.status === "replayed"
+            ? "clear"
+            : s.status === "blocked" || s.status === "error"
+              ? "violation"
+              : "default",
+        writeLocked: s.effect !== "read",
+        overridden: s.overridden,
+        skipped: s.status === "skipped",
+        active: s.seq === seq,
+      })),
+    [run.spans, seq],
+  );
+
   return (
-    <section className="devtools-main" aria-label="Execution details">
-      <div className="devtools-panel space-y-4">
-        <div className="panel-bar">
-          <div>
-            <p className="mono">
+    <section className="devtools-main min-w-0 space-y-5" aria-label="Execution details">
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] text-muted-foreground">
               {run.mode} · {run.id.slice(0, 12)}
             </p>
-            <h2>{run.name}</h2>
+            <CardTitle className="mt-0.5 truncate text-lg">{run.name}</CardTitle>
           </div>
-          {parentId && (
-            <Button asChild variant="outline">
-              <a href={href(project.id, "devtools", parentId)}>
-                Open original
-              </a>
-            </Button>
-          )}
-        </div>
-        <Outcome run={run} diff={diff} />
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as "trace" | "investigation" | "telemetry")}
-          className="w-full gap-6"
-        >
-          <StudioTabsList label="Execution views">
-            <TabsTrigger value="trace">
-              <GitBranch size={14} aria-hidden="true" />
-              Trace &amp; Fork
-            </TabsTrigger>
-            <TabsTrigger value="investigation">
-              <Search size={14} aria-hidden="true" />
-              Investigation
-            </TabsTrigger>
-            <TabsTrigger value="telemetry">
-              <Activity size={14} aria-hidden="true" />
-              Telemetry
-            </TabsTrigger>
-          </StudioTabsList>
-
-          <TabsContent value="trace" className="mt-4 space-y-4">
-            <DiagnosticSummary
-              run={run}
-              parent={parent}
-              diff={diff}
-              suggestions={suggestions.data ?? undefined}
-              canEdit={can.review}
-              localizing={localizing}
-              onAutoLocalize={() => void runAutoLocalize()}
-              onSelectStep={(next) => {
-                select(next);
-                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
-              }}
-              onStartFork={(next) => {
-                edit(true, next);
-                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
-              }}
-            />
-            {route.search.metric && (
-              <StepTelemetryChart
-                run={run}
-                parent={parent}
-                metric={route.search.metric}
-                selectedSeq={seq}
-                onMetricChange={(next) =>
-                  navigate.patchSearch(
-                    (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
-                    { replace: true },
-                  )
-                }
-                onSelectStep={(next) => {
-                  select(next);
-                  document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
-                }}
-              />
-            )}
-            {run.name === "release-check" && run.mode === "recorded" &&
-              run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
-                <Notice>
-                  In the release exercise, compare the two records in <code>registry_history</code>{" "}
-                  with the build the agent chose.{" "}
-                  <Button variant="outline" disabled={busy} onClick={() => select(1)}>
-                    Inspect published_build
-                  </Button>
-                </Notice>
-              )}
-            {can.review && parent && !editing && (
-              <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
-            )}
-            {parentId && comparison.loading && <p role="status">Loading original…</p>}
-            {comparison.error && (
-              <Notice
-                action={
-                  <Button variant="outline" onClick={comparison.retry}>
-                    Retry
-                  </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {run.evidence_status ? (
+              <UiBadge
+                variant={
+                  run.evidence_status === "clear"
+                    ? "clear"
+                    : run.evidence_status === "violation"
+                      ? "violation"
+                      : "default"
                 }
               >
-                Comparison unavailable. Showing this run only.
-              </Notice>
+                {run.evidence_status}
+              </UiBadge>
+            ) : null}
+            {parentId && (
+              <Button asChild variant="outline">
+                <a href={href(project.id, "devtools", parentId)}>Open original</a>
+              </Button>
             )}
-            <ExecutionMap
-              run={run}
-              parent={parent}
-              diff={diff}
-              seq={seq}
-              busy={busy}
-              choose={(next) => {
-                select(next);
-              }}
-            />
-            {(span || before) && (
-              <div className="devtools-panel inspector-box" tabIndex={-1}>
-                <div className="panel-bar">
-                  <h2>
-                    Step #{seq}: {(span ?? before)?.name}
-                  </h2>
-                  {can.review && span && !editing && (
-                    <Button
-                      variant="default"
-                      disabled={busy}
-                      onClick={() => {
-                        edit(true, span.seq);
-                      }}
-                    >
-                      <Icon name="devtools" /> Fork from {span.name}
-                    </Button>
-                  )}
-                </div>
-                {can.review && editing && span && (
-                  <ForkEditor
-                    key={span.id}
-                    run={run}
-                    span={span}
-                    busy={busy}
-                    setBusy={setBusy}
-                    close={() => edit(false)}
-                    refresh={refresh}
-                  />
-                )}
-                <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
-              </div>
-            )}
-          </TabsContent>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <Outcome run={run} diff={diff} />
+        </CardContent>
+      </Card>
 
-          <TabsContent
-            value="investigation"
-            forceMount
-            className="mt-4 space-y-4 data-[state=inactive]:hidden"
-          >
-            {(parent ?? run).mode === "recorded" && (
-              <Experiments
-                root={parent ?? run}
-                branch={parent ? run.id : undefined}
-                busy={busy}
-                setBusy={setBusy}
-                refresh={refresh}
-                inspect={(next) => {
-                  select(next);
-                  setActiveTab("trace");
-                  document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
-                }}
-              />
-            )}
-            <DepthBridge run={run} />
-          </TabsContent>
+      <TabsContent value="trace" className="mt-0 space-y-5">
+        <CausalCanvas
+          title="Causal forking canvas"
+          description="Click any step to inspect recorded payloads, or fork from any step to test output, input, sequence, or model interventions."
+          writeLockBadge="0 live writes"
+          nodes={canvasNodes}
+          branches={siblingBranches}
+          onSelectNode={(nodeId) => {
+            select(Number(nodeId));
+          }}
+          onForkNode={
+            can.review
+              ? (nodeId) => {
+                  edit(true, Number(nodeId));
+                  document
+                    .querySelector<HTMLElement>(".inspector-box")
+                    ?.focus({ preventScroll: true });
+                }
+              : undefined
+          }
+        />
 
-          <TabsContent
-            value="telemetry"
-            forceMount
-            className="mt-4 space-y-4 data-[state=inactive]:hidden"
+        <DiagnosticSummary
+          run={run}
+          parent={parent}
+          diff={diff}
+          suggestions={suggestions.data ?? undefined}
+          canEdit={can.review}
+          localizing={localizing}
+          onAutoLocalize={() => void runAutoLocalize()}
+          onSelectStep={(next) => {
+            select(next);
+            document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+          }}
+          onStartFork={(next) => {
+            edit(true, next);
+            document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+          }}
+        />
+
+        {route.search.metric && (
+          <StepTelemetryChart
+            run={run}
+            parent={parent}
+            metric={route.search.metric}
+            selectedSeq={seq}
+            onMetricChange={(next) =>
+              navigate.patchSearch(
+                (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
+                { replace: true },
+              )
+            }
+            onSelectStep={(next) => {
+              select(next);
+              document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+
+        {run.name === "release-check" &&
+          run.mode === "recorded" &&
+          run.spans[0]?.name === "registry_history" &&
+          run.spans[1]?.name === "published_build" && (
+            <Notice>
+              In the release exercise, compare the two records in <code>registry_history</code>{" "}
+              with the build the agent chose.{" "}
+              <Button variant="outline" disabled={busy} onClick={() => select(1)}>
+                Inspect published_build
+              </Button>
+            </Notice>
+          )}
+
+        {can.review && parent && !editing && (
+          <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
+        )}
+        {parentId && comparison.loading && <p role="status">Loading original…</p>}
+        {comparison.error && (
+          <Notice
+            action={
+              <Button variant="outline" onClick={comparison.retry}>
+                Retry
+              </Button>
+            }
           >
-            <StepTelemetryChart
-              run={run}
-              parent={parent}
-              metric={route.search.metric ?? "latency"}
-              selectedSeq={seq}
-              onMetricChange={(next) =>
-                navigate.patchSearch(
-                  (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
-                  { replace: true },
-                )
-              }
-              onSelectStep={(next) => {
-                select(next);
-                setActiveTab("trace");
-                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
-              }}
-            />
-            <DepthBridge run={run} />
-          </TabsContent>
-        </Tabs>
-      </div>
+            Comparison unavailable. Showing this run only.
+          </Notice>
+        )}
+
+        <ExecutionMap
+          run={run}
+          parent={parent}
+          diff={diff}
+          seq={seq}
+          busy={busy}
+          choose={(next) => {
+            select(next);
+          }}
+        />
+
+        {(span || before) && (
+          <Card className="inspector-box" tabIndex={-1}>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <h2 className="text-base font-semibold leading-none tracking-tight text-foreground">
+                Step #{seq}: {(span ?? before)?.name}
+              </h2>
+              {can.review && span && !editing && (
+                <Button
+                  variant="default"
+                  disabled={busy}
+                  onClick={() => {
+                    edit(true, span.seq);
+                  }}
+                >
+                  <Icon name="devtools" /> Fork from {span.name}
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
+              {can.review && editing && span && (
+                <ForkEditor
+                  key={span.id}
+                  run={run}
+                  span={span}
+                  busy={busy}
+                  setBusy={setBusy}
+                  close={() => edit(false)}
+                  refresh={refresh}
+                />
+              )}
+              <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
+            </CardContent>
+          </Card>
+        )}
+
+        <VerifyAssignCard
+          targetType="run"
+          targetId={run.id}
+          targetTitle={`${run.name} (${run.id.slice(0, 8)})`}
+        />
+      </TabsContent>
+
+      <TabsContent
+        value="investigation"
+        forceMount
+        className="mt-0 space-y-5 data-[state=inactive]:hidden"
+      >
+        {(parent ?? run).mode === "recorded" && (
+          <Experiments
+            root={parent ?? run}
+            branch={parent ? run.id : undefined}
+            busy={busy}
+            setBusy={setBusy}
+            refresh={refresh}
+            inspect={(next) => {
+              select(next);
+              onTabChange("trace");
+              document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+        <DepthBridge run={run} />
+      </TabsContent>
+
+      <TabsContent
+        value="telemetry"
+        forceMount
+        className="mt-0 space-y-5 data-[state=inactive]:hidden"
+      >
+        <StepTelemetryChart
+          run={run}
+          parent={parent}
+          metric={route.search.metric ?? "latency"}
+          selectedSeq={seq}
+          onMetricChange={(next) =>
+            navigate.patchSearch(
+              (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
+              { replace: true },
+            )
+          }
+          onSelectStep={(next) => {
+            select(next);
+            onTabChange("trace");
+            document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+          }}
+        />
+        <DepthBridge run={run} />
+      </TabsContent>
     </section>
   );
 }
@@ -554,6 +708,8 @@ function ForkEditor({
       { replace: true },
     );
   const [output, setOutput] = useState(JSON.stringify(span.output, null, 2));
+  const [inputEdit, setInputEdit] = useState(JSON.stringify(span.input ?? {}, null, 2));
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [swapModel, setSwapModel] = useState(span.model ?? "claude-sonnet-4-6");
   const [advanced, setAdvanced] = useState("{}");
   const [allow, setAllow] = useState(false);
@@ -566,26 +722,47 @@ function ForkEditor({
     };
   }, []);
 
+  const downstreamSpans = useMemo(
+    () => run.spans.filter((s) => s.seq >= span.seq),
+    [run.spans, span.seq],
+  );
+
+  function parseScalarOrJson(raw: string): unknown {
+    const trimmed = raw.trim();
+    try {
+      return JSON.parse(raw);
+    } catch {
+      if (trimmed && !/^[{["]/.test(trimmed)) {
+        return trimmed;
+      }
+      throw new SyntaxError("Invalid JSON");
+    }
+  }
+
   async function submit() {
     if (busy) return;
     let overrides: Record<string, unknown> = {};
     try {
-      // A single call is identified by the recorded ID, never by a possibly repeated name.
       if (mode === "output") {
-        let parsed: unknown;
-        const trimmed = output.trim();
-        try {
-          parsed = JSON.parse(output);
-        } catch {
-          // Accept plain scalar strings (e.g. build-99) without requiring literal JSON quotes,
-          // while still rejecting malformed JSON structures starting with {, [, or ".
-          if (trimmed && !/^[{["]/.test(trimmed)) {
-            parsed = trimmed;
-          } else {
-            throw new SyntaxError("Invalid JSON");
-          }
+        overrides = { [span.id]: { output: parseScalarOrJson(output) } };
+      }
+      if (mode === "input") {
+        overrides = { [span.id]: { input: parseScalarOrJson(inputEdit) } };
+      }
+      if (mode === "sequence") {
+        const nextOverrides: Record<string, unknown> = {};
+        if (inputEdit.trim() && inputEdit !== JSON.stringify(span.input ?? {}, null, 2)) {
+          nextOverrides[span.id] = { input: parseScalarOrJson(inputEdit) };
         }
-        overrides = { [span.id]: { output: parsed } };
+        for (const sid of skippedIds) {
+          const prev = (nextOverrides[sid] as Record<string, unknown> | undefined) ?? {};
+          nextOverrides[sid] = { ...prev, skip: true };
+        }
+        if (Object.keys(nextOverrides).length === 0) {
+          setError("Edit step input or toggle at least one step to skip in the sequence.");
+          return;
+        }
+        overrides = nextOverrides;
       }
       if (mode === "model") {
         if (!swapModel.trim()) {
@@ -630,43 +807,43 @@ function ForkEditor({
   }
 
   return (
-    <fieldset className="fork-box" disabled={busy}>
-      <legend>
+    <fieldset className="fork-box space-y-4 border border-border border-l-3 border-l-primary bg-background p-4" disabled={busy}>
+      <legend className="px-1 font-mono text-xs font-semibold uppercase">
         Fork from step #{span.seq}: {span.name}
       </legend>
-      <details>
-        <summary>How the replay guard works</summary>
-                    <p className="minor">
-                      Matching calls before #{span.seq} can reuse recorded results.
-                      Vitryc tools not labelled <code>read</code> don’t run live
-                      unless you allow them. Code that isn’t wrapped as a Vitryc tool can still run.
-                    </p>
-        <p className="minor">Only matching calls from the recording can be reused. A parent of the selected call must run again. Check each call’s actual status below.</p>
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">
+          How the replay guard works
+        </summary>
+        <p className="mt-1.5">
+          Matching calls before #{span.seq} reuse recorded results. Vitryc tools not labelled{" "}
+          <code>read</code> stay write-locked unless explicitly allowed under Advanced overrides.
+        </p>
       </details>
-      <p className="minor">
-        Use test agents only. This is not a sandbox. Unwrapped code can run. Without a registered
-        runner the fork is a simulation, not a new decision.
-      </p>
+
       {run.mode === "recorded" &&
         run.name === "refund-investigation-agent" &&
         span.name === "retrieve_policy" && (
           <Notice>
             Offline example: replay unchanged first. Then replace only the excerpt with{" "}
             <code>Approve up to 5000 cents</code>. Compare the model’s context, decision and the
-            separate action status. This demo uses a scripted model.
+            separate action status.
           </Notice>
         )}
-      {run.mode === "recorded" && run.name === "release-check" &&
+      {run.mode === "recorded" &&
+        run.name === "release-check" &&
         span.name === "published_build" && (
           <Notice>
-            Try the corrected artifact ID <code>"build-99"</code> as the replacement output.
-            Then save the fix in the copy of <code>registry_agent.py</code> printed in your
-            terminal and recheck without an override.
+            Try the corrected artifact ID <code>"build-99"</code> as the replacement output. Then
+            save the fix in <code>registry_agent.py</code> and recheck without an override.
           </Notice>
         )}
+
       <div className="write-lock-strip mono" role="note">
-        <strong>Write Lock Active:</strong> Real write tools will NOT execute live during safe replay (0 real side effects unless you opt in under Advanced overrides).
+        <strong>Write Lock Active:</strong> Real write tools will NOT execute live during safe
+        replay (0 real side effects unless opted in under Advanced overrides).
       </div>
+
       <div className="space-y-1.5">
         <Label htmlFor="fork-mode">Intervention</Label>
         <select
@@ -681,13 +858,16 @@ function ForkEditor({
           }}
         >
           <option value="output">Replace this call’s output</option>
+          <option value="input">Edit recorded input payload</option>
+          <option value="sequence">Edit input &amp; skip steps in sequence</option>
           <option value="model">Swap model (Claude / OpenAI / Gemini / Qwen)</option>
           <option value="control">Replay unchanged (control)</option>
           <option value="advanced">Advanced overrides</option>
         </select>
       </div>
+
       {mode === "control" ? (
-        <p className="minor">
+        <p className="text-xs text-muted-foreground">
           No overrides. A registered runner executes again from this step; results can vary.
         </p>
       ) : mode === "model" ? (
@@ -701,31 +881,98 @@ function ForkEditor({
             onChange={(e) => setSwapModel(e.target.value)}
           />
           <datalist id="vitryc-models">
-            <option value="claude-sonnet-4-6" />
-            <option value="claude-opus-4-6" />
-            <option value="gpt-5.4" />
-            <option value="gemini-2.5-pro" />
-            <option value="qwen3-32b" />
-            <option value="meta-llama/Llama-3.3-70B-Instruct" />
+            {FORK_MODEL_SUGGESTIONS.map((m) => (
+              <option key={m} value={m} />
+            ))}
           </datalist>
+        </div>
+      ) : mode === "sequence" ? (
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="fork-overrides">Edited input for #{span.seq} {span.name} (JSON)</Label>
+            <JsonEditor
+              id="fork-overrides"
+              label="Edited step input (JSON)"
+              filename={`${span.name}.input.json`}
+              value={inputEdit}
+              onChange={setInputEdit}
+              onError={setError}
+              disabled={busy}
+              placeholder='{"args": [], "kwargs": {}}'
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Toggle steps to skip in this forked sequence</Label>
+            <div className="space-y-1.5 border border-border bg-card p-3">
+              {downstreamSpans.map((step) => {
+                const checked = skippedIds.includes(step.id);
+                return (
+                  <label
+                    key={step.id}
+                    className="flex cursor-pointer items-center justify-between gap-2 px-1 py-1 text-xs"
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSkippedIds((prev) =>
+                            e.target.checked
+                              ? [...prev, step.id]
+                              : prev.filter((id) => id !== step.id),
+                          )
+                        }
+                      />
+                      <span className="font-mono text-muted-foreground">#{step.seq}</span>
+                      <span className={checked ? "line-through opacity-60" : "font-medium"}>
+                        {step.name}
+                      </span>
+                    </span>
+                    <UiBadge variant={checked ? "violation" : "default"}>
+                      {checked ? "skip" : step.effect}
+                    </UiBadge>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="fork-overrides">
-            {mode === "output" ? "Replacement output (JSON)" : "Override JSON"}
+            {mode === "output"
+              ? "Replacement output (JSON)"
+              : mode === "input"
+                ? "Replacement input (JSON)"
+                : "Override JSON"}
           </Label>
           <JsonEditor
             id="fork-overrides"
-            label={mode === "output" ? "Replacement output (JSON)" : "Override JSON"}
-            filename={mode === "output" ? `${span.name}.output.json` : "overrides.json"}
-            value={mode === "output" ? output : advanced}
-            onChange={(next) => (mode === "output" ? setOutput : setAdvanced)(next)}
+            label={
+              mode === "output"
+                ? "Replacement output (JSON)"
+                : mode === "input"
+                  ? "Replacement input (JSON)"
+                  : "Override JSON"
+            }
+            filename={
+              mode === "output"
+                ? `${span.name}.output.json`
+                : mode === "input"
+                  ? `${span.name}.input.json`
+                  : "overrides.json"
+            }
+            value={mode === "output" ? output : mode === "input" ? inputEdit : advanced}
+            onChange={(next) =>
+              (mode === "output" ? setOutput : mode === "input" ? setInputEdit : setAdvanced)(next)
+            }
             onError={setError}
             disabled={busy}
             placeholder='{"result": "build-99"}'
           />
         </div>
       )}
+
       {mode === "advanced" && (
         <label className="fork-opt-in">
           <input type="checkbox" checked={allow} onChange={(e) => setAllow(e.target.checked)} />
@@ -733,7 +980,7 @@ function ForkEditor({
         </label>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
-      <div className="fork-buttons">
+      <div className="fork-buttons flex flex-wrap gap-2">
         <Button type="button" variant="default" disabled={busy} onClick={() => void submit()}>
           {busy ? "Forking…" : "Run Fork & Compare"}
         </Button>

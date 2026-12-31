@@ -602,7 +602,9 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   await login();
   go("devtools");
   await see("Controlled experiments");
-  await see("Electric configured");
+  await see("retrieve_policy");
+  await see("Refresh");
+  await see("Causal forking canvas");
   await see("refund-agent");
   await see("db_lookup");
   // Neural Lab stays hidden from the sidebar until an open-weight model is connected
@@ -624,10 +626,12 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   assert.equal(lab.getAttribute("href"), `#/${main}/neural`);
   go("neural");
   await see("Open-Weight Connected");
-  await see("Prompt pair & intervention");
+  await see("Counterfactual prompt pair");
+  await see("Layer × Token causal tracing heatmap");
   assert.equal($("iframe"), null, "Neural Lab must be native React/shadcn, never an iframe");
   go("devtools");
   await see("Controlled experiments");
+  await see("retrieve_policy");
 
   // GraphiQL Explorer routes directly to the project's GraphQL Yoga GraphiQL endpoint
   const graphiql = $(`a[href="/api/projects/${encodeURIComponent(main)}/graphql"]`);

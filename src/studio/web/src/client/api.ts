@@ -232,6 +232,7 @@ export class Api {
   project(id: string) {
     const base = `/api/projects/${enc(id)}`;
     return {
+      isCookieSession: this.#token === "",
       pollMs: this.#poll,
       starters: this.#starters,
       members: () => this.#send(`${base}/members`, isMembers),
@@ -422,6 +423,150 @@ export class Api {
           `query { electricStatus { enabled origin tables } }`,
         );
         return isRecord(data.electricStatus) ? data.electricStatus : {};
+      },
+      openWeightStatus: async () => {
+        const data = await this.#graphql(
+          base,
+          `query { openWeightStatus { serverTokenConfigured defaultRouterUrl supportedProviders } }`,
+        );
+        return isRecord(data.openWeightStatus) ? data.openWeightStatus : null;
+      },
+      runOpenWeightProbe: async (input: {
+        modelId: string;
+        endpointUrl?: string;
+        cleanPrompt: string;
+        corruptedPrompt: string;
+        layer: number;
+        maxLayers?: number;
+        hook: string;
+        intervention: string;
+        apiToken?: string;
+      }) => {
+        const data = await this.#graphql(
+          base,
+          `mutation Probe($modelId: String!, $endpointUrl: String, $cleanPrompt: String!, $corruptedPrompt: String!, $layer: Int!, $maxLayers: Int, $hook: String!, $intervention: String!, $apiToken: String) {
+            runOpenWeightProbe(
+              modelId: $modelId
+              endpointUrl: $endpointUrl
+              cleanPrompt: $cleanPrompt
+              corruptedPrompt: $corruptedPrompt
+              layer: $layer
+              maxLayers: $maxLayers
+              hook: $hook
+              intervention: $intervention
+              apiToken: $apiToken
+            ) {
+              live providerLabel modelId endpointUrl cleanOutput corruptedOutput
+              latencyMs promptTokens completionTokens baselineProb patchedProb delta
+              layer hook intervention note
+              sweep { layer recovery baseline }
+            }
+          }`,
+          input,
+        );
+        return isRecord(data.runOpenWeightProbe) ? data.runOpenWeightProbe : null;
+      },
+      createProject: async (input: { name: string; slug?: string; description?: string }) => {
+        const data = await this.#graphql(
+          base,
+          `mutation CreateProj($name: String!, $slug: String, $description: String) {
+            createProject(name: $name, slug: $slug, description: $description) {
+              id organizationId organizationName slug name description createdBy createdAt
+            }
+          }`,
+          input,
+        );
+        return isRecord(data.createProject) ? data.createProject : null;
+      },
+      alertSettings: async () => {
+        const data = await this.#graphql(
+          base,
+          `query { alertSettings { projectId organizationId emailEnabled recipients webhookUrl onViolation onCiFail browserPush updatedAt } }`,
+        );
+        return isRecord(data.alertSettings) ? data.alertSettings : null;
+      },
+      updateAlertSettings: async (input: {
+        emailEnabled?: boolean;
+        recipients?: string[];
+        webhookUrl?: string;
+        onViolation?: boolean;
+        onCiFail?: boolean;
+        browserPush?: boolean;
+      }) => {
+        const data = await this.#graphql(
+          base,
+          `mutation SaveAlerts($emailEnabled: Boolean, $recipients: [String!], $webhookUrl: String, $onViolation: Boolean, $onCiFail: Boolean, $browserPush: Boolean) {
+            updateAlertSettings(
+              emailEnabled: $emailEnabled
+              recipients: $recipients
+              webhookUrl: $webhookUrl
+              onViolation: $onViolation
+              onCiFail: $onCiFail
+              browserPush: $browserPush
+            ) {
+              projectId organizationId emailEnabled recipients webhookUrl onViolation onCiFail browserPush updatedAt
+            }
+          }`,
+          input,
+        );
+        return isRecord(data.updateAlertSettings) ? data.updateAlertSettings : null;
+      },
+      sendTestAlert: async () => {
+        const data = await this.#graphql(
+          base,
+          `mutation { sendTestAlert { emailSent webhookSent recipientsNotified note } }`,
+        );
+        return isRecord(data.sendTestAlert) ? data.sendTestAlert : null;
+      },
+      verificationAssignments: async (targetType?: string, targetId?: string) => {
+        const data = await this.#graphql(
+          base,
+          `query Assigns($targetType: String, $targetId: String) {
+            verificationAssignments(targetType: $targetType, targetId: $targetId) {
+              id projectId targetType targetId targetTitle assigneeEmail assigneeName assignedBy status note emailSent createdAt updatedAt
+            }
+          }`,
+          { targetType, targetId },
+        );
+        return Array.isArray(data.verificationAssignments) ? data.verificationAssignments : [];
+      },
+      assignVerification: async (input: {
+        targetType: "case" | "run";
+        targetId: string;
+        targetTitle: string;
+        assigneeEmail: string;
+        assigneeName?: string;
+        note?: string;
+      }) => {
+        const data = await this.#graphql(
+          base,
+          `mutation Assign($targetType: String!, $targetId: String!, $targetTitle: String!, $assigneeEmail: String!, $assigneeName: String, $note: String) {
+            assignVerification(
+              targetType: $targetType
+              targetId: $targetId
+              targetTitle: $targetTitle
+              assigneeEmail: $assigneeEmail
+              assigneeName: $assigneeName
+              note: $note
+            ) {
+              id projectId targetType targetId targetTitle assigneeEmail assigneeName assignedBy status note emailSent createdAt updatedAt
+            }
+          }`,
+          input,
+        );
+        return isRecord(data.assignVerification) ? data.assignVerification : null;
+      },
+      updateVerificationStatus: async (assignmentId: string, status: "pending" | "verified" | "rejected", note?: string) => {
+        const data = await this.#graphql(
+          base,
+          `mutation UpdateAssign($assignmentId: ID!, $status: String!, $note: String) {
+            updateVerificationStatus(assignmentId: $assignmentId, status: $status, note: $note) {
+              id projectId targetType targetId targetTitle assigneeEmail assigneeName assignedBy status note emailSent createdAt updatedAt
+            }
+          }`,
+          { assignmentId, status, note },
+        );
+        return isRecord(data.updateVerificationStatus) ? data.updateVerificationStatus : null;
       },
       graphqlSchema: () => this.#sendText(`${base}/graphql/schema`),
     };
