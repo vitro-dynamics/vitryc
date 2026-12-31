@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
+import time
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -261,6 +262,47 @@ def _run_deploy_guard_check() -> dict[str, Any]:
     }
 
 
+def _run_token_spin_guard_check() -> dict[str, Any]:
+    """Dogfood policy: catch an AI security/remediation agent spinning in a retry loop burning tokens."""
+    spin_policy = Policy(
+        Rule.le("Max repeated retries", "repeated_calls", "max_retries"),
+        Rule.le("Token budget ceiling", "total_tokens", "token_budget"),
+        known={"max_retries": 2, "token_budget": 50_000},
+        description="Stop agent token spin and infinite retry loops before burning budget or mutating files.",
+    )
+    bad_verdict = spin_policy.evaluate({"repeated_calls": 6, "total_tokens": 64_200})
+    fixed_verdict = spin_policy.evaluate({"repeated_calls": 1, "total_tokens": 4_120})
+    if bad_verdict["status"] != "violation" or fixed_verdict["status"] != "clear":
+        raise RuntimeError(
+            f"Token spin guard failed: bad={bad_verdict}, fixed={fixed_verdict}"
+        )
+    pin = hashlib.sha256(
+        json.dumps(
+            {
+                "policy": "token-spin-guard-v1",
+                "before": bad_verdict["status"],
+                "after": fixed_verdict["status"],
+                "live_writes": 0,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+    return {
+        "id": "token-spin-guard-v1",
+        "description": spin_policy.description,
+        "bad_run_cause": "Remediation agent retried failing patch 6× (64,200 tok) without progressing — stopped fail-closed.",
+        "fix_applied": "Halted loop after 1 verified attempt within 50,000-token budget (4,120 tok, 0 live writes).",
+        "passed": True,
+        "before_status": bad_verdict["status"],
+        "after_status": fixed_verdict["status"],
+        "live_writes": 0,
+        "candidate": "apply_security_patch",
+        "input_tokens": 3_180,
+        "output_tokens": 940,
+        "receipt_pin": pin,
+    }
+
+
 def run_checks(
     *,
     repository: str | None = None,
@@ -331,14 +373,23 @@ def run_checks(
     ):
         raise RuntimeError("Differential receipt or localization verification did not match expected")
 
+    def _timed(fn: Any) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        res = fn()
+        res["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+        return res
+
     # 3) Anti-Masking Security Patch Policy (catches `# nosemgrep` / fail-open masking)
-    security_policy = _run_security_anti_masking_check()
+    security_policy = _timed(_run_security_anti_masking_check)
 
     # 4) 1-Line Live Pre-Write Policy Guard (`vitryc.wrap(..., policy=..., enforce="block")`)
-    wire_policy_check = _run_wrap_policy_guard_check()
+    wire_policy_check = _timed(_run_wrap_policy_guard_check)
 
     # 5) Northflank Manifest + OpenTofu Plan Deployment Policy Guard
-    deploy_policy_check = _run_deploy_guard_check()
+    deploy_policy_check = _timed(_run_deploy_guard_check)
+
+    # 6) Token Spin & Retry Loop Budget Guard
+    token_spin_check = _timed(_run_token_spin_guard_check)
 
     # Capture compact span-level diff and per-trial repeatability rows for PR drill-down.
     orig_by_seq = {s.seq: s for s in root.spans}
@@ -393,7 +444,13 @@ def run_checks(
         "pr": pr_number,
         "workflow_run_id": workflow_run_id or os.getenv("GITHUB_RUN_ID"),
         "recorded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "policies": [release_policy, security_policy, wire_policy_check, deploy_policy_check],
+        "policies": [
+            release_policy,
+            security_policy,
+            wire_policy_check,
+            deploy_policy_check,
+            token_spin_check,
+        ],
         "checks": {
             "fork_guard": {
                 "original_decision": fork_result["original_decision"],

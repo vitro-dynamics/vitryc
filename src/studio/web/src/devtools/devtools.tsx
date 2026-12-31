@@ -1,4 +1,4 @@
-import { Activity, GitBranch, RefreshCw, Search } from "lucide-react";
+import { Activity, Clock, CornerDownRight, GitBranch, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
@@ -24,7 +24,7 @@ import { Label } from "../components/ui/label";
 import { Tabs, TabsContent, TabsTrigger } from "../components/ui/tabs";
 import { VerifyAssignCard } from "../components/verify-assign";
 import { FORK_MODEL_SUGGESTIONS } from "../config/studio";
-import { Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
+import { Icon, Load, Notice, ShareLinkButton, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -33,6 +33,7 @@ import {
   useStudioNavigate,
   type ForkMode,
 } from "../workspace/hooks";
+import { RuntimeGuardrailsCard } from "./anomalies";
 import { StepTelemetryChart } from "./charts";
 import { DepthBridge, DiagnosticSummary } from "./depth";
 import { Experiments } from "./experiments";
@@ -48,9 +49,21 @@ import type {
 } from "./types";
 
 type DevToolsTab = "trace" | "investigation" | "telemetry";
+type RunFilter = "all" | "recorded" | "forks" | "violations";
+
+function formatExactTime(stamp: string): string {
+  const parsed = Date.parse(stamp);
+  if (Number.isNaN(parsed)) return stamp;
+  return new Date(parsed).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export function DevToolsView({ agent }: { agent: string | undefined }) {
-  const { api, project, notify } = useWorkspace();
+  const { api, can, localFirst, project, notify } = useWorkspace();
   const route = useRoute();
   const runs = useResource(project.id, 0, async () => (await api.runs()).runs as DevRunSummary[]);
   const runsDb = useMemo(() => createLocalRunsCollection(`runs-${project.id}`), [project.id]);
@@ -66,6 +79,9 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   }, [initial, route.id, id]);
   const [generation, update] = useState(0);
   const [seeding, setSeeding] = useState(false);
+  const [pruning, setPruning] = useState(false);
+  const [runFilter, setRunFilter] = useState<RunFilter>("all");
+  const [runQuery, setRunQuery] = useState("");
   const [activeTab, setActiveTab] = useState<DevToolsTab>("trace");
   const navigate = useStudioNavigate();
   const detail = useResource(
@@ -98,6 +114,27 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
       notify(err instanceof Error ? err.message : "Could not load sample trace.");
     } finally {
       setSeeding(false);
+    }
+  }
+
+  async function handlePruneOld() {
+    if (pruning) return;
+    setPruning(true);
+    try {
+      const deleted = await api.pruneExpiredRuns();
+      notify(
+        deleted > 0
+          ? `Pruned ${deleted} expired execution${deleted === 1 ? "" : "s"}.`
+          : "No expired executions to prune under your current retention window.",
+      );
+      if (deleted > 0) {
+        runs.retry();
+        update((n) => n + 1);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not prune executions.");
+    } finally {
+      setPruning(false);
     }
   }
 
@@ -161,18 +198,30 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
                 </p>
               )}
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Load a sample broken release trace to try the Causal Forking Canvas,
-                Auto-Localize, and write-locked replay immediately, or record your own agent in one line.
+                {localFirst
+                  ? "Load a sample broken release trace to try the Causal Forking Canvas, Auto-Localize, and write-locked replay immediately, or record your own agent in one line."
+                  : "Connect your GitHub Actions CI workflow or wrap your agent with vitryc.wrap() to capture real system executions, inspect violations with exact timestamps, and replay fixes with 0 live writes."}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="default"
-                  disabled={seeding}
-                  onClick={() => void handleSeedSample()}
-                >
-                  {seeding ? "Loading sample…" : "Load sample broken agent trace"}
-                </Button>
+                {localFirst ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={seeding}
+                    onClick={() => void handleSeedSample()}
+                  >
+                    {seeding ? "Loading sample…" : "Load sample broken agent trace"}
+                  </Button>
+                ) : (
+                  <>
+                    <Button asChild variant="default">
+                      <a href={href(project.id, "connect")}>Connect CI &amp; SDK</a>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <a href={href(project.id, "import")}>Import trace</a>
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
             <div>
@@ -217,70 +266,208 @@ agent = vitryc.wrap(
           {(() => {
             const executionsCard = (
               <Card className="runs-list gap-0 py-0" aria-label="Recorded executions">
-                <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-3">
-                  <CardTitle>Executions</CardTitle>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {runs.data ? runs.data.length : "—"}
-                  </span>
+                <CardHeader className="space-y-2.5 border-b border-border px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>Executions</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {runs.data ? runs.data.length : "—"}
+                      </span>
+                      {can.review && hasRuns && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          disabled={pruning}
+                          title="Prune runs older than your retention window"
+                          onClick={() => void handlePruneOld()}
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          {pruning ? "Pruning…" : "Prune old"}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  {hasRuns && (
+                    <div className="space-y-2">
+                      <Input
+                        value={runQuery}
+                        onChange={(e) => setRunQuery(e.target.value)}
+                        placeholder="Filter runs by name or ID…"
+                        aria-label="Filter executions"
+                      />
+                      <div className="flex flex-wrap gap-1" role="group" aria-label="Execution filter">
+                        {(
+                          [
+                            ["all", "All"],
+                            ["recorded", "Recorded"],
+                            ["forks", "Forks"],
+                            ["violations", "Violations"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setRunFilter(key)}
+                            className={`border px-2 py-1 font-mono text-[10px] font-medium uppercase transition-colors ${
+                              runFilter === key
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-background text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardHeader>
                 <CardContent className="p-2">
                   <Load from={runs} what="executions">
-                    {(items) => (
-                      <ul className="space-y-1">
-                        {items.map((item) => {
-                          const isActive = item.id === id;
-                          return (
-                            <li key={item.id}>
-                              <a
-                                className={`run-row block border px-3 py-2.5 transition-colors ${
-                                  isActive
-                                    ? "border-primary border-l-3 border-l-primary bg-primary/5"
-                                    : "border-transparent hover:border-border hover:bg-muted/50"
-                                }`}
-                                aria-current={isActive ? "page" : undefined}
-                                href={href(project.id, "devtools", item.id)}
-                              >
-                                <strong className="block truncate text-xs font-semibold text-foreground">
-                                  {item.name}
-                                </strong>
-                                <span className="run-row-meta mt-0.5 block font-mono text-[10px] text-muted-foreground">
-                                  {item.mode} · {item.id.slice(0, 8)}
-                                </span>
-                                <span className="run-row-meta mt-1.5 flex flex-wrap items-center gap-1.5">
-                                  <UiBadge
-                                    variant={
-                                      item.status === "ok"
-                                        ? "clear"
-                                        : item.status === "error" || item.status === "blocked"
-                                          ? "violation"
-                                          : "default"
-                                    }
-                                  >
-                                    {item.status}
-                                  </UiBadge>
-                                  {item.evidence_status && (
+                    {(items) => {
+                      const needle = runQuery.trim().toLowerCase();
+                      const matches = (item: DevRunSummary) => {
+                        if (runFilter === "recorded" && item.parent_run_id) return false;
+                        if (runFilter === "forks" && !item.parent_run_id) return false;
+                        if (
+                          runFilter === "violations" &&
+                          item.evidence_status !== "violation" &&
+                          item.status !== "error" &&
+                          item.status !== "blocked"
+                        ) {
+                          return false;
+                        }
+                        if (!needle) return true;
+                        return (
+                          item.name.toLowerCase().includes(needle) ||
+                          item.id.toLowerCase().includes(needle) ||
+                          item.mode.toLowerCase().includes(needle)
+                        );
+                      };
+
+                      // Group forks directly underneath their parent recorded execution.
+                      const byId = new Map(items.map((r) => [r.id, r]));
+                      const childrenByParent = new Map<string, DevRunSummary[]>();
+                      const roots: DevRunSummary[] = [];
+                      for (const item of items) {
+                        if (item.parent_run_id && byId.has(item.parent_run_id)) {
+                          const list = childrenByParent.get(item.parent_run_id) ?? [];
+                          list.push(item);
+                          childrenByParent.set(item.parent_run_id, list);
+                        } else {
+                          roots.push(item);
+                        }
+                      }
+
+                      const ordered: Array<{ item: DevRunSummary; nested: boolean; forkCount: number }> = [];
+                      if (runFilter === "forks") {
+                        for (const item of items) {
+                          if (matches(item)) ordered.push({ item, nested: false, forkCount: 0 });
+                        }
+                      } else {
+                        for (const root of roots) {
+                          const forks = childrenByParent.get(root.id) ?? [];
+                          const matchingForks = forks.filter(matches);
+                          if (matches(root) || matchingForks.length > 0) {
+                            ordered.push({ item: root, nested: false, forkCount: forks.length });
+                            for (const fk of matchingForks) {
+                              ordered.push({ item: fk, nested: true, forkCount: 0 });
+                            }
+                          }
+                        }
+                      }
+
+                      if (!ordered.length) {
+                        return (
+                          <p className="px-3 py-4 text-xs text-muted-foreground">
+                            No executions match this filter.
+                          </p>
+                        );
+                      }
+
+                      return (
+                        <ul className="space-y-1">
+                          {ordered.map(({ item, nested, forkCount }) => {
+                            const isActive = item.id === id;
+                            return (
+                              <li key={item.id} className={nested ? "pl-3" : undefined}>
+                                <a
+                                  className={`run-row block border px-3 py-2 transition-colors ${
+                                    isActive
+                                      ? "border-primary border-l-3 border-l-primary bg-primary/5"
+                                      : nested
+                                        ? "border-l-2 border-l-border border-transparent hover:border-border hover:bg-muted/50"
+                                        : "border-transparent hover:border-border hover:bg-muted/50"
+                                  }`}
+                                  aria-current={isActive ? "page" : undefined}
+                                  href={href(project.id, "devtools", item.id)}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <strong className="flex min-w-0 items-center gap-1 truncate text-xs font-semibold text-foreground">
+                                      {nested && (
+                                        <CornerDownRight
+                                          size={11}
+                                          className="shrink-0 text-primary"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span className="truncate">{item.name}</span>
+                                    </strong>
+                                    {forkCount > 0 && (
+                                      <span className="shrink-0 font-mono text-[10px] text-primary">
+                                        {forkCount} fork{forkCount === 1 ? "" : "s"}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="run-row-meta mt-0.5 flex flex-wrap items-center justify-between gap-x-2 font-mono text-[10px] text-muted-foreground">
+                                    <span>
+                                      {item.mode} · {item.id.slice(0, 8)}
+                                    </span>
+                                    {item.started_at && (
+                                      <span
+                                        className="inline-flex items-center gap-1"
+                                        title={item.started_at}
+                                      >
+                                        <Time stamp={item.started_at} />
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="run-row-meta mt-1.5 flex flex-wrap items-center gap-1.5">
                                     <UiBadge
                                       variant={
-                                        item.evidence_status === "clear"
+                                        item.status === "ok"
                                           ? "clear"
-                                          : item.evidence_status === "violation"
+                                          : item.status === "error" || item.status === "blocked"
                                             ? "violation"
                                             : "default"
                                       }
                                     >
-                                      {item.evidence_status}
+                                      {item.status}
                                     </UiBadge>
-                                  )}
-                                  <span className="font-mono text-[10px] text-muted-foreground">
-                                    {item.input_tokens + item.output_tokens} tok
+                                    {item.evidence_status && (
+                                      <UiBadge
+                                        variant={
+                                          item.evidence_status === "clear"
+                                            ? "clear"
+                                            : item.evidence_status === "violation"
+                                              ? "violation"
+                                              : "default"
+                                        }
+                                      >
+                                        {item.evidence_status}
+                                      </UiBadge>
+                                    )}
+                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                      {item.input_tokens + item.output_tokens} tok
+                                    </span>
                                   </span>
-                                </span>
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
+                                </a>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      );
+                    }}
                   </Load>
                 </CardContent>
               </Card>
@@ -310,14 +497,16 @@ agent = vitryc.wrap(
                       >
                         Open latest execution
                       </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={seeding}
-                        onClick={() => void handleSeedSample()}
-                      >
-                        {seeding ? "Loading sample…" : "Load sample trace"}
-                      </Button>
+                      {localFirst && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={seeding}
+                          onClick={() => void handleSeedSample()}
+                        >
+                          {seeding ? "Loading sample…" : "Load sample trace"}
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
@@ -512,6 +701,50 @@ function Execution({
     });
   }, [diff?.steps, parent, run.forked_from_span_id, run.spans, seq]);
 
+  const childForks = useMemo(
+    () => allRuns.filter((r) => r.parent_run_id === run.id),
+    [allRuns, run.id],
+  );
+  const [cleaning, setCleaning] = useState(false);
+
+  const handleDeleteCurrent = async () => {
+    if (cleaning) return;
+    setCleaning(true);
+    try {
+      const deleted = await api.deleteRun(run.id, true);
+      notify(
+        parentId
+          ? "Fork deleted."
+          : `Deleted execution (${deleted} record${deleted === 1 ? "" : "s"}).`,
+      );
+      refresh();
+      if (parentId) {
+        navigate.go(project.id, "devtools", parentId);
+      } else {
+        const next = allRuns.find((r) => r.id !== run.id && r.parent_run_id !== run.id);
+        navigate.go(project.id, "devtools", next ? next.id : undefined);
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not delete execution.");
+    } finally {
+      setCleaning(false);
+    }
+  };
+
+  const handleCleanForks = async () => {
+    if (cleaning) return;
+    setCleaning(true);
+    try {
+      const deleted = await api.deleteForks(run.id);
+      notify(`Cleaned up ${deleted} fork${deleted === 1 ? "" : "s"} for ${run.name}.`);
+      refresh();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Could not clean up forks.");
+    } finally {
+      setCleaning(false);
+    }
+  };
+
   return (
     <div className="devtools-grid mt-5">
       <aside className="min-w-0" aria-label="Recorded executions">
@@ -522,8 +755,22 @@ function Execution({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {run.mode} · {run.id.slice(0, 12)}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+              <span>
+                {run.mode} · {run.id.slice(0, 12)}
+              </span>
+              {run.started_at && (
+                <span
+                  className="inline-flex items-center gap-1 text-foreground/80"
+                  title={run.started_at}
+                >
+                  <Clock size={11} aria-hidden="true" />
+                  <span>{formatExactTime(run.started_at)}</span>
+                  <span className="text-muted-foreground">
+                    (<Time stamp={run.started_at} />)
+                  </span>
+                </span>
+              )}
             </p>
             <CardTitle className="mt-0.5 truncate">{run.name}</CardTitle>
           </div>
@@ -544,6 +791,28 @@ function Execution({
             {parentId && (
               <Button asChild variant="outline">
                 <a href={href(project.id, "devtools", parentId)}>Open original</a>
+              </Button>
+            )}
+            {can.review && !parentId && childForks.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cleaning}
+                onClick={() => void handleCleanForks()}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Clean forks ({childForks.length})
+              </Button>
+            )}
+            {can.review && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cleaning}
+                onClick={() => void handleDeleteCurrent()}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                {parentId ? "Delete fork" : "Delete run"}
               </Button>
             )}
           </div>
@@ -710,6 +979,15 @@ function Execution({
         forceMount
         className="mt-0 space-y-5 data-[state=inactive]:hidden"
       >
+        <RuntimeGuardrailsCard
+          run={run}
+          parent={parent}
+          onSelectStep={(next) => {
+            select(next);
+            onTabChange("trace");
+            document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+          }}
+        />
         <StepTelemetryChart
           run={run}
           parent={parent}

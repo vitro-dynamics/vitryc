@@ -493,6 +493,7 @@ function ShellFrame({
     project,
     api,
     can,
+    localFirst: me.settings.localFirst !== false,
     revision,
     overview,
     activity,

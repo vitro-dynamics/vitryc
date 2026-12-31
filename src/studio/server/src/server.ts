@@ -437,6 +437,7 @@ export function createStudioServer(opts: StudioServerOptions): {
                 starters: [...CLOUD_STARTERS],
                 pollMs: 10000,
                 requestTimeoutMs: 30000,
+                localFirst: auth.localFirst,
               },
             }),
           );

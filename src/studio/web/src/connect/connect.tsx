@@ -466,6 +466,11 @@ jobs:
               {(
                 [
                   [
+                    "Sentry Log Sync (Python SDK)",
+                    "Stream policy violations, blocked writes, and token-spin alerts directly into your internal Sentry project alongside Studio.",
+                    `import os, vitryc\n\nvitryc.configure(\n    sink=vitryc.SentryLogSink(\n        dsn=os.environ["SENTRY_DSN"],\n        environment="production",\n        only_alerts=True,\n    )\n)`,
+                  ],
+                  [
                     "GraphQL over HTTP",
                     "POST JSON to this project with a bearer token or vitryc_ API key.",
                     graphql,

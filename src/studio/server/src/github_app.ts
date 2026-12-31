@@ -49,6 +49,9 @@ export interface CiRecordReport {
     passed: boolean;
     live_writes?: number;
     candidate?: string;
+    latency_ms?: number;
+    input_tokens?: number;
+    output_tokens?: number;
   }>;
 }
 

@@ -9,6 +9,7 @@ export type Workspace = {
   project: Project;
   api: ProjectApi;
   can: ReturnType<typeof access>;
+  localFirst: boolean;
   revision: number | null;
   overview: Resource<Overview>;
   activity: Resource<Activity>;

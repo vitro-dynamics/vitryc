@@ -744,13 +744,14 @@ const StudioProjectType = builder.objectRef<StudioProjectRecord>("StudioProject"
 });
 
 const AlertSettingsType = builder.objectRef<AlertSettings>("AlertSettings").implement({
-  description: "Violation email, webhook, and browser push notification rules for a project.",
+  description: "Violation email, webhook, Sentry DSN, and browser push notification rules for a project.",
   fields: (t) => ({
     projectId: t.exposeString("projectId"),
     organizationId: t.exposeString("organizationId"),
     emailEnabled: t.exposeBoolean("emailEnabled"),
     recipients: t.exposeStringList("recipients"),
     webhookUrl: t.exposeString("webhookUrl"),
+    sentryDsn: t.exposeString("sentryDsn"),
     onViolation: t.exposeBoolean("onViolation"),
     onCiFail: t.exposeBoolean("onCiFail"),
     browserPush: t.exposeBoolean("browserPush"),
@@ -765,6 +766,7 @@ const AlertDispatchResultType = builder
     fields: (t) => ({
       emailSent: t.exposeBoolean("emailSent"),
       webhookSent: t.exposeBoolean("webhookSent"),
+      sentrySent: t.exposeBoolean("sentrySent"),
       recipientsNotified: t.exposeInt("recipientsNotified"),
       note: t.exposeString("note"),
     }),
@@ -1279,9 +1281,9 @@ builder.mutationType({
                   name: pol.id || "policy-check",
                   kind: "step" as const,
                   status: pol.passed ? ("ok" as const) : ("error" as const),
-                  duration_ms: 0,
-                  input_tokens: null,
-                  output_tokens: null,
+                  duration_ms: Math.round(pol.latency_ms ?? 0),
+                  input_tokens: typeof pol.input_tokens === "number" ? pol.input_tokens : null,
+                  output_tokens: typeof pol.output_tokens === "number" ? pol.output_tokens : null,
                 }))
               : [
                   {
@@ -1293,18 +1295,29 @@ builder.mutationType({
                     output_tokens: null,
                   },
                 ];
+          const totalDurationMs = spans.reduce((acc, s) => acc + s.duration_ms, 0);
           const capturePayload = {
             format: "vitryc-capture-1",
             run: `${repoLabel} ${prSuffix} (${shaShort})`,
             source: "github-actions",
             status: parsed.all_passed ? "ok" : "error",
-            duration_ms: 0,
+            duration_ms: totalDurationMs,
             spans,
           };
           for (const targetProject of targetProjects) {
             await ctx.cases.ingestCapture(targetProject, "vitryc[bot]", capturePayload);
             ctx.events.publish(targetProject, "ci.reported");
           }
+          // Also record a structured execution in vitryc_sync.runs so Controlled Experiments (DevTools)
+          // displays live CI policy runs with exact timestamps alongside Overview & Cases.
+          await ctx.worker
+            .call<EngineRun>({
+              op: "record_ci_run",
+              db: ctx.db,
+              organizationId: resolveOrgScope(ctx),
+              record: parsed,
+            })
+            .catch(() => {});
           if (!parsed.all_passed) {
             const alertTarget = repoSlug && targetProjects.has(repoSlug) ? repoSlug : orgSlug;
             const origin = getStudioOrigin();
@@ -1346,8 +1359,13 @@ builder.mutationType({
     }),
     seedSampleRun: t.field({
       type: ExecutionRunType,
-      description: "Seed a realistic sample broken release-agent run into this organization so new workspaces can try Auto-Localize and 0-write forks immediately.",
+      description: "Seed a sample broken release-agent trace in local-first mode so local workspaces can try Auto-Localize and 0-write forks immediately.",
       resolve: async (_root, _args, ctx) => {
+        if (!ctx.auth.localFirst) {
+          throw new GraphQLError(
+            "Sample demo traces are disabled in hosted Cloud Studio. Connect your agent SDK or GitHub Actions CI to inspect real system executions.",
+          );
+        }
         const result = await ctx.worker.call<EngineRun>({
           op: "seed_sample_run",
           db: ctx.db,
@@ -1357,6 +1375,50 @@ builder.mutationType({
         return result;
       },
     }),
+    deleteRun: t.field({
+      type: "Int",
+      description: "Delete a recorded execution or fork (and optionally its child forks) within the active organization.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        includeForks: t.arg.boolean({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        if (ctx.identity.role !== "owner" && ctx.identity.role !== "reviewer") {
+          throw new GraphQLError("Only project owners or reviewers can delete executions.");
+        }
+        const res = await ctx.worker.call<{ deleted: number }>({
+          op: "delete_run",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          runId: String(args.runId),
+          includeForks: args.includeForks ?? true,
+        });
+        if (res.deleted > 0) ctx.events.publish(ctx.project, "runs.deleted");
+        return res.deleted;
+      },
+    }),
+    deleteForks: t.field({
+      type: "Int",
+      description: "Delete all experimental forks derived from a recorded run while preserving the original run.",
+      args: {
+        parentRunId: t.arg.id({ required: true }),
+      },
+      resolve: async (_root, args, ctx) => {
+        if (ctx.identity.role !== "owner" && ctx.identity.role !== "reviewer") {
+          throw new GraphQLError("Only project owners or reviewers can delete forks.");
+        }
+        const res = await ctx.worker.call<{ deleted: number }>({
+          op: "delete_forks",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          parentRunId: String(args.parentRunId),
+        });
+        if (res.deleted > 0) ctx.events.publish(ctx.project, "runs.deleted");
+        return res.deleted;
+      },
+    }),
     pruneExpiredRuns: t.field({
       type: "Int",
       description: "Prune runs older than the active organization's plan retention window (14d Free / 90d Team / 365d Enterprise).",
@@ -1364,6 +1426,9 @@ builder.mutationType({
         retentionDays: t.arg.int({ required: false }),
       },
       resolve: async (_root, args, ctx) => {
+        if (ctx.identity.role !== "owner" && ctx.identity.role !== "reviewer") {
+          throw new GraphQLError("Only project owners or reviewers can prune executions.");
+        }
         const orgId = resolveOrgScope(ctx);
         const billing = await ctx.billing.getOrgBilling(ctx.identity.organizationId ?? ctx.project);
         const plan = ctx.billing.listPlans().find((p) => p.id === billing.planId);
@@ -1498,11 +1563,12 @@ builder.mutationType({
     }),
     updateAlertSettings: t.field({
       type: AlertSettingsType,
-      description: "Save violation email, webhook, and browser alert settings for this project.",
+      description: "Save violation email, webhook, Sentry DSN, and browser alert settings for this project.",
       args: {
         emailEnabled: t.arg.boolean({ required: false }),
         recipients: t.arg.stringList({ required: false }),
         webhookUrl: t.arg.string({ required: false }),
+        sentryDsn: t.arg.string({ required: false }),
         onViolation: t.arg.boolean({ required: false }),
         onCiFail: t.arg.boolean({ required: false }),
         browserPush: t.arg.boolean({ required: false }),
@@ -1515,6 +1581,7 @@ builder.mutationType({
             emailEnabled: args.emailEnabled ?? undefined,
             recipients: args.recipients ?? undefined,
             webhookUrl: args.webhookUrl ?? undefined,
+            sentryDsn: args.sentryDsn ?? undefined,
             onViolation: args.onViolation ?? undefined,
             onCiFail: args.onCiFail ?? undefined,
             browserPush: args.browserPush ?? undefined,

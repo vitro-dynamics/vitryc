@@ -100,7 +100,7 @@ function Split({
 }
 
 function FirstCase() {
-  const { api, can, project, notify, sync } = useWorkspace();
+  const { api, can, localFirst, project, notify, sync } = useWorkspace();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const add = async () => {
@@ -125,24 +125,26 @@ function FirstCase() {
     );
   return (
     <Empty
-      title="Start with one decision"
+      title={localFirst ? "Start with one decision" : "Connect live CI or SDK telemetry"}
       icon="import"
       action={
         <>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button
-              type="button"
-              variant="default"
-              disabled={busy}
-              onClick={() => void add()}
-            >
-              {busy ? "Adding…" : "Add the example case"}
+            {localFirst && (
+              <Button
+                type="button"
+                variant="default"
+                disabled={busy}
+                onClick={() => void add()}
+              >
+                {busy ? "Adding…" : "Add the example case"}
+              </Button>
+            )}
+            <Button asChild variant={localFirst ? "outline" : "default"}>
+              <a href={href(project.id, "connect")}>Connect an app</a>
             </Button>
             <Button asChild variant="outline">
               <a href={href(project.id, "import")}>Import your own</a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={href(project.id, "connect")}>Connect an app</a>
             </Button>
           </div>
           {error && (
@@ -153,8 +155,9 @@ function FirstCase() {
         </>
       }
     >
-      The example is a synthetic playback checked against a built-in policy. It
-      stays in this project after you add it.
+      {localFirst
+        ? "The example is a synthetic playback checked against a built-in policy. It stays in this project after you add it."
+        : "Install the vitryc[bot] GitHub App, wrap your agent with vitryc.wrap(), or import a recorded trace to start triaging real policy findings."}
     </Empty>
   );
 }

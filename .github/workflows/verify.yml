@@ -75,10 +75,12 @@ jobs:
           npm test
       - name: Run end-to-end Studio DevTools journey
         run: python -B -m src.studio.devtools_journey
-      - name: Report branded check to Vitryc GitHub App or fallback PR comment
+      - name: Report branded check to Vitryc Studio & GitHub App
         if: >-
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          (github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository) ||
+          github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -107,7 +109,7 @@ jobs:
               print("true" if res.get("delivered") else "false")
           ')
           fi
-          if [ "${delivered_via_app}" != "true" ]; then
+          if [ "${delivered_via_app}" != "true" ] && [ -n "${PR_NUMBER:-}" ]; then
             gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" > /tmp/pr-comments.json
             comment_id=$(python -B -c '
           import json

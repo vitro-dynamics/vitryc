@@ -502,6 +502,145 @@ class ExecutionStore:
             )
             return int(cur.rowcount or 0)
 
+    def delete_run(self, run_id: str, *, include_forks: bool = True) -> int:
+        """Delete a single run (and optionally its descendant forks) within this organization scope."""
+        deleted = 0
+        if self.backend == "postgres":
+            for scope_id in self.read_organization_ids:
+                with self._pg_tx(org_id=scope_id) as conn:
+                    exists = conn.execute(
+                        "SELECT id FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                        (run_id, scope_id),
+                    ).fetchone()
+                    if not exists:
+                        continue
+                    if include_forks:
+                        rows = conn.execute(
+                            """
+                            WITH RECURSIVE tree AS (
+                                SELECT id, 0 AS depth FROM vitryc_sync.runs
+                                WHERE id = %s AND organization_id = %s
+                                UNION ALL
+                                SELECT r.id, t.depth + 1 FROM vitryc_sync.runs r
+                                JOIN tree t ON r.parent_run_id = t.id
+                                WHERE r.organization_id = %s
+                            )
+                            SELECT id FROM tree ORDER BY depth DESC
+                            """,
+                            (run_id, scope_id, scope_id),
+                        ).fetchall()
+                        for row in rows:
+                            cur = conn.execute(
+                                "DELETE FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                                (row["id"], scope_id),
+                            )
+                            deleted += int(cur.rowcount or 0)
+                    else:
+                        conn.execute(
+                            "UPDATE vitryc_sync.runs SET parent_run_id = NULL WHERE parent_run_id = %s AND organization_id = %s",
+                            (run_id, scope_id),
+                        )
+                        cur = conn.execute(
+                            "DELETE FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                            (run_id, scope_id),
+                        )
+                        deleted += int(cur.rowcount or 0)
+                    if deleted > 0:
+                        break
+            return deleted
+
+        org_ids = list(self.read_organization_ids)
+        placeholders = ",".join("?" for _ in org_ids)
+        with self._tx() as conn:
+            if include_forks:
+                rows = conn.execute(
+                    f"""
+                    WITH RECURSIVE tree AS (
+                        SELECT id, 0 AS depth FROM runs
+                        WHERE id = ? AND organization_id IN ({placeholders})
+                        UNION ALL
+                        SELECT r.id, t.depth + 1 FROM runs r
+                        JOIN tree t ON r.parent_run_id = t.id
+                        WHERE r.organization_id IN ({placeholders})
+                    )
+                    SELECT id FROM tree ORDER BY depth DESC
+                    """,
+                    (run_id, *org_ids, *org_ids),
+                ).fetchall()
+                for row in rows:
+                    conn.execute("DELETE FROM spans WHERE run_id = ?", (row["id"],))
+                    cur = conn.execute(
+                        f"DELETE FROM runs WHERE id = ? AND organization_id IN ({placeholders})",
+                        (row["id"], *org_ids),
+                    )
+                    deleted += int(cur.rowcount or 0)
+            else:
+                conn.execute(
+                    f"UPDATE runs SET parent_run_id = NULL WHERE parent_run_id = ? AND organization_id IN ({placeholders})",
+                    (run_id, *org_ids),
+                )
+                conn.execute("DELETE FROM spans WHERE run_id = ?", (run_id,))
+                cur = conn.execute(
+                    f"DELETE FROM runs WHERE id = ? AND organization_id IN ({placeholders})",
+                    (run_id, *org_ids),
+                )
+                deleted += int(cur.rowcount or 0)
+        return deleted
+
+    def delete_forks(self, parent_run_id: str) -> int:
+        """Delete all descendant forks of ``parent_run_id`` while preserving the original recorded run."""
+        deleted = 0
+        if self.backend == "postgres":
+            for scope_id in self.read_organization_ids:
+                with self._pg_tx(org_id=scope_id) as conn:
+                    rows = conn.execute(
+                        """
+                        WITH RECURSIVE tree AS (
+                            SELECT id, 1 AS depth FROM vitryc_sync.runs
+                            WHERE parent_run_id = %s AND organization_id = %s
+                            UNION ALL
+                            SELECT r.id, t.depth + 1 FROM vitryc_sync.runs r
+                            JOIN tree t ON r.parent_run_id = t.id
+                            WHERE r.organization_id = %s
+                        )
+                        SELECT id FROM tree ORDER BY depth DESC
+                        """,
+                        (parent_run_id, scope_id, scope_id),
+                    ).fetchall()
+                    for row in rows:
+                        cur = conn.execute(
+                            "DELETE FROM vitryc_sync.runs WHERE id = %s AND organization_id = %s",
+                            (row["id"], scope_id),
+                        )
+                        deleted += int(cur.rowcount or 0)
+            return deleted
+
+        org_ids = list(self.read_organization_ids)
+        placeholders = ",".join("?" for _ in org_ids)
+        with self._tx() as conn:
+            rows = conn.execute(
+                f"""
+                WITH RECURSIVE tree AS (
+                    SELECT id, 1 AS depth FROM runs
+                    WHERE parent_run_id = ? AND organization_id IN ({placeholders})
+                    UNION ALL
+                    SELECT r.id, t.depth + 1 FROM runs r
+                    JOIN tree t ON r.parent_run_id = t.id
+                    WHERE r.organization_id IN ({placeholders})
+                )
+                SELECT id FROM tree ORDER BY depth DESC
+                """,
+                (parent_run_id, *org_ids, *org_ids),
+            ).fetchall()
+            for row in rows:
+                conn.execute("DELETE FROM spans WHERE run_id = ?", (row["id"],))
+                cur = conn.execute(
+                    f"DELETE FROM runs WHERE id = ? AND organization_id IN ({placeholders})",
+                    (row["id"], *org_ids),
+                )
+                deleted += int(cur.rowcount or 0)
+        return deleted
+
     def save_run(self, run: RunRecord) -> None:
         ordered_spans = sorted(run.spans, key=lambda s: s.seq)
         if self.backend == "postgres":

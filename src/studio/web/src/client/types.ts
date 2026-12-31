@@ -54,6 +54,7 @@ const preferences = shape({
   starters: list(text),
   pollMs: count,
   requestTimeoutMs: count,
+  localFirst: optional(flag),
 });
 export const isMe = shape({
   experiment: optional(shape({ project: text, agent: text })),

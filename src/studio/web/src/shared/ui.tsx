@@ -7,10 +7,9 @@ import { Button } from "../components/ui/button";
 
 import {
   Activity,
-  Check,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
+  Circle,
   CodeXml,
   Copy as CopyIcon,
   Database,
@@ -18,6 +17,7 @@ import {
   ExternalLink,
   FlaskConical,
   GitBranch,
+  Hexagon,
   LayoutDashboard,
   Link2,
   List,
@@ -26,7 +26,7 @@ import {
   Moon,
   Search,
   Sun,
-  TriangleAlert,
+  Triangle,
   Upload,
   X,
 } from "lucide-react";
@@ -52,11 +52,11 @@ const icons = {
   link: Link2,
   back: ChevronLeft,
   next: ChevronRight,
-  clear: Check,
-  ok: Check,
-  unknown: CircleHelp,
-  violation: TriangleAlert,
-  error: X,
+  clear: Circle,
+  ok: Circle,
+  unknown: Triangle,
+  violation: Hexagon,
+  error: Hexagon,
 };
 export type IconName = keyof typeof icons;
 export function Icon({ name }: { name: IconName }) {
@@ -170,10 +170,7 @@ export function Logo({ size = 28 }: { size?: number }) {
 }
 
 export const Badge = ({ status }: { status: Status }) => (
-  <UiBadge variant={status}>
-    <Icon name={status} />
-    {statusLabel[status]}
-  </UiBadge>
+  <UiBadge variant={status}>{statusLabel[status]}</UiBadge>
 );
 export const Decision = ({ value }: { value: Disposition }) => (
   <span className={`decision ${value}`}>{dispositionLabel[value]}</span>

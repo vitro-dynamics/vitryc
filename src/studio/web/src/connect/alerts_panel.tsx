@@ -1,4 +1,4 @@
-import { Bell, Mail, Send, Webhook } from "lucide-react";
+import { Bell, Mail, Send, ShieldAlert, Webhook } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ interface AlertRuleState {
   emailEnabled: boolean;
   recipients: string[];
   webhookUrl: string;
+  sentryDsn: string;
   onViolation: boolean;
   onCiFail: boolean;
   browserPush: boolean;
@@ -33,6 +34,7 @@ export function AlertsPanel() {
     emailEnabled: true,
     recipients: [],
     webhookUrl: "",
+    sentryDsn: "",
     onViolation: true,
     onCiFail: true,
     browserPush: false,
@@ -57,6 +59,7 @@ export function AlertsPanel() {
           emailEnabled: Boolean(res.emailEnabled),
           recipients: recs,
           webhookUrl: String(res.webhookUrl ?? ""),
+          sentryDsn: String(res.sentryDsn ?? ""),
           onViolation: Boolean(res.onViolation),
           onCiFail: Boolean(res.onCiFail),
           browserPush: Boolean(res.browserPush),
@@ -82,6 +85,7 @@ export function AlertsPanel() {
         emailEnabled: state.emailEnabled,
         recipients,
         webhookUrl: state.webhookUrl.trim(),
+        sentryDsn: state.sentryDsn.trim(),
         onViolation: state.onViolation,
         onCiFail: state.onCiFail,
         browserPush: state.browserPush,
@@ -142,17 +146,17 @@ export function AlertsPanel() {
             Violation &amp; CI failure alerts
           </CardTitle>
           <CardDescription>
-            Receive instant branded emails (via Resend), Slack/Discord webhooks, or
-            browser notifications whenever a policy violation or CI gate failure occurs.
+            Receive instant branded emails (via Resend), Sentry error events, Slack/Discord
+            webhooks, or browser notifications whenever a policy violation or CI gate failure occurs.
           </CardDescription>
         </div>
-        <UiBadge variant={state.emailEnabled || state.webhookUrl ? "clear" : "default"}>
-          {state.recipients.length > 0 || state.webhookUrl ? "Alerts active" : "Not configured"}
+        <UiBadge variant={state.recipients.length > 0 || state.webhookUrl || state.sentryDsn ? "clear" : "default"}>
+          {state.recipients.length > 0 || state.webhookUrl || state.sentryDsn ? "Alerts active" : "Not configured"}
         </UiBadge>
       </CardHeader>
       <CardContent className="pt-5">
         <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="alert-recipients" className="flex items-center gap-1.5">
                 <Mail size={13} className="text-primary" aria-hidden="true" />
@@ -167,9 +171,25 @@ export function AlertsPanel() {
             </div>
 
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="alert-sentry" className="flex items-center gap-1.5">
+                <ShieldAlert size={13} className="text-primary" aria-hidden="true" />
+                Sentry DSN (log sync)
+              </Label>
+              <Input
+                id="alert-sentry"
+                type="url"
+                value={state.sentryDsn}
+                onChange={(e) =>
+                  setState((prev) => ({ ...prev, sentryDsn: e.target.value }))
+                }
+                placeholder="https://key@o0.ingest.sentry.io/123456"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="alert-webhook" className="flex items-center gap-1.5">
                 <Webhook size={13} className="text-primary" aria-hidden="true" />
-                Slack / Discord / JSON webhook URL (optional)
+                Slack / Discord / JSON webhook URL
               </Label>
               <Input
                 id="alert-webhook"

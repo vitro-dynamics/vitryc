@@ -409,6 +409,30 @@ export class Api {
         );
         return data.seedSampleRun as Record<string, unknown>;
       },
+      deleteRun: async (runId: string, includeForks = true) => {
+        const data = await this.#graphql(
+          base,
+          `mutation DeleteRun($runId: ID!, $includeForks: Boolean) { deleteRun(runId: $runId, includeForks: $includeForks) }`,
+          { runId, includeForks },
+        );
+        return typeof data.deleteRun === "number" ? data.deleteRun : 0;
+      },
+      deleteForks: async (parentRunId: string) => {
+        const data = await this.#graphql(
+          base,
+          `mutation DeleteForks($parentRunId: ID!) { deleteForks(parentRunId: $parentRunId) }`,
+          { parentRunId },
+        );
+        return typeof data.deleteForks === "number" ? data.deleteForks : 0;
+      },
+      pruneExpiredRuns: async (retentionDays?: number) => {
+        const data = await this.#graphql(
+          base,
+          `mutation PruneRuns($retentionDays: Int) { pruneExpiredRuns(retentionDays: $retentionDays) }`,
+          retentionDays ? { retentionDays } : {},
+        );
+        return typeof data.pruneExpiredRuns === "number" ? data.pruneExpiredRuns : 0;
+      },
       runs: async () => {
         const data = await this.#graphql(
           base,
@@ -544,7 +568,7 @@ export class Api {
       alertSettings: async () => {
         const data = await this.#graphql(
           base,
-          `query { alertSettings { projectId organizationId emailEnabled recipients webhookUrl onViolation onCiFail browserPush updatedAt } }`,
+          `query { alertSettings { projectId organizationId emailEnabled recipients webhookUrl sentryDsn onViolation onCiFail browserPush updatedAt } }`,
         );
         return isRecord(data.alertSettings) ? data.alertSettings : null;
       },
@@ -552,22 +576,24 @@ export class Api {
         emailEnabled?: boolean;
         recipients?: string[];
         webhookUrl?: string;
+        sentryDsn?: string;
         onViolation?: boolean;
         onCiFail?: boolean;
         browserPush?: boolean;
       }) => {
         const data = await this.#graphql(
           base,
-          `mutation SaveAlerts($emailEnabled: Boolean, $recipients: [String!], $webhookUrl: String, $onViolation: Boolean, $onCiFail: Boolean, $browserPush: Boolean) {
+          `mutation SaveAlerts($emailEnabled: Boolean, $recipients: [String!], $webhookUrl: String, $sentryDsn: String, $onViolation: Boolean, $onCiFail: Boolean, $browserPush: Boolean) {
             updateAlertSettings(
               emailEnabled: $emailEnabled
               recipients: $recipients
               webhookUrl: $webhookUrl
+              sentryDsn: $sentryDsn
               onViolation: $onViolation
               onCiFail: $onCiFail
               browserPush: $browserPush
             ) {
-              projectId organizationId emailEnabled recipients webhookUrl onViolation onCiFail browserPush updatedAt
+              projectId organizationId emailEnabled recipients webhookUrl sentryDsn onViolation onCiFail browserPush updatedAt
             }
           }`,
           input,
@@ -577,7 +603,7 @@ export class Api {
       sendTestAlert: async () => {
         const data = await this.#graphql(
           base,
-          `mutation { sendTestAlert { emailSent webhookSent recipientsNotified note } }`,
+          `mutation { sendTestAlert { emailSent webhookSent sentrySent recipientsNotified note } }`,
         );
         return isRecord(data.sendTestAlert) ? data.sendTestAlert : null;
       },
