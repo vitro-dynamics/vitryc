@@ -1,6 +1,6 @@
 .devtools, .devtools-main { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .devtools { container-type: inline-size; overflow-wrap: anywhere; }
-.devtools-head, .devtools .panel-bar, .devtools-actions, .fork-buttons, .run-row-meta, .run-metrics {
+.devtools-head, .devtools .panel-bar, .devtools-actions, .fork-buttons, .run-row-meta {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
 }
 .devtools-head, .devtools .panel-bar { justify-content: space-between; }
@@ -32,7 +32,7 @@
     padding: 20px;
   }
 }
-.devtools-grid { display: grid; grid-template-columns: minmax(222px, 24%) minmax(0, 1fr); gap: 16px; align-items: start; }
+.devtools-grid { display: grid; grid-template-columns: minmax(264px, 27%) minmax(0, 1fr); gap: 16px; align-items: start; }
 .devtools-panel { background: var(--sheet); border: 1px solid var(--line); padding: 16px; min-width: 0; }
 .devtools .panel-bar { margin-bottom: 12px; }
 .devtools h3, .devtools .fork-box legend { font: 600 14px/1.4 var(--sans); }
