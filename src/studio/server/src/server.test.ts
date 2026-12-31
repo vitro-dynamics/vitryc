@@ -725,16 +725,53 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     ).json()) as { data: { cancelOrganizationInvitation: boolean } };
     assert.equal(revoked.data.cancelOrganizationInvitation, true);
 
-    // Seed a sample run in Org A and verify strict tenant isolation against a second Org B signup
+    // Hosted Cloud Studio must refuse synthetic demo seeding
     const seedRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: cookieHeader },
       body: JSON.stringify({ query: "mutation { seedSampleRun { id name status } }" }),
     });
     assert.equal(seedRes.status, 200);
-    const seedJson = (await seedRes.json()) as { data: { seedSampleRun: { id: string; name: string } } };
-    const orgARunId = seedJson.data.seedSampleRun.id;
+    const seedJson = (await seedRes.json()) as { errors?: Array<{ message: string }> };
+    assert.ok(
+      seedJson.errors?.some((e) => e.message.includes("disabled in hosted Cloud Studio")),
+      "Cloud Studio must refuse synthetic demo runs",
+    );
+
+    // Record a real CI execution in Org A via reportCiCheck and verify it populates DevTools runs
+    const ciRecord = JSON.stringify({
+      repository: "acme/agent-service",
+      commit: "abcdef1234567890",
+      pr: 99,
+      all_passed: false,
+      policies: [
+        { id: "refund-cap", passed: false, summary: "Refund exceeded $50 threshold" },
+        { id: "write-guard", passed: true, summary: "0 live writes" },
+      ],
+    });
+    const ciRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: "mutation($r: String!) { reportCiCheck(recordJson: $r) { delivered mode title } }",
+        variables: { r: ciRecord },
+      }),
+    });
+    assert.equal(ciRes.status, 200);
+
+    const orgARunsRes = (await (
+      await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({ query: "{ runs { id name mode status evidence_status started_at } }" }),
+      })
+    ).json()) as { data: { runs: Array<{ id: string; name: string; evidence_status: string; started_at: string }> } };
+    assert.equal(orgARunsRes.data.runs.length, 1);
+    const orgARunId = orgARunsRes.data.runs[0]!.id;
     assert.ok(orgARunId);
+    assert.match(orgARunsRes.data.runs[0]!.name, /acme\/agent-service PR #99/);
+    assert.equal(orgARunsRes.data.runs[0]!.evidence_status, "violation");
+    assert.ok(orgARunsRes.data.runs[0]!.started_at);
 
     const signUpB = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: "POST",
@@ -791,9 +828,9 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     });
     assert.equal(caseOvRes.status, 200);
     const ov = (await caseOvRes.json()) as { revision: number; items: Array<{ id: string; title: string; status: string }> };
-    assert.equal(ov.items.length, 1);
-    assert.equal(ov.items[0]!.id, receipt.id);
-    assert.equal(ov.items[0]!.status, "violation");
+    const foundPlayback = ov.items.find((i) => i.id === receipt.id);
+    assert.ok(foundPlayback, "Playback case must appear in overview");
+    assert.equal(foundPlayback.status, "violation");
 
     const revRes = await fetch(`${baseUrl}/api/projects/${projA}/cases/${receipt.id}/reviews`, {
       method: "POST",
@@ -857,6 +894,55 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     };
     assert.equal(diffJson.errors, undefined, `Unexpected differential errors: ${JSON.stringify(diffJson.errors)}`);
     assert.equal(diffJson.data?.differential, null);
+
+    // Fork cleanup & execution delete lifecycle
+    const forkForClean = (await (
+      await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: `mutation($id: ID!, $input: ForkRunInput!) { forkRun(runId: $id, input: $input) { run { id parent_run_id } } }`,
+          variables: {
+            id: orgARunId,
+            input: { fromSpan: "0", overridesJson: JSON.stringify({ "0": { output: { passed: true } } }), allowSideEffects: false },
+          },
+        }),
+      })
+    ).json()) as { data: { forkRun: { run: { id: string; parent_run_id: string } } } };
+    assert.equal(forkForClean.data.forkRun.run.parent_run_id, orgARunId);
+
+    const cleanedForks = (await (
+      await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "mutation($id: ID!) { deleteForks(parentRunId: $id) }",
+          variables: { id: orgARunId },
+        }),
+      })
+    ).json()) as { data: { deleteForks: number } };
+    assert.equal(cleanedForks.data.deleteForks, 1);
+
+    const deletedRun = (await (
+      await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "mutation($id: ID!) { deleteRun(runId: $id, includeForks: true) }",
+          variables: { id: orgARunId },
+        }),
+      })
+    ).json()) as { data: { deleteRun: number } };
+    assert.equal(deletedRun.data.deleteRun, 1);
+
+    const afterDelete = (await (
+      await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({ query: "{ runs { id } }" }),
+      })
+    ).json()) as { data: { runs: Array<{ id: string }> } };
+    assert.equal(afterDelete.data.runs.length, 0);
 
     // Wave 2: Open-Weight Hugging Face proxy (status, deterministic sweep, SSRF block)
     const owRes = await fetch(`${baseUrl}/api/projects/${projA}/graphql`, {

@@ -71,6 +71,25 @@ export const FORK_MODEL_SUGGESTIONS: readonly string[] = [
   "meta-llama/Llama-3.3-70B-Instruct",
 ];
 
+/**
+ * Config-driven thresholds for DevTools Runtime Health & Guardrail Diagnostics
+ * (token spin, tool retry loops, security-masking divergence, and write guards).
+ */
+export const RUNTIME_GUARD_THRESHOLDS = {
+  maxTokensPerRun: 50_000,
+  maxStepTokenShare: 0.65,
+  minSpinRepeats: 3,
+  maxErrorSpans: 2,
+  maskingPatterns: [
+    "nosemgrep",
+    "noqa",
+    "suppression_directives",
+    "skip_verify",
+    "disable-security",
+    "dangerously-skip",
+  ],
+} as const;
+
 export const INITIAL_NEURAL_NODES: readonly NeuralCanvasNodeConfig[] = [
   {
     id: "n-prompt",

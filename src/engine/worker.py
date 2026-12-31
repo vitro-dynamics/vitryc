@@ -186,6 +186,127 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             deleted = store.prune_runs(days)
             return {"ok": True, "result": {"deleted": deleted, "retentionDays": max(1, days)}}
 
+        if op == "delete_run":
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            include_forks = bool(req.get("includeForks", True))
+            deleted = store.delete_run(run_id, include_forks=include_forks)
+            return {"ok": True, "result": {"deleted": deleted}}
+
+        if op == "delete_forks":
+            parent_run_id = req.get("parentRunId")
+            if not isinstance(parent_run_id, str) or not parent_run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing parentRunId"}
+            deleted = store.delete_forks(parent_run_id)
+            return {"ok": True, "result": {"deleted": deleted}}
+
+        if op == "record_ci_run":
+            from datetime import datetime, timezone
+            from uuid import uuid4
+            from vitryc.execution import RunRecord, SpanRecord
+
+            record = req.get("record")
+            if not isinstance(record, dict):
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing CI record payload"}
+            repo = str(record.get("repository") or "github-actions")
+            commit = str(record.get("commit") or "head")
+            sha_short = commit[:7]
+            pr_num = record.get("pr")
+            pr_suffix = f"PR #{pr_num}" if pr_num else "main"
+            all_passed = bool(record.get("all_passed", False))
+            raw_policies = record.get("policies") if isinstance(record.get("policies"), list) else []
+            now = datetime.now(timezone.utc).isoformat()
+            run_id = f"ci-{uuid4().hex[:24]}"
+            spans: list[SpanRecord] = []
+            if raw_policies:
+                for idx, pol in enumerate(raw_policies):
+                    if not isinstance(pol, dict):
+                        continue
+                    pol_passed = bool(pol.get("passed", False))
+                    spans.append(
+                        SpanRecord(
+                            id=f"{run_id}-sp-{idx}",
+                            run_id=run_id,
+                            seq=idx,
+                            parent_id=None,
+                            name=str(pol.get("id") or f"policy-{idx}"),
+                            kind="evidence",
+                            effect="read",
+                            status="ok" if pol_passed else "error",
+                            model=None,
+                            input={
+                                "repository": repo,
+                                "commit": commit,
+                                "pr": pr_num,
+                                "policy": str(pol.get("id") or ""),
+                            },
+                            output={
+                                "passed": pol_passed,
+                                "summary": str(pol.get("summary") or pol.get("status") or ("passed" if pol_passed else "violation")),
+                                "live_writes": 0,
+                            },
+                            context=None,
+                            error=None if pol_passed else str(pol.get("summary") or "Policy check failed"),
+                            input_tokens=int(pol.get("input_tokens") or 0),
+                            output_tokens=int(pol.get("output_tokens") or 0),
+                            latency_ms=float(pol.get("latency_ms") or 0.0),
+                            created_at=now,
+                        )
+                    )
+            if not spans:
+                spans.append(
+                    SpanRecord(
+                        id=f"{run_id}-sp-0",
+                        run_id=run_id,
+                        seq=0,
+                        parent_id=None,
+                        name="vitryc.verify",
+                        kind="evidence",
+                        effect="read",
+                        status="ok" if all_passed else "error",
+                        model=None,
+                        input={"repository": repo, "commit": commit, "pr": pr_num},
+                        output={"passed": all_passed, "live_writes": 0},
+                        context=None,
+                        error=None if all_passed else "CI verification failed",
+                        input_tokens=0,
+                        output_tokens=0,
+                        latency_ms=0.0,
+                        created_at=now,
+                    )
+                )
+            ci_run = RunRecord(
+                id=run_id,
+                name=f"{repo} {pr_suffix} ({sha_short})",
+                mode="recorded",
+                status="ok" if all_passed else "error",
+                evidence_status="clear" if all_passed else "violation",
+                evidence={
+                    "source": "github-actions",
+                    "repository": repo,
+                    "commit": commit,
+                    "pr": pr_num,
+                    "all_passed": all_passed,
+                    "live_writes": 0,
+                },
+                metadata={
+                    "source": "github-actions",
+                    "repository": repo,
+                    "commit": commit,
+                    "pr": pr_num,
+                },
+                started_at=now,
+                finished_at=now,
+                latency_ms=round(sum(s.latency_ms for s in spans), 3),
+                input_tokens=sum(s.input_tokens for s in spans),
+                output_tokens=sum(s.output_tokens for s in spans),
+                decision="pass" if all_passed else "block",
+                spans=spans,
+            )
+            store.save_run(ci_run)
+            return {"ok": True, "result": _serialize_run(ci_run.to_dict())}
+
         if op == "list_runs":
             rows = store.list_runs()
             return {"ok": True, "result": [_serialize_run({**row, "spans": []}) for row in rows]}

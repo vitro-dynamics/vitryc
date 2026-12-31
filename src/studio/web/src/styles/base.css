@@ -537,12 +537,19 @@ time {
 }
 .dot.violation,
 .dot.error {
+  width: 10px;
+  height: 10px;
   border-radius: 0;
   background: var(--hot);
+  clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
 }
 .dot.unknown {
-  background: none;
-  border: 2px solid var(--tone);
+  width: 10px;
+  height: 9px;
+  border-radius: 0;
+  border: 0;
+  background: var(--tone);
+  clip-path: polygon(50% 4%, 98% 96%, 2% 96%);
 }
 .decision {
   font: 500 11px/1.4 var(--code);

@@ -17,6 +17,7 @@ export interface AlertSettings {
   emailEnabled: boolean;
   recipients: string[];
   webhookUrl: string;
+  sentryDsn: string;
   onViolation: boolean;
   onCiFail: boolean;
   browserPush: boolean;
@@ -45,6 +46,7 @@ export interface VerificationAssignment {
 export interface AlertDispatchResult {
   emailSent: boolean;
   webhookSent: boolean;
+  sentrySent: boolean;
   recipientsNotified: number;
   note: string;
 }
@@ -57,6 +59,7 @@ export interface AlertStore {
     emailEnabled?: boolean;
     recipients?: string[];
     webhookUrl?: string;
+    sentryDsn?: string;
     onViolation?: boolean;
     onCiFail?: boolean;
     browserPush?: boolean;
@@ -122,6 +125,71 @@ function normalizeRecipients(list: string[]): string[] {
   return out.slice(0, 20);
 }
 
+function validateSentryDsn(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("Sentry DSN must be a valid https://<key>@<host>/<project_id> URL.");
+  }
+  const projectId = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").pop() ?? "";
+  if (
+    (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+    !parsed.username ||
+    !parsed.hostname ||
+    !projectId
+  ) {
+    throw new Error("Sentry DSN must match https://<public_key>@<host>/<project_id>.");
+  }
+  if (isBlockedMetadataHost(parsed.hostname)) {
+    throw new Error("Cloud metadata endpoints are not allowed as a Sentry DSN.");
+  }
+  return trimmed;
+}
+
+async function postSentryEvent(
+  dsn: string,
+  payload: { title: string; summary: string; kind: string; projectId: string; studioUrl: string },
+): Promise<boolean> {
+  if (!dsn) return false;
+  try {
+    const parsed = new URL(dsn);
+    const projectId = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").pop() ?? "";
+    const port = parsed.port ? `:${parsed.port}` : "";
+    const endpoint = `${parsed.protocol}//${parsed.hostname}${port}/api/${projectId}/store/`;
+    const authHeader = `Sentry sentry_version=7, sentry_client=vitryc-studio/0.29, sentry_key=${parsed.username}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Sentry-Auth": authHeader,
+      },
+      body: JSON.stringify({
+        event_id: randomUUID().replace(/-/g, ""),
+        timestamp: new Date().toISOString(),
+        platform: "node",
+        level: payload.kind === "test" ? "info" : "error",
+        logger: "vitryc.studio",
+        message: `[Vitryc ${payload.kind.toUpperCase()}] ${payload.title}`,
+        tags: {
+          "vitryc.project": payload.projectId,
+          "vitryc.kind": payload.kind,
+        },
+        extra: {
+          summary: payload.summary,
+          studioUrl: payload.studioUrl,
+        },
+      }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function postWebhook(
   webhookUrl: string,
   payload: { title: string; summary: string; kind: string; projectId: string; studioUrl: string },
@@ -164,11 +232,13 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
             email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
             recipients_json JSONB NOT NULL DEFAULT '[]'::jsonb,
             webhook_url TEXT NOT NULL DEFAULT '',
+            sentry_dsn TEXT NOT NULL DEFAULT '',
             on_violation BOOLEAN NOT NULL DEFAULT TRUE,
             on_ci_fail BOOLEAN NOT NULL DEFAULT TRUE,
             browser_push BOOLEAN NOT NULL DEFAULT FALSE,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           );
+          ALTER TABLE vitryc_alert_rules ADD COLUMN IF NOT EXISTS sentry_dsn TEXT NOT NULL DEFAULT '';
           CREATE TABLE IF NOT EXISTS vitryc_assignments (
             id TEXT PRIMARY KEY,
             project_id TEXT NOT NULL,
@@ -198,6 +268,7 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
       emailEnabled: true,
       recipients: [],
       webhookUrl: "",
+      sentryDsn: process.env.SENTRY_DSN?.trim() || "",
       onViolation: true,
       onCiFail: true,
       browserPush: false,
@@ -215,6 +286,7 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
           email_enabled: boolean;
           recipients_json: string[];
           webhook_url: string;
+          sentry_dsn?: string;
           on_violation: boolean;
           on_ci_fail: boolean;
           browser_push: boolean;
@@ -228,6 +300,7 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
           emailEnabled: Boolean(row.email_enabled),
           recipients: Array.isArray(row.recipients_json) ? row.recipients_json : [],
           webhookUrl: row.webhook_url || "",
+          sentryDsn: row.sentry_dsn || process.env.SENTRY_DSN?.trim() || "",
           onViolation: Boolean(row.on_violation),
           onCiFail: Boolean(row.on_ci_fail),
           browserPush: Boolean(row.browser_push),
@@ -248,6 +321,8 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
           input.recipients !== undefined ? normalizeRecipients(input.recipients) : current.recipients,
         webhookUrl:
           input.webhookUrl !== undefined ? validateWebhookUrl(input.webhookUrl) : current.webhookUrl,
+        sentryDsn:
+          input.sentryDsn !== undefined ? validateSentryDsn(input.sentryDsn) : current.sentryDsn,
         onViolation: input.onViolation ?? current.onViolation,
         onCiFail: input.onCiFail ?? current.onCiFail,
         browserPush: input.browserPush ?? current.browserPush,
@@ -257,13 +332,14 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
         await ensureSchema();
         await pool.query(
           `INSERT INTO vitryc_alert_rules
-             (project_id, organization_id, email_enabled, recipients_json, webhook_url, on_violation, on_ci_fail, browser_push, updated_at)
-           VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9)
+             (project_id, organization_id, email_enabled, recipients_json, webhook_url, sentry_dsn, on_violation, on_ci_fail, browser_push, updated_at)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10)
            ON CONFLICT (project_id) DO UPDATE SET
              organization_id = EXCLUDED.organization_id,
              email_enabled = EXCLUDED.email_enabled,
              recipients_json = EXCLUDED.recipients_json,
              webhook_url = EXCLUDED.webhook_url,
+             sentry_dsn = EXCLUDED.sentry_dsn,
              on_violation = EXCLUDED.on_violation,
              on_ci_fail = EXCLUDED.on_ci_fail,
              browser_push = EXCLUDED.browser_push,
@@ -274,6 +350,7 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
             next.emailEnabled,
             JSON.stringify(next.recipients),
             next.webhookUrl,
+            next.sentryDsn,
             next.onViolation,
             next.onCiFail,
             next.browserPush,
@@ -289,10 +366,10 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
     async notifyViolation(input): Promise<AlertDispatchResult> {
       const rule = await this.getAlertSettings(input.projectId, input.organizationId);
       if (input.kind === "violation" && !rule.onViolation) {
-        return { emailSent: false, webhookSent: false, recipientsNotified: 0, note: "Violation alerts disabled." };
+        return { emailSent: false, webhookSent: false, sentrySent: false, recipientsNotified: 0, note: "Violation alerts disabled." };
       }
       if (input.kind === "ci_fail" && !rule.onCiFail) {
-        return { emailSent: false, webhookSent: false, recipientsNotified: 0, note: "CI failure alerts disabled." };
+        return { emailSent: false, webhookSent: false, sentrySent: false, recipientsNotified: 0, note: "CI failure alerts disabled." };
       }
       let emailSent = false;
       let recipientsNotified = 0;
@@ -317,19 +394,31 @@ export function createAlertStore(opts: { databaseUrl?: string | null }): AlertSt
             studioUrl: input.studioUrl,
           })
         : false;
+      const effectiveSentryDsn = rule.sentryDsn || process.env.SENTRY_DSN?.trim() || "";
+      const sentrySent = effectiveSentryDsn
+        ? await postSentryEvent(effectiveSentryDsn, {
+            title: input.title,
+            summary: input.summary,
+            kind: input.kind,
+            projectId: input.projectId,
+            studioUrl: input.studioUrl,
+          })
+        : false;
       const parts: string[] = [];
       if (emailSent) parts.push(`Email sent to ${recipientsNotified} recipient(s)`);
       if (webhookSent) parts.push("Webhook delivered");
+      if (sentrySent) parts.push("Sentry event captured");
       if (parts.length === 0) {
         parts.push(
-          rule.recipients.length === 0 && !rule.webhookUrl
-            ? "Add at least one recipient email or webhook URL first."
-            : "Alert queued (RESEND_API_KEY not set in local mode or webhook unreachable).",
+          rule.recipients.length === 0 && !rule.webhookUrl && !effectiveSentryDsn
+            ? "Add at least one recipient email, Sentry DSN, or webhook URL first."
+            : "Alert queued (check RESEND_API_KEY, Sentry DSN, or webhook reachability).",
         );
       }
       return {
         emailSent,
         webhookSent,
+        sentrySent,
         recipientsNotified,
         note: parts.join(" · "),
       };
