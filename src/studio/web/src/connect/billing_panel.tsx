@@ -136,9 +136,8 @@ export function SidebarUpgradeCard({
           Currently in Free Beta
         </p>
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          No hard limits during Free Beta. Be kind and mindful with shared
-          compute — don&apos;t be that guy, or we&apos;ll have to pull the beta
-          card for everyone.
+          No hard limits during Free Beta. Be kind and mindful — don&apos;t be
+          that guy.
         </p>
       </div>
       <div className="flex flex-col gap-1.5 pt-0.5">
@@ -237,9 +236,8 @@ export function BillingPanel() {
           <h2>Plan &amp; GitHub App</h2>
           <p className="minor">
             Vitryc Cloud Studio is <b>currently in Free Beta</b> with no hard
-            limits. Be kind and mindful with shared resources — don&apos;t be
-            that guy, or we&apos;ll have to pull the beta card for everyone.
-            Enterprise VPC is coming soon.
+            limits. Be kind and mindful — don&apos;t be that guy. Enterprise VPC
+            is coming soon.
           </p>
         </div>
         <UiBadge variant="clear">Free Beta</UiBadge>

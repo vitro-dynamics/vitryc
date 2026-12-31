@@ -92,13 +92,13 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: "Allen AI OLMo 2 13B Instruct"
     timeout: 10000
-- tapOn: "Connect & Enable Neural Lab"
+- tapOn: ".*Enable Neural Lab.*"
 - extendedWaitUntil:
-    visible: "Open Neural Lab"
+    visible: ".*Open Neural Lab.*"
     timeout: 10000
-- tapOn: "Open Neural Lab"
+- tapOn: ".*Open Neural Lab.*"
 - extendedWaitUntil:
-    visible: "allenai/OLMo-2-1124-13B-Instruct"
+    visible: ".*allenai/OLMo-2-1124-13B-Instruct.*"
     timeout: 10000
 
 # 7. Test shadcn sidebar-07 Account Card dropdown
