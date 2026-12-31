@@ -20,12 +20,12 @@ url: ${STUDIO_URL}
 - inputText: "StrongPassword123!"
 - tapOn: "Create free workspace"
 
-# 2. Verify Studio shell (sidebar-07, Free Beta card, Modal Search) & DevTools sample trace
+# 2. Verify Studio shell (sidebar-07, Free Beta card, Sede Modal Search) & DevTools sample trace
 - extendedWaitUntil:
     visible: "Controlled experiments"
     timeout: 15000
 - assertVisible: "Currently in Free Beta"
-- assertVisible: "Search cases, pages.*"
+- assertVisible: "⌘K"
 - extendedWaitUntil:
     visible: "Load sample broken agent trace"
     timeout: 15000
@@ -33,6 +33,11 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: "Executions"
     timeout: 15000
+- extendedWaitUntil:
+    visible: "Decision investigation"
+    timeout: 15000
+- assertNotVisible: "Couldn’t load execution"
+- assertNotVisible: "Could not load independent support."
 
 # 3. Navigate to Overview & test "Add the example case" end-to-end (template -> playback -> Case -> Review note)
 - tapOn: "Overview"
@@ -53,10 +58,10 @@ url: ${STUDIO_URL}
     visible: "Verified T15 chargeback violation in Maestro E2E."
     timeout: 10000
 
-# 4. Test Modal Search (Cmd+K) jumping directly to Database
-- tapOn: "Search cases, pages.*"
+# 4. Test Sede-style Modal Search (Cmd+K) with scope tags jumping directly to Database
+- tapOn: "⌘K"
 - extendedWaitUntil:
-    visible: ".*Search cases, runs.*"
+    visible: "I’m looking for…"
     timeout: 10000
 - inputText: "Database"
 - tapOn: "PostgreSQL 17 storage, Electric sync & DSN tester"
@@ -92,15 +97,18 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: "Inspect runs, spans & cases"
     timeout: 10000
-- pressKey: "Escape"
+- tapOn: "Close"
 - tapOn: ".*Invite member.*"
 - extendedWaitUntil:
     visible: "Pick a role and generate a direct invite link."
     timeout: 10000
-- tapOn: "teammate@company.com"
+- tapOn:
+    id: "invite-email"
 - inputText: "alex@vitro.test"
-- tapOn: "Admin"
-- tapOn: "Create invite"
+- tapOn:
+    id: "invite-role-admin"
+- tapOn:
+    id: "invite-submit"
 - extendedWaitUntil:
     visible: ".*INVITATION READY.*"
     timeout: 10000

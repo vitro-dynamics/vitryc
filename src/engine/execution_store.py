@@ -176,7 +176,7 @@ CREATE INDEX IF NOT EXISTS idx_vitryc_runs_org ON vitryc_sync.runs(organization_
 CREATE INDEX IF NOT EXISTS idx_vitryc_spans_run ON vitryc_sync.spans(run_id, seq);
 CREATE INDEX IF NOT EXISTS idx_vitryc_spans_org ON vitryc_sync.spans(organization_id, run_id);
 
--- Multi-tenant Row-Level Security (SOC 2 tenant isolation on shared Cloud Postgres 17).
+-- Multi-tenant Row-Level Security (tenant isolation on shared Cloud Postgres 17).
 ALTER TABLE vitryc_sync.runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vitryc_sync.spans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vitryc_sync.runs FORCE ROW LEVEL SECURITY;

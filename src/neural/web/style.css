@@ -17,6 +17,10 @@
   --specimen-accent: #ff8a52;
   --specimen-good: #8fd6ae;
 }
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 [hidden] {
   display: none !important;
 }

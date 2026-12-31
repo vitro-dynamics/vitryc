@@ -551,10 +551,10 @@ export function TeamManagementPanel({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filter members…"
                     aria-label="Filter team members"
-                    className="h-8 pl-8 text-xs"
+                    className="h-9 pl-8 text-xs"
                   />
                 </div>
-                <div className="inline-flex border border-border bg-background p-0.5 font-mono text-[11px]">
+                <div className="inline-flex h-9 items-stretch border border-border bg-background p-0.5 font-mono text-[11px]">
                   {(["all", "owner", "admin", "member"] as const).map((key) => {
                     const active = roleFilter === key;
                     return (
@@ -562,7 +562,7 @@ export function TeamManagementPanel({
                         key={key}
                         type="button"
                         onClick={() => setRoleFilter(key)}
-                        className={`px-2.5 py-1 capitalize transition-colors ${
+                        className={`inline-flex items-center px-3 capitalize transition-colors ${
                           active
                             ? "bg-primary font-semibold text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -659,7 +659,7 @@ export function TeamManagementPanel({
                                 onChange={(e) =>
                                   void handleRoleChange(m.id, e.target.value)
                                 }
-                                className="h-7 border border-input bg-background px-2 font-mono text-xs disabled:opacity-60"
+                                className="h-9 border border-input bg-background px-2 font-mono text-xs disabled:opacity-60"
                               >
                                 <option value="owner" disabled={!isOwner}>
                                   owner
@@ -863,6 +863,7 @@ export function TeamManagementPanel({
               <label className="block space-y-1.5 text-xs font-medium text-foreground">
                 <span>Email</span>
                 <Input
+                  id="invite-email"
                   type="email"
                   required
                   autoFocus
@@ -884,6 +885,7 @@ export function TeamManagementPanel({
                     return (
                       <button
                         key={opt.id}
+                        id={`invite-role-${opt.id}`}
                         type="button"
                         disabled={disabled}
                         onClick={() => setInviteRole(opt.id)}
@@ -922,6 +924,7 @@ export function TeamManagementPanel({
                   Cancel
                 </Button>
                 <Button
+                  id="invite-submit"
                   type="submit"
                   variant="default"
                   size="sm"

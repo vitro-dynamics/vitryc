@@ -76,9 +76,9 @@ export const PLANS: readonly Omit<BillingPlan, "stripePriceId">[] = [
     monthlyRunLimit: 1_000_000,
     retentionDays: 365,
     features: [
-      "14-day free trial on dedicated VPC deployment (Northflank / AWS / GCP + OpenTofu)",
-      "SSO/SAML, custom compliance policy packs & signed audit receipts",
-      "Unlimited organizations, isolated fork runners & SLA",
+      "BYOC single-tenant VPC on AWS, GCP, or Azure via Northflank & OpenTofu",
+      "Private VPC peering, IP allowlists, automated Postgres 17 PITR backups & SAML/OIDC SSO",
+      "Staged release pipelines, pinned GHCR tags & isolated counterfactual replay runners",
     ],
   },
 ];
