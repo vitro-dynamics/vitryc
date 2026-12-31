@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Notice } from "../shared/ui";
 
 type BillingPlan = {
@@ -77,9 +79,12 @@ async function startCheckout(planId: string, projectId = "default"): Promise<str
   return data?.createCheckoutSession?.url ?? null;
 }
 
+const BETA_MAILTO =
+  "mailto:hello@vitrodynamics.io?subject=Vitryc%20Team%20Cloud%20Free%20Beta%20Access&body=Hi%20Vitro%20Dynamics%2C%0A%0AI%27d%20like%20to%20request%20Free%20Beta%20access%20for%20Vitryc%20Team%20Cloud.%0A%0AWorkspace%20%2F%20Org%3A%20%0AGitHub%20Repo%3A%20%0AUse%20case%3A%20";
+
 /**
- * Persistent sidebar upgrade callout shown whenever the active workspace is on the Free plan.
- * Offers a 1-click 14-day free trial checkout (or opens Connect -> Plan & Billing if Stripe is not configured yet).
+ * Clean shadcn-aligned sidebar Free Beta card.
+ * Zero overflow inside the 16rem sidebar rail.
  */
 export function SidebarUpgradeCard({
   projectId,
@@ -91,7 +96,6 @@ export function SidebarUpgradeCard({
   onNavigate?: () => void;
 }) {
   const [status, setStatus] = useState<BillingStatus | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -114,49 +118,38 @@ export function SidebarUpgradeCard({
 
   if (!status || status.planId !== "free") return null;
 
-  async function startTrial() {
-    if (busy) return;
-    if (!status?.stripeConfigured) {
-      onNavigate?.();
-      window.location.hash = connectHref.replace(/^#/, "");
-      return;
-    }
-    setBusy(true);
-    try {
-      const url = await startCheckout("team", projectId);
-      if (url) {
-        window.location.assign(url);
-        return;
-      }
-    } catch {
-      onNavigate?.();
-      window.location.hash = connectHref.replace(/^#/, "");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <aside className="rail-upgrade" aria-label="Upgrade workspace plan">
-      <div className="rail-upgrade-head">
-        <span className="rail-upgrade-kicker">FREE PLAN</span>
-        <span className="rail-upgrade-badge">14 DAYS FREE</span>
+    <aside
+      aria-label="Free beta status"
+      className="w-full min-w-0 space-y-2.5 overflow-hidden border border-sidebar-border border-l-3 border-l-primary bg-card p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Team Cloud
+        </span>
+        <span className="bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
+          Free Beta
+        </span>
       </div>
-      <p className="rail-upgrade-title">Upgrade to Team Cloud</p>
-      <p className="rail-upgrade-copy">
-        Hosted Postgres, <code>vitryc[bot]</code> PR checks &amp; 50k runs/mo. Cancel anytime.
-      </p>
-      <div className="rail-upgrade-actions">
-        <button
-          type="button"
-          className="button primary small"
-          disabled={busy}
-          onClick={() => void startTrial()}
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-foreground">
+          Currently in Free Beta
+        </p>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          No hard limits during Free Beta. Be kind and mindful — don&apos;t be
+          that guy.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5 pt-0.5">
+        <Button asChild variant="default" size="sm" className="w-full justify-center text-xs">
+          <a href={BETA_MAILTO}>Request Free Beta</a>
+        </Button>
+        <a
+          href={connectHref}
+          onClick={() => onNavigate?.()}
+          className="text-center font-mono text-[11px] font-medium text-primary hover:underline"
         >
-          {busy ? "Opening…" : "Start 14-day free trial"}
-        </button>
-        <a href={connectHref} className="rail-upgrade-link" onClick={() => onNavigate?.()}>
-          Plans →
+          View beta details →
         </a>
       </div>
     </aside>
@@ -239,81 +232,115 @@ export function BillingPanel() {
   return (
     <section className="panel" aria-label="Plan, billing, and GitHub App">
       <header>
-        <h2>Plan &amp; GitHub App</h2>
-        <span className="mono">
-          {status.planId}
-          {status.status === "trialing" ? " · 14d trial" : ""}
-        </span>
-      </header>
-      <p className="minor">
-        Current workspace plan: <b>{status.planId}</b> ({status.status}).
-        {status.planId === "free" && " Paid plans include a 14-day free trial."}
-        {!status.stripeConfigured
-          ? " Set STRIPE_SECRET_KEY & STRIPE_PRICE_TEAM to activate live Stripe Checkout."
-          : " Powered by Stripe."}
-      </p>
-      {status.planId !== "free" && status.stripeConfigured && (
-        <div className="actions">
-          <button
-            type="button"
-            className="button small"
-            disabled={busy}
-            onClick={() => void manageBilling()}
-          >
-            Manage billing &amp; invoices
-          </button>
+        <div>
+          <h2>Plan &amp; GitHub App</h2>
+          <p className="minor">
+            Vitryc Cloud Studio is <b>currently in Free Beta</b> with no hard
+            limits. Be kind and mindful — don&apos;t be that guy. Enterprise VPC
+            is coming soon.
+          </p>
         </div>
-      )}
-      {error && <Notice tone="bad">{error}</Notice>}
-      <div className="access-list">
-        {plans.map((p) => (
-          <div key={p.id} className="inset">
-            <div className="between">
-              <b>
-                {p.name} — ${p.priceMonthlyUsd}/mo
-                {p.trialDays > 0 ? ` (${p.trialDays} days free)` : ""}
-              </b>
-              {p.id === status.planId ? (
-                <span className="mono">
-                  {status.status === "trialing" ? "trialing" : "current"}
-                </span>
-              ) : p.id === "enterprise" ? (
-                <button
-                  type="button"
-                  className="button small"
-                  disabled
-                  title="Enterprise VPC & SOC 2 Type II are currently in progress"
-                >
-                  Coming soon
-                </button>
-              ) : p.id !== "free" ? (
-                <button
-                  type="button"
-                  className="button primary small"
-                  disabled={busy}
-                  onClick={() => void upgrade(p.id)}
-                >
-                  {p.trialDays > 0 ? `Start ${p.trialDays}-day free trial` : "Upgrade"}
-                </button>
-              ) : null}
-            </div>
-            <p className="minor">
-              Up to {p.monthlyRunLimit.toLocaleString()} runs/mo · {p.retentionDays}-day retention
-            </p>
-          </div>
-        ))}
-        {ghApp && (
-          <div className="inset">
-            <div className="between">
-              <b>Vitryc GitHub App (vitryc[bot])</b>
-              <span className="mono">{ghApp.configured ? "connected" : "ready"}</span>
-            </div>
-            <p className="minor">
-              Posts branded Check Runs + 1-click Cloud Studio links on every PR via{" "}
-              <code>uses: vitro-dynamics/vitryc@v1</code>.
-            </p>
+        <UiBadge variant="clear">Free Beta</UiBadge>
+      </header>
+
+      <div className="space-y-4 p-5">
+        {status.planId !== "free" && status.stripeConfigured && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void manageBilling()}
+            >
+              Manage billing &amp; invoices
+            </Button>
           </div>
         )}
+
+        {error && <Notice tone="bad">{error}</Notice>}
+
+        <div className="space-y-3">
+          {plans.map((p) => (
+            <div
+              key={p.id}
+              className="flex flex-wrap items-center justify-between gap-3 border border-border bg-background p-4"
+            >
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {p.name} —{" "}
+                  <span className="font-serif text-base font-black text-primary">
+                    ${p.priceMonthlyUsd}/mo
+                  </span>
+                  {p.id === "team" ? (
+                    <span className="ml-1.5 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
+                      Currently in Free Beta
+                    </span>
+                  ) : p.id === "enterprise" ? (
+                    <span className="ml-1.5 font-mono text-[10px] font-semibold text-muted-foreground uppercase">
+                      Coming soon
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {p.id === "team"
+                    ? "No hard limits during Free Beta — please be kind & mindful of shared resources"
+                    : p.id === "enterprise"
+                      ? "Dedicated single-tenant VPC, SOC 2 Type II & custom SLA (in progress)"
+                      : "Unlimited local Docker Postgres 17 + Electric Studio (Apache-2.0)"}
+                </p>
+              </div>
+              <div className="shrink-0">
+                {p.id === status.planId ? (
+                  <UiBadge variant="clear">Current</UiBadge>
+                ) : p.id === "enterprise" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    title="Enterprise VPC & SOC 2 Type II are currently in progress"
+                  >
+                    Coming soon
+                  </Button>
+                ) : p.id === "team" ? (
+                  status.stripeConfigured ? (
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void upgrade(p.id)}
+                    >
+                      Join Free Beta
+                    </Button>
+                  ) : (
+                    <Button asChild variant="default" size="sm">
+                      <a href={BETA_MAILTO}>Request Free Beta</a>
+                    </Button>
+                  )
+                ) : null}
+              </div>
+            </div>
+          ))}
+
+          {ghApp && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-border border-l-3 border-l-primary bg-background p-4">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Vitryc GitHub App (<code>vitryc[bot]</code>)
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Posts branded Check Runs + 1-click Cloud Studio links on every
+                  PR via <code>uses: vitro-dynamics/vitryc@v1</code>.
+                </p>
+              </div>
+              <UiBadge variant={ghApp.configured ? "clear" : "default"}>
+                {ghApp.configured ? "Connected" : "Ready"}
+              </UiBadge>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

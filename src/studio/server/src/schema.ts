@@ -7,8 +7,17 @@
 import type { IncomingMessage } from "node:http";
 import SchemaBuilder from "@pothos/core";
 import { printSchema } from "graphql";
-import type { ApiKeySummary, AuthIdentity, OrgSummary, StudioAuth } from "./auth.ts";
+import type {
+  ApiKeySummary,
+  AuthIdentity,
+  OrgInvitationSummary,
+  OrgMemberSummary,
+  OrgSummary,
+  OrgTeamSummary,
+  StudioAuth,
+} from "./auth.ts";
 import type { BillingPlan, OrgBillingState, PlanId, StudioBilling } from "./billing.ts";
+import type { CloudCaseStore } from "./cases.ts";
 import type { ProjectEvent, ProjectEventBus } from "./events.ts";
 import type { GitHubAppClient, GitHubAppStatus } from "./github_app.ts";
 import type { EngineComparison, EngineRun, EngineSpan, PythonEngineWorker } from "./worker.ts";
@@ -21,6 +30,7 @@ export interface StudioContext {
   events: ProjectEventBus;
   auth: StudioAuth;
   billing: StudioBilling;
+  cases: CloudCaseStore;
   githubApp: GitHubAppClient;
   identity: AuthIdentity;
   req: IncomingMessage;
@@ -331,6 +341,42 @@ const OrganizationType = builder.objectRef<OrgSummary>("Organization").implement
   }),
 });
 
+const OrgMemberType = builder.objectRef<OrgMemberSummary>("OrganizationMember").implement({
+  description: "Active Better Auth organization member.",
+  fields: (t) => ({
+    id: t.exposeID("id"),
+    userId: t.exposeID("userId"),
+    name: t.exposeString("name"),
+    email: t.exposeString("email"),
+    role: t.exposeString("role"),
+    createdAt: t.exposeString("createdAt"),
+  }),
+});
+
+const OrgInvitationType = builder
+  .objectRef<OrgInvitationSummary>("OrganizationInvitation")
+  .implement({
+    description: "Pending Better Auth organization invitation with shareable accept link.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      email: t.exposeString("email"),
+      role: t.exposeString("role"),
+      status: t.exposeString("status"),
+      expiresAt: t.exposeString("expiresAt"),
+      inviteUrl: t.exposeString("inviteUrl"),
+    }),
+  });
+
+const OrgTeamType = builder.objectRef<OrgTeamSummary>("OrganizationTeam").implement({
+  description: "Members and pending invitations for the active Better Auth organization.",
+  fields: (t) => ({
+    organizationId: t.exposeID("organizationId"),
+    organizationName: t.exposeString("organizationName"),
+    members: t.field({ type: [OrgMemberType], resolve: (o) => o.members }),
+    invitations: t.field({ type: [OrgInvitationType], resolve: (o) => o.invitations }),
+  }),
+});
+
 const ApiKeyRecordType = builder.objectRef<ApiKeySummary>("ApiKeyRecord").implement({
   description: "Scoped vitryc_ API key issued via the Better Auth apiKey plugin (secret never stored in plaintext).",
   fields: (t) => ({
@@ -552,6 +598,12 @@ builder.queryType({
         };
       },
     }),
+    organizationTeam: t.field({
+      type: OrgTeamType,
+      nullable: true,
+      description: "Active Better Auth organization members and pending invitations.",
+      resolve: (_root, _args, ctx) => ctx.auth.getOrganizationTeam(ctx.req, ctx.identity),
+    }),
     runs: t.field({
       type: [ExecutionRunType],
       description: "Recorded DevTools agent executions and forked replays for this organization.",
@@ -614,6 +666,67 @@ builder.mutationType({
       },
       resolve: (_root, args, ctx) =>
         ctx.auth.setActiveOrganization(ctx.req, ctx.identity, String(args.organizationId)),
+    }),
+    inviteOrganizationMember: t.field({
+      type: OrgInvitationType,
+      description: "Invite a teammate to the active organization by email.",
+      args: {
+        email: t.arg.string({ required: true }),
+        role: t.arg.string({ required: false }),
+      },
+      resolve: (_root, args, ctx) => {
+        const role =
+          args.role === "owner" || args.role === "admin" || args.role === "member"
+            ? args.role
+            : "member";
+        return ctx.auth.inviteOrganizationMember(ctx.req, ctx.identity, args.email, role);
+      },
+    }),
+    updateOrganizationMemberRole: t.field({
+      type: "Boolean",
+      description: "Update an active organization member's role.",
+      args: {
+        memberId: t.arg.id({ required: true }),
+        role: t.arg.string({ required: true }),
+      },
+      resolve: (_root, args, ctx) => {
+        if (args.role !== "owner" && args.role !== "admin" && args.role !== "member") {
+          throw new Error("Role must be owner, admin, or member");
+        }
+        return ctx.auth.updateOrganizationMemberRole(
+          ctx.req,
+          ctx.identity,
+          String(args.memberId),
+          args.role,
+        );
+      },
+    }),
+    removeOrganizationMember: t.field({
+      type: "Boolean",
+      description: "Remove a member from the active organization.",
+      args: {
+        memberIdOrEmail: t.arg.string({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.removeOrganizationMember(ctx.req, ctx.identity, args.memberIdOrEmail),
+    }),
+    cancelOrganizationInvitation: t.field({
+      type: "Boolean",
+      description: "Revoke a pending organization invitation.",
+      args: {
+        invitationId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.cancelOrganizationInvitation(ctx.req, ctx.identity, String(args.invitationId)),
+    }),
+    acceptOrganizationInvitation: t.field({
+      type: "Boolean",
+      description: "Accept a pending organization invitation.",
+      args: {
+        invitationId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        ctx.auth.acceptOrganizationInvitation(ctx.req, ctx.identity, String(args.invitationId)),
     }),
     createApiKey: t.field({
       type: CreatedApiKeyType,
@@ -683,6 +796,45 @@ builder.mutationType({
       resolve: async (_root, args, ctx) => {
         const parsed = JSON.parse(args.recordJson) as import("./github_app.ts").CiRecordReport;
         const result = await ctx.githubApp.reportCheck(parsed);
+        // Automatically persist every CI verification report as a Studio Case in Postgres 17
+        // so teams immediately see GitHub Actions runs in Overview, Cases, and Activity.
+        try {
+          const targetProject = ctx.identity.organizationSlug || ctx.project || "default";
+          const shaShort = (parsed.commit || "head").slice(0, 7);
+          const prSuffix = parsed.pr ? `PR #${parsed.pr}` : "CI";
+          const repoLabel = parsed.repository || "github-actions";
+          const policies = Array.isArray(parsed.policies) ? parsed.policies : [];
+          const spans =
+            policies.length > 0
+              ? policies.map((pol) => ({
+                  name: pol.id || "policy-check",
+                  kind: "step" as const,
+                  status: pol.passed ? ("ok" as const) : ("error" as const),
+                  duration_ms: 0,
+                  input_tokens: null,
+                  output_tokens: null,
+                }))
+              : [
+                  {
+                    name: "vitryc.verify",
+                    kind: "step" as const,
+                    status: parsed.all_passed ? ("ok" as const) : ("error" as const),
+                    duration_ms: 0,
+                    input_tokens: null,
+                    output_tokens: null,
+                  },
+                ];
+          await ctx.cases.ingestCapture(targetProject, "vitryc[bot]", {
+            format: "vitryc-capture-1",
+            run: `${repoLabel} ${prSuffix} (${shaShort})`,
+            source: "github-actions",
+            status: parsed.all_passed ? "ok" : "error",
+            duration_ms: 0,
+            spans,
+          });
+        } catch {
+          // Never fail GitHub Check Run reporting if optional case capture ingestion throws.
+        }
         ctx.events.publish(ctx.project, "ci.reported");
         return result;
       },

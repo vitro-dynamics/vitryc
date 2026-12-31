@@ -27,7 +27,7 @@
   pointer-events: none;
 }
 #graph .g-line {
-  stroke: var(--accent);
+  stroke: var(--primary);
   stroke-width: 2;
 }
 #graph .g-line.g-active {
@@ -89,7 +89,7 @@
   -webkit-user-select: none;
 }
 #graph .g-intervention .g-body {
-  border-color: var(--accent);
+  border-color: var(--primary);
   background: #2a1a12;
 }
 #graph .g-body:hover {
@@ -208,7 +208,7 @@
   min-height: 0;
   margin: -13px 0 0 -13px;
   padding: 0;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--primary);
   border-radius: 50%;
   background: var(--specimen-bg);
   color: var(--specimen-accent);

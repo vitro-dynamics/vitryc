@@ -3,30 +3,30 @@ import {
   useEffect,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
 import { tour, type Api } from "../client/api";
-import { Drafts } from "../review/drafts";
-import { useRoute } from "./hooks";
-import { Shell } from "./shell";
 import type { Me } from "../client/types";
-import { Empty, Icon } from "../shared/ui";
+import { Drafts } from "../review/drafts";
+import { Empty } from "../shared/ui";
+import { useRoute, type Theme } from "./hooks";
+import { Shell } from "./shell";
 
 export function Session({
   api,
   initial,
-  themeButton,
+  theme,
+  toggleTheme,
   onLeave,
 }: {
   api: Api;
   initial: Me;
-  themeButton: ReactNode;
+  theme: Theme;
+  toggleTheme: () => void;
   onLeave: (message: string) => void;
 }) {
   const [me, setMe] = useState(initial);
   const [drafts] = useState(() => new Drafts());
   const [toast, setToast] = useState("");
-  const [leaving, setLeaving] = useState(false);
   const route = useRoute();
   const unsent = useSyncExternalStore(drafts.subscribe, drafts.unsent);
 
@@ -55,48 +55,6 @@ export function Session({
   }, [api]);
 
   api.onForbidden = recheck;
-  useEffect(() => {
-    if (!unsent) setLeaving(false);
-  }, [unsent]);
-  const leave = () => {
-    if (unsent) return setLeaving(true);
-    onLeave("");
-  };
-  const account = (
-    <div className="account">
-      <span className="avatar" aria-hidden="true">
-        {me.actor.slice(0, 2)}
-      </span>
-      <span className="who" title={me.actor}>
-        {me.actor}
-      </span>
-      {themeButton}
-      {!tour && (
-        <button
-          className="square"
-          onClick={leave}
-          aria-label="Sign out"
-          title="Sign out"
-        >
-          <Icon name="exit" />
-        </button>
-      )}
-      {leaving && unsent > 0 && (
-        <div className="confirm" role="alertdialog" aria-label="Unsent notes">
-          <p>
-            {unsent === 1 ? "One unsent note" : `${unsent} unsent notes`} will
-            be lost.
-          </p>
-          <button className="button" onClick={() => setLeaving(false)}>
-            Stay
-          </button>
-          <button className="button danger" onClick={() => onLeave("")}>
-            Discard and sign out
-          </button>
-        </div>
-      )}
-    </div>
-  );
 
   const project =
     me.projects.find((p) => p.id === route.project) ?? me.projects[0];
@@ -115,7 +73,11 @@ export function Session({
           This token works, but it has no project access. Ask a project owner to
           grant you a role.
         </Empty>
-        {account}
+        {!tour && (
+          <button className="button" onClick={() => onLeave("")}>
+            Sign out
+          </button>
+        )}
       </main>
     );
   return (
@@ -126,7 +88,10 @@ export function Session({
         me={me}
         project={project}
         drafts={drafts}
-        account={account}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        unsent={unsent}
+        onSignOut={() => onLeave("")}
         notify={setToast}
         onRefused={recheck}
       />

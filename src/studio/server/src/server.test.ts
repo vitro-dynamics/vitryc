@@ -621,6 +621,69 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
     });
     assert.equal(ovRes.status, 200);
 
+    // Verify SSO provider discovery endpoint (Google, GitHub, Microsoft/Azure)
+    const providersRes = await fetch(`${baseUrl}/api/auth/providers`);
+    assert.equal(providersRes.status, 200);
+    const providersJson = (await providersRes.json()) as {
+      google: boolean;
+      github: boolean;
+      microsoft: boolean;
+    };
+    assert.equal(typeof providersJson.google, "boolean");
+    assert.equal(typeof providersJson.github, "boolean");
+    assert.equal(typeof providersJson.microsoft, "boolean");
+
+    // Verify Better Auth Organization Team Management (list members, invite, revoke)
+    const teamBefore = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "{ organizationTeam { organizationId members { email role } invitations { id } } }",
+        }),
+      })
+    ).json()) as {
+      data: {
+        organizationTeam: {
+          organizationId: string;
+          members: Array<{ email: string; role: string }>;
+          invitations: Array<{ id: string }>;
+        };
+      };
+    };
+    assert.equal(teamBefore.data.organizationTeam.members.length, 1);
+    assert.equal(teamBefore.data.organizationTeam.members[0]?.email, "maya@acme.ai");
+
+    const invited = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query:
+            'mutation { inviteOrganizationMember(email: "teammate@acme.ai", role: "admin") { id email role inviteUrl } }',
+        }),
+      })
+    ).json()) as {
+      data: {
+        inviteOrganizationMember: { id: string; email: string; role: string; inviteUrl: string };
+      };
+    };
+    assert.equal(invited.data.inviteOrganizationMember.email, "teammate@acme.ai");
+    assert.equal(invited.data.inviteOrganizationMember.role, "admin");
+    assert.ok(invited.data.inviteOrganizationMember.inviteUrl.includes("invite="));
+
+    const revoked = (await (
+      await fetch(`${baseUrl}/api/auth/graphql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({
+          query: "mutation($id: ID!) { cancelOrganizationInvitation(invitationId: $id) }",
+          variables: { id: invited.data.inviteOrganizationMember.id },
+        }),
+      })
+    ).json()) as { data: { cancelOrganizationInvitation: boolean } };
+    assert.equal(revoked.data.cancelOrganizationInvitation, true);
+
     // Seed a sample run in Org A and verify strict tenant isolation against a second Org B signup
     const seedRes = await fetch(`${baseUrl}/api/projects/${meJson.projects[0]!.id}/graphql`, {
       method: "POST",
@@ -663,6 +726,56 @@ test("Cloud Studio mode serves /health, email sign-up, auto-workspace /api/me, a
       })
     ).json()) as { errors?: Array<{ message: string }> };
     assert.ok((orgBLeak.errors?.length ?? 0) > 0, "Org B must never read Org A runs");
+
+    // Verify self-contained Cloud Studio "Add the example case" (template -> playback -> overview -> detail -> review)
+    const projA = meJson.projects[0]!.id;
+    const tplRes = await fetch(`${baseUrl}/api/projects/${projA}/template`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(tplRes.status, 200);
+    const tpl = (await tplRes.json()) as Record<string, unknown>;
+    assert.equal(tpl.starter, "refund-dispute");
+
+    const playRes = await fetch(`${baseUrl}/api/projects/${projA}/playbacks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify(tpl),
+    });
+    assert.equal(playRes.status, 200);
+    const receipt = (await playRes.json()) as { id: string; pin: string };
+    assert.ok(receipt.id && receipt.pin);
+
+    const caseOvRes = await fetch(`${baseUrl}/api/projects/${projA}/overview`, {
+      headers: { Cookie: cookieHeader },
+    });
+    assert.equal(caseOvRes.status, 200);
+    const ov = (await caseOvRes.json()) as { revision: number; items: Array<{ id: string; title: string; status: string }> };
+    assert.equal(ov.items.length, 1);
+    assert.equal(ov.items[0]!.id, receipt.id);
+    assert.equal(ov.items[0]!.status, "violation");
+
+    const revRes = await fetch(`${baseUrl}/api/projects/${projA}/cases/${receipt.id}/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        submission: "sub-1",
+        expected_version: 0,
+        pin: receipt.pin,
+        before: 10,
+        after: 15,
+        disposition: "escalate",
+        note: "Chargeback arrived at T15 after approval.",
+      }),
+    });
+    assert.equal(revRes.status, 200);
+    const revJson = (await revRes.json()) as { version: number };
+    assert.equal(revJson.version, 1);
+
+    // Org B must never see Org A cases
+    const orgBDetail = await fetch(`${baseUrl}/api/projects/${meB.projects[0]!.id}/cases/${receipt.id}`, {
+      headers: { Cookie: cookieB },
+    });
+    assert.equal(orgBDetail.status, 404);
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

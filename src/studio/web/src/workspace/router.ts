@@ -75,8 +75,9 @@ export type StudioSearch = {
   after?: number | undefined;
   changed?: "1" | undefined;
   sort?: "slowest" | undefined;
-  // Connect page single-focus tab
+  // Connect page single-focus tab & optional org invite token
   tab?: ConnectTab | undefined;
+  invite?: string | undefined;
 };
 
 function nonNegInt(raw: unknown): number | undefined {
@@ -123,6 +124,9 @@ export function validateStudioSearch(
   if (raw.sort === "slowest") out.sort = "slowest";
   if (typeof raw.tab === "string" && CONNECT_TABS.has(raw.tab)) {
     out.tab = raw.tab as ConnectTab;
+  }
+  if (typeof raw.invite === "string" && raw.invite.trim() !== "") {
+    out.invite = raw.invite.trim();
   }
   return out;
 }

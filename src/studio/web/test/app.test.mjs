@@ -160,19 +160,53 @@ test("the overview guides to the seeded example, never to a user's own case", as
   assert.ok(window.location.hash.endsWith(id));
 });
 
+const openDropdown = async (label, doc = document) => {
+  const trigger = await until(
+    () =>
+      [...doc.querySelectorAll("button")].find(
+        (b) => (b.getAttribute("aria-label") ?? b.textContent).trim() === label,
+      ),
+    `dropdown ${label}`,
+  );
+  trigger.dispatchEvent(
+    new doc.defaultView.PointerEvent("pointerdown", {
+      button: 0,
+      ctrlKey: false,
+      bubbles: true,
+    }),
+  );
+  trigger.click();
+};
+
+const pickMenuItem = async (text, doc = document) => {
+  const item = await until(
+    () =>
+      [...doc.querySelectorAll('[role="menuitem"]')].find((el) =>
+        el.textContent.includes(text),
+      ),
+    `menuitem ${text}`,
+  );
+  item.click();
+};
+
 test("search jumps to a case; filters and project switching scope the list", async () => {
   await login();
   await see("Recent activity");
-  type(".search input", "order-42");
-  await until(() => document.querySelectorAll("#search-hits li").length === 1);
-  $("#search-hits li").click();
+  await click("Search Studio (Command K)");
+  await until(() => $('input[aria-label="Search Studio"]'));
+  type('input[aria-label="Search Studio"]', "order-42");
+  await until(
+    () => document.querySelectorAll('[role="listbox"] [role="option"]').length === 1,
+  );
+  $('[role="listbox"] [role="option"] button').click();
   await see("Capture timeline");
   assert.ok(window.location.hash.endsWith(runCase));
   go("cases");
   await see("2 cases");
   await click("Policy playbacks");
   await see("1 of 2 cases");
-  type("#project", other);
+  await openDropdown("Switch workspace");
+  await pickMenuItem("Releases");
   await see("No cases yet");
   assert.doesNotMatch(page(), /order-42/);
   assert.equal(button("Import"), undefined);
@@ -409,7 +443,12 @@ test("losing the active project never requests its case in another project", asy
   await see("Two clocks");
   delete server.tokens.get(TOKEN).roles[main];
   poll();
-  await until(() => $("#project")?.value === other);
+  await until(
+    () =>
+      document
+        .querySelector('[aria-label="Switch workspace"]')
+        ?.getAttribute("data-active-project") === other,
+  );
   await see("No cases yet");
   assert.ok(
     !server.calls.some(({ path }) =>
@@ -434,17 +473,18 @@ test("sign-out warns about unsent notes, then clears everything", async () => {
   go("case", refundCase);
   await see("Add a note");
   type("#note", "Unsent");
-  await click("Sign out");
+  await openDropdown("Account menu");
+  await pickMenuItem("Sign out");
   await see("One unsent note will be lost");
-  await click("Sign out");
   type("#note", "");
-  await until(() => !button("Discard and sign out"));
+  await until(() => !button("Discard & sign out"));
   type("#note", "New draft");
   await until(() => !button("Save note").disabled);
-  assert.equal(button("Discard and sign out"), undefined);
-  await click("Sign out");
+  assert.equal(button("Discard & sign out"), undefined);
+  await openDropdown("Account menu");
+  await pickMenuItem("Sign out");
   await see("One unsent note will be lost");
-  await click("Discard and sign out");
+  await click("Discard & sign out");
   await until(() => $("#token"));
   assert.doesNotMatch(page(), /Refund dispute/);
   assert.equal(window.location.hash, "");
@@ -458,7 +498,8 @@ test("roles limit the workspace: viewers read, writers only upload", async () =>
   assert.equal($("#note"), null);
   go("connect");
   await see("Your viewer token can’t upload");
-  await click("Sign out");
+  await openDropdown("Account menu");
+  await pickMenuItem("Sign out");
   server.token("tok_writer", "worker", { [main]: "writer" });
   server.calls.length = 0;
   await login("tok_writer");
@@ -642,11 +683,8 @@ test("local-first loopback session opens Studio without pasting a token, and sig
     localWin.eval(script);
     await until(() => localDoc.body.textContent.includes("Refund dispute"), "auto-opened overview");
     assert.equal(localDoc.querySelector("#token"), null);
-    const signOutBtn = [...localDoc.querySelectorAll("button")].find(
-      (b) => (b.getAttribute("aria-label") ?? b.textContent).trim() === "Sign out",
-    );
-    assert.ok(signOutBtn);
-    signOutBtn.click();
+    await openDropdown("Account menu", localDoc);
+    await pickMenuItem("Sign out", localDoc);
     await until(() => localDoc.querySelector("#token"), "login gate after explicit sign-out");
   } finally {
     server.hook = null;

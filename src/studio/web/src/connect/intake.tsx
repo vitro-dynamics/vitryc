@@ -1,4 +1,5 @@
-import { useId, useState, type DragEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { JsonEditor } from "@/components/ui/json-editor";
 import { ApiError } from "../client/api";
 import {
   checkCapture,
@@ -29,55 +30,15 @@ function JsonInput({
   onChange: (value: string) => void;
   onError: (message: string) => void;
 }) {
-  const id = useId();
-  const [over, setOver] = useState(false);
-  const read = async (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > LIMIT) return onError("Imports are limited to 4 MiB.");
-    try {
-      const bytes = await file.arrayBuffer();
-      onChange(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    } catch {
-      onError("Couldn’t read that file as UTF-8 text.");
-    }
-  };
-  const drag = (event: DragEvent, active: boolean) => {
-    event.preventDefault();
-    setOver(active);
-  };
   return (
-    <div
-      className={over ? "json over" : "json"}
-      onDragOver={(event) => drag(event, true)}
-      onDragLeave={(event) => drag(event, false)}
-      onDrop={(event) => {
-        drag(event, false);
-        void read(event.dataTransfer.files[0]);
-      }}
-    >
-      <div className="between">
-        <label htmlFor={id}>{label}</label>
-        <label className="more file">
-          Choose file
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={(event) => {
-              void read(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-        </label>
-      </div>
-      <textarea
-        id={id}
-        rows={13}
-        value={value}
-        spellCheck={false}
-        placeholder="Drop a .json file here or paste its contents"
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
+    <JsonEditor
+      label={label}
+      filename={label.toLowerCase().includes("capture") ? "capture.json" : "trace.json"}
+      value={value}
+      onChange={onChange}
+      onError={onError}
+      limitBytes={LIMIT}
+    />
   );
 }
 

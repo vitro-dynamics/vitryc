@@ -35,6 +35,7 @@ import { BetterAuthPanel } from "./auth_panel";
 import { BillingPanel } from "./billing_panel";
 import { Members } from "./members";
 import { OPEN_WEIGHT_PRESETS, useOpenWeightModel } from "./models";
+import { TeamManagementPanel } from "./team_panel";
 import { OfflineTools, showTools } from "./tools";
 
 export function ConnectView() {
@@ -172,15 +173,17 @@ jobs:
                     in 4 lines of YAML.
                   </p>
                 </div>
-                <a
-                  href="https://github.com/apps/vitryc/installations/new"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="button primary small"
-                >
-                  <GitPullRequest size={14} aria-hidden="true" /> Install Vitryc
-                  GitHub App <ExternalLink size={12} aria-hidden="true" />
-                </a>
+                <Button asChild variant="default" size="sm">
+                  <a
+                    href="https://github.com/apps/vitryc/installations/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <GitPullRequest size={14} aria-hidden="true" /> Install
+                    Vitryc GitHub App{" "}
+                    <ExternalLink size={12} aria-hidden="true" />
+                  </a>
+                </Button>
               </header>
               <ol className="steps">
                 <li>
@@ -370,6 +373,7 @@ jobs:
                 </UiBadge>
               </header>
 
+              <div className="space-y-6 p-5">
               {connected && model ? (
                 <div className="model-connected-card">
                   <div>
@@ -402,14 +406,14 @@ jobs:
                 </div>
               ) : null}
 
-              <div className="model-presets">
+              <div className="space-y-3">
                 <p className="mono-label">QUICK-CONNECT OPEN-WEIGHT PRESETS</p>
                 <div className="model-preset-grid">
                   {OPEN_WEIGHT_PRESETS.map((preset) => {
                     const isSelected = model?.modelId === preset.modelId;
                     return (
                       <div key={preset.id} className="model-preset-card">
-                        <div>
+                        <div className="space-y-1">
                           <p className="mono-label">{preset.family}</p>
                           <h3>{preset.label}</h3>
                           <p className="minor">
@@ -477,6 +481,7 @@ jobs:
                   </Button>
                 </div>
               </form>
+              </div>
             </section>
           </div>
         </TabsContent>
@@ -514,6 +519,7 @@ jobs:
         {/* TAB 5: Team, Project Access & Reference */}
         <TabsContent value="access" className="connect-pane">
           <div className="connect-single">
+            <TeamManagementPanel />
             {project.role === "owner" && <Members />}
             <section className="panel">
               <header>

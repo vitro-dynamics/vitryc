@@ -48,9 +48,14 @@ function Login({
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sso, setSso] = useState<{ google: boolean; github: boolean }>({
+  const [sso, setSso] = useState<{
+    google: boolean;
+    github: boolean;
+    microsoft: boolean;
+  }>({
     google: false,
     github: false,
+    microsoft: false,
   });
   const deepLink = window.location.hash.startsWith("#/")
     ? window.location.hash
@@ -61,18 +66,30 @@ function Login({
     let alive = true;
     fetch("/api/auth/providers", { headers: { Accept: "application/json" } })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { google?: boolean; github?: boolean } | null) => {
-        if (alive && data) {
-          setSso({ google: Boolean(data.google), github: Boolean(data.github) });
-        }
-      })
+      .then(
+        (
+          data: {
+            google?: boolean;
+            github?: boolean;
+            microsoft?: boolean;
+          } | null,
+        ) => {
+          if (alive && data) {
+            setSso({
+              google: Boolean(data.google),
+              github: Boolean(data.github),
+              microsoft: Boolean(data.microsoft),
+            });
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
 
-  const startSocialSso = async (provider: "google" | "github") => {
+  const startSocialSso = async (provider: "google" | "github" | "microsoft") => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -196,7 +213,7 @@ function Login({
           <p className="lede">
             Inspect recorded runs, fork from any step with 0 live writes, and
             enforce deterministic policies across Python, TypeScript, and GitHub PRs.
-            Free locally forever · 14-day free trial on Team Cloud.
+            Free locally forever · Team Cloud is currently in Free Beta.
           </p>
           <div className="clocks" aria-hidden="true">
             <span>Happened</span>
@@ -221,10 +238,10 @@ function Login({
           <h2>{authMode === "signup" ? "Create your free workspace" : "Sign in to Studio"}</h2>
           <p>
             {authMode === "signup"
-              ? "Start free (500 hosted runs/mo) or activate your 14-day Team Cloud trial inside Studio."
+              ? "Team Cloud is currently in Free Beta — hosted Postgres 17 & vitryc[bot] PR checks included."
               : "Sign in with your Vitryc Cloud account."}
           </p>
-          {(sso.google || sso.github) && (
+          {(sso.google || sso.github || sso.microsoft) && (
             <div className="sso-block">
               {sso.google && (
                 <button
@@ -244,6 +261,16 @@ function Login({
                   onClick={() => void startSocialSso("github")}
                 >
                   Continue with GitHub
+                </button>
+              )}
+              {sso.microsoft && (
+                <button
+                  type="button"
+                  className="button wide"
+                  disabled={busy}
+                  onClick={() => void startSocialSso("microsoft")}
+                >
+                  Continue with Microsoft (Azure Entra)
                 </button>
               )}
               <p className="sso-divider">
@@ -526,7 +553,8 @@ function App() {
         key={session.serial}
         api={session.api}
         initial={session.me}
-        themeButton={themeButton}
+        theme={theme}
+        toggleTheme={toggle}
         onLeave={leave}
       />
     </TooltipProvider>

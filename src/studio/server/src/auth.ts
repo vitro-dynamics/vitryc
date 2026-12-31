@@ -154,9 +154,34 @@ export function readLocalFirstConfig(configPath?: string): {
   return { localFirst, defaultOrgName };
 }
 
+export interface OrgMemberSummary {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface OrgInvitationSummary {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: string;
+  inviteUrl: string;
+}
+
+export interface OrgTeamSummary {
+  organizationId: string;
+  organizationName: string;
+  members: OrgMemberSummary[];
+  invitations: OrgInvitationSummary[];
+}
+
 export interface StudioAuth {
   readonly localFirst: boolean;
-  readonly socialProviders: { google: boolean; github: boolean };
+  readonly socialProviders: { google: boolean; github: boolean; microsoft: boolean };
   readonly handler: ReturnType<typeof toNodeHandler>;
   readonly ready: Promise<void>;
   getLocalBootstrap(): Promise<{
@@ -178,6 +203,34 @@ export interface StudioAuth {
     identity: AuthIdentity,
     organizationId: string,
   ): Promise<OrgSummary>;
+  getOrganizationTeam(req: IncomingMessage, identity: AuthIdentity): Promise<OrgTeamSummary | null>;
+  inviteOrganizationMember(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    email: string,
+    role: "member" | "admin" | "owner",
+  ): Promise<OrgInvitationSummary>;
+  updateOrganizationMemberRole(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    memberId: string,
+    role: "member" | "admin" | "owner",
+  ): Promise<boolean>;
+  removeOrganizationMember(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    memberIdOrEmail: string,
+  ): Promise<boolean>;
+  cancelOrganizationInvitation(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    invitationId: string,
+  ): Promise<boolean>;
+  acceptOrganizationInvitation(
+    req: IncomingMessage,
+    identity: AuthIdentity,
+    invitationId: string,
+  ): Promise<boolean>;
   listApiKeys(req: IncomingMessage, identity: AuthIdentity): Promise<ApiKeySummary[]>;
   createApiKey(
     identity: AuthIdentity,
@@ -228,8 +281,11 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
   const githubClientId = process.env.GITHUB_CLIENT_ID?.trim() || "";
   const githubClientSecret = process.env.GITHUB_CLIENT_SECRET?.trim() || "";
+  const microsoftClientId = process.env.MICROSOFT_CLIENT_ID?.trim() || "";
+  const microsoftClientSecret = process.env.MICROSOFT_CLIENT_SECRET?.trim() || "";
+  const microsoftTenantId = process.env.MICROSOFT_TENANT_ID?.trim() || "common";
 
-  const socialProvidersConfig: Record<string, { clientId: string; clientSecret: string }> = {};
+  const socialProvidersConfig: Record<string, Record<string, string>> = {};
   if (googleClientId && googleClientSecret) {
     socialProvidersConfig.google = {
       clientId: googleClientId,
@@ -242,9 +298,17 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       clientSecret: githubClientSecret,
     };
   }
+  if (microsoftClientId && microsoftClientSecret) {
+    socialProvidersConfig.microsoft = {
+      clientId: microsoftClientId,
+      clientSecret: microsoftClientSecret,
+      tenantId: microsoftTenantId,
+    };
+  }
   const socialProviders = {
     google: Boolean(socialProvidersConfig.google),
     github: Boolean(socialProvidersConfig.github),
+    microsoft: Boolean(socialProvidersConfig.microsoft),
   };
 
   const auth = betterAuth({
@@ -564,6 +628,133 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
         };
       }
       return { id: updated.id, name: updated.name, slug: updated.slug, role: identity.role };
+    },
+    async getOrganizationTeam(req, identity) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
+      const full = (await auth.api.getFullOrganization({
+        query: orgId ? { organizationId: orgId } : {},
+        headers,
+      })) as {
+        id?: string;
+        name?: string;
+        members?: Array<Record<string, unknown>>;
+        invitations?: Array<Record<string, unknown>>;
+      } | null;
+      if (!full?.id) return null;
+      const origin = (process.env.VITRYC_STUDIO_URL?.trim() || baseURL).replace(/\/+$/, "");
+      const members: OrgMemberSummary[] = (full.members ?? []).map((m) => {
+        const u = (m.user ?? {}) as Record<string, unknown>;
+        return {
+          id: String(m.id ?? ""),
+          userId: String(m.userId ?? u.id ?? ""),
+          name: String(u.name ?? u.email ?? "Member"),
+          email: String(u.email ?? ""),
+          role: String(m.role ?? "member"),
+          createdAt:
+            m.createdAt instanceof Date
+              ? m.createdAt.toISOString()
+              : String(m.createdAt ?? new Date().toISOString()),
+        };
+      });
+      const invitations: OrgInvitationSummary[] = (full.invitations ?? [])
+        .filter((inv) => String(inv.status ?? "pending") === "pending")
+        .map((inv) => {
+          const id = String(inv.id ?? "");
+          return {
+            id,
+            email: String(inv.email ?? ""),
+            role: String(inv.role ?? "member"),
+            status: String(inv.status ?? "pending"),
+            expiresAt:
+              inv.expiresAt instanceof Date
+                ? inv.expiresAt.toISOString()
+                : String(inv.expiresAt ?? ""),
+            inviteUrl: `${origin}/#/default/connect?tab=access&invite=${encodeURIComponent(id)}`,
+          };
+        });
+      return {
+        organizationId: full.id,
+        organizationName: full.name ?? "Workspace",
+        members,
+        invitations,
+      };
+    },
+    async inviteOrganizationMember(req, identity, email, role) {
+      await ready;
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes("@")) {
+        throw new Error("Enter a valid teammate email address.");
+      }
+      const headers = await headersForIdentity(req, identity);
+      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
+      const created = (await auth.api.createInvitation({
+        body: {
+          email: cleanEmail,
+          role,
+          ...(orgId ? { organizationId: orgId } : {}),
+        },
+        headers,
+      })) as Record<string, unknown>;
+      const id = String(created.id ?? "");
+      const origin = (process.env.VITRYC_STUDIO_URL?.trim() || baseURL).replace(/\/+$/, "");
+      return {
+        id,
+        email: String(created.email ?? cleanEmail),
+        role: String(created.role ?? role),
+        status: String(created.status ?? "pending"),
+        expiresAt:
+          created.expiresAt instanceof Date
+            ? created.expiresAt.toISOString()
+            : String(created.expiresAt ?? ""),
+        inviteUrl: `${origin}/#/default/connect?tab=access&invite=${encodeURIComponent(id)}`,
+      };
+    },
+    async updateOrganizationMemberRole(req, identity, memberId, role) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
+      await auth.api.updateMemberRole({
+        body: {
+          memberId,
+          role,
+          ...(orgId ? { organizationId: orgId } : {}),
+        },
+        headers,
+      });
+      return true;
+    },
+    async removeOrganizationMember(req, identity, memberIdOrEmail) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      const orgId = identity.organizationId ?? localOwner?.organizationId ?? undefined;
+      await auth.api.removeMember({
+        body: {
+          memberIdOrEmail,
+          ...(orgId ? { organizationId: orgId } : {}),
+        },
+        headers,
+      });
+      return true;
+    },
+    async cancelOrganizationInvitation(req, identity, invitationId) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      await auth.api.cancelInvitation({
+        body: { invitationId },
+        headers,
+      });
+      return true;
+    },
+    async acceptOrganizationInvitation(req, identity, invitationId) {
+      await ready;
+      const headers = await headersForIdentity(req, identity);
+      await auth.api.acceptInvitation({
+        body: { invitationId },
+        headers,
+      });
+      return true;
     },
     async listApiKeys(req, identity) {
       await ready;
