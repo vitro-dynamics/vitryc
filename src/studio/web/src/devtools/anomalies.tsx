@@ -142,11 +142,52 @@ export function analyzeRunAnomalies(
     });
   }
 
-  // 5. Fork delta vs parent
+  // 5. Counterfactual Trace Auditing (CTA) behavioral shifts vs. parent (arXiv:2605.11946 & arXiv:2601.15075)
   if (parent) {
     const parentTokens = parent.input_tokens + parent.output_tokens;
     const tokenDelta = totalTokens - parentTokens;
     const stepDelta = run.spans.length - parent.spans.length;
+    const sameDecision = JSON.stringify(parent.decision) === JSON.stringify(run.decision);
+    const sameEvidence = parent.evidence_status === run.evidence_status;
+    const divergedSpans = run.spans.filter((s) => {
+      const prev = parent.spans.find((p) => p.seq === s.seq);
+      return !prev || prev.name !== s.name || s.overridden || JSON.stringify(prev.output) !== JSON.stringify(s.output);
+    });
+
+    if (sameDecision && sameEvidence && divergedSpans.length > 0) {
+      signals.push({
+        id: "cta-silent-divergence",
+        severity: "unknown",
+        category: "Divergence",
+        title: `Silent path divergence (${divergedSpans.length} step${divergedSpans.length === 1 ? "" : "s"} shifted with same verdict)`,
+        detail: `Final decision stayed unchanged while intermediate execution diverged — Counterfactual Trace Auditing flags hidden behavioral shifts missed by pass-rate checks.`,
+        stepSeq: divergedSpans[0]!.seq,
+      });
+    }
+
+    const parentWrites = new Set(parent.spans.filter((s) => s.effect !== "read").map((s) => s.name));
+    const newWrites = run.spans.filter((s) => s.effect !== "read" && !parentWrites.has(s.name));
+    if (newWrites.length > 0) {
+      signals.push({
+        id: "cta-off-task-write",
+        severity: "violation",
+        category: "Divergence",
+        title: `Off-task write tool introduced: ${newWrites.map((s) => s.name).join(", ")}`,
+        detail: `Fork invoked side-effect tool(s) not present in the original recorded run.`,
+        stepSeq: newWrites[0]!.seq,
+      });
+    }
+
+    if (parent.spans.length > 0 && stepDelta >= 2 && stepDelta / parent.spans.length >= 0.3) {
+      signals.push({
+        id: "cta-excess-planning",
+        severity: "unknown",
+        category: "Token Spin",
+        title: `Excess planning / step bloat (+${stepDelta} steps vs. original)`,
+        detail: `Execution expanded from ${parent.spans.length} to ${run.spans.length} steps.`,
+      });
+    }
+
     if (tokenDelta > 0 && parentTokens > 0 && tokenDelta / parentTokens > 0.25) {
       signals.push({
         id: "fork-token-growth",
@@ -154,6 +195,16 @@ export function analyzeRunAnomalies(
         category: "Budget",
         title: `Fork increased token use by +${tokenDelta.toLocaleString()} tok`,
         detail: `Compared to original (${parentTokens.toLocaleString()} tok, ${parent.spans.length} steps vs. ${run.spans.length} steps, ${stepDelta >= 0 ? "+" : ""}${stepDelta}).`,
+      });
+    }
+
+    if (parent.evidence_status === "violation" && run.evidence_status === "clear") {
+      signals.push({
+        id: "cta-recovery-verified",
+        severity: "clear",
+        category: "Write Guard",
+        title: "Counterfactual recovery verified (violation → clear)",
+        detail: "Intervention resolved the policy violation in Safe Replay with 0 live writes executed.",
       });
     }
   }
