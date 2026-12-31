@@ -88,15 +88,19 @@ url: ${STUDIO_URL}
 - extendedWaitUntil:
     visible: ".*Organization Team.*"
     timeout: 10000
-- assertVisible: ".*Roles & Permissions Matrix.*"
+- tapOn: ".*Permissions.*"
+- extendedWaitUntil:
+    visible: "Inspect runs, spans & cases"
+    timeout: 10000
+- pressKey: "Escape"
 - tapOn: ".*Invite member.*"
 - extendedWaitUntil:
-    visible: "Assign role & permissions"
+    visible: "Pick a role and generate a direct invite link."
     timeout: 10000
 - tapOn: "teammate@company.com"
 - inputText: "alex@vitro.test"
-- tapOn: "Day-to-day team & CI operations"
-- tapOn: ".*Create invitation.*"
+- tapOn: "Admin"
+- tapOn: "Create invite"
 - extendedWaitUntil:
     visible: ".*INVITATION READY.*"
     timeout: 10000
