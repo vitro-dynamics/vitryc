@@ -381,6 +381,12 @@ export function createStudioServer(opts: StudioServerOptions): {
           } else if (orgs.length > 0 && !identity.organizationId) {
             await auth.setActiveOrganization(req, identity, orgs[0]!.id).catch(() => {});
           }
+          // Put the user's active organization first so Studio opens directly into its projects.
+          if (identity.organizationId && orgs.length > 1) {
+            orgs = [...orgs].sort((a, b) =>
+              a.id === identity.organizationId ? -1 : b.id === identity.organizationId ? 1 : 0,
+            );
+          }
           const orgIds = orgs.map((o) => o.id);
           const customProjects = await projects.listForOrganizations(orgIds);
           const projectList: Array<{ id: string; organization: string; name: string; role: string }> = [];
@@ -388,25 +394,29 @@ export function createStudioServer(opts: StudioServerOptions): {
           if (orgs.length > 0) {
             for (const org of orgs) {
               const role = org.role === "owner" || org.role === "admin" ? "owner" : "reviewer";
-              const orgSlug = org.slug || org.id;
-              if (!seenSlugs.has(orgSlug)) {
-                seenSlugs.add(orgSlug);
-                projectList.push({
-                  id: orgSlug,
-                  organization: org.name,
-                  name: org.name,
-                  role,
-                });
-              }
-              for (const cp of customProjects) {
-                if (cp.organizationId !== org.id || seenSlugs.has(cp.slug)) continue;
-                seenSlugs.add(cp.slug);
-                projectList.push({
-                  id: cp.slug,
-                  organization: org.name,
-                  name: cp.name,
-                  role,
-                });
+              const orgProjects = customProjects.filter((cp) => cp.organizationId === org.id);
+              if (orgProjects.length > 0) {
+                for (const cp of orgProjects) {
+                  if (seenSlugs.has(cp.slug)) continue;
+                  seenSlugs.add(cp.slug);
+                  projectList.push({
+                    id: cp.slug,
+                    organization: org.name,
+                    name: cp.name,
+                    role,
+                  });
+                }
+              } else {
+                const orgSlug = org.slug || org.id;
+                if (!seenSlugs.has(orgSlug)) {
+                  seenSlugs.add(orgSlug);
+                  projectList.push({
+                    id: orgSlug,
+                    organization: org.name,
+                    name: org.name,
+                    role,
+                  });
+                }
               }
             }
           } else {

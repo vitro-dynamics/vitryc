@@ -37,7 +37,7 @@ import { StepTelemetryChart } from "./charts";
 import { DepthBridge, DiagnosticSummary } from "./depth";
 import { Experiments } from "./experiments";
 import { Recheck } from "./recheck";
-import { ExecutionMap, Inspector, Outcome } from "./trace";
+import { Inspector, Outcome } from "./trace";
 import type {
   AutoLocalizeResult,
   DevRunDetail,
@@ -461,44 +461,61 @@ function Execution({
     });
   }, [allRuns, parent, project.id, rootId, run]);
 
-  const canvasNodes: CausalNodeItem[] = useMemo(
-    () =>
-      run.spans.map((s) => ({
-        id: String(s.seq),
-        indexLabel: `#${s.seq} · ${s.kind}`,
-        title: s.name,
-        subtitle: `${s.effect} · ${s.latency_ms} ms`,
-        lane: s.overridden ? "branch" : "primary",
-        badge: s.status,
+  const canvasNodes: CausalNodeItem[] = useMemo(() => {
+    const beforeBySeq = new Map((parent?.spans ?? []).map((s) => [s.seq, s]));
+    const afterBySeq = new Map(run.spans.map((s) => [s.seq, s]));
+    const positions = [...new Set([...beforeBySeq.keys(), ...afterBySeq.keys()])].sort(
+      (a, b) => a - b,
+    );
+    const changes = new Map(diff?.steps.map((s) => [s.seq, s.changed_fields]));
+    return positions.map((n) => {
+      const prev = beforeBySeq.get(n);
+      const curr = afterBySeq.get(n);
+      const step = curr ?? prev!;
+      const labels = changes.get(n)?.filter((key) => key !== "status") ?? [];
+      const diffNote = !parent
+        ? ""
+        : !curr
+          ? "Removed"
+          : !prev
+            ? "Added"
+            : prev.name !== curr.name
+              ? "Different call"
+              : curr.status === "uncomputed"
+                ? "Not recomputed"
+                : labels.length
+                  ? `Changed: ${labels.join(", ")}`
+                  : "";
+      const note = [prev && prev.id === run.forked_from_span_id && "Fork point", diffNote]
+        .filter(Boolean)
+        .join(" · ");
+      const status = curr ? curr.status : "removed";
+      return {
+        id: String(n),
+        indexLabel: `#${n} · ${step.kind}`,
+        title: step.name,
+        subtitle: curr ? `${curr.effect} · ${curr.latency_ms} ms` : "Removed in fork",
+        lane: curr?.overridden || Boolean(diffNote) ? "branch" : "primary",
+        badge: status,
         badgeTone:
-          s.status === "ok" || s.status === "replayed"
+          status === "ok" || status === "replayed"
             ? "clear"
-            : s.status === "blocked" || s.status === "error"
+            : status === "blocked" || status === "error" || status === "removed"
               ? "violation"
               : "default",
-        writeLocked: s.effect !== "read",
-        overridden: s.overridden,
-        skipped: s.status === "skipped",
-        active: s.seq === seq,
-      })),
-    [run.spans, seq],
-  );
+        ...(note ? { note } : {}),
+        writeLocked: step.effect !== "read",
+        overridden: Boolean(curr?.overridden),
+        skipped: !curr || curr.status === "skipped",
+        active: n === seq,
+      };
+    });
+  }, [diff?.steps, parent, run.forked_from_span_id, run.spans, seq]);
 
   return (
     <div className="devtools-grid mt-5">
-      <aside className="min-w-0 space-y-4" aria-label="Executions and step map">
+      <aside className="min-w-0" aria-label="Recorded executions">
         {executionsCard}
-        <ExecutionMap
-          run={run}
-          parent={parent}
-          diff={diff}
-          seq={seq}
-          busy={busy}
-          compact
-          choose={(next) => {
-            select(next);
-          }}
-        />
       </aside>
 
       <section className="devtools-main min-w-0 space-y-5" aria-label="Execution details">

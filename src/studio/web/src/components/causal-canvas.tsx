@@ -27,6 +27,7 @@ export interface CausalNodeItem {
   lane: "primary" | "branch";
   badge?: string;
   badgeTone?: "default" | "clear" | "violation" | "unknown";
+  note?: string;
   writeLocked?: boolean;
   overridden?: boolean;
   skipped?: boolean;
@@ -107,6 +108,7 @@ export function CausalCanvas({
                     <div
                       role={interactive ? "button" : undefined}
                       tabIndex={interactive ? 0 : undefined}
+                      aria-pressed={interactive ? Boolean(node.active) : undefined}
                       onClick={interactive ? () => onSelectNode?.(node.id) : undefined}
                       onKeyDown={
                         interactive
@@ -119,7 +121,7 @@ export function CausalCanvas({
                           : undefined
                       }
                       className={cn(
-                        "flex w-56 shrink-0 flex-col justify-between gap-3 border bg-background p-3.5 text-left transition-colors",
+                        "span-node flex w-56 shrink-0 flex-col justify-between gap-3 border bg-background p-3.5 text-left transition-colors",
                         node.active
                           ? "border-primary border-t-2 border-t-primary bg-primary/5"
                           : node.overridden
@@ -134,10 +136,11 @@ export function CausalCanvas({
                           <span className="font-mono text-[10px] font-semibold tracking-wider text-primary uppercase">
                             {node.indexLabel}
                           </span>
-                          {node.badge ? (
-                            <UiBadge variant={node.badgeTone ?? "default"}>
-                              {node.badge}
-                            </UiBadge>
+                          {node.writeLocked ? (
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                              <Lock size={10} className="text-primary" aria-hidden="true" />
+                              0-write
+                            </span>
                           ) : null}
                         </div>
                         <p className="truncate text-sm font-semibold text-foreground">
@@ -149,14 +152,17 @@ export function CausalCanvas({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/70 pt-2">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {node.writeLocked ? (
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
-                              <Lock size={10} className="text-primary" aria-hidden="true" />
-                              0-write
-                            </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {node.badge ? (
+                            <UiBadge variant={node.badgeTone ?? "default"}>
+                              {node.badge}
+                            </UiBadge>
                           ) : null}
-                          {node.overridden ? (
+                          {node.note ? (
+                            <span className="font-mono text-[10px] font-semibold text-primary">
+                              {node.note}
+                            </span>
+                          ) : node.overridden ? (
                             <span className="font-mono text-[10px] font-semibold text-primary">
                               {node.skipped ? "skipped" : "patched"}
                             </span>
