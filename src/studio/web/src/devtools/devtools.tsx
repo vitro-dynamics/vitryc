@@ -2,12 +2,13 @@ import { Activity, GitBranch, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
+import { PageHeader, PageShell, StudioTabsList } from "../components/page-shell";
 import { Button } from "../components/ui/button";
 import { CodeBlock } from "../components/ui/code-block";
 import { Input } from "../components/ui/input";
 import { JsonEditor } from "../components/ui/json-editor";
 import { Label } from "../components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "../components/ui/tabs";
 import { Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
@@ -88,39 +89,37 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
   }
 
   return (
-    <div className="devtools">
-      <header className="devtools-head">
-        <div>
-          <p className="label">Agent DevTools</p>
-          <h1>Controlled experiments</h1>
-          <p className="minor">
-            Inspect a decision, check it against separate records and test a possible fix.
-          </p>
-        </div>
-        <div className="devtools-actions">
-          {sync.data && (
-            <span className="mono">
-              {sync.data.enabled ? "Electric configured" : "Electric off"}
-            </span>
-          )}
-          <ShareLinkButton
-            onCopied={() =>
-              notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
-            }
-          />
-          <Button asChild variant="outline">
-            <a
-              href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Icon name="connect" />
-              GraphiQL Explorer
-              <Icon name="out" />
-            </a>
-          </Button>
-        </div>
-      </header>
+    <PageShell>
+      <PageHeader
+        eyebrow="Agent DevTools"
+        title="Controlled experiments"
+        description="Inspect a decision, check it against separate records, and test a fix with 0 live writes."
+        actions={
+          <>
+            {sync.data && (
+              <span className="mono">
+                {sync.data.enabled ? "Electric configured" : "Electric off"}
+              </span>
+            )}
+            <ShareLinkButton
+              onCopied={() =>
+                notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
+              }
+            />
+            <Button asChild variant="outline">
+              <a
+                href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="connect" />
+                GraphiQL Explorer
+                <Icon name="out" />
+              </a>
+            </Button>
+          </>
+        }
+      />
       {showEmptyOnboarding ? (
         <section className="devtools-empty-card" aria-label="Get started with DevTools">
           <div className="devtools-empty-left">
@@ -247,7 +246,7 @@ agent = vitryc.wrap(
         ) : null}
       </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 
@@ -356,13 +355,9 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as "trace" | "investigation" | "telemetry")}
-          className="w-full gap-4"
+          className="w-full gap-6"
         >
-          <TabsList
-            variant="line"
-            aria-label="Execution views"
-            className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-          >
+          <StudioTabsList label="Execution views">
             <TabsTrigger value="trace">
               <GitBranch size={14} aria-hidden="true" />
               Trace &amp; Fork
@@ -375,7 +370,7 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
               <Activity size={14} aria-hidden="true" />
               Telemetry
             </TabsTrigger>
-          </TabsList>
+          </StudioTabsList>
 
           <TabsContent value="trace" className="mt-4 space-y-4">
             <DiagnosticSummary

@@ -16,6 +16,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { PageHeader, PageShell, StudioTabsList } from "@/components/page-shell";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useOpenWeightModel } from "../connect/models";
 import { Empty } from "../shared/ui";
@@ -209,13 +210,12 @@ export function NeuralLabView() {
 
   if (!connected || !model) {
     return (
-      <div className="space-y-5">
-        <div className="head">
-          <div>
-            <p className="label">Interpretability</p>
-            <h1>Neural Lab</h1>
-          </div>
-        </div>
+      <PageShell>
+        <PageHeader
+          eyebrow="Interpretability"
+          title="Neural Lab"
+          description="Connect an open-weight Hugging Face or vLLM model to unlock native interpretability."
+        />
         <Empty
           title="Connect an open-weight model to unlock Neural Lab"
           icon="neural"
@@ -234,7 +234,7 @@ export function NeuralLabView() {
           evaluation panels natively inside Vitryc Studio once you connect a
           Hugging Face or Allen AI OLMo checkpoint.
         </Empty>
-      </div>
+      </PageShell>
     );
   }
 
@@ -312,44 +312,42 @@ export function NeuralLabView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="head">
-        <div>
-          <p className="label">Interpretability · Open-Weight Connected</p>
-          <h1>Neural Lab</h1>
-          <p className="minor">
+    <PageShell>
+      <PageHeader
+        eyebrow="Interpretability · Open-Weight Connected"
+        title="Neural Lab"
+        description={
+          <>
             Native activation patching, steering vectors, and preflight panels for{" "}
             <code>{model.modelId}</code>.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <UiBadge variant="default">
-            <BrainCircuit size={12} aria-hidden="true" /> {model.modelId}
-          </UiBadge>
-          <Button asChild variant="outline">
-            <a href={href(project.id, "connect", "", { tab: "models" })}>
-              <SlidersHorizontal size={14} aria-hidden="true" /> Model settings
-            </a>
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              disconnect();
-              notify("Disconnected open-weight model. Neural Lab hidden.");
-              navigate.go(project.id, "connect", "", { tab: "models" });
-            }}
-          >
-            <Unplug size={14} aria-hidden="true" /> Disconnect
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            <UiBadge variant="default">
+              <BrainCircuit size={12} aria-hidden="true" /> {model.modelId}
+            </UiBadge>
+            <Button asChild variant="outline">
+              <a href={href(project.id, "connect", "", { tab: "models" })}>
+                <SlidersHorizontal size={14} aria-hidden="true" /> Model settings
+              </a>
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                disconnect();
+                notify("Disconnected open-weight model. Neural Lab hidden.");
+                navigate.go(project.id, "connect", "", { tab: "models" });
+              }}
+            >
+              <Unplug size={14} aria-hidden="true" /> Disconnect
+            </Button>
+          </>
+        }
+      />
 
-      <Tabs defaultValue="quick" className="w-full gap-5">
-        <TabsList
-          variant="line"
-          aria-label="Neural Lab sections"
-          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-        >
+      <Tabs defaultValue="quick" className="w-full gap-6">
+        <StudioTabsList label="Neural Lab sections">
           <TabsTrigger value="quick">
             <Activity size={14} aria-hidden="true" /> Quick test
           </TabsTrigger>
@@ -359,7 +357,7 @@ export function NeuralLabView() {
           <TabsTrigger value="panel">
             <Wrench size={14} aria-hidden="true" /> Panel designer
           </TabsTrigger>
-        </TabsList>
+        </StudioTabsList>
 
         {/* TAB 1: Quick Test */}
         <TabsContent value="quick" className="mt-5 space-y-4">
@@ -764,6 +762,6 @@ export function NeuralLabView() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 }

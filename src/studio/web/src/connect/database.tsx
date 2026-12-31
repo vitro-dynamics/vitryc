@@ -1,5 +1,6 @@
 import { Activity, Database, Plug } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { PageHeader, PageShell, StudioTabsList } from "@/components/page-shell";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
@@ -14,7 +15,6 @@ import {
 import {
   Tabs,
   TabsContent,
-  TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Notice } from "../shared/ui";
@@ -224,31 +224,28 @@ export function DatabaseView() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="head">
-        <div>
-          <p className="label">Storage &amp; Sync</p>
-          <h1>Database</h1>
-        </div>
-        <UiBadge variant={status?.preferred ? "clear" : "default"}>
-          {status
-            ? status.preferred
-              ? "PostgreSQL 17 · Preferred"
-              : `${status.backend} · Fallback`
-            : "PostgreSQL 17"}
-        </UiBadge>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Storage & Sync"
+        title="Database"
+        description="PostgreSQL 17 storage, Electric live sync, provider presets, and connection probe."
+        actions={
+          <UiBadge variant={status?.preferred ? "clear" : "default"}>
+            {status
+              ? status.preferred
+                ? "PostgreSQL 17 · Preferred"
+                : `${status.backend} · Fallback`
+              : "PostgreSQL 17"}
+          </UiBadge>
+        }
+      />
 
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full gap-5"
+        className="w-full gap-6"
       >
-        <TabsList
-          variant="line"
-          aria-label="Database sections"
-          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-        >
+        <StudioTabsList label="Database sections">
           <TabsTrigger value="status">
             <Database size={14} aria-hidden="true" />
             Storage &amp; Sync
@@ -261,7 +258,7 @@ export function DatabaseView() {
             <Activity size={14} aria-hidden="true" />
             Test Connection
           </TabsTrigger>
-        </TabsList>
+        </StudioTabsList>
 
         <TabsContent value="status">
           <div className="connect-single">
@@ -384,17 +381,13 @@ export function DatabaseView() {
                   onValueChange={(v) => setSelected(v as PresetId)}
                   className="w-full gap-4"
                 >
-                  <TabsList
-                    variant="line"
-                    aria-label="Database providers"
-                    className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-                  >
+                  <StudioTabsList label="Database providers">
                     {PRESETS.map((item) => (
                       <TabsTrigger key={item.id} value={item.id}>
                         {item.shortLabel}
                       </TabsTrigger>
                     ))}
-                  </TabsList>
+                  </StudioTabsList>
 
                   {PRESETS.map((item) => (
                     <TabsContent
@@ -496,6 +489,6 @@ export function DatabaseView() {
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 }

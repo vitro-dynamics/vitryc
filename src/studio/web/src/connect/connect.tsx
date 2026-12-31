@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import notices from "../../THIRD_PARTY.txt";
+import { PageHeader, PageShell, StudioTabsList } from "../components/page-shell";
 import { UiBadge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { CodeBlock } from "../components/ui/code-block";
@@ -31,10 +32,8 @@ import {
 import {
   Tabs,
   TabsContent,
-  TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import { Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -187,23 +186,15 @@ jobs:
   };
 
   return (
-    <div className="connect-shell">
-      <div className="head">
-        <div>
-          <p className="label">Workspace Setup</p>
-          <h1>Connect</h1>
-        </div>
-        <div className="connect-head-meta">
-          <Pin value={project.id} label="project ID" />
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Workspace Setup"
+        title="Connect"
+        description="Manage GitHub App CI, open-weight models, API keys, plans, and team access."
+      />
 
-      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-5">
-        <TabsList
-          variant="line"
-          aria-label="Connect sections"
-          className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
-        >
+      <Tabs value={activeTab} onValueChange={setTab} className="w-full gap-6">
+        <StudioTabsList label="Connect sections">
           <TabsTrigger value="quickstart">
             <Terminal size={14} aria-hidden="true" />
             Quickstart &amp; CI
@@ -225,7 +216,7 @@ jobs:
             <Users size={14} aria-hidden="true" />
             Team &amp; Access
           </TabsTrigger>
-        </TabsList>
+        </StudioTabsList>
 
         {/* TAB 1: Single-focus Quickstart & GitHub App CI */}
         <TabsContent value="quickstart" className="connect-pane">
@@ -736,6 +727,6 @@ jobs:
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 }
