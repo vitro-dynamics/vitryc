@@ -268,16 +268,17 @@ export function BillingPanel() {
             >
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-foreground">
-                  {p.name} —{" "}
-                  <span className="font-serif text-base font-black text-primary">
-                    ${p.priceMonthlyUsd}/mo
-                  </span>
-                  {p.id === "team" ? (
-                    <span className="ml-1.5 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
+                  {p.name}
+                  {p.id === "free" ? (
+                    <span className="ml-2 font-mono text-[10px] font-semibold text-muted-foreground uppercase">
+                      Apache-2.0 Open Source
+                    </span>
+                  ) : p.id === "team" ? (
+                    <span className="ml-2 bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary uppercase">
                       Currently in Free Beta
                     </span>
                   ) : p.id === "enterprise" ? (
-                    <span className="ml-1.5 font-mono text-[10px] font-semibold text-muted-foreground uppercase">
+                    <span className="ml-2 font-mono text-[10px] font-semibold text-muted-foreground uppercase">
                       Coming soon
                     </span>
                   ) : null}

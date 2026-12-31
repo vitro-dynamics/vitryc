@@ -23,6 +23,7 @@ import { getMigrations } from "better-auth/db/migration";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { organization } from "better-auth/plugins";
 import { Pool } from "pg";
+import { sendVitrycInviteEmail } from "./email.ts";
 
 export interface AuthConfig {
   /** Path to SQLite auth database (or `:memory:` for tests). Ignored when `databaseUrl` is set. */
@@ -170,6 +171,7 @@ export interface OrgInvitationSummary {
   status: string;
   expiresAt: string;
   inviteUrl: string;
+  emailSent?: boolean;
 }
 
 export interface OrgTeamSummary {
@@ -427,6 +429,55 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
     return { ...localOwner, cookieHeaders };
   }
 
+  /** Resolve verified organization (id + slug) for a user or explicit orgId in Cloud/PG or SQLite mode. */
+  async function lookupOrgRecord(
+    userId: string | null,
+    orgId: string | null,
+  ): Promise<{ id: string; slug: string } | null> {
+    try {
+      if (pgPool) {
+        if (orgId) {
+          const r = await pgPool.query<{ id: string; slug: string }>(
+            `SELECT id, slug FROM "organization" WHERE id = $1 LIMIT 1`,
+            [orgId],
+          );
+          if (r.rows[0]) return r.rows[0];
+        }
+        if (userId) {
+          const r = await pgPool.query<{ id: string; slug: string }>(
+            `SELECT o.id, o.slug FROM "organization" o
+             INNER JOIN "member" m ON m."organizationId" = o.id
+             WHERE m."userId" = $1
+             ORDER BY o."createdAt" ASC LIMIT 1`,
+            [userId],
+          );
+          if (r.rows[0]) return r.rows[0];
+        }
+      } else if (sqliteDb) {
+        if (orgId) {
+          const row = sqliteDb
+            .prepare(`SELECT id, slug FROM organization WHERE id = ? LIMIT 1`)
+            .get(orgId) as { id?: string; slug?: string } | undefined;
+          if (row?.id && row?.slug) return { id: row.id, slug: row.slug };
+        }
+        if (userId) {
+          const row = sqliteDb
+            .prepare(
+              `SELECT o.id, o.slug FROM organization o
+               INNER JOIN member m ON m.organizationId = o.id
+               WHERE m.userId = ?
+               ORDER BY o.createdAt ASC LIMIT 1`,
+            )
+            .get(userId) as { id?: string; slug?: string } | undefined;
+          if (row?.id && row?.slug) return { id: row.id, slug: row.slug };
+        }
+      }
+    } catch {
+      // Ignore before migrations complete.
+    }
+    return null;
+  }
+
   async function resolveRequest(req: IncomingMessage): Promise<AuthIdentity> {
     await ready;
     const headers = fromNodeHeaders(req.headers);
@@ -452,22 +503,28 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       };
       if (verification.valid && verification.key) {
         const meta = verification.key.metadata ?? {};
-        const orgId =
+        const keyUserId = verification.key.userId ?? verification.key.referenceId ?? null;
+        const metaOrgId =
           typeof meta.organizationId === "string"
             ? meta.organizationId
             : localOwner?.organizationId ?? null;
+        const metaOrgSlug =
+          typeof meta.organizationSlug === "string"
+            ? meta.organizationSlug
+            : localOwner?.organizationSlug ?? null;
+        const resolvedOrg =
+          metaOrgId && metaOrgSlug
+            ? { id: metaOrgId, slug: metaOrgSlug }
+            : await lookupOrgRecord(keyUserId, metaOrgId);
         const role = typeof meta.role === "string" ? meta.role : "owner";
         return {
           authenticated: true,
           mode: "api-key",
-          userId: verification.key.userId ?? verification.key.referenceId ?? null,
+          userId: keyUserId,
           email: null,
           name: verification.key.name || "API Key",
-          organizationId: orgId,
-          organizationSlug:
-            typeof meta.organizationSlug === "string"
-              ? meta.organizationSlug
-              : localOwner?.organizationSlug ?? null,
+          organizationId: resolvedOrg?.id ?? metaOrgId,
+          organizationSlug: resolvedOrg?.slug ?? metaOrgSlug,
           role,
           apiKeyId: verification.key.id,
         };
@@ -491,14 +548,15 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
     } | null;
     if (session?.user) {
       const activeOrgId = session.session.activeOrganizationId ?? localOwner?.organizationId ?? null;
+      const resolvedOrg = await lookupOrgRecord(session.user.id, activeOrgId);
       return {
         authenticated: true,
         mode: "session",
         userId: session.user.id,
         email: session.user.email,
         name: session.user.name,
-        organizationId: activeOrgId,
-        organizationSlug: localOwner?.organizationSlug ?? null,
+        organizationId: resolvedOrg?.id ?? activeOrgId,
+        organizationSlug: resolvedOrg?.slug ?? localOwner?.organizationSlug ?? null,
         role: "owner",
       };
     }
@@ -757,6 +815,15 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
       })) as Record<string, unknown>;
       const id = String(created.id ?? "");
       const origin = (process.env.VITRYC_STUDIO_URL?.trim() || baseURL).replace(/\/+$/, "");
+      const inviteUrl = `${origin}/#/${encodeURIComponent(team.organizationSlug)}/connect?tab=access&invite=${encodeURIComponent(id)}`;
+      const delivery = await sendVitrycInviteEmail({
+        to: cleanEmail,
+        organizationName: team.organizationName,
+        inviterName: identity.name || identity.email || "A teammate",
+        inviterEmail: identity.email,
+        role: String(created.role ?? role),
+        inviteUrl,
+      });
       return {
         id,
         email: String(created.email ?? cleanEmail),
@@ -766,7 +833,8 @@ export function createStudioAuth(cfg: AuthConfig = {}): StudioAuth {
           created.expiresAt instanceof Date
             ? created.expiresAt.toISOString()
             : String(created.expiresAt ?? ""),
-        inviteUrl: `${origin}/#/${encodeURIComponent(team.organizationSlug)}/connect?tab=access&invite=${encodeURIComponent(id)}`,
+        inviteUrl,
+        emailSent: delivery.sent,
       };
     },
     async updateOrganizationMemberRole(req, identity, memberId, role, organizationSlugOrId) {

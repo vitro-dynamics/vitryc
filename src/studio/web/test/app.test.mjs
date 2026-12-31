@@ -624,7 +624,8 @@ test("devtools inspects executions, opens embedded GraphQL docs, and forks with 
   assert.equal(lab.getAttribute("href"), `#/${main}/neural`);
   go("neural");
   await see("Open-Weight Connected");
-  assert.ok($("iframe.neural-embed-frame"));
+  await see("Prompt pair & intervention");
+  assert.equal($("iframe"), null, "Neural Lab must be native React/shadcn, never an iframe");
   go("devtools");
   await see("Controlled experiments");
 

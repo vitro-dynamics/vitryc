@@ -42,21 +42,28 @@ function highlightJsonLine(line: string) {
 }
 
 export function JsonEditor({
+  id: idProp,
   label,
   filename = "payload.json",
   value,
   onChange,
   onError,
-  limitBytes,
+  limitBytes = 512 * 1024,
+  disabled = false,
+  placeholder,
 }: {
+  id?: string;
   label: string;
   filename?: string;
   value: string;
   onChange: (value: string) => void;
   onError: (message: string) => void;
-  limitBytes: number;
+  limitBytes?: number;
+  disabled?: boolean;
+  placeholder?: string;
 }) {
-  const id = useId();
+  const autoId = useId();
+  const id = idProp ?? autoId;
   const [over, setOver] = useState(false);
   const [copied, setCopied] = useState(false);
   const preRef = useRef<HTMLPreElement>(null);
@@ -284,13 +291,15 @@ export function JsonEditor({
                 ))
               ) : (
                 <span className="text-[#6e7681]">
-                  Drop a .json file here, click &ldquo;Fill in an example&rdquo;, or paste JSON…
+                  {placeholder ?? 'Drop a .json file here, click "Fill in an example", or paste JSON…'}
                 </span>
               )}
             </pre>
 
             <textarea
               id={id}
+              data-slot="json-editor"
+              disabled={disabled}
               value={value}
               spellCheck={false}
               autoCapitalize="off"

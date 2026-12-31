@@ -143,7 +143,17 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
     )
     org_raw = req.get("organizationId")
     organization_id = str(org_raw).strip() if isinstance(org_raw, str) and org_raw.strip() else "default"
-    store = ExecutionStore(db_target, organization_id=organization_id)
+    alias_raw = req.get("aliasOrganizationIds")
+    alias_org_ids = (
+        [str(item).strip() for item in alias_raw if isinstance(item, str) and item.strip()]
+        if isinstance(alias_raw, list)
+        else []
+    )
+    store = ExecutionStore(
+        db_target,
+        organization_id=organization_id,
+        alias_organization_ids=alias_org_ids,
+    )
     try:
         if op == "db_status":
             info = store.info()

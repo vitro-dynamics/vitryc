@@ -135,6 +135,7 @@ export function SearchModalInput({
       <Search aria-hidden="true" className="size-4 shrink-0 text-primary" />
       <input
         ref={inputRef}
+        data-slot="search-input"
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}

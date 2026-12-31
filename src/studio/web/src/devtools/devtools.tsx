@@ -1,8 +1,13 @@
+import { Activity, GitBranch, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
 import { Button } from "../components/ui/button";
 import { CodeBlock } from "../components/ui/code-block";
+import { Input } from "../components/ui/input";
+import { JsonEditor } from "../components/ui/json-editor";
+import { Label } from "../components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Icon, Load, Notice, ShareLinkButton } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import {
@@ -51,6 +56,37 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
     async () => (await api.run(id)) as DevRunDetail,
   );
 
+  const hasRuns = Boolean(runs.data && runs.data.length > 0);
+  const staleRouteId =
+    Boolean(route.id) &&
+    Array.isArray(runs.data) &&
+    !runs.data.some((item) => item.id === route.id);
+  const showEmptyOnboarding =
+    Boolean(runs.data && runs.data.length === 0) &&
+    (!id || Boolean(detail.error) || staleRouteId);
+
+  async function handleSeedSample() {
+    setSeeding(true);
+    try {
+      const seeded = await api.seedSampleRun();
+      const seededId = typeof seeded.id === "string" ? seeded.id : "";
+      notify("Sample broken release trace loaded (0 live writes).");
+      runs.retry();
+      if (seededId) {
+        setInitial(seededId);
+        navigate.go(project.id, "devtools", seededId);
+      }
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : "Could not load sample trace.",
+      );
+    } finally {
+      setSeeding(false);
+    }
+  }
+
   return (
     <div className="devtools">
       <header className="devtools-head">
@@ -72,58 +108,42 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               notify("Shareable DevTools link copied (run, step & fork state encoded in URL).")
             }
           />
-          <a
-            className="button"
-            href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="connect" />
-            GraphiQL Explorer
-            <Icon name="out" />
-          </a>
+          <Button asChild variant="outline">
+            <a
+              href={`/api/projects/${encodeURIComponent(project.id)}/graphql`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="connect" />
+              GraphiQL Explorer
+              <Icon name="out" />
+            </a>
+          </Button>
         </div>
       </header>
-      {!id && runs.data && runs.data.length === 0 ? (
+      {showEmptyOnboarding ? (
         <section className="devtools-empty-card" aria-label="Get started with DevTools">
           <div className="devtools-empty-left">
             <span className="label">0 Live Writes Guaranteed</span>
             <h2>No recorded agent runs yet</h2>
+            {staleRouteId && (
+              <p className="font-mono text-xs text-muted-foreground">
+                Execution <code>{route.id.slice(0, 8)}</code> is no longer in this workspace.
+              </p>
+            )}
             <p className="minor">
               Load a sample broken release trace to try Auto-Localize and
               write-locked replay immediately, or record your own agent in one line.
             </p>
             <div className="actions">
-              <button
+              <Button
                 type="button"
-                className="button primary"
+                variant="default"
                 disabled={seeding}
-                onClick={() =>
-                  void (async () => {
-                    setSeeding(true);
-                    try {
-                      const seeded = await api.seedSampleRun();
-                      const seededId = typeof seeded.id === "string" ? seeded.id : "";
-                      notify("Sample broken release trace loaded (0 live writes).");
-                      runs.retry();
-                      if (seededId) {
-                        setInitial(seededId);
-                        navigate.go(project.id, "devtools", seededId);
-                      }
-                    } catch (err) {
-                      notify(
-                        err instanceof Error
-                          ? err.message
-                          : "Could not load sample trace.",
-                      );
-                    } finally {
-                      setSeeding(false);
-                    }
-                  })()
-                }
+                onClick={() => void handleSeedSample()}
               >
                 {seeding ? "Loading sample…" : "Load sample broken agent trace"}
-              </button>
+              </Button>
               <Button
                 variant="outline"
                 disabled={runs.loading}
@@ -157,7 +177,6 @@ agent = vitryc.wrap(
             <h2>Executions</h2>
             <Button
               variant="outline"
-              size="sm"
               disabled={runs.loading || (detail.loading && !!id)}
               onClick={() => { runs.retry(); update((n) => n + 1); }}
             >
@@ -195,9 +214,36 @@ agent = vitryc.wrap(
           </Load>
         </aside>
         {id ? (
-          <Load from={detail} what="execution">
-            {(run) => <Execution key={run.id} run={run} refresh={runs.retry} />}
-          </Load>
+          detail.error && staleRouteId && hasRuns && runs.data?.[0] ? (
+            <section className="devtools-panel space-y-3 p-6">
+              <p className="label">Execution not found</p>
+              <h2>Execution <code>{route.id.slice(0, 8)}</code> isn’t in this workspace</h2>
+              <p className="minor">
+                It may belong to another organization or an earlier session.
+              </p>
+              <div className="actions">
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={() => navigate.go(project.id, "devtools", runs.data![0]!.id)}
+                >
+                  Open latest execution
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={seeding}
+                  onClick={() => void handleSeedSample()}
+                >
+                  {seeding ? "Loading sample…" : "Load sample trace"}
+                </Button>
+              </div>
+            </section>
+          ) : (
+            <Load from={detail} what="execution">
+              {(run) => <Execution key={run.id} run={run} refresh={runs.retry} />}
+            </Load>
+          )
         ) : null}
       </div>
       )}
@@ -283,13 +329,14 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
       { replace: true },
     );
   };
+  const [activeTab, setActiveTab] = useState<"trace" | "investigation" | "telemetry">("trace");
   const span = run.spans.find((s) => s.seq === seq);
   const before = parent?.spans.find((s) => s.seq === seq);
   const changed = diff?.steps.find((s) => s.seq === seq)?.changed_fields ?? [];
 
   return (
     <section className="devtools-main" aria-label="Execution details">
-      <div className="devtools-panel">
+      <div className="devtools-panel space-y-4">
         <div className="panel-bar">
           <div>
             <p className="mono">
@@ -298,127 +345,183 @@ function Execution({ run, refresh }: { run: DevRunDetail; refresh: () => void })
             <h2>{run.name}</h2>
           </div>
           {parentId && (
-            <a className="button" href={href(project.id, "devtools", parentId)}>
-              Open original
-            </a>
+            <Button asChild variant="outline">
+              <a href={href(project.id, "devtools", parentId)}>
+                Open original
+              </a>
+            </Button>
           )}
         </div>
-        {(parent ?? run).mode === "recorded" && (
-          <Experiments
-            root={parent ?? run}
-            branch={parent ? run.id : undefined}
-            busy={busy}
-            setBusy={setBusy}
-            refresh={refresh}
-            inspect={(next) => {
-              select(next);
-              document.querySelector<HTMLElement>(".inspector-box")?.focus();
-            }}
-          />
-        )}
         <Outcome run={run} diff={diff} />
-        <DiagnosticSummary
-          run={run}
-          parent={parent}
-          diff={diff}
-          suggestions={suggestions.data ?? undefined}
-          canEdit={can.review}
-          localizing={localizing}
-          onAutoLocalize={() => void runAutoLocalize()}
-          onSelectStep={(next) => {
-            select(next);
-            document.querySelector<HTMLElement>(".inspector-box")?.focus();
-          }}
-          onStartFork={(next) => {
-            edit(true, next);
-            document.querySelector<HTMLElement>(".inspector-box")?.focus();
-          }}
-        />
-        <StepTelemetryChart
-          run={run}
-          parent={parent}
-          metric={route.search.metric ?? "latency"}
-          selectedSeq={seq}
-          onMetricChange={(next) =>
-            navigate.patchSearch(
-              (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
-              { replace: true },
-            )
-          }
-          onSelectStep={(next) => {
-            select(next);
-            document.querySelector<HTMLElement>(".inspector-box")?.focus();
-          }}
-        />
-        <DepthBridge run={run} />
-        {run.name === "release-check" && run.mode === "recorded" &&
-          run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
-            <Notice>
-              In the release exercise, compare the two records in <code>registry_history</code>{" "}
-              with the build the agent chose.{" "}
-              <button className="button" disabled={busy} onClick={() => select(1)}>
-                Inspect published_build
-              </button>
-            </Notice>
-          )}
-        {can.review && parent && !editing && (
-          <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
-        )}
-        {parentId && comparison.loading && <p role="status">Loading original…</p>}
-        {comparison.error && (
-          <Notice
-            action={
-              <button className="button" onClick={comparison.retry}>
-                Retry
-              </button>
-            }
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as "trace" | "investigation" | "telemetry")}
+          className="w-full gap-4"
+        >
+          <TabsList
+            variant="line"
+            aria-label="Execution views"
+            className="h-auto w-full justify-start overflow-x-auto border-b border-border pb-0"
           >
-            Comparison unavailable. Showing this run only.
-          </Notice>
-        )}
-      </div>
-      <ExecutionMap
-        run={run}
-        parent={parent}
-        diff={diff}
-        seq={seq}
-        busy={busy}
-        choose={(next) => {
-          select(next);
-        }}
-      />
-      {(span || before) && (
-        <div className="devtools-panel inspector-box" tabIndex={-1}>
-          <div className="panel-bar">
-            <h2>
-              Step #{seq}: {(span ?? before)?.name}
-            </h2>
-            {can.review && span && !editing && (
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => {
-                  edit(true, span.seq);
-                }}
-              >
-                <Icon name="devtools" /> Fork from {span.name}
-              </button>
-            )}
-          </div>
-          {can.review && editing && span && (
-            <ForkEditor
-              key={span.id}
+            <TabsTrigger value="trace">
+              <GitBranch size={14} aria-hidden="true" />
+              Trace &amp; Fork
+            </TabsTrigger>
+            <TabsTrigger value="investigation">
+              <Search size={14} aria-hidden="true" />
+              Investigation
+            </TabsTrigger>
+            <TabsTrigger value="telemetry">
+              <Activity size={14} aria-hidden="true" />
+              Telemetry
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="trace" className="mt-4 space-y-4">
+            <DiagnosticSummary
               run={run}
-              span={span}
-              busy={busy}
-              setBusy={setBusy}
-              close={() => edit(false)}
-              refresh={refresh}
+              parent={parent}
+              diff={diff}
+              suggestions={suggestions.data ?? undefined}
+              canEdit={can.review}
+              localizing={localizing}
+              onAutoLocalize={() => void runAutoLocalize()}
+              onSelectStep={(next) => {
+                select(next);
+                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+              }}
+              onStartFork={(next) => {
+                edit(true, next);
+                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+              }}
             />
-          )}
-          <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
-        </div>
-      )}
+            {route.search.metric && (
+              <StepTelemetryChart
+                run={run}
+                parent={parent}
+                metric={route.search.metric}
+                selectedSeq={seq}
+                onMetricChange={(next) =>
+                  navigate.patchSearch(
+                    (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
+                    { replace: true },
+                  )
+                }
+                onSelectStep={(next) => {
+                  select(next);
+                  document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+                }}
+              />
+            )}
+            {run.name === "release-check" && run.mode === "recorded" &&
+              run.spans[0]?.name === "registry_history" && run.spans[1]?.name === "published_build" && (
+                <Notice>
+                  In the release exercise, compare the two records in <code>registry_history</code>{" "}
+                  with the build the agent chose.{" "}
+                  <Button variant="outline" disabled={busy} onClick={() => select(1)}>
+                    Inspect published_build
+                  </Button>
+                </Notice>
+              )}
+            {can.review && parent && !editing && (
+              <Recheck original={parent} edit={run} busy={busy} setBusy={setBusy} refresh={refresh} />
+            )}
+            {parentId && comparison.loading && <p role="status">Loading original…</p>}
+            {comparison.error && (
+              <Notice
+                action={
+                  <Button variant="outline" onClick={comparison.retry}>
+                    Retry
+                  </Button>
+                }
+              >
+                Comparison unavailable. Showing this run only.
+              </Notice>
+            )}
+            <ExecutionMap
+              run={run}
+              parent={parent}
+              diff={diff}
+              seq={seq}
+              busy={busy}
+              choose={(next) => {
+                select(next);
+              }}
+            />
+            {(span || before) && (
+              <div className="devtools-panel inspector-box" tabIndex={-1}>
+                <div className="panel-bar">
+                  <h2>
+                    Step #{seq}: {(span ?? before)?.name}
+                  </h2>
+                  {can.review && span && !editing && (
+                    <Button
+                      variant="default"
+                      disabled={busy}
+                      onClick={() => {
+                        edit(true, span.seq);
+                      }}
+                    >
+                      <Icon name="devtools" /> Fork from {span.name}
+                    </Button>
+                  )}
+                </div>
+                {can.review && editing && span && (
+                  <ForkEditor
+                    key={span.id}
+                    run={run}
+                    span={span}
+                    busy={busy}
+                    setBusy={setBusy}
+                    close={() => edit(false)}
+                    refresh={refresh}
+                  />
+                )}
+                <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="investigation" className="mt-4 space-y-4">
+            {(parent ?? run).mode === "recorded" && (
+              <Experiments
+                root={parent ?? run}
+                branch={parent ? run.id : undefined}
+                busy={busy}
+                setBusy={setBusy}
+                refresh={refresh}
+                inspect={(next) => {
+                  select(next);
+                  setActiveTab("trace");
+                  document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+                }}
+              />
+            )}
+            <DepthBridge run={run} />
+          </TabsContent>
+
+          <TabsContent value="telemetry" className="mt-4 space-y-4">
+            <StepTelemetryChart
+              run={run}
+              parent={parent}
+              metric={route.search.metric ?? "latency"}
+              selectedSeq={seq}
+              onMetricChange={(next) =>
+                navigate.patchSearch(
+                  (prev) => ({ ...prev, metric: next === "latency" ? undefined : next }),
+                  { replace: true },
+                )
+              }
+              onSelectStep={(next) => {
+                select(next);
+                setActiveTab("trace");
+                document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+              }}
+            />
+            <DepthBridge run={run} />
+          </TabsContent>
+        </Tabs>
+      </div>
     </section>
   );
 }
@@ -561,32 +664,36 @@ function ForkEditor({
       <div className="write-lock-strip mono" role="note">
         <strong>Write Lock Active:</strong> Real write tools will NOT execute live during safe replay (0 real side effects unless you opt in under Advanced overrides).
       </div>
-      <label htmlFor="fork-mode">Intervention</label>
-      <select
-        id="fork-mode"
-        value={mode}
-        onChange={(e) => {
-          setMode(e.target.value as ForkMode);
-          setError("");
-          setAllow(false);
-        }}
-      >
-        <option value="output">Replace this call’s output</option>
-        <option value="model">Swap model (Claude / OpenAI / Gemini / Qwen)</option>
-        <option value="control">Replay unchanged (control)</option>
-        <option value="advanced">Advanced overrides</option>
-      </select>
+      <div className="space-y-1.5">
+        <Label htmlFor="fork-mode">Intervention</Label>
+        <select
+          id="fork-mode"
+          data-slot="select-native"
+          className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          value={mode}
+          onChange={(e) => {
+            setMode(e.target.value as ForkMode);
+            setError("");
+            setAllow(false);
+          }}
+        >
+          <option value="output">Replace this call’s output</option>
+          <option value="model">Swap model (Claude / OpenAI / Gemini / Qwen)</option>
+          <option value="control">Replay unchanged (control)</option>
+          <option value="advanced">Advanced overrides</option>
+        </select>
+      </div>
       {mode === "control" ? (
         <p className="minor">
           No overrides. A registered runner executes again from this step; results can vary.
         </p>
       ) : mode === "model" ? (
-        <>
-          <label htmlFor="fork-model">Replacement model</label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="fork-model">Replacement model</Label>
+          <Input
             id="fork-model"
             list="vitryc-models"
-            className="mono"
+            className="font-mono text-xs"
             value={swapModel}
             onChange={(e) => setSwapModel(e.target.value)}
           />
@@ -598,21 +705,23 @@ function ForkEditor({
             <option value="qwen3-32b" />
             <option value="meta-llama/Llama-3.3-70B-Instruct" />
           </datalist>
-        </>
+        </div>
       ) : (
-        <>
-          <label htmlFor="fork-overrides">
+        <div className="space-y-1.5">
+          <Label htmlFor="fork-overrides">
             {mode === "output" ? "Replacement output (JSON)" : "Override JSON"}
-          </label>
-          <textarea
+          </Label>
+          <JsonEditor
             id="fork-overrides"
-            rows={6}
-            className="mono"
-            spellCheck={false}
+            label={mode === "output" ? "Replacement output (JSON)" : "Override JSON"}
+            filename={mode === "output" ? `${span.name}.output.json` : "overrides.json"}
             value={mode === "output" ? output : advanced}
-            onChange={(e) => (mode === "output" ? setOutput : setAdvanced)(e.target.value)}
+            onChange={(next) => (mode === "output" ? setOutput : setAdvanced)(next)}
+            onError={setError}
+            disabled={busy}
+            placeholder='{"result": "build-99"}'
           />
-        </>
+        </div>
       )}
       {mode === "advanced" && (
         <label className="fork-opt-in">
@@ -622,12 +731,12 @@ function ForkEditor({
       )}
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="fork-buttons">
-        <button className="button primary" onClick={() => void submit()}>
+        <Button type="button" variant="default" disabled={busy} onClick={() => void submit()}>
           {busy ? "Forking…" : "Run Fork & Compare"}
-        </button>
-        <button className="button" onClick={close}>
+        </Button>
+        <Button type="button" variant="outline" onClick={close}>
           Cancel
-        </button>
+        </Button>
       </div>
     </fieldset>
   );

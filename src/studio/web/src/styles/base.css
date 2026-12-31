@@ -192,12 +192,43 @@
     border-radius: 0;
     margin: 0;
   }
-  button {
+  button,
+  [role="tab"],
+  [role="button"] {
     cursor: pointer;
+    user-select: none;
   }
   button:disabled {
     cursor: default;
     opacity: 0.5;
+  }
+  input:not([data-slot]):not([type="radio"], [type="file"], [type="range"]),
+  select:not([data-slot]),
+  textarea:not([data-slot]) {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-h);
+    padding: 0 10px;
+    background: var(--raise);
+    border: 1px solid var(--edge);
+  }
+  input:not([data-slot]):not([type="radio"], [type="file"], [type="range"]),
+  select:not([data-slot]) {
+    height: var(--control-h);
+  }
+  textarea:not([data-slot]) {
+    display: block;
+    padding: 7px 10px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  select:not([data-slot]) {
+    cursor: pointer;
+  }
+  select option,
+  select optgroup {
+    background: var(--raise);
+    color: var(--ink);
   }
 }
 ::selection {
@@ -370,34 +401,6 @@ time {
 .more .icon {
   width: 12px;
   height: 12px;
-}
-input:not([type="radio"], [type="file"], [type="range"]),
-select,
-textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--control-h);
-  padding: 0 10px;
-  background: var(--raise);
-  border: 1px solid var(--edge);
-}
-input:not([type="radio"], [type="file"], [type="range"]),
-select {
-  height: var(--control-h);
-}
-textarea {
-  display: block;
-  padding: 7px 10px;
-  resize: vertical;
-  line-height: 1.5;
-}
-select {
-  cursor: pointer;
-}
-select option,
-select optgroup {
-  background: var(--raise);
-  color: var(--ink);
 }
 ::placeholder {
   color: var(--dim);

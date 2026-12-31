@@ -1,22 +1,20 @@
 import {
   Check,
-  Clock,
   Copy,
   Crown,
   Mail,
-  MailPlus,
-  Minus,
   RefreshCw,
   Search,
+  Send,
   Shield,
   ShieldCheck,
   Trash2,
-  User,
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,31 +27,54 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
-import { useRoute, useStudioNavigate } from "../workspace/hooks";
 
 type OrgRole = "owner" | "admin" | "member";
 
-type OrgMember = {
+interface OrgMember {
   id: string;
   userId: string;
   name: string;
   email: string;
   role: string;
   createdAt: string;
-};
+}
 
-type OrgInvitation = {
+interface OrgInvitation {
   id: string;
   email: string;
   role: string;
   status: string;
   expiresAt: string;
   inviteUrl: string;
-};
+  emailSent?: boolean;
+}
 
-type OrgTeam = {
+interface OrgTeam {
   organizationId: string;
   organizationName: string;
   organizationSlug: string;
@@ -62,7 +83,7 @@ type OrgTeam = {
   canManageTeam: boolean;
   members: OrgMember[];
   invitations: OrgInvitation[];
-};
+}
 
 const ROLE_OPTIONS: Array<{
   id: OrgRole;
@@ -71,63 +92,84 @@ const ROLE_OPTIONS: Array<{
   icon: typeof Crown;
 }> = [
   {
-    id: "owner",
-    label: "Owner",
-    summary: "Full workspace, billing, SSO, API keys & member control.",
-    icon: Crown,
+    id: "member",
+    label: "Member",
+    summary: "Inspect traces, run 0-write forks & review cases",
+    icon: UserCheck,
   },
   {
     id: "admin",
     label: "Admin",
-    summary: "Invite teammates, issue API keys, configure CI & review runs.",
+    summary: "Manage members, invitations & API keys",
     icon: Shield,
   },
   {
-    id: "member",
-    label: "Member",
-    summary: "Inspect runs, run 0-write forks & add review notes.",
-    icon: User,
+    id: "owner",
+    label: "Owner",
+    summary: "Full control including billing, SSO & Owner roles",
+    icon: Crown,
   },
 ];
 
-const PERMISSION_MATRIX: Array<{
+const PERMISSIONS: Array<{
   capability: string;
   owner: boolean;
   admin: boolean;
   member: boolean;
-  viewer: boolean;
-  writer: boolean;
 }> = [
-  { capability: "Inspect runs, spans & cases", owner: true, admin: true, member: true, viewer: true, writer: false },
-  { capability: "Add review notes & dispositions", owner: true, admin: true, member: true, viewer: false, writer: false },
-  { capability: "Run 0-write forks & Auto-Localize", owner: true, admin: true, member: true, viewer: false, writer: false },
-  { capability: "Ingest SDK captures & CI checks", owner: true, admin: true, member: true, viewer: false, writer: true },
-  { capability: "Issue & revoke vitryc_ API keys", owner: true, admin: true, member: false, viewer: false, writer: false },
-  { capability: "Configure Database & GitHub App", owner: true, admin: true, member: false, viewer: false, writer: false },
-  { capability: "Invite members & assign roles", owner: true, admin: true, member: false, viewer: false, writer: false },
-  { capability: "Owner roles, SSO & billing", owner: true, admin: false, member: false, viewer: false, writer: false },
+  { capability: "Inspect runs, spans & cases", owner: true, admin: true, member: true },
+  { capability: "Run 0-write forks & Auto-Localize", owner: true, admin: true, member: true },
+  { capability: "Invite & remove members", owner: true, admin: true, member: false },
+  { capability: "Create & revoke API keys", owner: true, admin: true, member: false },
+  { capability: "Promote/demote Owners & billing", owner: true, admin: false, member: false },
 ];
+
+function initialsOf(name: string, email: string): string {
+  const src = (name || email || "VT").trim();
+  const parts = src.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return src.slice(0, 2).toUpperCase();
+}
+
+function formatExpiry(raw: string): string {
+  if (!raw) return "48h";
+  const ts = Date.parse(raw);
+  if (Number.isNaN(ts)) return raw;
+  const hrs = Math.round((ts - Date.now()) / 3_600_000);
+  if (hrs <= 0) return "Expired";
+  if (hrs < 48) return `${hrs}h left`;
+  return `${Math.round(hrs / 24)}d left`;
+}
+
+function buildInviteMailto(orgName: string, invite: OrgInvitation): string {
+  const subject = encodeURIComponent(`Join ${orgName} on Vitryc Studio`);
+  const body = encodeURIComponent(
+    `You've been invited to join ${orgName} on Vitryc Cloud Studio as ${invite.role}.\n\nAccept invitation:\n${invite.inviteUrl}\n`,
+  );
+  return `mailto:${encodeURIComponent(invite.email)}?subject=${subject}&body=${body}`;
+}
 
 async function teamGql<T>(
   query: string,
   variables?: Record<string, unknown>,
-): Promise<T | null> {
+): Promise<T> {
   const res = await fetch("/api/auth/graphql", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
     credentials: "same-origin",
-    cache: "no-store",
-    body: JSON.stringify({ query, variables }),
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(variables ? { query, variables } : { query }),
   });
-  if (!res.ok) return null;
-  const json = (await res.json()) as {
+  const json = (await res.json().catch(() => ({}))) as {
     data?: T;
-    errors?: Array<{ message: string }>;
+    errors?: Array<{ message?: string }>;
   };
   if (json.errors?.length) {
-    throw new Error(json.errors[0]?.message ?? "GraphQL error");
+    throw new Error(json.errors[0]?.message || "Team request failed.");
   }
-  return json.data ?? null;
+  if (!json.data) throw new Error("Empty GraphQL response.");
+  return json.data;
 }
 
 const TEAM_QUERY = `query Team($org: String) {
@@ -143,170 +185,65 @@ const TEAM_QUERY = `query Team($org: String) {
   }
 }`;
 
-function initialsFor(name: string, email: string): string {
-  const raw = (name || email || "VT").trim();
-  const parts = raw.split(/[\s@._-]+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
-  }
-  return raw.slice(0, 2).toUpperCase();
-}
-
-function formatExpiry(iso: string): string {
-  if (!iso) return "Pending";
-  const ms = Date.parse(iso) - Date.now();
-  if (Number.isNaN(ms)) return "Pending";
-  if (ms <= 0) return "Expired";
-  const hours = Math.round(ms / 3_600_000);
-  return hours < 24 ? `${Math.max(1, hours)}h left` : `${Math.round(hours / 24)}d left`;
-}
-
-function buildInviteMailto(inv: OrgInvitation, orgName: string): string {
-  const subject = encodeURIComponent(`Join ${orgName} on Vitryc Studio`);
-  const body = encodeURIComponent(
-    `You're invited to join ${orgName} on Vitryc Studio (${inv.role}):\n\n${inv.inviteUrl}\n`,
-  );
-  return `mailto:${encodeURIComponent(inv.email)}?subject=${subject}&body=${body}`;
-}
-
-function PermissionsDialog({
-  open,
-  onOpenChange,
-  activeRole,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  activeRole: string;
-}) {
-  const normalized = activeRole.toLowerCase();
-  const cols: Array<{ key: "owner" | "admin" | "member" | "viewer" | "writer"; label: string }> = [
-    { key: "owner", label: "Owner" },
-    { key: "admin", label: "Admin" },
-    { key: "member", label: "Member" },
-    { key: "viewer", label: "Viewer" },
-    { key: "writer", label: "Writer" },
-  ];
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl border-border bg-card">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck size={16} className="text-primary" aria-hidden="true" />
-            Roles &amp; Permissions
-          </DialogTitle>
-          <DialogDescription>
-            Org roles govern teammates. Viewer &amp; Writer apply to scoped{" "}
-            <code>vitryc_</code> API keys.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="overflow-x-auto border border-border">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-muted">
-                <th className="px-3 py-2 font-mono font-semibold">Capability</th>
-                {cols.map((col) => {
-                  const isMine =
-                    normalized === col.key ||
-                    (normalized === "reviewer" && col.key === "member");
-                  return (
-                    <th
-                      key={col.key}
-                      className={`px-2.5 py-2 text-center font-mono font-semibold ${
-                        isMine
-                          ? "border-t-2 border-t-primary bg-primary/10 text-primary"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {col.label}
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border bg-card">
-              {PERMISSION_MATRIX.map((row) => (
-                <tr key={row.capability}>
-                  <td className="px-3 py-2 font-medium text-foreground">
-                    {row.capability}
-                  </td>
-                  {cols.map((col) => {
-                    const isMine =
-                      normalized === col.key ||
-                      (normalized === "reviewer" && col.key === "member");
-                    return (
-                      <td
-                        key={col.key}
-                        className={`px-2.5 py-2 text-center ${
-                          isMine ? "bg-primary/5" : ""
-                        }`}
-                      >
-                        {row[col.key] ? (
-                          <Check size={14} className="mx-auto text-primary" aria-label="Allowed" />
-                        ) : (
-                          <Minus size={13} className="mx-auto text-muted-foreground/40" aria-label="Not allowed" />
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function TeamManagementPanel({
   onAvailability,
 }: {
   onAvailability?: (available: boolean) => void;
-}) {
+} = {}) {
   const { project, notify } = useWorkspace();
-  const route = useRoute();
-  const navigate = useStudioNavigate();
-  const pendingInviteId = route.search.invite;
-
   const [team, setTeam] = useState<OrgTeam | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrgRole>("all");
+  const [copiedId, setCopiedId] = useState("");
 
+  // Modals (all built on official shadcn Dialog)
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [permsOpen, setPermsOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrgRole>("member");
   const [createdInvite, setCreatedInvite] = useState<OrgInvitation | null>(null);
   const [removeTarget, setRemoveTarget] = useState<OrgMember | null>(null);
 
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const pendingInviteFromUrl = (() => {
+    const hash = window.location.hash;
+    const qIndex = hash.indexOf("?");
+    if (qIndex === -1) return "";
+    return new URLSearchParams(hash.slice(qIndex + 1)).get("invite") || "";
+  })();
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
-      const data = await teamGql<{ organizationTeam: OrgTeam | null }>(TEAM_QUERY, {
-        org: project.id === "default" ? null : project.id,
-      });
-      const resolved = data?.organizationTeam ?? null;
-      setTeam(resolved);
-      onAvailability?.(resolved !== null);
-    } catch {
+      const data = await teamGql<{ organizationTeam: OrgTeam | null }>(
+        TEAM_QUERY,
+        { org: project.id },
+      );
+      setTeam(data.organizationTeam);
+      onAvailability?.(Boolean(data.organizationTeam));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load team.");
       onAvailability?.(false);
+    } finally {
+      setLoading(false);
     }
-  }, [project.id, onAvailability]);
+  }, [onAvailability, project.id]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void load();
+  }, [load]);
 
   const ownerCount = useMemo(
     () => (team?.members ?? []).filter((m) => m.role === "owner").length,
     [team],
   );
-
+  const pendingInvites = useMemo(
+    () => (team?.invitations ?? []).filter((i) => i.status === "pending"),
+    [team],
+  );
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (team?.members ?? []).filter((m) => {
@@ -320,48 +257,52 @@ export function TeamManagementPanel({
     });
   }, [team, search, roleFilter]);
 
-  if (!team && !pendingInviteId) return null;
+  const isOwner = team?.currentUserRole === "owner";
+  const canManage = Boolean(team?.canManageTeam);
 
-  async function copyText(id: string, text: string) {
+  async function copyLink(invite: OrgInvitation) {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId(null), 1800);
+      await navigator.clipboard.writeText(invite.inviteUrl);
+      setCopiedId(invite.id);
+      notify(`Invite link copied for ${invite.email}.`);
+      window.setTimeout(() => setCopiedId(""), 2500);
     } catch {
-      // Ignore clipboard failures
+      notify("Copy failed — select and copy the link manually.");
     }
   }
 
-  async function handleInvite(event: FormEvent) {
-    event.preventDefault();
-    if (!inviteEmail.trim() || busy || !team) return;
+  async function handleInvite(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = inviteEmail.trim().toLowerCase();
+    if (!clean) return;
     setBusy(true);
     setError("");
     try {
       const data = await teamGql<{ inviteOrganizationMember: OrgInvitation }>(
         `mutation Invite($email: String!, $role: String, $org: String) {
           inviteOrganizationMember(email: $email, role: $role, organization: $org) {
-            id email role status expiresAt inviteUrl
+            id email role status expiresAt inviteUrl emailSent
           }
         }`,
-        { email: inviteEmail.trim(), role: inviteRole, org: team.organizationId },
+        { email: clean, role: inviteRole, org: team?.organizationId ?? project.id },
       );
-      const inv = data?.inviteOrganizationMember;
-      if (inv) {
-        setCreatedInvite(inv);
-        setInviteEmail("");
-        notify(`Invite created for ${inv.email}.`);
-        await refresh();
-      }
+      setCreatedInvite(data.inviteOrganizationMember);
+      setInviteEmail("");
+      notify(
+        data.inviteOrganizationMember.emailSent
+          ? `Branded invite email sent to ${clean}.`
+          : `Invitation link ready for ${clean}.`,
+      );
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not invite teammate.");
+      setError(err instanceof Error ? err.message : "Failed to invite member.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleRoleChange(memberId: string, nextRole: string) {
-    if (busy || !team) return;
+  async function handleRoleChange(member: OrgMember, role: OrgRole) {
+    if (member.role === role) return;
     setBusy(true);
     setError("");
     try {
@@ -369,20 +310,19 @@ export function TeamManagementPanel({
         `mutation UpdateRole($memberId: ID!, $role: String!, $org: String) {
           updateOrganizationMemberRole(memberId: $memberId, role: $role, organization: $org)
         }`,
-        { memberId, role: nextRole, org: team.organizationId },
+        { memberId: member.id, role, org: team?.organizationId ?? project.id },
       );
-      notify(`Role updated to ${nextRole}.`);
-      await refresh();
+      notify(`${member.name} is now ${role}.`);
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update role.");
+      setError(err instanceof Error ? err.message : "Failed to update role.");
     } finally {
       setBusy(false);
     }
   }
 
   async function confirmRemoveMember() {
-    if (!removeTarget || busy || !team) return;
-    const target = removeTarget;
+    if (!removeTarget) return;
     setBusy(true);
     setError("");
     try {
@@ -390,20 +330,19 @@ export function TeamManagementPanel({
         `mutation RemoveMember($target: String!, $org: String) {
           removeOrganizationMember(memberIdOrEmail: $target, organization: $org)
         }`,
-        { target: target.id, org: team.organizationId },
+        { target: removeTarget.id, org: team?.organizationId ?? project.id },
       );
+      notify(`Removed ${removeTarget.name}.`);
       setRemoveTarget(null);
-      notify(`Removed ${target.email}.`);
-      await refresh();
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove member.");
+      setError(err instanceof Error ? err.message : "Failed to remove member.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleCancelInvite(invitationId: string) {
-    if (busy) return;
+  async function handleCancelInvite(inv: OrgInvitation) {
     setBusy(true);
     setError("");
     try {
@@ -411,45 +350,46 @@ export function TeamManagementPanel({
         `mutation CancelInvite($id: ID!) {
           cancelOrganizationInvitation(invitationId: $id)
         }`,
-        { id: invitationId },
+        { id: inv.id },
       );
-      notify("Invite revoked.");
-      await refresh();
+      notify(`Revoked invite for ${inv.email}.`);
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not revoke invite.");
+      setError(err instanceof Error ? err.message : "Failed to revoke invite.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleResendInvite(invitationId: string) {
-    if (busy || !team) return;
+  async function handleResendInvite(inv: OrgInvitation) {
     setBusy(true);
     setError("");
     try {
       const data = await teamGql<{ resendOrganizationInvitation: OrgInvitation }>(
         `mutation Resend($id: ID!, $org: String) {
           resendOrganizationInvitation(invitationId: $id, organization: $org) {
-            id email role status expiresAt inviteUrl
+            id email role status expiresAt inviteUrl emailSent
           }
         }`,
-        { id: invitationId, org: team.organizationId },
+        { id: inv.id, org: team?.organizationId ?? project.id },
       );
-      const fresh = data?.resendOrganizationInvitation;
-      if (fresh) {
-        await copyText(fresh.id, fresh.inviteUrl);
-        notify(`Refreshed & copied invite link for ${fresh.email}.`);
-      }
-      await refresh();
+      const fresh = data.resendOrganizationInvitation;
+      setCreatedInvite(fresh);
+      setInviteOpen(true);
+      notify(
+        fresh.emailSent
+          ? `Resent branded email to ${fresh.email}.`
+          : `Refreshed invite link for ${fresh.email}.`,
+      );
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend invite.");
+      setError(err instanceof Error ? err.message : "Failed to resend invite.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleAcceptInvite() {
-    if (!pendingInviteId || busy) return;
+  async function handleAcceptInvite(invitationId: string) {
     setBusy(true);
     setError("");
     try {
@@ -457,313 +397,317 @@ export function TeamManagementPanel({
         `mutation AcceptInvite($id: ID!) {
           acceptOrganizationInvitation(invitationId: $id)
         }`,
-        { id: pendingInviteId },
+        { id: invitationId },
       );
-      notify("Joined workspace.");
-      navigate.patchSearch((prev) => ({ ...prev, invite: undefined }), { replace: true });
-      await refresh();
+      notify("Joined organization.");
+      await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not accept invite.");
+      setError(err instanceof Error ? err.message : "Failed to accept invite.");
     } finally {
       setBusy(false);
     }
   }
 
-  const isOwner = team?.currentUserRole === "owner";
-  const canManage = Boolean(team?.canManageTeam);
+  function openInviteModal() {
+    setCreatedInvite(null);
+    setError("");
+    setInviteEmail("");
+    setInviteRole("member");
+    setInviteOpen(true);
+  }
 
   return (
     <>
-      <section className="panel" aria-label="Organization team management">
+      <section className="panel" aria-label="Organization team and access">
         <header>
           <div>
             <h2>
-              <Users size={15} aria-hidden="true" /> Organization Team
-              {team ? ` · ${team.organizationName}` : ""}
+              <Users size={15} aria-hidden="true" />{" "}
+              {team ? `${team.organizationName} · Team` : "Organization Team"}
             </h2>
             <p className="minor">
               {team
-                ? `${team.members.length} member${team.members.length === 1 ? "" : "s"} · ${team.invitations.length} pending · Your role: ${team.currentUserRole}`
-                : "Manage teammates and workspace roles."}
+                ? `${team.members.length} ${team.members.length === 1 ? "member" : "members"} · ${pendingInvites.length} pending · Your role: ${team.currentUserRole}`
+                : "Manage teammates, roles, and invitations."}
             </p>
           </div>
-          {team && (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPermissionsOpen(true)}
+            >
+              <ShieldCheck size={14} aria-hidden="true" />
+              Permissions
+            </Button>
+            {canManage && (
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setPermsOpen(true)}
+                variant="default"
+                disabled={busy}
+                onClick={openInviteModal}
               >
-                <ShieldCheck size={14} aria-hidden="true" /> Permissions
+                <UserPlus size={14} aria-hidden="true" />
+                Invite member
               </Button>
-              {canManage && (
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  onClick={() => {
-                    setCreatedInvite(null);
-                    setError("");
-                    setInviteRole("member");
-                    setInviteOpen(true);
-                  }}
-                >
-                  <UserPlus size={14} aria-hidden="true" /> Invite member
-                </Button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         <div className="space-y-4 p-5">
-          {pendingInviteId && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-border border-l-4 border-l-primary bg-background px-4 py-3">
-              <p className="text-sm font-medium text-foreground">
-                You have a pending invitation to join this workspace.
-              </p>
+          {pendingInviteFromUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-primary/40 border-l-4 border-l-primary bg-primary/5 px-4 py-3 text-sm">
+              <div className="flex items-center gap-2.5">
+                <Mail size={15} className="shrink-0 text-primary" aria-hidden="true" />
+                <span>You have a pending workspace invitation.</span>
+              </div>
               <Button
+                type="button"
                 variant="default"
-                size="sm"
                 disabled={busy}
-                onClick={() => void handleAcceptInvite()}
+                onClick={() => void handleAcceptInvite(pendingInviteFromUrl)}
               >
-                <UserCheck size={14} aria-hidden="true" /> Accept
+                Accept invitation
               </Button>
             </div>
           )}
 
           {error && <Notice tone="bad">{error}</Notice>}
 
-          {team && (
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading team…</p>
+          ) : !team ? (
+            <p className="text-sm text-muted-foreground">
+              Sign in with a Cloud Studio account to manage team access.
+            </p>
+          ) : (
             <>
-              {/* Compact toolbar: search + inline role filter pills */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="relative min-w-[200px] flex-1 max-w-xs">
-                  <Search
-                    size={13}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
+              {/* Official shadcn InputGroup search + shadcn Tabs role filter */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <InputGroup className="max-w-xs bg-background">
+                  <InputGroupAddon>
+                    <Search className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  </InputGroupAddon>
+                  <InputGroupInput
                     type="search"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Filter members…"
                     aria-label="Filter team members"
-                    className="h-9 pl-8 text-xs"
                   />
-                </div>
-                <div className="inline-flex h-9 items-stretch border border-border bg-background p-0.5 font-mono text-[11px]">
-                  {(["all", "owner", "admin", "member"] as const).map((key) => {
-                    const active = roleFilter === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setRoleFilter(key)}
-                        className={`inline-flex items-center px-3 capitalize transition-colors ${
-                          active
-                            ? "bg-primary font-semibold text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {key}
-                      </button>
-                    );
-                  })}
-                </div>
+                </InputGroup>
+
+                <Tabs
+                  value={roleFilter}
+                  onValueChange={(v) => setRoleFilter(v as "all" | OrgRole)}
+                >
+                  <TabsList className="border-b-0">
+                    <TabsTrigger value="all">All</TabsTrigger>
+                    <TabsTrigger value="owner">Owner</TabsTrigger>
+                    <TabsTrigger value="admin">Admin</TabsTrigger>
+                    <TabsTrigger value="member">Member</TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </div>
 
-              {/* Clean Members Table */}
-              <div className="overflow-x-auto border border-border">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-border bg-muted">
-                      <th className="px-3.5 py-2 font-mono font-semibold">Member</th>
-                      <th className="px-3.5 py-2 font-mono font-semibold">Role</th>
-                      <th className="px-3.5 py-2 text-right font-mono font-semibold">
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border bg-card">
+              {/* Official shadcn Table for Members */}
+              <div className="border border-border bg-card">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/60 hover:bg-muted/60">
+                      <TableHead className="font-mono text-xs">Member</TableHead>
+                      <TableHead className="font-mono text-xs">Role</TableHead>
+                      <TableHead className="text-right font-mono text-xs">
+                        {canManage ? "Actions" : "Access"}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredMembers.length === 0 ? (
-                      <tr>
-                        <td
+                      <TableRow>
+                        <TableCell
                           colSpan={3}
-                          className="px-4 py-6 text-center font-mono text-xs text-muted-foreground"
+                          className="py-6 text-center text-xs text-muted-foreground"
                         >
-                          No matching members.
-                        </td>
-                      </tr>
+                          No members match &ldquo;{search || roleFilter}&rdquo;.
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       filteredMembers.map((m) => {
-                        const isSelf = Boolean(
-                          team.currentUserId && m.userId === team.currentUserId,
-                        );
-                        const isSoleOwner = m.role === "owner" && ownerCount <= 1;
-                        const canEditRole =
+                        const isSelf =
+                          Boolean(team.currentUserId) &&
+                          m.userId === team.currentUserId;
+                        const isLastOwner = m.role === "owner" && ownerCount <= 1;
+                        const canEditThisMember =
                           canManage &&
-                          !isSoleOwner &&
-                          (isOwner || m.role !== "owner");
-                        const canRemove =
+                          (isOwner || m.role !== "owner") &&
+                          !isLastOwner;
+                        const canRemoveThisMember =
                           canManage &&
-                          !isSoleOwner &&
-                          team.members.length > 1 &&
-                          (isOwner || m.role !== "owner");
+                          !isSelf &&
+                          (isOwner || m.role !== "owner") &&
+                          !isLastOwner;
+
                         return (
-                          <tr key={m.id}>
-                            <td className="px-3.5 py-2.5">
+                          <TableRow key={m.id}>
+                            <TableCell>
                               <div className="flex items-center gap-2.5">
-                                <Avatar className="size-7 rounded-none border border-border">
+                                <Avatar className="size-8 rounded-none border border-border">
                                   <AvatarFallback
-                                    className={`rounded-none font-mono text-[10px] font-bold ${
+                                    className={`rounded-none font-mono text-[11px] font-bold ${
                                       m.role === "owner"
                                         ? "bg-primary text-primary-foreground"
                                         : "bg-muted text-foreground"
                                     }`}
                                   >
-                                    {initialsFor(m.name, m.email)}
+                                    {initialsOf(m.name, m.email)}
                                   </AvatarFallback>
                                 </Avatar>
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="truncate font-medium text-foreground">
-                                      {m.name}
-                                    </span>
+                                  <p className="flex items-center gap-1.5 truncate font-medium text-foreground">
+                                    <span>{m.name}</span>
                                     {isSelf && (
-                                      <span className="bg-primary/15 px-1 py-0.5 font-mono text-[9px] font-semibold text-primary uppercase">
-                                        You
-                                      </span>
+                                      <UiBadge variant="default">You</UiBadge>
                                     )}
-                                  </div>
+                                  </p>
                                   <p className="truncate font-mono text-[11px] text-muted-foreground">
                                     {m.email}
                                   </p>
                                 </div>
                               </div>
-                            </td>
-                            <td className="px-3.5 py-2.5">
-                              <select
-                                aria-label={`Role for ${m.email}`}
-                                value={m.role}
-                                disabled={busy || !canEditRole}
-                                title={
-                                  isSoleOwner
-                                    ? "Promote another Owner before changing this role"
-                                    : !canManage
-                                      ? "Only Owners and Admins can change roles"
-                                      : `Role for ${m.name}`
-                                }
-                                onChange={(e) =>
-                                  void handleRoleChange(m.id, e.target.value)
-                                }
-                                className="h-9 border border-input bg-background px-2 font-mono text-xs disabled:opacity-60"
-                              >
-                                <option value="owner" disabled={!isOwner}>
-                                  owner
-                                </option>
-                                <option value="admin">admin</option>
-                                <option value="member">member</option>
-                              </select>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-right">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                disabled={busy || !canRemove}
-                                title={
-                                  isSoleOwner
-                                    ? "Cannot remove the last Owner"
-                                    : `Remove ${m.email}`
-                                }
-                                onClick={() => setRemoveTarget(m)}
-                              >
-                                <Trash2 size={12} aria-hidden="true" /> Remove
-                              </Button>
-                            </td>
-                          </tr>
+                            </TableCell>
+                            <TableCell>
+                              {canEditThisMember ? (
+                                <Select
+                                  value={m.role}
+                                  disabled={busy}
+                                  onValueChange={(val) =>
+                                    void handleRoleChange(m, val as OrgRole)
+                                  }
+                                >
+                                  <SelectTrigger
+                                    aria-label={`Role for ${m.name}`}
+                                    className="w-32 font-mono text-xs"
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {isOwner && (
+                                      <SelectItem value="owner">Owner</SelectItem>
+                                    )}
+                                    <SelectItem value="admin">Admin</SelectItem>
+                                    <SelectItem value="member">Member</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <UiBadge
+                                  variant={
+                                    m.role === "owner" ? "clear" : "default"
+                                  }
+                                >
+                                  {m.role}
+                                </UiBadge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {canRemoveThisMember ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={busy}
+                                  onClick={() => setRemoveTarget(m)}
+                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                >
+                                  <Trash2 size={13} aria-hidden="true" />
+                                  Remove
+                                </Button>
+                              ) : (
+                                <span className="font-mono text-[11px] text-muted-foreground">
+                                  {isLastOwner ? "Primary owner" : "—"}
+                                </span>
+                              )}
+                            </TableCell>
+                          </TableRow>
                         );
                       })
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
 
-              {/* Pending Invitations (rendered only when present) */}
-              {team.invitations.length > 0 && (
+              {/* Pending Invitations — Official shadcn Table */}
+              {pendingInvites.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <p className="mono-label">
-                    PENDING INVITES ({team.invitations.length})
-                  </p>
-                  <div className="overflow-x-auto border border-border">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <tbody className="divide-y divide-border bg-card">
-                        {team.invitations.map((inv) => (
-                          <tr key={inv.id}>
-                            <td className="px-3.5 py-2.5 font-mono text-foreground">
-                              {inv.email}
-                            </td>
-                            <td className="px-3.5 py-2.5">
-                              <UiBadge variant="default">{inv.role}</UiBadge>
-                            </td>
-                            <td className="hidden px-3.5 py-2.5 font-mono text-[11px] text-muted-foreground sm:table-cell">
-                              <span className="inline-flex items-center gap-1">
-                                <Clock size={11} aria-hidden="true" />
-                                {formatExpiry(inv.expiresAt)}
-                              </span>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-right">
-                              <div className="inline-flex items-center gap-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                      Pending invitations ({pendingInvites.length})
+                    </span>
+                  </div>
+                  <div className="border border-border bg-card">
+                    <Table>
+                      <TableBody>
+                        {pendingInvites.map((inv) => (
+                          <TableRow key={inv.id}>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-medium text-foreground">
+                                  {inv.email}
+                                </span>
+                                <UiBadge variant="default">{inv.role}</UiBadge>
+                                <span className="font-mono text-[11px] text-muted-foreground">
+                                  {formatExpiry(inv.expiresAt)}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  size="xs"
-                                  onClick={() => void copyText(inv.id, inv.inviteUrl)}
+                                  onClick={() => void copyLink(inv)}
                                 >
                                   {copiedId === inv.id ? (
-                                    <Check size={11} aria-hidden="true" />
+                                    <Check
+                                      size={13}
+                                      className="text-primary"
+                                      aria-hidden="true"
+                                    />
                                   ) : (
-                                    <Copy size={11} aria-hidden="true" />
+                                    <Copy size={13} aria-hidden="true" />
                                   )}
                                   {copiedId === inv.id ? "Copied" : "Copy"}
-                                </Button>
-                                <Button asChild variant="outline" size="xs">
-                                  <a href={buildInviteMailto(inv, team.organizationName)}>
-                                    <Mail size={11} aria-hidden="true" /> Email
-                                  </a>
                                 </Button>
                                 {canManage && (
                                   <>
                                     <Button
                                       type="button"
-                                      variant="ghost"
-                                      size="xs"
+                                      variant="outline"
                                       disabled={busy}
-                                      onClick={() => void handleResendInvite(inv.id)}
-                                      title="Refresh invite link"
+                                      onClick={() => void handleResendInvite(inv)}
+                                      title="Resend branded invitation email"
                                     >
-                                      <RefreshCw size={11} aria-hidden="true" />
+                                      <RefreshCw size={13} aria-hidden="true" />
+                                      Resend
                                     </Button>
                                     <Button
                                       type="button"
                                       variant="ghost"
-                                      size="xs"
+                                      size="icon"
                                       disabled={busy}
-                                      onClick={() => void handleCancelInvite(inv.id)}
+                                      onClick={() => void handleCancelInvite(inv)}
+                                      aria-label={`Revoke invite for ${inv.email}`}
+                                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                     >
-                                      Revoke
+                                      <X size={14} aria-hidden="true" />
                                     </Button>
                                   </>
                                 )}
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
               )}
@@ -772,76 +716,133 @@ export function TeamManagementPanel({
         </div>
       </section>
 
-      {/* Permissions Matrix Modal */}
-      <PermissionsDialog
-        open={permsOpen}
-        onOpenChange={setPermsOpen}
-        activeRole={team?.currentUserRole ?? project.role}
-      />
+      {/* Permissions Matrix Modal — Official shadcn Dialog + Table */}
+      <Dialog open={permissionsOpen} onOpenChange={setPermissionsOpen}>
+        <DialogContent className="max-w-lg border-border bg-card">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck size={16} className="text-primary" aria-hidden="true" />
+              Roles &amp; permissions
+            </DialogTitle>
+            <DialogDescription>
+              Better Auth workspace RBAC. At least one Owner always remains protected.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="border border-border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableHead className="font-mono text-xs">Capability</TableHead>
+                  <TableHead className="text-center font-mono text-xs">Owner</TableHead>
+                  <TableHead className="text-center font-mono text-xs">Admin</TableHead>
+                  <TableHead className="text-center font-mono text-xs">Member</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {PERMISSIONS.map((row) => (
+                  <TableRow key={row.capability}>
+                    <TableCell className="text-xs font-medium text-foreground">
+                      {row.capability}
+                    </TableCell>
+                    {([row.owner, row.admin, row.member] as const).map(
+                      (allowed, idx) => (
+                        <TableCell key={idx} className="text-center">
+                          {allowed ? (
+                            <Check
+                              size={14}
+                              className="mx-auto text-primary"
+                              aria-label="Allowed"
+                            />
+                          ) : (
+                            <span
+                              className="text-muted-foreground/40"
+                              aria-label="Not allowed"
+                            >
+                              —
+                            </span>
+                          )}
+                        </TableCell>
+                      ),
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </DialogContent>
+      </Dialog>
 
-      {/* Concise Invite Modal */}
+      {/* Invite Member Modal — Official shadcn Dialog + InputGroup (zero overflow!) */}
       <Dialog
         open={inviteOpen}
         onOpenChange={(open) => {
           setInviteOpen(open);
-          if (!open) {
-            setCreatedInvite(null);
-            setError("");
-          }
+          if (!open) setCreatedInvite(null);
         }}
       >
-        <DialogContent className="max-w-md border-border bg-card">
+        <DialogContent className="max-w-md min-w-0 overflow-hidden border-border bg-card">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MailPlus size={15} className="text-primary" aria-hidden="true" />
-              Invite to {team?.organizationName ?? "workspace"}
+              <UserPlus size={16} className="text-primary" aria-hidden="true" />
+              Invite to {team?.organizationName ?? "Workspace"}
             </DialogTitle>
             <DialogDescription>
-              Pick a role and generate a direct invite link.
+              Pick a role and send a branded Vitryc invitation email.
             </DialogDescription>
           </DialogHeader>
 
           {createdInvite ? (
-            <div className="space-y-4">
-              <div className="border border-border border-l-4 border-l-primary bg-background p-3.5">
-                <p className="font-mono text-[10px] font-semibold text-primary uppercase">
-                  INVITATION READY · {createdInvite.role}
+            <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-2.5 border border-primary/40 border-l-4 border-l-primary bg-primary/5 p-3.5">
+                <p className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-primary uppercase">
+                  <Send size={12} aria-hidden="true" />
+                  {createdInvite.emailSent
+                    ? `Email sent · ${createdInvite.role}`
+                    : `Invitation ready · ${createdInvite.role}`}
                 </p>
-                <p className="mt-1 text-xs text-foreground">
-                  Send to <code>{createdInvite.email}</code>
+                <p className="truncate text-xs text-foreground">
+                  {createdInvite.emailSent ? "Delivered via Resend to " : "Share link with "}
+                  <code className="font-mono font-semibold">{createdInvite.email}</code>
                 </p>
-                <div className="mt-2.5 flex items-center gap-2 border border-border bg-card px-2.5 py-1.5 font-mono text-[11px]">
-                  <span className="min-w-0 flex-1 truncate">
-                    {createdInvite.inviteUrl}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() =>
-                      void copyText("modal-invite", createdInvite.inviteUrl)
-                    }
-                  >
-                    {copiedId === "modal-invite" ? "Copied" : "Copy"}
-                  </Button>
-                </div>
+                <InputGroup className="bg-background">
+                  <InputGroupInput
+                    readOnly
+                    value={createdInvite.inviteUrl}
+                    aria-label="Shareable invite link"
+                    className="font-mono text-xs"
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void copyLink(createdInvite)}
+                    >
+                      {copiedId === createdInvite.id ? (
+                        <Check size={13} className="text-primary" aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} aria-hidden="true" />
+                      )}
+                      {copiedId === createdInvite.id ? "Copied" : "Copy"}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </div>
-              <DialogFooter className="gap-2 sm:justify-between">
-                <Button asChild variant="outline" size="sm">
+              <DialogFooter className="flex-wrap justify-between gap-2 sm:justify-between">
+                <Button asChild variant="outline">
                   <a
                     href={buildInviteMailto(
-                      createdInvite,
                       team?.organizationName ?? "Vitryc",
+                      createdInvite,
                     )}
                   >
-                    <Mail size={13} aria-hidden="true" /> Email
+                    <Mail size={13} aria-hidden="true" /> Open mail app
                   </a>
                 </Button>
                 <div className="flex gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => setCreatedInvite(null)}
                   >
                     Add another
@@ -849,8 +850,10 @@ export function TeamManagementPanel({
                   <Button
                     type="button"
                     variant="default"
-                    size="sm"
-                    onClick={() => setInviteOpen(false)}
+                    onClick={() => {
+                      setCreatedInvite(null);
+                      setInviteOpen(false);
+                    }}
                   >
                     Done
                   </Button>
@@ -858,47 +861,49 @@ export function TeamManagementPanel({
               </DialogFooter>
             </div>
           ) : (
-            <form onSubmit={(e) => void handleInvite(e)} className="space-y-4">
+            <form onSubmit={(e) => void handleInvite(e)} className="min-w-0 space-y-4">
               {error && <Notice tone="bad">{error}</Notice>}
-              <label className="block space-y-1.5 text-xs font-medium text-foreground">
-                <span>Email</span>
+              <div className="space-y-1.5">
+                <Label htmlFor="invite-email">Email</Label>
                 <Input
                   id="invite-email"
                   type="email"
                   required
-                  autoFocus
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="teammate@company.com"
                 />
-              </label>
+              </div>
 
-              <fieldset className="space-y-1.5">
-                <legend className="text-xs font-medium text-foreground">
-                  Role
-                </legend>
+              <div className="space-y-1.5">
+                <Label htmlFor="invite-role-select">Role</Label>
                 <div className="grid gap-1.5">
                   {ROLE_OPTIONS.map((opt) => {
                     const selected = inviteRole === opt.id;
                     const disabled = opt.id === "owner" && !isOwner;
                     const IconComp = opt.icon;
                     return (
-                      <button
+                      <Button
                         key={opt.id}
                         id={`invite-role-${opt.id}`}
                         type="button"
+                        variant={selected ? "outline" : "ghost"}
                         disabled={disabled}
                         onClick={() => setInviteRole(opt.id)}
-                        className={`flex w-full items-center gap-2.5 border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        className={`h-auto w-full justify-start gap-2.5 border px-3 py-2.5 text-left font-normal ${
                           selected
-                            ? "border-primary border-l-4 border-l-primary bg-primary/5"
+                            ? "border-primary border-l-4 border-l-primary bg-primary/5 hover:bg-primary/10"
                             : "border-border bg-background hover:border-foreground"
                         }`}
                       >
                         <IconComp
                           size={14}
                           aria-hidden="true"
-                          className={selected ? "shrink-0 text-primary" : "shrink-0 text-muted-foreground"}
+                          className={
+                            selected
+                              ? "shrink-0 text-primary"
+                              : "shrink-0 text-muted-foreground"
+                          }
                         />
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold text-foreground">
@@ -908,17 +913,16 @@ export function TeamManagementPanel({
                             {disabled ? "Owner only" : opt.summary}
                           </p>
                         </div>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
-              </fieldset>
+              </div>
 
               <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => setInviteOpen(false)}
                 >
                   Cancel
@@ -927,10 +931,9 @@ export function TeamManagementPanel({
                   id="invite-submit"
                   type="submit"
                   variant="default"
-                  size="sm"
                   disabled={busy || !inviteEmail.trim()}
                 >
-                  {busy ? "Creating…" : "Create invite"}
+                  {busy ? "Sending…" : "Send invite"}
                 </Button>
               </DialogFooter>
             </form>
@@ -957,7 +960,6 @@ export function TeamManagementPanel({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={busy}
               onClick={() => setRemoveTarget(null)}
             >
@@ -966,7 +968,6 @@ export function TeamManagementPanel({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
               disabled={busy}
               onClick={() => void confirmRemoveMember()}
             >

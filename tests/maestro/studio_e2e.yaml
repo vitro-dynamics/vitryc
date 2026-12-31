@@ -34,10 +34,18 @@ url: ${STUDIO_URL}
     visible: "Executions"
     timeout: 15000
 - extendedWaitUntil:
-    visible: "Decision investigation"
+    visible: "Trace & Fork"
     timeout: 15000
 - assertNotVisible: "Couldn’t load execution"
 - assertNotVisible: "Could not load independent support."
+- tapOn: "Investigation"
+- extendedWaitUntil:
+    visible: "Decision investigation"
+    timeout: 10000
+- tapOn: "Telemetry"
+- extendedWaitUntil:
+    visible: ".*Step latency.*"
+    timeout: 10000
 
 # 3. Navigate to Overview & test "Add the example case" end-to-end (template -> playback -> Case -> Review note)
 - tapOn: "Overview"
@@ -91,7 +99,7 @@ url: ${STUDIO_URL}
 - assertVisible: "Coming soon"
 - tapOn: "Team & Access"
 - extendedWaitUntil:
-    visible: ".*Organization Team.*"
+    visible: ".*· Team.*"
     timeout: 10000
 - tapOn: ".*Permissions.*"
 - extendedWaitUntil:
@@ -100,7 +108,7 @@ url: ${STUDIO_URL}
 - tapOn: "Close"
 - tapOn: ".*Invite member.*"
 - extendedWaitUntil:
-    visible: "Pick a role and generate a direct invite link."
+    visible: "Pick a role and send a branded Vitryc invitation email."
     timeout: 10000
 - tapOn:
     id: "invite-email"
@@ -110,7 +118,7 @@ url: ${STUDIO_URL}
 - tapOn:
     id: "invite-submit"
 - extendedWaitUntil:
-    visible: ".*INVITATION READY.*"
+    visible: ".*(INVITATION READY|EMAIL SENT).*"
     timeout: 10000
 - tapOn: "Done"
 - extendedWaitUntil:
@@ -126,7 +134,15 @@ url: ${STUDIO_URL}
     timeout: 10000
 - tapOn: ".*Open Neural Lab.*"
 - extendedWaitUntil:
-    visible: ".*allenai/OLMo-2-1124-13B-Instruct.*"
+    visible: "Prompt pair & intervention"
+    timeout: 10000
+- tapOn: ".*Patching canvas.*"
+- extendedWaitUntil:
+    visible: "Intervention graph"
+    timeout: 10000
+- tapOn: ".*Panel designer.*"
+- extendedWaitUntil:
+    visible: "Evaluation panel & preflight checks"
     timeout: 10000
 
 # 7. Test shadcn sidebar-07 Account Card dropdown

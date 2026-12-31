@@ -6,7 +6,7 @@
  */
 import type { IncomingMessage } from "node:http";
 import SchemaBuilder from "@pothos/core";
-import { printSchema } from "graphql";
+import { GraphQLError, printSchema } from "graphql";
 import type {
   ApiKeySummary,
   AuthIdentity,
@@ -547,6 +547,9 @@ const OrgInvitationType = builder
       status: t.exposeString("status"),
       expiresAt: t.exposeString("expiresAt"),
       inviteUrl: t.exposeString("inviteUrl"),
+      emailSent: t.boolean({
+        resolve: (inv) => Boolean(inv.emailSent),
+      }),
     }),
   });
 
@@ -668,6 +671,33 @@ function resolveOrgScope(ctx: StudioContext): string {
   return ctx.identity.organizationId ?? ctx.project;
 }
 
+/**
+ * Verified read aliases for the SAME authenticated organization (e.g., runs
+ * recorded under the org slug before activeOrganizationId auto-activation).
+ * Never derived from untrusted URL input.
+ */
+function resolveOrgAliases(ctx: StudioContext): string[] {
+  if (ctx.auth.localFirst || ctx.identity.mode === "legacy-token") {
+    return [];
+  }
+  const primary = resolveOrgScope(ctx);
+  const slug = ctx.identity.organizationSlug?.trim();
+  return slug && slug !== primary ? [slug] : [];
+}
+
+async function callEngine<T>(ctx: StudioContext, payload: Record<string, unknown>): Promise<T> {
+  try {
+    return await ctx.worker.call<T>(payload);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Vitryc engine error";
+    throw new GraphQLError(msg, {
+      extensions: {
+        code: msg.startsWith("Unknown run:") ? "NOT_FOUND" : "ENGINE_ERROR",
+      },
+    });
+  }
+}
+
 builder.queryType({
   description: "Project-scoped read operations backed by the local Vitryc engine.",
   fields: (t) => ({
@@ -719,10 +749,11 @@ builder.queryType({
         limit: t.arg.int({ required: false }),
       },
       resolve: (_root, args, ctx) =>
-        ctx.worker.call<EngineFixSuggestion[]>({
+        callEngine<EngineFixSuggestion[]>(ctx, {
           op: "suggest_fixes",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
           runId: String(args.runId),
           limit: args.limit ?? 5,
         }),
@@ -763,12 +794,17 @@ builder.queryType({
       type: DatabaseStatusType,
       description: "Active storage backend, redacted connection target, Electric sync status, and run count.",
       resolve: async (_root, _args, ctx) => {
-        const status = await ctx.worker.call<{
+        const status = await callEngine<{
           backend: string;
           targetRedacted: string;
           schemaVersion: number;
           runCount: number;
-        }>({ op: "db_status", db: ctx.db, organizationId: resolveOrgScope(ctx) });
+        }>(ctx, {
+          op: "db_status",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+        });
         const isPg = status.backend === "postgres";
         return {
           backend: status.backend,
@@ -799,10 +835,11 @@ builder.queryType({
       type: [ExecutionRunType],
       description: "Recorded DevTools agent executions and forked replays for this organization.",
       resolve: (_root, _args, ctx) =>
-        ctx.worker.call<EngineRun[]>({
+        callEngine<EngineRun[]>(ctx, {
           op: "list_runs",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
         }),
     }),
     run: t.field({
@@ -810,10 +847,11 @@ builder.queryType({
       description: "Detailed execution run including full recorded span payloads.",
       args: { id: t.arg.id({ required: true }) },
       resolve: (_root, args, ctx) =>
-        ctx.worker.call<EngineRun>({
+        callEngine<EngineRun>(ctx, {
           op: "get_run",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
           id: String(args.id),
         }),
     }),
@@ -837,10 +875,11 @@ builder.queryType({
         experiment: t.arg.id({ required: true }),
       },
       resolve: (_root, args, ctx) =>
-        ctx.worker.call<EngineComparison>({
+        callEngine<EngineComparison>(ctx, {
           op: "compare_runs",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
           original: String(args.original),
           experiment: String(args.experiment),
         }),
@@ -1132,10 +1171,11 @@ builder.mutationType({
         maxCandidates: t.arg.int({ required: false }),
       },
       resolve: async (_root, args, ctx) => {
-        const result = await ctx.worker.call<EngineAutoLocalizeResult>({
+        const result = await callEngine<EngineAutoLocalizeResult>(ctx, {
           op: "auto_localize",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
           runId: String(args.runId),
           maxCandidates: args.maxCandidates ?? 3,
         });
@@ -1151,10 +1191,11 @@ builder.mutationType({
         input: t.arg({ type: ForkRunInput, required: true }),
       },
       resolve: async (_root, args, ctx) => {
-        const result = await ctx.worker.call<{ run: EngineRun; comparison: EngineComparison }>({
+        const result = await callEngine<{ run: EngineRun; comparison: EngineComparison }>(ctx, {
           op: "fork_run",
           db: ctx.db,
           organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
           runId: String(args.runId),
           fromSpan: args.input.fromSpan,
           overridesJson: args.input.overridesJson,

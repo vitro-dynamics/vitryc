@@ -1,9 +1,16 @@
-import { Activity, Database, Plug, ShieldCheck } from "lucide-react";
+import { Activity, Database, Plug } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Tabs,
   TabsContent,
@@ -275,57 +282,57 @@ export function DatabaseView() {
 
               <div className="space-y-4 p-5">
                 {status ? (
-                  <div className="overflow-x-auto border border-border">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <tbody className="divide-y divide-border bg-card">
-                        <tr>
-                          <th className="w-48 bg-muted/60 px-4 py-3 font-mono font-semibold text-muted-foreground">
+                  <div className="border border-border bg-card">
+                    <Table>
+                      <TableBody>
+                        <TableRow>
+                          <TableHead className="w-48 bg-muted/60 font-mono text-xs">
                             Engine
-                          </th>
-                          <td className="px-4 py-3 text-foreground">
+                          </TableHead>
+                          <TableCell className="text-xs text-foreground">
                             <b>
                               {status.backend === "postgres"
                                 ? "PostgreSQL"
-                                : "SQLite (fallback)"}
+                                : "In-memory"}
                             </b>{" "}
                             <span className="text-muted-foreground">
                               (schema v{status.schemaVersion})
                             </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <th className="bg-muted/60 px-4 py-3 font-mono font-semibold text-muted-foreground">
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableHead className="bg-muted/60 font-mono text-xs">
                             Connection
-                          </th>
-                          <td className="px-4 py-3">
+                          </TableHead>
+                          <TableCell className="text-xs">
                             <code className="font-mono text-xs">
                               {status.targetRedacted}
                             </code>
-                          </td>
-                        </tr>
-                        <tr>
-                          <th className="bg-muted/60 px-4 py-3 font-mono font-semibold text-muted-foreground">
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableHead className="bg-muted/60 font-mono text-xs">
                             Recorded runs &amp; forks
-                          </th>
-                          <td className="px-4 py-3 font-mono font-semibold text-primary">
+                          </TableHead>
+                          <TableCell className="font-mono text-xs font-semibold text-primary">
                             {status.runCount}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th className="bg-muted/60 px-4 py-3 font-mono font-semibold text-muted-foreground">
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableHead className="bg-muted/60 font-mono text-xs">
                             Auth &amp; orgs store
-                          </th>
-                          <td className="px-4 py-3">
+                          </TableHead>
+                          <TableCell className="text-xs">
                             {status.authBackend === "postgres"
                               ? "PostgreSQL (Better Auth)"
-                              : "SQLite"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th className="bg-muted/60 px-4 py-3 font-mono font-semibold text-muted-foreground">
+                              : "In-memory"}
+                          </TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableHead className="bg-muted/60 font-mono text-xs">
                             Electric live sync
-                          </th>
-                          <td className="px-4 py-3">
+                          </TableHead>
+                          <TableCell className="text-xs">
                             {status.electricEnabled ? (
                               <>
                                 <b>Connected</b> ·{" "}
@@ -338,10 +345,10 @@ export function DatabaseView() {
                                 Disabled (enable PostgreSQL + Electric)
                               </span>
                             )}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
@@ -351,38 +358,6 @@ export function DatabaseView() {
                   </p>
                 )}
               </div>
-            </section>
-
-            <section className="panel" aria-label="Recommended storage modes">
-              <header>
-                <div>
-                  <h2>
-                    <ShieldCheck size={15} aria-hidden="true" /> Recommended
-                    topologies
-                  </h2>
-                </div>
-              </header>
-              <dl className="terms">
-                <dt>Local development</dt>
-                <dd>
-                  <b>Docker Postgres 17 + Electric</b> via <code>make up</code>.
-                  Fully contained on your machine, zero SQLite drift, instant
-                  live updates.
-                </dd>
-                <dt>Teams &amp; production</dt>
-                <dd>
-                  <b>Any managed Postgres</b> (Neon, Supabase, Northflank, AWS
-                  RDS, Azure Flexible Server) with one{" "}
-                  <code>VITRYC_STUDIO_DSN</code> env var.
-                </dd>
-                <dt>CI &amp; offline unit tests</dt>
-                <dd>
-                  <b>In-memory fallback</b> (
-                  <code>ExecutionStore(":memory:")</code>) keeps{" "}
-                  <code>vitryc</code> core zero-dependency when running quick
-                  tests without Docker.
-                </dd>
-              </dl>
             </section>
           </div>
         </TabsContent>
