@@ -30,3 +30,15 @@ Every capability in Vitryc follows a strict three-layer convention:
   - Bad: `DEPLOY_RELEASE(WRITE) BLOCKED · bounded child process · monotonic guard`
 - **Timeline / Evidence Cuts:** Describe each discrete snapshot by what was known at that business moment (`Before review arrived`, `When build matched`, `After late correction`), with the exact timestamp (`T21`, `T25`, `T30`) as secondary metadata.
 - **Root-Cause Checks:** Show `Baseline (unchanged)`, `No-op check (same value)`, and `Proposed fix` in user-facing tables; keep `control / sham / edit` in JSON schemas and mathematical docs.
+
+---
+
+## Research Foundations & Acknowledgements
+
+Vitryc builds on decades of formal verification research and recent 2026 empirical work on counterfactual agent auditing and attribution. We are deeply grateful to the researchers and institutions advancing open, rigorous evaluation for autonomous AI systems:
+
+- **Rana Muhammad Usman (2026)** — [*Counterfactual Evidence Audits Predict LLM-Agent Susceptibility to Ranked Context*](https://arxiv.org/abs/2606.00914) (`arXiv:2606.00914`). Inspired `vitryc.mirrored_evidence_audit()` and our mirrored counterfactual evidence protocols proving that empirical context-composition audits beat static prompt warnings.
+- **Zhou et al. (2026, Arizona State University, USC & Adobe Research)** — [*Counterfactual Trace Auditing of LLM Agent Skills*](https://arxiv.org/abs/2605.11946) (`arXiv:2605.11946`). Inspired Vitryc's paired trace diffing and Skill/Behavioral Shift Pattern classification (`silent_path_divergence`, `off_task_write`, `excess_planning`, `token_bloat`, `recovery_verified`) that uncover behavioral drift hidden behind flat pass-rate metrics.
+- **Chen Qian, Peng Wang, Dongrui Liu et al. (2026, Shanghai AI Lab, Renmin University & NUS)** — [*The Why Behind the Action: Unveiling Internal Drivers via Agentic Attribution*](https://arxiv.org/abs/2601.15075) (`arXiv:2601.15075`). Informed Vitryc's two-stage component-to-payload attribution (`autoLocalize`, Step Inspector perturbation, and Neural Lab) for explaining *why* an agent acted even when no runtime crash occurred.
+- **Hyunwoo Yoo & Gail Rosen (2026, Drexel University)** — *Counterfactual Auditing of Cross-Cultural Variation in LLM-Generated Medical Advice* (StereACuLT @ ACL 2026). Demonstrated matched-vignette counterfactual auditing with repeated sampling in high-stakes clinical guidance, validating Vitryc's repeated-trial Model Matrix and domain policy packs.
+- **Foundational Logic & Temporal Semantics:** Stephen Cole Kleene (*Introduction to Metamathematics*, 1952 — strong three-valued logic $K_3$) and Richard T. Snodgrass & Ilsoo Ahn (*A Taxonomy of Time in Databases*, SIGMOD 1985 — two-clock bitemporal semantics).
