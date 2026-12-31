@@ -2,7 +2,31 @@ import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { authGraphql } from "../client/api";
 import { Copy, Notice } from "../shared/ui";
 
 type Org = { id: string; name: string; slug: string; role: string };
@@ -26,31 +50,8 @@ type ViewerState = {
   organizations: Org[];
 };
 
-async function authGql<T>(
-  query: string,
-  variables?: Record<string, unknown>,
-): Promise<T | null> {
-  try {
-    const res = await fetch("/api/auth/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      cache: "no-store",
-      body: JSON.stringify(variables ? { query, variables } : { query }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      data?: T;
-      errors?: Array<{ message: string }>;
-    };
-    if (json.errors?.length)
-      throw new Error(json.errors[0]?.message || "Auth operation failed");
-    return json.data ?? null;
-  } catch (err) {
-    if (err instanceof Error && err.message !== "Failed to fetch") throw err;
-    return null;
-  }
-}
+const authGql = <T,>(query: string, variables?: Record<string, unknown>) =>
+  authGraphql<T>(query, variables, { fallbackError: "Auth operation failed" });
 
 export function BetterAuthPanel() {
   const [viewer, setViewer] = useState<ViewerState | null>(null);
@@ -164,15 +165,15 @@ export function BetterAuthPanel() {
   }
 
   return (
-    <section className="panel" aria-label="Organizations and API keys">
-      <header>
-        <div>
-          <h2>
-            <KeyRound size={15} aria-hidden="true" /> Organizations &amp; API
-            keys
-          </h2>
-          <p className="minor">
-            Signed in as <b>{viewer.name}</b>
+    <Card className="gap-0 py-0" aria-label="Organizations and API keys">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2">
+            <KeyRound size={15} className="text-primary" aria-hidden="true" />
+            Organizations &amp; API keys
+          </CardTitle>
+          <CardDescription>
+            Signed in as <b className="text-foreground">{viewer.name}</b>
             {viewer.activeOrganizationSlug ? (
               <>
                 {" "}
@@ -181,14 +182,14 @@ export function BetterAuthPanel() {
             ) : null}
             . Generate scoped <code>vitryc_</code> API keys for CI, SDKs, or MCP
             clients.
-          </p>
+          </CardDescription>
         </div>
         <UiBadge variant="default">
           {viewer.localFirst ? "local-first" : viewer.mode}
         </UiBadge>
-      </header>
+      </CardHeader>
 
-      <div className="space-y-5 p-5">
+      <CardContent className="space-y-5 p-5">
         {error && <Notice tone="bad">{error}</Notice>}
         {issuedSecret && (
           <Notice>
@@ -198,7 +199,6 @@ export function BetterAuthPanel() {
             <Button
               type="button"
               variant="outline"
-              size="xs"
               onClick={() => setIssuedSecret(null)}
             >
               Hide key
@@ -206,38 +206,42 @@ export function BetterAuthPanel() {
           </Notice>
         )}
 
-        <div className="grid gap-4 border-b border-border pb-5 md:grid-cols-2">
-          <label className="space-y-1.5 text-xs font-medium text-foreground">
-            <span>Active organization</span>
-            <select
-              id="ba-org-select"
+        <div className="grid gap-4 border-b border-border pb-5 md:grid-cols-2 md:items-end">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ba-org-select">Active organization</Label>
+            <Select
               value={viewer.activeOrganizationId ?? ""}
               disabled={busy}
-              onChange={(e) => void switchOrg(e.target.value)}
-              className="h-9 w-full border border-input bg-background px-2.5 text-sm"
+              onValueChange={(value) => void switchOrg(value)}
             >
-              {viewer.organizations.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name} ({o.slug})
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger id="ba-org-select" className="w-full">
+                <SelectValue placeholder="Choose organization" />
+              </SelectTrigger>
+              <SelectContent>
+                {viewer.organizations.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.name} ({o.slug})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <form
             onSubmit={(e) => void createOrg(e)}
             className="flex items-end gap-2"
           >
-            <label className="flex-1 space-y-1.5 text-xs font-medium text-foreground">
-              <span>New organization</span>
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Label htmlFor="ba-new-org">New organization</Label>
               <Input
+                id="ba-new-org"
                 aria-label="New organization name"
                 placeholder="Acme AI"
                 value={orgName}
                 disabled={busy}
                 onChange={(e) => setOrgName(e.target.value)}
               />
-            </label>
+            </div>
             <Button
               type="submit"
               variant="outline"
@@ -252,31 +256,35 @@ export function BetterAuthPanel() {
           onSubmit={(e) => void createKey(e)}
           className="flex flex-wrap items-end gap-2.5 border-b border-border pb-5"
         >
-          <label className="min-w-[200px] flex-1 space-y-1.5 text-xs font-medium text-foreground">
-            <span>API key label</span>
+          <div className="flex min-w-[200px] flex-1 flex-col gap-1.5">
+            <Label htmlFor="ba-key-label">API key label</Label>
             <Input
+              id="ba-key-label"
               aria-label="API key label"
               placeholder="ci-runner"
               value={keyName}
               disabled={busy}
               onChange={(e) => setKeyName(e.target.value)}
             />
-          </label>
-          <label className="w-32 space-y-1.5 text-xs font-medium text-foreground">
-            <span>Role</span>
-            <select
-              aria-label="API key role"
+          </div>
+          <div className="flex w-36 flex-col gap-1.5">
+            <Label htmlFor="ba-key-role">Role</Label>
+            <Select
               value={keyRole}
               disabled={busy}
-              onChange={(e) => setKeyRole(e.target.value)}
-              className="h-9 w-full border border-input bg-background px-2.5 text-sm"
+              onValueChange={(value) => setKeyRole(value)}
             >
-              <option value="writer">writer</option>
-              <option value="reviewer">reviewer</option>
-              <option value="viewer">viewer</option>
-              <option value="owner">owner</option>
-            </select>
-          </label>
+              <SelectTrigger id="ba-key-role" aria-label="API key role" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="writer">writer</SelectItem>
+                <SelectItem value="reviewer">reviewer</SelectItem>
+                <SelectItem value="viewer">viewer</SelectItem>
+                <SelectItem value="owner">owner</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <Button
             type="submit"
             variant="default"
@@ -289,47 +297,46 @@ export function BetterAuthPanel() {
         {keys.length > 0 && (
           <div className="space-y-2">
             <p className="mono-label">ACTIVE API KEYS</p>
-            <div className="overflow-x-auto border border-border">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-muted">
-                    <th className="px-3 py-2 font-mono font-semibold">Name</th>
-                    <th className="px-3 py-2 font-mono font-semibold">Prefix</th>
-                    <th className="px-3 py-2 font-mono font-semibold">Role</th>
-                    <th className="px-3 py-2 text-right font-mono font-semibold">
+            <div className="border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted hover:bg-muted">
+                    <TableHead className="font-mono text-xs font-semibold">Name</TableHead>
+                    <TableHead className="font-mono text-xs font-semibold">Prefix</TableHead>
+                    <TableHead className="font-mono text-xs font-semibold">Role</TableHead>
+                    <TableHead className="text-right font-mono text-xs font-semibold">
                       Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border bg-card">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="bg-card">
                   {keys.map((k) => (
-                    <tr key={k.id}>
-                      <td className="px-3 py-2.5 font-medium text-foreground">
+                    <TableRow key={k.id}>
+                      <TableCell className="text-xs font-medium text-foreground">
                         {k.name ?? "Unnamed key"}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
                         {k.start ?? k.prefix ?? "vitryc_"}…
-                      </td>
-                      <td className="px-3 py-2.5 font-mono">{k.role}</td>
-                      <td className="px-3 py-2.5 text-right">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{k.role}</TableCell>
+                      <TableCell className="text-right">
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
                           disabled={busy}
                           onClick={() => void revokeKey(k.id)}
                         >
                           <Trash2 size={13} aria-hidden="true" /> Revoke
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

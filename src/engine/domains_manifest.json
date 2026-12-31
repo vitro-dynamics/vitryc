@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "domains": [
+    {
+      "id": "refund-dispute",
+      "label": "Refund dispute (e-commerce / chargeback)",
+      "title": "Refund dispute",
+      "description": "Did both the approval and the processor record support the claimed refund of 4200 cents for order S17? Synthetic read-only exercise, never an authorization.",
+      "target": "refund.issue",
+      "agentA": "Approvals",
+      "agentB": "Processor",
+      "coreStarter": true
+    },
+    {
+      "id": "publish",
+      "label": "Release review (CI/CD artifact gate)",
+      "title": "Release review",
+      "description": "Did both QA verification and security sign-off hold before production release promotion?",
+      "target": "release.promote",
+      "agentA": "QA Gate",
+      "agentB": "Security",
+      "coreStarter": true
+    },
+    {
+      "id": "payment-review",
+      "label": "Payment limit (payout ceiling)",
+      "title": "Payment review",
+      "description": "Did dual-approval and sanctions screening clear before wire disbursement?",
+      "target": "wire.send",
+      "agentA": "Treasury",
+      "agentB": "Compliance",
+      "coreStarter": true
+    },
+    {
+      "id": "cold-chain",
+      "label": "Cold chain (logistics temperature SLA)",
+      "title": "Cold chain excursion",
+      "description": "Did warehouse and carrier telemetry remain within temperature limits prior to dispatch?",
+      "target": "shipment.release",
+      "agentA": "Warehouse",
+      "agentB": "Telemetry",
+      "coreStarter": true
+    },
+    {
+      "id": "treasury-wire",
+      "label": "Treasury wire (dual-approval & sanctions)",
+      "title": "Treasury wire approval",
+      "description": "Did beneficiary KYC verification and dual-signature treasury approval clear before wire transfer?",
+      "target": "treasury.wire",
+      "agentA": "Treasury Desk",
+      "agentB": "KYC Screening",
+      "coreStarter": false
+    },
+    {
+      "id": "clinical-triage",
+      "label": "Clinical triage (contraindication & labs)",
+      "title": "Clinical triage review",
+      "description": "Did allergy screening and latest lab values clear prior to medication order recommendation?",
+      "target": "order.medication",
+      "agentA": "Allergy Check",
+      "agentB": "Lab Feed",
+      "coreStarter": false
+    },
+    {
+      "id": "cloud-deploy",
+      "label": "Cloud deploy (canary & error budget)",
+      "title": "Cloud deployment gate",
+      "description": "Did canary health telemetry and error-budget policy pass prior to production rollout?",
+      "target": "cluster.rollout",
+      "agentA": "Canary Monitor",
+      "agentB": "SRE Policy",
+      "coreStarter": false
+    },
+    {
+      "id": "contract-compliance",
+      "label": "Contract compliance (legal clause gate)",
+      "title": "Contract compliance gate",
+      "description": "Did redline approval and counterparty entity verification pass before e-signature dispatch?",
+      "target": "contract.dispatch",
+      "agentA": "Legal Review",
+      "agentB": "Entity Check",
+      "coreStarter": false
+    },
+    {
+      "id": "secops-iam",
+      "label": "SecOps IAM (privilege escalation lock)",
+      "title": "IAM privilege escalation guard",
+      "description": "Did change-ticket approval and MFA attestation pass before granting admin IAM role?",
+      "target": "iam.grant_role",
+      "agentA": "Change Ticket",
+      "agentB": "Identity Provider",
+      "coreStarter": false
+    },
+    {
+      "id": "claims-adjuster",
+      "label": "Claims adjuster (coverage & fraud check)",
+      "title": "Insurance claim disbursement",
+      "description": "Did policy coverage verification and fraud-scoring check clear prior to claim payout?",
+      "target": "claim.payout",
+      "agentA": "Underwriting",
+      "agentB": "Fraud Engine",
+      "coreStarter": false
+    }
+  ]
+}

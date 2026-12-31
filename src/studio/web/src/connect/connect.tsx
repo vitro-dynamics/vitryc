@@ -35,6 +35,7 @@ import {
   TabsContent,
   TabsTrigger,
 } from "../components/ui/tabs";
+import { authGraphql } from "../client/api";
 import { useWorkspace } from "../workspace/context";
 import {
   href,
@@ -78,34 +79,23 @@ export function ConnectView() {
     let live = true;
     void (async () => {
       try {
-        const res = await fetch("/api/auth/graphql", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            query: `{
-              githubAppStatus { configured appId installUrl }
-              databaseStatus { backend electricEnabled runCount }
-            }`,
-          }),
-        });
-        if (!res.ok) return;
-        const json = (await res.json().catch(() => ({}))) as {
-          data?: {
-            githubAppStatus?: { configured: boolean; appId: string | null; installUrl: string };
-            databaseStatus?: { backend: string; electricEnabled: boolean; runCount: number };
-          };
-        };
-        if (live && json.data) {
+        const data = await authGraphql<{
+          githubAppStatus?: { configured: boolean; appId: string | null; installUrl: string };
+          databaseStatus?: { backend: string; electricEnabled: boolean; runCount: number };
+        }>(`{
+          githubAppStatus { configured appId installUrl }
+          databaseStatus { backend electricEnabled runCount }
+        }`);
+        if (live && data) {
           setInfraStatus({
-            githubConfigured: Boolean(json.data.githubAppStatus?.configured),
-            githubAppId: json.data.githubAppStatus?.appId ?? null,
+            githubConfigured: Boolean(data.githubAppStatus?.configured),
+            githubAppId: data.githubAppStatus?.appId ?? null,
             githubInstallUrl:
-              json.data.githubAppStatus?.installUrl ||
+              data.githubAppStatus?.installUrl ||
               "https://github.com/apps/vitryc/installations/new",
-            dbBackend: json.data.databaseStatus?.backend ?? "postgres",
-            electricEnabled: Boolean(json.data.databaseStatus?.electricEnabled),
-            runCount: json.data.databaseStatus?.runCount ?? 0,
+            dbBackend: data.databaseStatus?.backend ?? "postgres",
+            electricEnabled: Boolean(data.databaseStatus?.electricEnabled),
+            runCount: data.databaseStatus?.runCount ?? 0,
           });
         }
       } catch {

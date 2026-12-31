@@ -1252,22 +1252,22 @@ builder.mutationType({
             const activeOrg =
               orgs.find((o) => o.id === ctx.identity.organizationId) ??
               orgs.find((o) => o.slug === orgSlug);
-            if (activeOrg) {
-              const existing = await ctx.projects.listForOrganizations([activeOrg.id]).catch(() => []);
-              if (!existing.some((p) => p.slug === repoSlug) && repoSlug !== activeOrg.slug) {
-                await ctx.projects
-                  .createProject({
-                    organizationId: activeOrg.id,
-                    organizationName: activeOrg.name,
-                    name: repoShort,
-                    slug: repoSlug,
-                    description: `Auto-connected GitHub CI telemetry for ${repoLabel}`,
-                    createdBy: "vitryc[bot]",
-                  })
-                  .catch(() => {});
-              }
-              targetProjects.add(repoSlug);
+            const orgId = activeOrg?.id ?? ctx.identity.organizationId;
+            const orgName = activeOrg?.name ?? orgSlug;
+            const existing = await ctx.projects.listForOrganizations([orgId]).catch(() => []);
+            if (!existing.some((p) => p.slug === repoSlug) && repoSlug !== orgSlug) {
+              await ctx.projects
+                .createProject({
+                  organizationId: orgId,
+                  organizationName: orgName,
+                  name: repoShort,
+                  slug: repoSlug,
+                  description: `Auto-connected GitHub CI telemetry for ${repoLabel}`,
+                  createdBy: "vitryc[bot]",
+                })
+                .catch(() => {});
             }
+            targetProjects.add(repoSlug);
           }
 
           const shaShort = (parsed.commit || "head").slice(0, 7);

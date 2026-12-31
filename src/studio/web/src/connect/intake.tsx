@@ -197,7 +197,7 @@ export function ImportView() {
                   </Notice>
                 ) : (
                   <div className="fields grid gap-3 sm:grid-cols-3">
-                    <div className="space-y-1.5">
+                    <div className="flex flex-col gap-1.5">
                       <Label>Policy</Label>
                       <Select
                         value={form.starter}
@@ -205,7 +205,7 @@ export function ImportView() {
                           setForm({ ...form, starter: value })
                         }
                       >
-                        <SelectTrigger className="w-full text-xs">
+                        <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -217,7 +217,7 @@ export function ImportView() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="flex flex-col gap-1.5">
                       <Label htmlFor="import-at">Action time</Label>
                       <Input
                         id="import-at"
@@ -229,7 +229,7 @@ export function ImportView() {
                         }
                       />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="flex flex-col gap-1.5">
                       <Label htmlFor="import-known">Known by</Label>
                       <Input
                         id="import-known"
@@ -281,7 +281,7 @@ export function ImportView() {
 
         <Card>
           <CardHeader className="border-b border-border pb-4">
-            <CardTitle className="text-base">What gets stored</CardTitle>
+            <CardTitle>What gets stored</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-5 text-xs leading-relaxed text-muted-foreground">
             {mode === "playback" ? (

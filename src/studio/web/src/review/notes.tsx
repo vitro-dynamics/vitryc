@@ -1,9 +1,18 @@
 import type { FormEvent } from "react";
-import { noteLength, noteReady, type Draft } from "./drafts";
-import { plural } from "../shared/format";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { Detail, Disposition } from "../client/types";
+import { plural } from "../shared/format";
 import { Decision, Notice, Time } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
+import { noteLength, noteReady, type Draft } from "./drafts";
 
 export function Notes({
   id,
@@ -17,47 +26,53 @@ export function Notes({
   const { can, project } = useWorkspace();
   const reviews = [...detail.reviews].sort((a, b) => b.version - a.version);
   return (
-    <section className="panel notes">
-      <header>
-        <h2>Review notes</h2>
-        <span className="mono">{reviews.length}</span>
-      </header>
-      {can.review ? (
-        <Composer id={id} detail={detail} draft={draft} />
-      ) : (
-        <p className="minor inset">
-          Your {project.role} role can read notes. Ask a project owner for
-          reviewer access to add one.
-        </p>
-      )}
-      {reviews.length ? (
-        <ol className="thread">
-          {reviews.map((review) => (
-            <li key={review.version}>
-              <p>
-                <span className="avatar" aria-hidden="true">
-                  {review.actor.slice(0, 2)}
-                </span>
-                <b>{review.actor}</b>
-                <Time stamp={review.created} />
-              </p>
-              <blockquote>{review.note}</blockquote>
-              <p className="mono">
-                <Decision value={review.disposition} />
-                <span>#{review.version}</span>
-                {review.before !== null && review.after !== null && (
-                  <span>
-                    T{review.before} → T{review.after}
+    <Card className="notes gap-0 py-0">
+      <CardHeader className="flex flex-row items-center justify-between border-b border-border px-5 py-4">
+        <CardTitle>Review notes</CardTitle>
+        <span className="font-mono text-xs text-muted-foreground">{reviews.length}</span>
+      </CardHeader>
+      <CardContent className="space-y-4 p-5">
+        {can.review ? (
+          <Composer id={id} detail={detail} draft={draft} />
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Your {project.role} role can read notes. Ask a project owner for
+            reviewer access to add one.
+          </p>
+        )}
+        {reviews.length ? (
+          <ol className="thread space-y-3 border-t border-border pt-4">
+            {reviews.map((review) => (
+              <li key={review.version} className="space-y-1.5 border border-border bg-background p-3">
+                <p className="flex items-center gap-2 text-xs">
+                  <span className="avatar" aria-hidden="true">
+                    {review.actor.slice(0, 2)}
                   </span>
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="minor inset">No notes yet.</p>
-      )}
-    </section>
+                  <b className="font-semibold text-foreground">{review.actor}</b>
+                  <span className="ml-auto text-[11px] text-muted-foreground">
+                    <Time stamp={review.created} />
+                  </span>
+                </p>
+                <blockquote className="text-xs leading-relaxed text-foreground">
+                  {review.note}
+                </blockquote>
+                <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                  <Decision value={review.disposition} />
+                  <span>#{review.version}</span>
+                  {review.before !== null && review.after !== null && (
+                    <span>
+                      T{review.before} → T{review.after}
+                    </span>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-xs text-muted-foreground">No notes yet.</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -85,59 +100,63 @@ function Composer({
     sync();
   };
   return (
-    <form className="composer" onSubmit={(event) => void send(event)}>
-      <label htmlFor="note">Add a note</label>
-      <textarea
-        id="note"
-        rows={4}
-        value={draft.note}
-        readOnly={locked}
-        placeholder="What did you check, and what should happen next?"
-        aria-describedby="note-help"
-        onChange={(event) =>
-          drafts.edit(id, detail, { note: event.target.value })
-        }
-      />
-      <div className="between minor" id="note-help">
-        <span>
-          {draft.before === null
-            ? "Covers the whole run"
-            : `Covers T${draft.before} → T${draft.after}`}
-        </span>
-        <span className={length > 2000 ? "problem" : ""}>{length}/2000</span>
+    <form className="composer space-y-3" onSubmit={(event) => void send(event)}>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="note">Add a note</Label>
+        <Textarea
+          id="note"
+          rows={4}
+          value={draft.note}
+          readOnly={locked}
+          placeholder="What did you check, and what should happen next?"
+          aria-describedby="note-help"
+          onChange={(event) =>
+            drafts.edit(id, detail, { note: event.target.value })
+          }
+        />
+        <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground" id="note-help">
+          <span>
+            {draft.before === null
+              ? "Covers the whole run"
+              : `Covers T${draft.before} → T${draft.after}`}
+          </span>
+          <span className={length > 2000 ? "text-destructive" : ""}>{length}/2000</span>
+        </div>
       </div>
-      <p className="label">Review outcome</p>
-      <fieldset className="segments" disabled={locked}>
-        <legend className="sr">Disposition</legend>
-        {(
-          [
-            ["open", "Keep open"],
-            ["escalate", "Escalate"],
-            ["resolved", "Resolve"],
-          ] as [Disposition, string][]
-        ).map(([value, label]) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="disposition"
-              value={value}
-              checked={(draft.disposition ?? disposition) === value}
-              onChange={() => drafts.edit(id, detail, { disposition: value })}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <div className="flex flex-col gap-1.5">
+        <p className="label">Review outcome</p>
+        <fieldset className="segments" disabled={locked}>
+          <legend className="sr">Disposition</legend>
+          {(
+            [
+              ["open", "Keep open"],
+              ["escalate", "Escalate"],
+              ["resolved", "Resolve"],
+            ] as [Disposition, string][]
+          ).map(([value, label]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="disposition"
+                value={value}
+                checked={(draft.disposition ?? disposition) === value}
+                onChange={() => drafts.edit(id, detail, { disposition: value })}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
       {stale && (
         <Notice
           action={
-            <button
+            <Button
               type="button"
-              className="button"
+              variant="outline"
               onClick={() => drafts.edit(id, detail, { base: version })}
             >
               I’ve read the update
-            </button>
+            </Button>
           }
         >
           <b>This case changed while you were writing.</b>{" "}
@@ -149,11 +168,13 @@ function Composer({
         <Notice
           tone="bad"
           action={
-            <div className="actions">
-              <button className="button primary">Retry same note</button>
-              <button
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="default">
+                Retry same note
+              </Button>
+              <Button
                 type="button"
-                className="button"
+                variant="outline"
                 onClick={() =>
                   drafts.put(id, {
                     ...draft,
@@ -164,7 +185,7 @@ function Composer({
                 }
               >
                 Edit instead
-              </button>
+              </Button>
             </div>
           }
         >
@@ -174,8 +195,10 @@ function Composer({
       ) : (
         <>
           {draft.error && !stale && <Notice tone="bad">{draft.error}</Notice>}
-          <button
-            className="button primary wide"
+          <Button
+            type="submit"
+            variant="default"
+            className="w-full"
             disabled={locked || stale || !noteReady(draft.note)}
           >
             {draft.phase === "sending"
@@ -185,10 +208,10 @@ function Composer({
                   escalate: "Save and escalate",
                   resolved: "Save and resolve",
                 }[draft.disposition ?? disposition]}
-          </button>
+          </Button>
         </>
       )}
-      <p className="minor">
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
         Saved under your name and visible to this project. A note never changes
         the finding or approves an action.
       </p>

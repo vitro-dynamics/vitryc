@@ -153,7 +153,7 @@ export function AlertsPanel() {
       <CardContent className="pt-5">
         <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="alert-recipients" className="flex items-center gap-1.5">
                 <Mail size={13} className="text-primary" aria-hidden="true" />
                 Email recipients (comma-separated)
@@ -166,7 +166,7 @@ export function AlertsPanel() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="alert-webhook" className="flex items-center gap-1.5">
                 <Webhook size={13} className="text-primary" aria-hidden="true" />
                 Slack / Discord / JSON webhook URL (optional)

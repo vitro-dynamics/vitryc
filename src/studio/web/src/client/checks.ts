@@ -1,19 +1,10 @@
 // Early, readable checks. The server validates every import again and has the final say.
+import domainManifest from "../../../../engine/domains_manifest.json";
 import { isRecord } from "./types";
 
 export const LIMIT = 4 * 1024 * 1024;
-export const starters = [
-  ["refund-dispute", "Refund dispute (e-commerce / chargeback)"],
-  ["publish", "Release review (CI/CD artifact gate)"],
-  ["payment-review", "Payment limit (payout ceiling)"],
-  ["cold-chain", "Cold chain (logistics temperature SLA)"],
-  ["treasury-wire", "Treasury wire (dual-approval & sanctions)"],
-  ["clinical-triage", "Clinical triage (contraindication & labs)"],
-  ["cloud-deploy", "Cloud deploy (canary & error budget)"],
-  ["contract-compliance", "Contract compliance (legal clause gate)"],
-  ["secops-iam", "SecOps IAM (privilege escalation lock)"],
-  ["claims-adjuster", "Claims adjuster (coverage & fraud check)"],
-] as const;
+export const starters: ReadonlyArray<readonly [string, string]> =
+  domainManifest.domains.map((d) => [d.id, d.label] as const);
 
 export const sampleCapture = {
   format: "vitryc-capture-1",

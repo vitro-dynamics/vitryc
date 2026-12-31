@@ -50,6 +50,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { authGraphql } from "../client/api";
 import { Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 
@@ -155,21 +156,12 @@ async function teamGql<T>(
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<T> {
-  const res = await fetch("/api/auth/graphql", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(variables ? { query, variables } : { query }),
+  const data = await authGraphql<T>(query, variables, {
+    strict: true,
+    fallbackError: "Team request failed.",
   });
-  const json = (await res.json().catch(() => ({}))) as {
-    data?: T;
-    errors?: Array<{ message?: string }>;
-  };
-  if (json.errors?.length) {
-    throw new Error(json.errors[0]?.message || "Team request failed.");
-  }
-  if (!json.data) throw new Error("Empty GraphQL response.");
-  return json.data;
+  if (!data) throw new Error("Empty GraphQL response.");
+  return data;
 }
 
 const TEAM_QUERY = `query Team($org: String) {
@@ -863,7 +855,7 @@ export function TeamManagementPanel({
           ) : (
             <form onSubmit={(e) => void handleInvite(e)} className="min-w-0 space-y-4">
               {error && <Notice tone="bad">{error}</Notice>}
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="invite-email">Email</Label>
                 <Input
                   id="invite-email"
@@ -875,7 +867,7 @@ export function TeamManagementPanel({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="invite-role-select">Role</Label>
                 <div className="grid gap-1.5">
                   {ROLE_OPTIONS.map((opt) => {

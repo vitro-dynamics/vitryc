@@ -179,48 +179,47 @@ export function JsonEditor({
           <Button
             type="button"
             variant="outline"
-            size="xs"
             disabled={!value.trim()}
             onClick={formatJson}
           >
-            <Sparkles className="size-3 text-primary" aria-hidden="true" />
+            <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
             Format
           </Button>
           <Button
             type="button"
             variant="outline"
-            size="xs"
             disabled={!value.trim()}
             onClick={() => void copyJson()}
           >
             {copied ? (
-              <Check className="size-3 text-primary" aria-hidden="true" />
+              <Check className="size-3.5 text-primary" aria-hidden="true" />
             ) : (
-              <Copy className="size-3" aria-hidden="true" />
+              <Copy className="size-3.5" aria-hidden="true" />
             )}
             {copied ? "Copied" : "Copy"}
           </Button>
-          <label className="inline-flex h-6 cursor-pointer items-center gap-1 border border-border bg-card px-2 font-mono text-xs font-medium text-foreground transition-colors hover:border-primary">
-            <Upload className="size-3 text-primary" aria-hidden="true" />
-            <span>Choose .json</span>
-            <input
-              type="file"
-              accept=".json,application/json"
-              className="sr-only"
-              onChange={(event) => {
-                void read(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
+          <Button asChild variant="outline" className="cursor-pointer">
+            <label>
+              <Upload className="size-3.5 text-primary" aria-hidden="true" />
+              <span>Choose .json</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={(event) => {
+                  void read(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+          </Button>
           {value && (
             <Button
               type="button"
               variant="ghost"
-              size="xs"
               onClick={() => onChange("")}
             >
-              <Trash2 className="size-3" aria-hidden="true" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
               Clear
             </Button>
           )}

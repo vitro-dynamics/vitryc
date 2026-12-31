@@ -1,4 +1,20 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href } from "../workspace/hooks";
@@ -13,7 +29,8 @@ function finding(edit: DevRunDetail, fresh: DevRunDetail, target: DevSpan, actua
     fresh.parent_run_id !== edit.parent_run_id ||
     Object.keys(fresh.overrides).length ||
     fresh.spans.some((step) => step.overridden || step.replayed_from_span_id)
-  ) return "Not a fresh run of the original. Inspect the trace.";
+  )
+    return "Not a fresh run of the original. Inspect the trace.";
   if (!actual)
     return "The call moved, changed or disappeared. Inspect the fresh trace to locate it.";
   if (actual.status !== "ok" || actual.outputJson === undefined || actual.outputJson !== target.outputJson)
@@ -49,13 +66,25 @@ export function Recheck({ original, edit, busy, setBusy, refresh }: Props) {
   const first = original.spans[0];
   const change = edit.overrides[edit.forked_from_span_id ?? ""];
   if (
-    original.mode !== "recorded" || edit.mode !== "reexecution" ||
-    !first || first.seq !== 0 || !target || extra || Object.keys(edit.overrides).length !== 1 ||
-    !change || typeof change !== "object" || Object.keys(change).length !== 1 ||
+    original.mode !== "recorded" ||
+    edit.mode !== "reexecution" ||
+    !first ||
+    first.seq !== 0 ||
+    !target ||
+    extra ||
+    Object.keys(edit.overrides).length !== 1 ||
+    !change ||
+    typeof change !== "object" ||
+    Object.keys(change).length !== 1 ||
     !Object.hasOwn(change, "output") ||
-    !original.spans.some((step) => step.id === edit.forked_from_span_id &&
-      step.seq === target.seq && step.name === target.name)
-  ) return null;
+    !original.spans.some(
+      (step) =>
+        step.id === edit.forked_from_span_id &&
+        step.seq === target.seq &&
+        step.name === target.name,
+    )
+  )
+    return null;
 
   async function check() {
     if (busy || !first) return;
@@ -66,7 +95,9 @@ export function Recheck({ original, edit, busy, setBusy, refresh }: Props) {
       // Fork the recording, never the intervention. Nothing before the first
       // span can be replayed. A prior live-write opt-in must never carry over.
       const { run } = await api.fork(original.id, {
-        from_span: first.id, overrides: {}, allow_side_effects: false,
+        from_span: first.id,
+        overrides: {},
+        allow_side_effects: false,
       });
       if (!run.id || !Array.isArray(run.spans)) throw Error("Incomplete execution");
       setFresh(run as DevRunDetail);
@@ -79,48 +110,77 @@ export function Recheck({ original, edit, busy, setBusy, refresh }: Props) {
   }
 
   // Never display another call's output in the edited step's row after a path shift.
-  const actual = fresh?.spans.find((step) =>
-    step.seq === target.seq && step.name === target.name && step.kind === target.kind &&
-    step.inputJson != null && step.inputJson === target.inputJson
+  const actual = fresh?.spans.find(
+    (step) =>
+      step.seq === target.seq &&
+      step.name === target.name &&
+      step.kind === target.kind &&
+      step.inputJson != null &&
+      step.inputJson === target.inputJson,
   );
   return (
-    <section className="recheck" aria-label="Check current agent">
-      <div className="panel-bar">
-        <h3>Does the change hold without the override?</h3>
-        <button className="button" disabled={busy} onClick={() => void check()}>
-          {busy ? "Rechecking…" : "Recheck current agent"}
-        </button>
-      </div>
-      <p className="minor">
-        Save your fix first. This runs the registered agent from the beginning with no
-        replacements. Reads and model calls can run again. Use test agents only;
-        unwrapped code can still act.
-      </p>
-      {failed && <Notice tone="bad">Could not confirm the new run. Refresh before retrying.</Notice>}
-      {fresh && (
-        <div role="status">
-          <strong>{finding(edit, fresh, target, actual)}</strong>
-          <table className="diff-table" aria-label="Edited vs fresh run">
-            <thead><tr><th>Measurement</th><th>With edit</th><th>Fresh run</th></tr></thead>
-            <tbody>
-              {[
-                [`#${target.seq} ${target.name}`, target.outputJson, actual?.outputJson],
-                ["Decision", edit.decisionJson, fresh.decisionJson],
-                ["Evidence", edit.evidence_status, fresh.evidence_status],
-                ["Status", edit.status, fresh.status],
-              ].map(([label, left, right]) => (
-                <tr key={label}>
-                  <th scope="row">{label}</th>
-                  <td><div>{left ?? "—"}</div></td>
-                  <td className={left !== right ? "different" : ""}><div>{right ?? "—"}</div></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="minor">One execution checks this case only. It does not rule out regressions.</p>
-          <a href={href(project.id, "devtools", fresh.id)}>Inspect fresh trace →</a>
+    <Card className="recheck" aria-label="Check current agent">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <CardTitle>Does the change hold without the override?</CardTitle>
+          <CardDescription>
+            Save your fix first. Runs the registered agent from the beginning with no replacements.
+          </CardDescription>
         </div>
-      )}
-    </section>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => void check()}>
+          {busy ? "Rechecking…" : "Recheck current agent"}
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-3 pt-4">
+        {failed && <Notice tone="bad">Could not confirm the new run. Refresh before retrying.</Notice>}
+        {fresh && (
+          <div role="status" className="space-y-3">
+            <strong className="block text-xs font-semibold text-foreground">
+              {finding(edit, fresh, target, actual)}
+            </strong>
+            <div className="border border-border bg-background">
+              <Table className="diff-table" aria-label="Edited vs fresh run">
+                <TableHeader>
+                  <TableRow className="bg-muted/60 hover:bg-muted/60">
+                    <TableHead className="font-mono text-xs">Measurement</TableHead>
+                    <TableHead className="font-mono text-xs">With edit</TableHead>
+                    <TableHead className="font-mono text-xs">Fresh run</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    [`#${target.seq} ${target.name}`, target.outputJson, actual?.outputJson],
+                    ["Decision", edit.decisionJson, fresh.decisionJson],
+                    ["Evidence", edit.evidence_status, fresh.evidence_status],
+                    ["Status", edit.status, fresh.status],
+                  ].map(([label, left, right]) => (
+                    <TableRow key={label}>
+                      <th scope="row" className="px-3 py-2 text-left font-mono text-xs font-medium text-muted-foreground">
+                        {label}
+                      </th>
+                      <TableCell className="font-mono text-xs">
+                        <div>{left ?? "—"}</div>
+                      </TableCell>
+                      <TableCell className={`font-mono text-xs ${left !== right ? "different font-semibold text-primary" : ""}`}>
+                        <div>{right ?? "—"}</div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              One execution checks this case only. It does not rule out regressions.
+            </p>
+            <a
+              href={href(project.id, "devtools", fresh.id)}
+              className="inline-block font-mono text-xs font-semibold text-primary underline underline-offset-4"
+            >
+              Inspect fresh trace →
+            </a>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

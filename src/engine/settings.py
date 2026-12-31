@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import json
 import os
 from pathlib import Path
 from typing import Any, Optional
@@ -11,6 +12,18 @@ from vitryc import use_cases
 from vitryc.adapters import document
 from vitryc.capture import _label
 from vitryc.integrations.connectors import EventExport, GitHubRun
+
+
+def _load_domain_manifest() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    manifest_path = Path(__file__).resolve().parent / "domains_manifest.json"
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    domains = data.get("domains", [])
+    core = tuple(d["id"] for d in domains if d.get("coreStarter"))
+    all_ids = tuple(d["id"] for d in domains)
+    return core, all_ids
+
+
+CORE_STARTERS, ALL_DOMAIN_STARTERS = _load_domain_manifest()
 
 
 @dataclass(frozen=True)
@@ -63,7 +76,7 @@ class Settings:
     studio: Studio = field(default_factory=Studio)
     github: GitHub = field(default_factory=GitHub)
     json: JsonInput = field(default_factory=JsonInput)
-    starters: tuple[str, ...] = ("refund-dispute", "publish", "payment-review", "cold-chain")
+    starters: tuple[str, ...] = CORE_STARTERS
 
     policies: dict[str, dict[str, Any]] = field(default_factory=dict)
     langchain: LangChain = field(default_factory=LangChain)

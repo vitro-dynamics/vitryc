@@ -79,7 +79,7 @@ export function CausalCanvas({
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-base">{title}</CardTitle>
+            <CardTitle>{title}</CardTitle>
             {writeLockBadge ? (
               <UiBadge variant="clear">
                 <Lock size={11} aria-hidden="true" />

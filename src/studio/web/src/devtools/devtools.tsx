@@ -1,5 +1,5 @@
 import { Activity, GitBranch, RefreshCw, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
 import {
@@ -214,104 +214,130 @@ agent = vitryc.wrap(
             </TabsTrigger>
           </StudioTabsList>
 
-          <div className="devtools-grid mt-5">
-            <Card className="runs-list gap-0 py-0" aria-label="Recorded executions">
-              <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-3">
-                <CardTitle className="text-sm">Executions</CardTitle>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {runs.data ? runs.data.length : "—"}
-                </span>
-              </CardHeader>
-              <CardContent className="p-2">
-                <Load from={runs} what="executions">
-                  {(items) => (
-                    <ul className="space-y-1">
-                      {items.map((item) => {
-                        const isActive = item.id === id;
-                        return (
-                          <li key={item.id}>
-                            <a
-                              className={`run-row block border px-3 py-2.5 transition-colors ${
-                                isActive
-                                  ? "border-primary border-l-3 border-l-primary bg-primary/5"
-                                  : "border-transparent hover:border-border hover:bg-muted/50"
-                              }`}
-                              aria-current={isActive ? "page" : undefined}
-                              href={href(project.id, "devtools", item.id)}
-                            >
-                              <strong className="block truncate text-xs font-semibold text-foreground">
-                                {item.name}
-                              </strong>
-                              <span className="run-row-meta mt-0.5 block font-mono text-[10px] text-muted-foreground">
-                                {item.mode} · {item.id.slice(0, 8)}
-                              </span>
-                              <span className="run-row-meta mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <UiBadge variant={item.status === "ok" ? "clear" : item.status === "error" || item.status === "blocked" ? "violation" : "default"}>
-                                  {item.status}
-                                </UiBadge>
-                                {item.evidence_status && (
-                                  <UiBadge variant={item.evidence_status === "clear" ? "clear" : item.evidence_status === "violation" ? "violation" : "default"}>
-                                    {item.evidence_status}
-                                  </UiBadge>
-                                )}
-                                <span className="font-mono text-[10px] text-muted-foreground">
-                                  {item.input_tokens + item.output_tokens} tok
+          {(() => {
+            const executionsCard = (
+              <Card className="runs-list gap-0 py-0" aria-label="Recorded executions">
+                <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 py-3">
+                  <CardTitle>Executions</CardTitle>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {runs.data ? runs.data.length : "—"}
+                  </span>
+                </CardHeader>
+                <CardContent className="p-2">
+                  <Load from={runs} what="executions">
+                    {(items) => (
+                      <ul className="space-y-1">
+                        {items.map((item) => {
+                          const isActive = item.id === id;
+                          return (
+                            <li key={item.id}>
+                              <a
+                                className={`run-row block border px-3 py-2.5 transition-colors ${
+                                  isActive
+                                    ? "border-primary border-l-3 border-l-primary bg-primary/5"
+                                    : "border-transparent hover:border-border hover:bg-muted/50"
+                                }`}
+                                aria-current={isActive ? "page" : undefined}
+                                href={href(project.id, "devtools", item.id)}
+                              >
+                                <strong className="block truncate text-xs font-semibold text-foreground">
+                                  {item.name}
+                                </strong>
+                                <span className="run-row-meta mt-0.5 block font-mono text-[10px] text-muted-foreground">
+                                  {item.mode} · {item.id.slice(0, 8)}
                                 </span>
-                              </span>
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </Load>
-              </CardContent>
-            </Card>
+                                <span className="run-row-meta mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  <UiBadge
+                                    variant={
+                                      item.status === "ok"
+                                        ? "clear"
+                                        : item.status === "error" || item.status === "blocked"
+                                          ? "violation"
+                                          : "default"
+                                    }
+                                  >
+                                    {item.status}
+                                  </UiBadge>
+                                  {item.evidence_status && (
+                                    <UiBadge
+                                      variant={
+                                        item.evidence_status === "clear"
+                                          ? "clear"
+                                          : item.evidence_status === "violation"
+                                            ? "violation"
+                                            : "default"
+                                      }
+                                    >
+                                      {item.evidence_status}
+                                    </UiBadge>
+                                  )}
+                                  <span className="font-mono text-[10px] text-muted-foreground">
+                                    {item.input_tokens + item.output_tokens} tok
+                                  </span>
+                                </span>
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </Load>
+                </CardContent>
+              </Card>
+            );
 
-            {id ? (
-              detail.error && staleRouteId && hasRuns && runs.data?.[0] ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      Execution <code>{route.id.slice(0, 8)}</code> isn’t in this workspace
-                    </CardTitle>
-                    <CardDescription>
-                      It may belong to another organization or an earlier session.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="default"
-                      onClick={() => navigate.go(project.id, "devtools", runs.data![0]!.id)}
-                    >
-                      Open latest execution
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={seeding}
-                      onClick={() => void handleSeedSample()}
-                    >
-                      {seeding ? "Loading sample…" : "Load sample trace"}
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Load from={detail} what="execution">
-                  {(run) => (
-                    <Execution
-                      key={run.id}
-                      run={run}
-                      allRuns={runs.data ?? []}
-                      onTabChange={setActiveTab}
-                      refresh={runs.retry}
-                    />
-                  )}
-                </Load>
-              )
-            ) : null}
-          </div>
+            if (!id) {
+              return <div className="devtools-grid mt-5">{executionsCard}</div>;
+            }
+            if (detail.error && staleRouteId && hasRuns && runs.data?.[0]) {
+              return (
+                <div className="devtools-grid mt-5">
+                  {executionsCard}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>
+                        Execution <code>{route.id.slice(0, 8)}</code> isn’t in this workspace
+                      </CardTitle>
+                      <CardDescription>
+                        It may belong to another organization or an earlier session.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="default"
+                        onClick={() => navigate.go(project.id, "devtools", runs.data![0]!.id)}
+                      >
+                        Open latest execution
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={seeding}
+                        onClick={() => void handleSeedSample()}
+                      >
+                        {seeding ? "Loading sample…" : "Load sample trace"}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            }
+            return (
+              <Load from={detail} what="execution">
+                {(run) => (
+                  <Execution
+                    key={run.id}
+                    run={run}
+                    allRuns={runs.data ?? []}
+                    executionsCard={executionsCard}
+                    onTabChange={setActiveTab}
+                    refresh={runs.retry}
+                  />
+                )}
+              </Load>
+            );
+          })()}
         </Tabs>
       )}
     </PageShell>
@@ -321,11 +347,13 @@ agent = vitryc.wrap(
 function Execution({
   run,
   allRuns,
+  executionsCard,
   onTabChange,
   refresh,
 }: {
   run: DevRunDetail;
   allRuns: DevRunSummary[];
+  executionsCard: ReactNode;
   onTabChange: (tab: DevToolsTab) => void;
   refresh: () => void;
 }) {
@@ -457,14 +485,30 @@ function Execution({
   );
 
   return (
-    <section className="devtools-main min-w-0 space-y-5" aria-label="Execution details">
+    <div className="devtools-grid mt-5">
+      <aside className="min-w-0 space-y-4" aria-label="Executions and step map">
+        {executionsCard}
+        <ExecutionMap
+          run={run}
+          parent={parent}
+          diff={diff}
+          seq={seq}
+          busy={busy}
+          compact
+          choose={(next) => {
+            select(next);
+          }}
+        />
+      </aside>
+
+      <section className="devtools-main min-w-0 space-y-5" aria-label="Execution details">
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="min-w-0">
             <p className="font-mono text-[11px] text-muted-foreground">
               {run.mode} · {run.id.slice(0, 12)}
             </p>
-            <CardTitle className="mt-0.5 truncate text-lg">{run.name}</CardTitle>
+            <CardTitle className="mt-0.5 truncate">{run.name}</CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {run.evidence_status ? (
@@ -513,6 +557,41 @@ function Execution({
               : undefined
           }
         />
+
+        {(span || before) && (
+          <Card className="inspector-box" tabIndex={-1}>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <h2 className="text-base font-semibold leading-snug tracking-tight text-foreground">
+                Step #{seq}: {(span ?? before)?.name}
+              </h2>
+              {can.review && span && !editing && (
+                <Button
+                  variant="default"
+                  disabled={busy}
+                  onClick={() => {
+                    edit(true, span.seq);
+                  }}
+                >
+                  <Icon name="devtools" /> Fork from {span.name}
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
+              {can.review && editing && span && (
+                <ForkEditor
+                  key={span.id}
+                  run={run}
+                  span={span}
+                  busy={busy}
+                  setBusy={setBusy}
+                  close={() => edit(false)}
+                  refresh={refresh}
+                />
+              )}
+              <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
+            </CardContent>
+          </Card>
+        )}
 
         <DiagnosticSummary
           run={run}
@@ -580,52 +659,6 @@ function Execution({
           </Notice>
         )}
 
-        <ExecutionMap
-          run={run}
-          parent={parent}
-          diff={diff}
-          seq={seq}
-          busy={busy}
-          choose={(next) => {
-            select(next);
-          }}
-        />
-
-        {(span || before) && (
-          <Card className="inspector-box" tabIndex={-1}>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-              <h2 className="text-base font-semibold leading-none tracking-tight text-foreground">
-                Step #{seq}: {(span ?? before)?.name}
-              </h2>
-              {can.review && span && !editing && (
-                <Button
-                  variant="default"
-                  disabled={busy}
-                  onClick={() => {
-                    edit(true, span.seq);
-                  }}
-                >
-                  <Icon name="devtools" /> Fork from {span.name}
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4 pt-5">
-              {can.review && editing && span && (
-                <ForkEditor
-                  key={span.id}
-                  run={run}
-                  span={span}
-                  busy={busy}
-                  setBusy={setBusy}
-                  close={() => edit(false)}
-                  refresh={refresh}
-                />
-              )}
-              <Inspector before={before} span={span} changed={changed} parent={parent} run={run} />
-            </CardContent>
-          </Card>
-        )}
-
         <VerifyAssignCard
           targetType="run"
           targetId={run.id}
@@ -679,7 +712,8 @@ function Execution({
         />
         <DepthBridge run={run} />
       </TabsContent>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -844,7 +878,7 @@ function ForkEditor({
         replay (0 real side effects unless opted in under Advanced overrides).
       </div>
 
-      <div className="space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="fork-mode">Intervention</Label>
         <select
           id="fork-mode"
@@ -871,7 +905,7 @@ function ForkEditor({
           No overrides. A registered runner executes again from this step; results can vary.
         </p>
       ) : mode === "model" ? (
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="fork-model">Replacement model</Label>
           <Input
             id="fork-model"
@@ -888,7 +922,7 @@ function ForkEditor({
         </div>
       ) : mode === "sequence" ? (
         <div className="space-y-4">
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="fork-overrides">Edited input for #{span.seq} {span.name} (JSON)</Label>
             <JsonEditor
               id="fork-overrides"
@@ -938,7 +972,7 @@ function ForkEditor({
           </div>
         </div>
       ) : (
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="fork-overrides">
             {mode === "output"
               ? "Replacement output (JSON)"

@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { tour } from "../client/api";
+import { authGraphql, tour } from "../client/api";
 import { useWorkspace } from "../workspace/context";
 
 type TeamMember = {
@@ -70,28 +70,19 @@ export function VerifyAssignCard({
     let alive = true;
     void (async () => {
       try {
-        const [teamRes, assignRes] = await Promise.all([
-          fetch("/api/auth/graphql", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({
-              query: `query Team($org: String) {
-                organizationTeam(organization: $org) {
-                  members { id email name role }
-                }
-              }`,
-              variables: { org: project.id },
-            }),
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
+        const [teamData, assignRes] = await Promise.all([
+          authGraphql<{ organizationTeam?: { members?: TeamMember[] } }>(
+            `query Team($org: String) {
+              organizationTeam(organization: $org) {
+                members { id email name role }
+              }
+            }`,
+            { org: project.id },
+          ).catch(() => null),
           api.verificationAssignments(targetType, targetId).catch(() => []),
         ]);
         if (!alive) return;
-        const list =
-          (teamRes as { data?: { organizationTeam?: { members?: TeamMember[] } } } | null)
-            ?.data?.organizationTeam?.members ?? [];
+        const list = teamData?.organizationTeam?.members ?? [];
         setMembers(list);
         if (list[0]?.email) setSelectedEmail((prev) => prev || list[0]!.email);
         setAssignments(assignRes as Assignment[]);
@@ -160,7 +151,7 @@ export function VerifyAssignCard({
       <CardHeader className="border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-sm">
+            <CardTitle className="flex items-center gap-2">
               <UserCheck size={15} className="text-primary" aria-hidden="true" />
               Team verification review
             </CardTitle>
@@ -185,14 +176,14 @@ export function VerifyAssignCard({
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <form onSubmit={(e) => void handleAssign(e)} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:items-end">
-          <div className="space-y-1.5">
+          <div className="flex flex-col gap-1.5">
             <Label>Assignee</Label>
             {members.length > 0 ? (
               <Select
                 value={selectedEmail || "__custom__"}
                 onValueChange={(v) => setSelectedEmail(v)}
               >
-                <SelectTrigger className="w-full text-xs">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Choose teammate" />
                 </SelectTrigger>
                 <SelectContent>
@@ -218,7 +209,7 @@ export function VerifyAssignCard({
           </div>
 
           {selectedEmail === "__custom__" && members.length > 0 ? (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor={`verify-email-${targetId}`}>Teammate email</Label>
               <Input
                 id={`verify-email-${targetId}`}
@@ -229,7 +220,7 @@ export function VerifyAssignCard({
               />
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor={`verify-note-${targetId}`}>Verification note (optional)</Label>
               <Input
                 id={`verify-note-${targetId}`}

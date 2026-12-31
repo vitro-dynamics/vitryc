@@ -522,7 +522,7 @@ export function NeuralLabView() {
                       setHook(found.hook);
                     }}
                   >
-                    <SelectTrigger className="w-44 text-xs">
+                    <SelectTrigger className="w-44">
                       <SelectValue placeholder="Load preset case…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -536,7 +536,7 @@ export function NeuralLabView() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 pt-5">
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="nl-clean">Reference (clean) prompt</Label>
                   <Textarea
                     id="nl-clean"
@@ -545,7 +545,7 @@ export function NeuralLabView() {
                     onChange={(e) => setCleanPrompt(e.target.value)}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="nl-corrupt">Transfer (corrupted) prompt</Label>
                   <Textarea
                     id="nl-corrupt"
@@ -555,7 +555,7 @@ export function NeuralLabView() {
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="nl-layer">Layer (0–{maxLayers - 1})</Label>
                     <Input
                       id="nl-layer"
@@ -573,10 +573,10 @@ export function NeuralLabView() {
                       }
                     />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Hook site</Label>
                     <Select value={hook} onValueChange={(v) => setHook(v as HookSite)}>
-                      <SelectTrigger className="w-full font-mono text-xs">
+                      <SelectTrigger className="w-full font-mono">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -588,7 +588,7 @@ export function NeuralLabView() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Intervention</Label>
                     <Select
                       value={intervention}
@@ -596,7 +596,7 @@ export function NeuralLabView() {
                         setIntervention(v as "patch" | "steer" | "zero")
                       }
                     >
-                      <SelectTrigger className="w-full text-xs">
+                      <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -611,7 +611,7 @@ export function NeuralLabView() {
                 </div>
 
                 {!serverHfReady && (
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="nl-hf-token" className="flex items-center gap-1.5">
                       <KeyRound size={12} className="text-primary" aria-hidden="true" />
                       Optional Hugging Face token (session-only, never stored)
@@ -724,7 +724,7 @@ export function NeuralLabView() {
                   <p className="font-mono text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
                     Top-5 output logit shifts (after intervention)
                   </p>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     {logitShifts.map((item) => {
                       const pos = item.delta >= 0;
                       const widthPct = Math.min(100, Math.round(Math.abs(item.delta) * 140));
@@ -1062,7 +1062,7 @@ export function NeuralLabView() {
           {selectedNode ? (
             <Card>
               <CardHeader className="border-b border-border pb-4">
-                <CardTitle className="text-sm">
+                <CardTitle>
                   Node inspector · {selectedNode.label}
                 </CardTitle>
                 <CardDescription>
@@ -1070,7 +1070,7 @@ export function NeuralLabView() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 pt-5 sm:grid-cols-4">
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="cn-layer">Target layer</Label>
                   <Input
                     id="cn-layer"
@@ -1091,7 +1091,7 @@ export function NeuralLabView() {
                     }}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="cn-tok">Token index</Label>
                   <Input
                     id="cn-tok"
@@ -1109,7 +1109,7 @@ export function NeuralLabView() {
                     }}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label>Hook site</Label>
                   <Select
                     value={selectedNode.hook}
@@ -1123,7 +1123,7 @@ export function NeuralLabView() {
                       )
                     }
                   >
-                    <SelectTrigger className="w-full font-mono text-xs">
+                    <SelectTrigger className="w-full font-mono">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1134,7 +1134,7 @@ export function NeuralLabView() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="cn-scale">Scale (×)</Label>
                   <Input
                     id="cn-scale"
@@ -1259,7 +1259,7 @@ export function NeuralLabView() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 pt-5">
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="nl-steer-prompt">Evaluation prompt</Label>
                   <Textarea
                     id="nl-steer-prompt"
@@ -1455,7 +1455,7 @@ export function NeuralLabView() {
                 }}
                 className="grid gap-3 border-t border-border pt-4 sm:grid-cols-[1.5fr_110px_150px_auto] sm:items-end"
               >
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="nl-case-name">New panel case</Label>
                   <Input
                     id="nl-case-name"
@@ -1464,7 +1464,7 @@ export function NeuralLabView() {
                     placeholder="e.g. Wire transfer threshold check"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="nl-case-layer">Layer</Label>
                   <Input
                     id="nl-case-layer"
@@ -1473,13 +1473,13 @@ export function NeuralLabView() {
                     onChange={(e) => setNewCaseLayer(e.target.value)}
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   <Label>Hook</Label>
                   <Select
                     value={newCaseHook}
                     onValueChange={(v) => setNewCaseHook(v as HookSite)}
                   >
-                    <SelectTrigger className="w-full font-mono text-xs">
+                    <SelectTrigger className="w-full font-mono">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

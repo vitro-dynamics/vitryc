@@ -92,6 +92,69 @@ export async function fetchAuthSession(signal?: AbortSignal): Promise<boolean> {
   }
 }
 
+/**
+ * Unified client for Better Auth + control-plane GraphQL operations (`/api/auth/graphql`).
+ * Replaces ad-hoc fetch wrappers across Connect, Database, Team, Billing, Auth, and Verification panels.
+ */
+export async function authGraphql<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+  opts?: { strict?: boolean; fallbackError?: string },
+): Promise<T | null> {
+  if (tour) return null;
+  try {
+    const res = await fetch("/api/auth/graphql", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify(variables ? { query, variables } : { query }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: T;
+      errors?: Array<{ message?: string }>;
+    };
+    if (json.errors?.length) {
+      throw new Error(json.errors[0]?.message || opts?.fallbackError || "GraphQL request failed");
+    }
+    if (!res.ok) {
+      if (opts?.strict) throw new Error(opts.fallbackError || `Request failed (${res.status})`);
+      return null;
+    }
+    if (!json.data) {
+      if (opts?.strict) throw new Error("Empty GraphQL response.");
+      return null;
+    }
+    return json.data;
+  } catch (err) {
+    if (opts?.strict) throw err;
+    if (err instanceof Error && err.message !== "Failed to fetch") throw err;
+    return null;
+  }
+}
+
+/** Read-only GET helper for `/api/auth/graphql` queries (used in sidebar status cards). */
+export async function authGraphqlGet<T>(query: string): Promise<T | null> {
+  if (tour) return null;
+  try {
+    const res = await fetch(`/api/auth/graphql?query=${encodeURIComponent(query)}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: T;
+      errors?: Array<{ message?: string }>;
+    };
+    if (json.errors?.length) return null;
+    return json.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The only holder of the access token. It is never written to storage, URLs or logs. */
 export class Api {
   readonly #token: string;

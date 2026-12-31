@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { UiBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { authGraphql, authGraphqlGet } from "../client/api";
 import { Notice } from "../shared/ui";
 
 type BillingPlan = {
@@ -27,45 +28,10 @@ type GitHubAppStatus = {
   installUrl: string;
 };
 
-async function billingGql<T>(
-  query: string,
-  variables?: Record<string, unknown>,
-): Promise<T | null> {
-  try {
-    const res = await fetch("/api/auth/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      cache: "no-store",
-      body: JSON.stringify(variables ? { query, variables } : { query }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
-    if (json.errors?.length) throw new Error(json.errors[0]?.message || "Billing request failed");
-    return json.data ?? null;
-  } catch (err) {
-    if (err instanceof Error && err.message !== "Failed to fetch") throw err;
-    return null;
-  }
-}
+const billingGql = <T,>(query: string, variables?: Record<string, unknown>) =>
+  authGraphql<T>(query, variables, { fallbackError: "Billing request failed" });
 
-async function billingGqlQuery<T>(query: string): Promise<T | null> {
-  try {
-    const url = `/api/auth/graphql?query=${encodeURIComponent(query)}`;
-    const res = await fetch(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      credentials: "same-origin",
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: T; errors?: Array<{ message: string }> };
-    if (json.errors?.length) return null;
-    return json.data ?? null;
-  } catch {
-    return null;
-  }
-}
+const billingGqlQuery = <T,>(query: string) => authGraphqlGet<T>(query);
 
 async function startCheckout(planId: string, projectId = "default"): Promise<string | null> {
   const origin = window.location.origin;

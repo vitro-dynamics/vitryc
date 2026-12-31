@@ -127,7 +127,7 @@ export function CasesView() {
                         change({ status: value as Filter["status"] })
                       }
                     >
-                      <SelectTrigger className="w-full text-xs" aria-label="Finding">
+                      <SelectTrigger className="w-full" aria-label="Finding">
                         <SelectValue placeholder="Any finding" />
                       </SelectTrigger>
                       <SelectContent>
@@ -156,7 +156,7 @@ export function CasesView() {
                         change({ disposition: value as Filter["disposition"] })
                       }
                     >
-                      <SelectTrigger className="w-full text-xs" aria-label="Disposition">
+                      <SelectTrigger className="w-full" aria-label="Disposition">
                         <SelectValue placeholder="Any disposition" />
                       </SelectTrigger>
                       <SelectContent>
