@@ -1,3 +1,13 @@
+import { Download } from "lucide-react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { DevRunDetail } from "./types";
 
 export type SupportReport = {
@@ -72,12 +82,15 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
         ? report.question.negative
         : null;
   const decision = typeof root.decision === "string" ? root.decision : root.decisionJson;
-  const trust = reviewed?.origin === "two-signed"
-    ? `Two signatures verified · witness ${reviewed.witness} · evidence ${reviewed.corroboration}`
-    : reviewed?.origin === "signed" ? "Signature verified" : "Operator-trusted local record";
+  const trust =
+    reviewed?.origin === "two-signed"
+      ? `Two signatures verified · witness ${reviewed.witness} · evidence ${reviewed.corroboration}`
+      : reviewed?.origin === "signed"
+        ? "Signature verified"
+        : "Operator-trusted local record";
   const finding = reviewed ? words(reviewed.reason) : invalid ? "Not verified" : null;
   const hint = !report
-    ? "No controlled change tested. Inspect the trace before proposing a fix."
+    ? "No controlled change tested yet. Inspect the trace or open Why & Audit before proposing a fix."
     : !baseline?.measured
       ? "Complete the original run before testing changes."
       : baseline.support === "contradicted"
@@ -85,107 +98,195 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
         : baseline.support === "supported"
           ? "No contradiction at these times."
           : "Resolve the evidence or decision gap before attributing a cause.";
-  return (
-    <section className="investigation" aria-label="Decision investigation">
-      <h3>Decision investigation</h3>
-      <dl>
-        <dt>Original action</dt>
-        <dd>
-          <strong>{decision || "No decision recorded"}</strong> · {root.status} · {root.spans.length}{" "}
-          calls
-        </dd>
-        <dt>Recorded inputs</dt>
-        <dd>
-          {calls.length === 0 && "No agent calls captured."}
-          {calls.map((s) => (
-            <button key={s.id} type="button" disabled={busy} onClick={() => inspect(s.seq)}>
-              #{s.seq} {s.kind === "model" && "Model request · "}
-              {s.name}
-              {s.status !== "ok" && ` · ${s.status}`}
-            </button>
-          ))}
-        </dd>
-        <dt>Evidence source</dt>
-        <dd>
+
+  const rows: Array<{ label: string; content: React.ReactNode }> = [
+    {
+      label: "Original action",
+      content: (
+        <span>
+          <strong className="font-mono text-foreground">
+            {decision || "No decision recorded"}
+          </strong>{" "}
+          · {root.status} · {root.spans.length} call{root.spans.length === 1 ? "" : "s"}
+        </span>
+      ),
+    },
+    {
+      label: "Recorded inputs",
+      content:
+        calls.length === 0 ? (
+          <span className="text-muted-foreground">No agent calls captured.</span>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {calls.map((s) => (
+              <Button
+                key={s.id}
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={busy}
+                onClick={() => inspect(s.seq)}
+              >
+                #{s.seq} {s.kind === "model" ? "Model · " : ""}
+                {s.name}
+                {s.status !== "ok" ? ` · ${s.status}` : ""}
+              </Button>
+            ))}
+          </div>
+        ),
+    },
+    {
+      label: "Evidence source",
+      content: (
+        <div className="space-y-1.5">
           {invalid && (
-            <div role="alert">
+            <p role="alert" className="font-medium text-destructive">
               Record check failed. Check the operator files and recording. No receipt accepted.
-            </div>
+            </p>
           )}
           {reviewed && (
-            <div>
-              {reviewed.source} · {trust} · at{" "}
-              {reviewed.at}, known by {reviewed.known}
-            </div>
+            <p>
+              {reviewed.source} · {trust} · at {reviewed.at}, known by {reviewed.known}
+            </p>
           )}
           {reviewed?.coverage && (
-            <div>
+            <p>
               Commit <code>{reviewed.revision}</code> · {ciCoverage[reviewed.coverage]}
-            </div>
+            </p>
           )}
           {reviewed && (
-            <div>
-              Check whether <code>{reviewed.claim}</code> {operators[reviewed.op] ?? reviewed.op}{" "}
-              <code>{reviewed.field}</code> · observed{" "}
+            <p>
+              Check whether <code>{reviewed.claim}</code>{" "}
+              {operators[reviewed.op] ?? reviewed.op} <code>{reviewed.field}</code> · observed{" "}
               <code>{reviewed.fact ?? "no usable fact"}</code>
-            </div>
+            </p>
           )}
           {root.spans
             .filter((s) => s.kind === "evidence")
             .map((s) => (
-              <button key={s.id} type="button" disabled={busy} onClick={() => inspect(s.seq)}>
+              <Button
+                key={s.id}
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={busy}
+                onClick={() => inspect(s.seq)}
+              >
                 #{s.seq} Recorded check · {s.name}
-              </button>
+              </Button>
             ))}
           {report && (
-            <div>
+            <p>
               Operator contract ·{" "}
               {report.sources.map((s) => `${s.name} (at ${s.at}, seen ${s.seen})`).join(", ") ||
                 "No required records visible"}
-            </div>
+            </p>
           )}
-          {!report && !root.recordReview && "No independent evidence available for review."}
-        </dd>
-        <dt>Conclusion</dt>
-        <dd>
+          {!report && !root.recordReview && (
+            <span className="text-muted-foreground">
+              No independent evidence contract attached to this recording.
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      label: "Conclusion",
+      content: (
+        <div className="flex flex-wrap items-center gap-2">
           {finding && (
-            <div>
+            <span>
               Record check: <strong>{finding}</strong>
-              {reviewed && (
-                <>
-                  {" "}
-                  · reference {reviewed.reference} · verdict {reviewed.verdict}
-                </>
-              )}
-            </div>
+              {reviewed && ` · reference ${reviewed.reference} · verdict ${reviewed.verdict}`}
+            </span>
           )}
           {baseline && (
-            <div>
+            <span>
               Contract: <strong>{baseline.support}</strong>
-              {expected && ` · expected ${expected}`}
-            </div>
+              {expected ? ` · expected ${expected}` : ""}
+            </span>
           )}
-          {!baseline && !finding && "Unverified. A recorded finding alone is not independent support."}
+          {!baseline && !finding && (
+            <span className="text-muted-foreground">
+              Unverified. A recorded finding alone is not independent support.
+            </span>
+          )}
           {reviewed && (
-            <button type="button" onClick={() => download(root.id, reviewed.canonical)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => download(root.id, reviewed.canonical)}
+            >
+              <Download size={12} aria-hidden="true" />
               Download checked receipt
-            </button>
+            </Button>
           )}
-        </dd>
-        <dt>Tested change</dt>
-        <dd>
+        </div>
+      ),
+    },
+    {
+      label: "Tested change",
+      content: (
+        <div className="space-y-1">
           {panel && (
-            <div>
-              <strong>{panel.status === "prevented_on_panel" ? "Failure prevented in these trials" : words(panel.status)}</strong>
-              {" "}· {panel.trials} runs across {panel.cases} cases · change <code title={panel.change}>{panel.change.slice(0, 12)}</code>.
-              {" "}This run: {panel.case} / {panel.arm}. A historical comparison, not a unique cause.
-            </div>
+            <p>
+              <strong>
+                {panel.status === "prevented_on_panel"
+                  ? "Failure prevented in these trials"
+                  : words(panel.status)}
+              </strong>{" "}
+              · {panel.trials} runs across {panel.cases} cases · change{" "}
+              <code title={panel.change}>{panel.change.slice(0, 12)}</code>. This run:{" "}
+              {panel.case} / {panel.arm}. A historical comparison, not a unique cause.
+            </p>
           )}
-          {reviewed?.coverage
-            ? "This checks GitHub results, not a deployment or a fix. Review the workflow jobs before acting."
-            : (report || !panel) && (diagnosis ?? hint)}
-        </dd>
-      </dl>
-    </section>
+          <p className="text-muted-foreground">
+            {reviewed?.coverage
+              ? "This checks GitHub results, not a deployment or a fix. Review the workflow jobs before acting."
+              : (report || !panel) && (diagnosis ?? hint)}
+          </p>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <Card aria-label="Decision investigation">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="space-y-1">
+          <CardTitle>Decision investigation</CardTitle>
+          <CardDescription>
+            Independent record checks and operator contracts recomputed on the server.
+          </CardDescription>
+        </div>
+        <UiBadge
+          variant={
+            baseline?.support === "supported"
+              ? "clear"
+              : baseline?.support === "contradicted" || invalid
+                ? "violation"
+                : "default"
+          }
+        >
+          {baseline?.support ?? (finding || "Unverified")}
+        </UiBadge>
+      </CardHeader>
+      <CardContent className="pt-4">
+        <dl className="divide-y divide-border text-xs">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="grid gap-2 py-2.5 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-start"
+            >
+              <dt className="font-mono text-[11px] font-medium text-muted-foreground">
+                {row.label}
+              </dt>
+              <dd className="min-w-0 text-foreground">{row.content}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
   );
 }

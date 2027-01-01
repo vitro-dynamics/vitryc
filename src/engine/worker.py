@@ -19,6 +19,8 @@ from typing import Any
 from vitryc.execution import RUNNERS, ExecutionStore, compare_runs
 from vitryc.execution_store import is_postgres_dsn, test_postgres_connection
 from vitryc.fork_guard import ForkUnavailable
+from vitryc.sdk.attribution import attribute_action
+from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 
@@ -339,6 +341,59 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
                 "ok": True,
                 "result": [_serialize_suggestion(s) for s in suggest_fixes(found, limit=limit)],
             }
+
+        if op == "audit_run":
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            return {
+                "ok": True,
+                "result": json.dumps(build_audit_report(found)),
+            }
+
+        if op == "attribute_run":
+            _ensure_builtin_runners()
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+            runner = RUNNERS.get(runner_name)
+            if runner is None:
+                raise ForkUnavailable(
+                    f"No registered runner for '{runner_name}'; showing structural Stage 1→2 attribution only."
+                )
+            attr = attribute_action(
+                found,
+                store=store,
+                agent_fn=runner,
+                run_counterfactuals=True,
+            )
+            return {"ok": True, "result": json.dumps(attr)}
+
+        if op == "run_context_audit":
+            _ensure_builtin_runners()
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            span_id = req.get("spanId")
+            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+            runner = RUNNERS.get(runner_name)
+            report = ranked_context_audit(
+                store,
+                run_id,
+                span_id=str(span_id) if isinstance(span_id, str) and span_id else None,
+                agent_fn=runner,
+            )
+            return {"ok": True, "result": json.dumps(report)}
 
         if op == "auto_localize":
             _ensure_builtin_runners()

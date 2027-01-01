@@ -1,4 +1,4 @@
-import { Activity, Clock, CornerDownRight, GitBranch, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Activity, Clock, CornerDownRight, GitBranch, RefreshCw, Search, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../client/api";
 import { createLocalRunsCollection, syncRunsCollection } from "../client/collections";
@@ -34,6 +34,7 @@ import {
   type ForkMode,
 } from "../workspace/hooks";
 import { RuntimeGuardrailsCard } from "./anomalies";
+import { AuditPanel } from "./audit";
 import { StepTelemetryChart } from "./charts";
 import { DepthBridge, DiagnosticSummary } from "./depth";
 import { Experiments } from "./experiments";
@@ -48,7 +49,7 @@ import type {
   RunComparison,
 } from "./types";
 
-type DevToolsTab = "trace" | "investigation" | "telemetry";
+type DevToolsTab = "trace" | "audit" | "investigation" | "telemetry";
 type RunFilter = "all" | "recorded" | "forks" | "violations";
 
 function formatExactTime(stamp: string): string {
@@ -253,9 +254,13 @@ agent = vitryc.wrap(
               <GitBranch size={14} aria-hidden="true" />
               Trace &amp; Fork
             </TabsTrigger>
+            <TabsTrigger value="audit">
+              <Sparkles size={14} aria-hidden="true" />
+              Why &amp; Audit
+            </TabsTrigger>
             <TabsTrigger value="investigation">
               <Search size={14} aria-hidden="true" />
-              Investigation
+              Experiments
             </TabsTrigger>
             <TabsTrigger value="telemetry">
               <Activity size={14} aria-hidden="true" />
@@ -305,18 +310,15 @@ agent = vitryc.wrap(
                             ["violations", "Violations"],
                           ] as const
                         ).map(([key, label]) => (
-                          <button
+                          <Button
                             key={key}
                             type="button"
+                            size="xs"
+                            variant={runFilter === key ? "default" : "outline"}
                             onClick={() => setRunFilter(key)}
-                            className={`border px-2 py-1 font-mono text-[10px] font-medium uppercase transition-colors ${
-                              runFilter === key
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-background text-muted-foreground hover:text-foreground"
-                            }`}
                           >
                             {label}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -551,6 +553,9 @@ function Execution({
   const navigate = useStudioNavigate();
   const [busy, setBusy] = useState(false);
   const [localizing, setLocalizing] = useState(false);
+  const [prefill, setPrefill] = useState<{ seq: number; outputJson: string; label: string } | null>(
+    null,
+  );
   const parentId = run.parent_run_id;
   const comparison = useResource(run.id, parentId ? 0 : null, async () => {
     const [parent, diff] = await Promise.all([api.run(parentId!), api.compare(parentId!, run.id)]);
@@ -657,24 +662,34 @@ function Execution({
       (a, b) => a - b,
     );
     const changes = new Map(diff?.steps.map((s) => [s.seq, s.changed_fields]));
+    const alignedByExpSeq = new Map(
+      (diff?.summary.aligned_steps ?? [])
+        .filter((s) => s.experiment_seq !== null)
+        .map((s) => [s.experiment_seq!, s]),
+    );
     return positions.map((n) => {
       const prev = beforeBySeq.get(n);
       const curr = afterBySeq.get(n);
       const step = curr ?? prev!;
+      const aligned = curr ? alignedByExpSeq.get(curr.seq) : undefined;
       const labels = changes.get(n)?.filter((key) => key !== "status") ?? [];
       const diffNote = !parent
         ? ""
-        : !curr
-          ? "Removed"
-          : !prev
-            ? "Added"
-            : prev.name !== curr.name
-              ? "Different call"
-              : curr.status === "uncomputed"
-                ? "Not recomputed"
-                : labels.length
-                  ? `Changed: ${labels.join(", ")}`
-                  : "";
+        : aligned?.alignment === "shifted" && aligned.original_seq !== null
+          ? `Shifted #${aligned.original_seq}→#${n}`
+          : aligned?.alignment === "inserted"
+            ? "Inserted"
+            : !curr
+              ? "Removed"
+              : !prev
+                ? "Added"
+                : prev.name !== curr.name
+                  ? "Different call"
+                  : curr.status === "uncomputed"
+                    ? "Not recomputed"
+                    : labels.length
+                      ? `Changed: ${labels.join(", ")}`
+                      : "";
       const note = [prev && prev.id === run.forked_from_span_id && "Fork point", diffNote]
         .filter(Boolean)
         .join(" · ");
@@ -684,7 +699,11 @@ function Execution({
         indexLabel: `#${n} · ${step.kind}`,
         title: step.name,
         subtitle: curr ? `${curr.effect} · ${curr.latency_ms} ms` : "Removed in fork",
-        lane: curr?.overridden || Boolean(diffNote) ? "branch" : "primary",
+        lane:
+          curr?.overridden ||
+          (Boolean(diffNote) && aligned?.alignment !== "shifted")
+            ? "branch"
+            : "primary",
         badge: status,
         badgeTone:
           status === "ok" || status === "replayed"
@@ -865,12 +884,17 @@ function Execution({
             <CardContent className="space-y-4 pt-5">
               {can.review && editing && span && (
                 <ForkEditor
-                  key={span.id}
+                  key={`${span.id}:${prefill?.seq === span.seq ? prefill.label : ""}`}
                   run={run}
                   span={span}
+                  initialOutput={prefill?.seq === span.seq ? prefill.outputJson : undefined}
+                  presetLabel={prefill?.seq === span.seq ? prefill.label : undefined}
                   busy={busy}
                   setBusy={setBusy}
-                  close={() => edit(false)}
+                  close={() => {
+                    setPrefill(null);
+                    edit(false);
+                  }}
                   refresh={refresh}
                 />
               )}
@@ -887,11 +911,13 @@ function Execution({
           canEdit={can.review}
           localizing={localizing}
           onAutoLocalize={() => void runAutoLocalize()}
+          onOpenAudit={() => onTabChange("audit")}
           onSelectStep={(next) => {
             select(next);
             document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
           }}
           onStartFork={(next) => {
+            setPrefill(null);
             edit(true, next);
             document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
           }}
@@ -949,6 +975,38 @@ function Execution({
           targetType="run"
           targetId={run.id}
           targetTitle={`${run.name} (${run.id.slice(0, 8)})`}
+        />
+      </TabsContent>
+
+      <TabsContent
+        value="audit"
+        forceMount
+        className="mt-0 space-y-5 data-[state=inactive]:hidden"
+      >
+        <AuditPanel
+          run={run}
+          parent={parent}
+          diff={diff}
+          canEdit={can.review}
+          refresh={refresh}
+          onSelectStep={(next) => {
+            select(next);
+            onTabChange("trace");
+            document.querySelector<HTMLElement>(".inspector-box")?.focus({ preventScroll: true });
+          }}
+          onApplyPreset={(targetSeq, payload, label) => {
+            setPrefill({
+              seq: targetSeq,
+              outputJson: JSON.stringify(payload, null, 2),
+              label,
+            });
+            onTabChange("trace");
+            navigate.patchSearch(
+              (prev) => ({ ...prev, step: targetSeq, fork: "1", mode: undefined }),
+              { replace: true },
+            );
+            notify(`Loaded preset into Fork Editor: ${label}`);
+          }}
         />
       </TabsContent>
 
@@ -1015,6 +1073,8 @@ function Execution({
 function ForkEditor({
   run,
   span,
+  initialOutput,
+  presetLabel,
   busy,
   setBusy,
   close,
@@ -1022,6 +1082,8 @@ function ForkEditor({
 }: {
   run: DevRunDetail;
   span: DevSpan;
+  initialOutput?: string | undefined;
+  presetLabel?: string | undefined;
   busy: boolean;
   setBusy: (value: boolean) => void;
   close: () => void;
@@ -1036,7 +1098,7 @@ function ForkEditor({
       (prev) => ({ ...prev, mode: next === "output" ? undefined : next }),
       { replace: true },
     );
-  const [output, setOutput] = useState(JSON.stringify(span.output, null, 2));
+  const [output, setOutput] = useState(initialOutput ?? JSON.stringify(span.output, null, 2));
   const [inputEdit, setInputEdit] = useState(JSON.stringify(span.input ?? {}, null, 2));
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [swapModel, setSwapModel] = useState(span.model ?? "claude-sonnet-4-6");
@@ -1172,6 +1234,12 @@ function ForkEditor({
         <strong>Write Lock Active:</strong> Real write tools will NOT execute live during safe
         replay (0 real side effects unless opted in under Advanced overrides).
       </div>
+      {presetLabel && (
+        <Notice>
+          Counterfactual preset loaded: <strong>{presetLabel}</strong>. Review the JSON below and
+          click <strong>Run Fork &amp; Compare</strong>.
+        </Notice>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="fork-mode">Intervention</Label>
