@@ -887,6 +887,22 @@ builder.queryType({
           limit: args.limit ?? 5,
         }),
     }),
+    auditRun: t.field({
+      type: "String",
+      description:
+        "Zero-runner counterfactual audit report (phase breakdown, two-stage action attribution, and ranked-context/invariance presets) for any run.",
+      args: {
+        runId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, args, ctx) =>
+        callEngine<string>(ctx, {
+          op: "audit_run",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          runId: String(args.runId),
+        }),
+    }),
     contracts: t.field({
       type: [ContractSummaryType],
       description: "Declarative business-rule contracts available for verification.",
@@ -1460,6 +1476,46 @@ builder.mutationType({
           maxCandidates: args.maxCandidates ?? 3,
         });
         ctx.events.publish(ctx.project, "run.localized");
+        return result;
+      },
+    }),
+    attributeRun: t.field({
+      type: "String",
+      description:
+        "Run live write-locked Stage 2 atomic field/document/sentence attribution on any run (clear or violation) with 0 live writes.",
+      args: {
+        runId: t.arg.id({ required: true }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const result = await callEngine<string>(ctx, {
+          op: "attribute_run",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          runId: String(args.runId),
+        });
+        ctx.events.publish(ctx.project, "run.audited");
+        return result;
+      },
+    }),
+    runContextAudit: t.field({
+      type: "String",
+      description:
+        "Run a write-locked ranked-context susceptibility audit (order control, top-1 demote, mirrored swap) on a trace.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        spanId: t.arg.id({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const result = await callEngine<string>(ctx, {
+          op: "run_context_audit",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          runId: String(args.runId),
+          ...(args.spanId ? { spanId: String(args.spanId) } : {}),
+        });
+        ctx.events.publish(ctx.project, "run.audited");
         return result;
       },
     }),

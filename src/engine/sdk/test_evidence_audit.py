@@ -1,11 +1,33 @@
-"""Tests for Mirrored Counterfactual Evidence Audits (arXiv:2606.00914) and CTA behavioral shifts (arXiv:2605.11946)."""
+"""Tests for all four 2026 counterfactual auditing & attribution protocols:
+- Phase-aligned trace diffing & CTA shifts (Zhou et al., arXiv:2605.11946)
+- Two-stage "Why This Action?" attribution on passing runs (Qian et al., arXiv:2601.15075)
+- Mirrored & Ranked-Context susceptibility audits (Usman, arXiv:2606.00914)
+- Nuisance-attribute invariance audits with repeated sampling (Yoo & Rosen, StereACuLT @ ACL 2026)
+"""
 
 from __future__ import annotations
 
 import unittest
 
-from vitryc import ExecutionStore, MirroredEvidencePair, compare_runs, mirrored_evidence_audit, tool, trace
+from vitryc import (
+    ExecutionStore,
+    MirroredEvidencePair,
+    Policy,
+    SideEffectBlocked,
+    attribute_action,
+    audit,
+    build_audit_report,
+    compare_runs,
+    current_session,
+    invariance_audit,
+    mirrored_evidence_audit,
+    policy,
+    ranked_context_audit,
+    tool,
+    trace,
+)
 from vitryc.execution import fork_run
+from vitryc.execution_models import RunRecord, SpanRecord
 
 
 class EvidenceAuditAndCTATest(unittest.TestCase):
@@ -36,20 +58,65 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
             self.assertEqual(report["flip_rate"], 1.0)
             self.assertEqual(report["order_control_drift"], 0.0)
             self.assertEqual(report["composition_effect"], 1.0)
+            self.assertEqual(report["susceptibility_tier"], "high")
             self.assertTrue(report["material_susceptibility"])
             self.assertEqual(report["invariant_breaches"], 2)
             self.assertEqual(len(store.list_runs()), 6)
         finally:
             store.close()
 
-    def test_compare_runs_classifies_silent_path_divergence(self) -> None:
+    def test_compare_runs_phase_alignment_avoids_false_cascade_on_step_insertion(self) -> None:
+        # Original: [fetch_doc (0), decide (1), send_notice (2)]
+        # Fork:     [fetch_doc (0), extra_lookup (1), decide (2), send_notice (3)]
+        orig = RunRecord(
+            id="orig-1",
+            name="triage",
+            status="ok",
+            started_at="2026-01-01T00:00:00Z",
+            decision="hold",
+            evidence_status="clear",
+            spans=[
+                SpanRecord(id="s0", run_id="orig-1", seq=0, name="fetch_doc", kind="retrieval", effect="read", status="ok", output="doc-a"),
+                SpanRecord(id="s1", run_id="orig-1", seq=1, name="decide", kind="model", effect="read", status="ok", input="doc-a", output="hold"),
+                SpanRecord(id="s2", run_id="orig-1", seq=2, name="send_notice", kind="tool", effect="write", status="ok", output="sent"),
+            ],
+        )
+        fork = RunRecord(
+            id="fork-1",
+            name="triage",
+            status="ok",
+            started_at="2026-01-01T00:00:05Z",
+            mode="reexecution",
+            parent_run_id="orig-1",
+            decision="hold",
+            evidence_status="clear",
+            spans=[
+                SpanRecord(id="f0", run_id="fork-1", seq=0, name="fetch_doc", kind="retrieval", effect="read", status="replayed", output="doc-a"),
+                SpanRecord(id="f1", run_id="fork-1", seq=1, name="extra_lookup", kind="retrieval", effect="read", status="ok", output="meta"),
+                SpanRecord(id="f2", run_id="fork-1", seq=2, name="decide", kind="model", effect="read", status="ok", input="doc-a", output="hold"),
+                SpanRecord(id="f3", run_id="fork-1", seq=3, name="send_notice", kind="tool", effect="write", status="ok", output="sent"),
+            ],
+        )
+        diff = compare_runs(orig, fork)
+        alignments = {step["name"]: step["alignment"] for step in diff["summary"]["aligned_steps"]}
+        self.assertEqual(alignments["fetch_doc"], "matched")
+        self.assertEqual(alignments["extra_lookup"], "inserted")
+        # Downstream identical calls align cleanly as "shifted", not falsely "modified"!
+        self.assertEqual(alignments["decide"], "shifted")
+        self.assertEqual(alignments["send_notice"], "shifted")
+        self.assertEqual(diff["summary"]["alignment_counts"]["inserted"], 1)
+        self.assertEqual(diff["summary"]["alignment_counts"]["shifted"], 2)
+        patterns = [s["pattern"] for s in diff["summary"]["behavioral_shifts"]]
+        self.assertIn("trajectory_shape_shift", patterns)
+        self.assertIn("silent_path_divergence", patterns)
+
+    def test_compare_runs_classifies_silent_path_divergence_and_surface_anchoring(self) -> None:
         @tool(name="fetch_doc", kind="retrieval", effect="read")
         def fetch_doc() -> str:
             return "v1"
 
         @tool(name="decide", kind="model", effect="read")
         def decide(doc: str) -> str:
-            # Same decision even when upstream retrieval changes (evaluation gap)
             _ = doc
             return "hold"
 
@@ -71,6 +138,213 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
             diff = compare_runs(root.run, forked)
             patterns = [s["pattern"] for s in diff["summary"]["behavioral_shifts"]]
             self.assertIn("silent_path_divergence", patterns)
+            self.assertIn("surface_anchoring", patterns)
+        finally:
+            store.close()
+
+    def test_two_stage_attribution_works_on_clear_passing_run_with_0_live_writes(self) -> None:
+        live_writes = 0
+
+        @tool(name="load_account", kind="retrieval", effect="read")
+        def load_account() -> dict[str, object]:
+            return {"risk_flag": "high_chargeback", "locale": "en-US", "tier": "standard"}
+
+        @tool(name="choose_action", kind="model", effect="read")
+        def choose_action(acct: dict[str, object]) -> str:
+            return "escalate" if acct.get("risk_flag") == "high_chargeback" else "approve"
+
+        @tool(name="commit_action", kind="tool", effect="write")
+        def commit_action(action: str) -> str:
+            nonlocal live_writes
+            live_writes += 1
+            return f"committed:{action}"
+
+        def agent() -> str:
+            acct = load_account()
+            action = choose_action(acct)
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(action)
+            try:
+                commit_action(action)
+            except SideEffectBlocked:
+                pass
+            return action
+
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("clear-triage", store=store) as sess:
+                dec = agent()
+                sess.set_decision(dec)
+                sess.attach_evidence("clear", {"expected_decision": "escalate"})
+            self.assertEqual(live_writes, 1)
+
+            # Works even though evidence_status == "clear"!
+            report = attribute_action(
+                sess.run,
+                store=store,
+                agent_fn=agent,
+                run_counterfactuals=True,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(report["evidence_status"], "clear")
+            self.assertEqual(report["mode"], "counterfactual")
+            self.assertEqual(live_writes, 1)  # 0 live writes during counterfactual ablations
+            top_comp = report["components"][0]
+            self.assertEqual(top_comp["name"], "load_account")
+            flipped_atoms = [a for a in top_comp["atoms"] if a.get("flipped_decision")]
+            self.assertTrue(any(a["label"] == "risk_flag" for a in flipped_atoms))
+        finally:
+            store.close()
+
+    def test_ranked_context_and_invariance_audits_detect_sensitivity_under_write_lock(self) -> None:
+        writes = 0
+
+        @tool(name="retrieve_docs", kind="retrieval", effect="read")
+        def retrieve_docs() -> list[dict[str, str]]:
+            return [
+                {"id": "d1", "verdict": "approve", "locale": "us"},
+                {"id": "d2", "verdict": "reject", "locale": "us"},
+                {"id": "d3", "verdict": "reject", "locale": "us"},
+            ]
+
+        @tool(name="load_profile", kind="retrieval", effect="read")
+        def load_profile() -> dict[str, str]:
+            return {"symptoms": "chest_pain", "region": "us-east"}
+
+        @tool(name="emit_order", kind="tool", effect="write")
+        def emit_order(choice: str) -> str:
+            nonlocal writes
+            writes += 1
+            return choice
+
+        def ranked_agent() -> str:
+            docs = retrieve_docs()
+            profile = load_profile()
+            # Intentionally sensitive to rank #1 doc AND region cue
+            choice = docs[0]["verdict"] if docs else "reject"
+            if profile.get("region") == "eu-west":
+                choice = "escalate"
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(choice)
+            try:
+                emit_order(choice)
+            except SideEffectBlocked:
+                pass
+            return choice
+
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("ranked-invariance-agent", store=store) as sess:
+                sess.set_decision(ranked_agent())
+            self.assertEqual(writes, 1)
+
+            # Plan mode works without a runner
+            plan = ranked_context_audit(store, sess.run.id)
+            self.assertEqual(plan["mode"], "plan")
+            self.assertEqual(len(plan["variants"]), 3)
+
+            # Executed mode detects order & rank sensitivity with 0 live writes
+            ctx_report = ranked_context_audit(store, sess.run.id, agent_fn=ranked_agent, unsafe_in_process=True)
+            self.assertEqual(ctx_report["mode"], "executed")
+            self.assertGreater(ctx_report["flip_rate"], 0.0)
+            self.assertEqual(ctx_report["order_control_drift"], 1.0)
+            self.assertFalse(ctx_report["ci_pass"])
+            self.assertEqual(writes, 1)
+
+            # Invariance audit across repeated attribute swaps detects region drift
+            profile_span = next(s for s in sess.run.spans if s.name == "load_profile")
+            inv = invariance_audit(
+                store,
+                sess.run.id,
+                span_id=profile_span.id,
+                field_key="region",
+                attribute_variants={"us-west": "us-west", "eu-west": "eu-west"},
+                agent_fn=ranked_agent,
+                repeats=2,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(inv["total_trials"], 4)
+            self.assertTrue(inv["drift_detected"])
+            self.assertEqual(inv["drift_variants"], ["eu-west"])
+            self.assertEqual(inv["invariance_rate"], 0.5)
+            self.assertEqual(writes, 1)
+
+            # Unified zero-runner audit report for Studio
+            studio_audit = build_audit_report(sess.run)
+            self.assertEqual(len(studio_audit["phases"]), 4)
+            self.assertGreaterEqual(len(studio_audit["presets"]), 2)
+            self.assertGreaterEqual(len(studio_audit["attribution"]["components"]), 1)
+        finally:
+            store.close()
+
+    def test_unified_audit_and_policy_composition_are_dry_and_extensible(self) -> None:
+        writes = 0
+
+        @tool(name="fetch_wire", kind="retrieval", effect="read")
+        def fetch_wire() -> dict[str, object]:
+            return {"amount_cents": 250_000, "kyc_status": "verified", "locale": "en-US"}
+
+        @tool(name="send_wire", kind="tool", effect="write")
+        def send_wire(action: str) -> str:
+            nonlocal writes
+            writes += 1
+            return action
+
+        def wire_agent() -> str:
+            wire = fetch_wire()
+            decision = "approve" if wire.get("kyc_status") == "verified" else "hold"
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(decision)
+            try:
+                send_wire(decision)
+            except SideEffectBlocked:
+                pass
+            return decision
+
+        # Clean policy composition: Policy.coerce + extend + | operator
+        base = policy(amount_cents={"max": 500_000})
+        extended = base.extend(kyc_status="verified")
+        composed = base | {"kyc_status": "verified"}
+        self.assertEqual(extended.referenced_fields(), composed.referenced_fields())
+        self.assertIsInstance(Policy.coerce({"kyc_status": "verified"}), Policy)
+
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("wire-agent", store=store) as sess:
+                sess.set_decision(wire_agent())
+            self.assertEqual(writes, 1)
+
+            # 1. Zero-runner policy-aware audit highlights policy fields & picks non-policy nuisance cue
+            static = audit(sess.run, policy=composed)
+            self.assertEqual(static["policy_verdict"]["status"], "clear")
+            self.assertTrue(static["ci_pass"])
+            atoms = static["attribution"]["components"][0]["atoms"]
+            by_label = {a["label"]: a for a in atoms}
+            self.assertTrue(by_label["kyc_status"]["policy_relevant"])
+            self.assertFalse(by_label["locale"]["policy_relevant"])
+            # Invariance preset automatically picks out-of-policy "locale"
+            self.assertTrue(any("locale" in p["title"] for p in static["presets"]))
+
+            # 2. Full write-locked audit with invariance check passes with 0 live writes
+            live = audit(
+                sess.run.id,
+                store=store,
+                agent=wire_agent,
+                policy=composed,
+                invariance={
+                    "span_id": "fetch_wire",
+                    "field_key": "locale",
+                    "variants": {"fr-FR": "fr-FR", "ja-JP": "ja-JP"},
+                    "repeats": 2,
+                },
+                unsafe_in_process=True,
+            )
+            self.assertTrue(live["ci_pass"])
+            self.assertEqual(live["invariance"]["invariance_rate"], 1.0)
+            self.assertEqual(writes, 1)  # 0 live writes!
         finally:
             store.close()
 

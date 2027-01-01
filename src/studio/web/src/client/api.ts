@@ -496,6 +496,30 @@ export class Api {
         );
         return Array.isArray(data.suggestFixes) ? data.suggestFixes : [];
       },
+      auditRun: async (runId: string) => {
+        const data = await this.#graphql(
+          base,
+          `query AuditRun($id: ID!) { auditRun(runId: $id) }`,
+          { id: runId },
+        );
+        return parseJson(data.auditRun);
+      },
+      attributeRun: async (runId: string) => {
+        const data = await this.#graphql(
+          base,
+          `mutation AttributeRun($id: ID!) { attributeRun(runId: $id) }`,
+          { id: runId },
+        );
+        return parseJson(data.attributeRun);
+      },
+      runContextAudit: async (runId: string, spanId?: string) => {
+        const data = await this.#graphql(
+          base,
+          `mutation ContextAudit($id: ID!, $spanId: ID) { runContextAudit(runId: $id, spanId: $spanId) }`,
+          { id: runId, ...(spanId ? { spanId } : {}) },
+        );
+        return parseJson(data.runContextAudit);
+      },
       autoLocalize: async (runId: string, maxCandidates = 3) => {
         const data = await this.#graphql(
           base,

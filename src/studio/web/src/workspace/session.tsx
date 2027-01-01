@@ -4,6 +4,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Button } from "@/components/ui/button";
 import { tour, type Api } from "../client/api";
 import type { Me } from "../client/types";
 import { Drafts } from "../review/drafts";
@@ -65,18 +66,18 @@ export function Session({
           title="No projects yet"
           icon="overview"
           action={
-            <button className="button" onClick={recheck}>
+            <Button type="button" variant="outline" onClick={recheck}>
               Check again
-            </button>
+            </Button>
           }
         >
           This token works, but it has no project access. Ask a project owner to
           grant you a role.
         </Empty>
         {!tour && (
-          <button className="button" onClick={() => onLeave("")}>
+          <Button type="button" variant="outline" onClick={() => onLeave("")}>
             Sign out
-          </button>
+          </Button>
         )}
       </main>
     );

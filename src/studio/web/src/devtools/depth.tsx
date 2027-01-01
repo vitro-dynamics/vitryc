@@ -1,17 +1,33 @@
 /**
  * Plain-English Diagnostic Summary + Frontier-to-Open-Weights Depth Ladder for Studio DevTools.
- *
- * Bridges:
- *   1. What happened -> Likely / Confirmed cause -> How to fix (actionable drill-down)
- *   2. Honest 4-layer intervention ladder from Closed Frontier APIs down to Open-Weight Neural Lab
+ * Built 100% on official shadcn Card, UiBadge, and Button primitives with zero legacy CSS.
  */
-import { Card, CardContent, CardHeader } from "../components/ui/card";
-import { UiBadge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Icon } from "../shared/ui";
+import { useWorkspace } from "../workspace/context";
+import { href } from "../workspace/hooks";
 import type { DevRunDetail, DevSpan, FixSuggestion, RunComparison } from "./types";
 
-const OPEN_WEIGHT_PATTERNS = ["qwen", "llama", "deepseek", "mistral", "gemma", "open_weights", "ollama", "vllm"];
+const OPEN_WEIGHT_PATTERNS = [
+  "qwen",
+  "llama",
+  "deepseek",
+  "mistral",
+  "gemma",
+  "olmo",
+  "open_weights",
+  "ollama",
+  "vllm",
+];
 
 export function detectModelTier(run: DevRunDetail): {
   model: string | null;
@@ -35,6 +51,7 @@ export function DiagnosticSummary({
   onSelectStep,
   onStartFork,
   onAutoLocalize,
+  onOpenAudit,
   localizing,
   canEdit,
 }: {
@@ -45,16 +62,23 @@ export function DiagnosticSummary({
   onSelectStep: (seq: number) => void;
   onStartFork: (seq: number) => void;
   onAutoLocalize?: (() => void) | undefined;
+  onOpenAudit?: (() => void) | undefined;
   localizing?: boolean | undefined;
   canEdit: boolean;
 }) {
   const blocked = run.spans.filter((s) => s.status === "blocked");
   const overridden = run.spans.find((s) => s.overridden);
-  const writes = run.spans.filter((s) => s.effect === "write" || s.effect === "external");
-  const reads = run.spans.filter((s) => s.kind === "retrieval" || s.effect === "read");
+  const writes = run.spans.filter(
+    (s) => s.effect === "write" || s.effect === "external",
+  );
+  const reads = run.spans.filter(
+    (s) => s.kind === "retrieval" || s.effect === "read",
+  );
   const topSuggestion = suggestions?.[0];
   const suggestedSpan = topSuggestion
-    ? run.spans.find((s) => s.id === topSuggestion.span_id || s.seq === topSuggestion.seq)
+    ? run.spans.find(
+        (s) => s.id === topSuggestion.span_id || s.seq === topSuggestion.seq,
+      )
     : undefined;
   const candidate: DevSpan | undefined =
     overridden ??
@@ -67,7 +91,7 @@ export function DiagnosticSummary({
   const decisionText =
     typeof run.decision === "string"
       ? run.decision
-      : run.decisionJson ?? "No decision recorded";
+      : (run.decisionJson ?? "No decision recorded");
 
   const isFork = Boolean(parent);
   const evStatus = run.evidence_status;
@@ -77,7 +101,10 @@ export function DiagnosticSummary({
     run.evidence && typeof run.evidence.expected_decision === "string"
       ? run.evidence.expected_decision
       : null;
-  const review = run.recordReview && run.recordReview.state === "recomputed" ? run.recordReview : null;
+  const review =
+    run.recordReview && run.recordReview.state === "recomputed"
+      ? run.recordReview
+      : null;
 
   const badgeVariant: "clear" | "violation" | "unknown" = evBad
     ? "violation"
@@ -108,46 +135,61 @@ export function DiagnosticSummary({
       ? `Top suspect: step #${topSuggestion.seq} (${topSuggestion.name}) — ${topSuggestion.reasons.slice(0, 2).join("; ")}.`
       : blocked[0]
         ? `Write lock stopped step #${blocked[0].seq} (${blocked[0].name}) before any real side effect could execute.`
-        : review && (review.verdict === "violation" || review.reason === "contradicted")
+        : review &&
+            (review.verdict === "violation" || review.reason === "contradicted")
           ? `Record check (${review.source}): "${review.field}" was ${review.fact ?? "missing"}, contradicting claim ${review.claim}.`
           : candidate
-            ? `Inspect step #${candidate.seq} (${candidate.name}) — upstream reads and model inputs are the primary place to test a counterfactual override.`
+            ? `Inspect step #${candidate.seq} (${candidate.name}) or open Why & Audit to attribute field-level drivers even on passing runs.`
             : "Record at least one instrumented step to investigate a decision.";
 
   const fixText = isFork
     ? evGood
       ? "This override clears the evidence check. Apply the fix in your agent code, then run Recheck current agent (no override) to confirm the fix holds."
-      : "If the new decision resolves the issue, run Causal Bisect to check repeatability, apply the fix in code, and recheck without overrides."
+      : "If the new decision resolves the issue, run Causal Bisect to verify repeatability, apply the fix in code, and recheck without overrides."
     : topSuggestion?.suggestedOverrideJson
       ? `Auto-localize can test the suggested patch on #${topSuggestion.seq} (${topSuggestion.name}) in a guarded fork (0 live writes) without crafting JSON by hand.`
       : candidate
-        ? `Patch step #${candidate.seq} (${candidate.name}) with a corrected output or swap models in Safe Replay (wrapped writes stay blocked at 0 live writes).`
+        ? `Patch step #${candidate.seq} (${candidate.name}) in Safe Replay, or run Why & Audit to test field ablations and ranked-context susceptibility (0 live writes).`
         : "Wrap tools with @vitryc.tool(effect='read' | 'write') and re-record.";
 
   return (
-    <Card className="diag-card" aria-label="Plain-English diagnosis">
-      <CardHeader className="diag-head">
-        <div>
-          <span className="diag-kicker mono">PLAIN-ENGLISH DIAGNOSIS</span>
-          <h3>What happened, cause &amp; how to fix</h3>
+    <Card className="border-t-2 border-t-primary" aria-label="Plain-English diagnosis">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+        <div className="space-y-1">
+          <p className="font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
+            Plain-English diagnosis
+          </p>
+          <CardTitle>What happened, cause &amp; next step</CardTitle>
         </div>
         <UiBadge variant={badgeVariant}>{badgeLabel}</UiBadge>
       </CardHeader>
-      <CardContent className="diag-grid">
-        <div className="diag-col">
-          <div className="diag-label mono">1 · What happened</div>
-          <p>{whatHappened}</p>
+      <CardContent className="grid gap-4 pt-5 md:grid-cols-3">
+        <div className="space-y-1.5 border-t border-border pt-3 md:border-t-0 md:pt-0">
+          <p className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            1 · What happened
+          </p>
+          <p className="text-xs leading-relaxed text-foreground/90">{whatHappened}</p>
         </div>
-        <div className="diag-col">
-          <div className="diag-label mono">2 · Likely / confirmed cause</div>
-          <p>{causeText}</p>
+        <div className="space-y-1.5 border-t border-border pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
+          <p className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            2 · Likely / confirmed cause
+          </p>
+          <p className="text-xs leading-relaxed text-foreground/90">{causeText}</p>
         </div>
-        <div className="diag-col">
-          <div className="diag-label mono">3 · How to fix &amp; verify</div>
-          <p>{fixText}</p>
+        <div className="space-y-3 border-t border-border pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              3 · Verify &amp; audit
+            </p>
+            <p className="text-xs leading-relaxed text-foreground/90">{fixText}</p>
+          </div>
           {candidate && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {canEdit && !isFork && evBad && topSuggestion?.suggestedOverrideJson && onAutoLocalize ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit &&
+              !isFork &&
+              evBad &&
+              topSuggestion?.suggestedOverrideJson &&
+              onAutoLocalize ? (
                 <>
                   <Button
                     type="button"
@@ -162,14 +204,7 @@ export function DiagnosticSummary({
                     variant="outline"
                     onClick={() => onStartFork(candidate.seq)}
                   >
-                    <Icon name="devtools" /> Patch &amp; safe replay
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => onSelectStep(candidate.seq)}
-                  >
-                    Inspect #{candidate.seq} {candidate.name}
+                    <Icon name="devtools" /> Patch &amp; replay
                   </Button>
                 </>
               ) : (
@@ -180,18 +215,24 @@ export function DiagnosticSummary({
                       variant="default"
                       onClick={() => onStartFork(candidate.seq)}
                     >
-                      <Icon name="devtools" /> Patch &amp; safe replay
+                      <Icon name="devtools" /> Patch &amp; replay
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onSelectStep(candidate.seq)}
-                  >
-                    Inspect #{candidate.seq} {candidate.name}
-                  </Button>
+                  {onOpenAudit && (
+                    <Button type="button" variant="outline" onClick={onOpenAudit}>
+                      <Sparkles size={14} aria-hidden="true" />
+                      Why &amp; Audit
+                    </Button>
+                  )}
                 </>
               )}
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onSelectStep(candidate.seq)}
+              >
+                Inspect #{candidate.seq}
+              </Button>
             </div>
           )}
         </div>
@@ -201,86 +242,97 @@ export function DiagnosticSummary({
 }
 
 export function DepthBridge({ run }: { run: DevRunDetail }) {
+  const { project } = useWorkspace();
   const { model, tier } = detectModelTier(run);
-  const writeCount = run.spans.filter((s) => s.effect === "write" || s.effect === "external").length;
+  const writeCount = run.spans.filter(
+    (s) => s.effect === "write" || s.effect === "external",
+  ).length;
   const isOpenWeights = tier === "open-weights";
 
+  const rungs = [
+    {
+      num: "01",
+      title: "Tools & Write Lock",
+      desc: `Reuse matching reads and guard ${writeCount} write ${writeCount === 1 ? "boundary" : "boundaries"} at 0 live writes by default.`,
+      active: true,
+    },
+    {
+      num: "02",
+      title: "Prompts, Context & Model Swaps",
+      desc: "Swap instructions, perturb ranked context, or compare Claude, OpenAI, Gemini, Hugging Face, and Qwen on one frozen prefix.",
+      active: true,
+    },
+    {
+      num: "03",
+      title: "Declarative Policy & Two-Clock Evidence",
+      desc: "Verify decisions against independent facts (clear, violation, unknown) — never LLM self-grading.",
+      active: true,
+    },
+    {
+      num: "04",
+      title: "Weights, Logits & Layer Activations (Neural Lab)",
+      desc: isOpenWeights
+        ? "Open-weight checkpoint detected — run activation patching, steering vectors, and layer sweeps inside Studio Neural Lab."
+        : "Closed frontier APIs hide internal tensors (never faked). Switch to OLMo, Qwen, Llama, or DeepSeek to unlock Neural Lab probes.",
+      active: isOpenWeights,
+      isNeural: true,
+    },
+  ];
+
   return (
-    <details className="depth-bridge" aria-label="Frontier to Open-Weights depth ladder">
-      <summary className="depth-summary">
-        <span>
-          <strong className="mono">
-            {isOpenWeights ? "Open Weights" : "Frontier API"}
-          </strong>{" "}
-          {model ? `· ${model}` : "· Tools, Prompts & Policy active"}
-          {" · "}
-          <span className="minor">
+    <Card aria-label="Frontier to Open-Weights depth ladder">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Intervention depth ladder</CardTitle>
+            <UiBadge variant={isOpenWeights ? "clear" : "default"}>
+              {isOpenWeights ? "Open weights" : "Frontier API"}
+            </UiBadge>
+          </div>
+          <CardDescription>
+            {model ? `${model} · ` : ""}
             {isOpenWeights
-              ? "Weights, logits & activations unlocked"
-              : "Switch to open weights to unlock Neural Lab"}
-          </span>
-        </span>
-        <span className="depth-summary-actions">
-          <a
-            className="button small"
-            href="/tools/Neural.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
+              ? "Layers 01–04 unlocked including live Hugging Face / vLLM activation probes."
+              : "Layers 01–03 active now; switch to an open-weight checkpoint for Layer 04 Neural Lab."}
+          </CardDescription>
+        </div>
+        <Button asChild variant="outline">
+          <a href={href(project.id, "neural")}>
+            <Icon name="neural" />
+            Open Neural Lab
+            <ArrowRight size={14} aria-hidden="true" />
+          </a>
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-2 pt-5">
+        {rungs.map((rung) => (
+          <div
+            key={rung.num}
+            className={`grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 border p-3 ${
+              rung.isNeural && !rung.active
+                ? "border-dashed border-border bg-card"
+                : rung.isNeural && rung.active
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-background"
+            }`}
           >
-            <Icon name="neural" /> Neural Lab
-          </a>
-        </span>
-      </summary>
-      <div className="depth-ladder">
-        <div className="depth-rung active">
-          <div className="depth-num mono">01</div>
-          <div>
-            <strong>Tools &amp; Write Lock</strong>
-            <p className="minor">
-              Reuse matching reads and guard {writeCount} write boundary{writeCount === 1 ? "" : " boundaries"} by default.
-            </p>
+            <span className="font-mono text-xs font-bold text-primary">
+              {rung.num}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">{rung.title}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{rung.desc}</p>
+            </div>
+            {rung.isNeural ? (
+              <Button asChild variant="outline" size="xs">
+                <a href={href(project.id, "neural")}>Open</a>
+              </Button>
+            ) : (
+              <UiBadge variant="clear">Active</UiBadge>
+            )}
           </div>
-          <span className="pill ok mono">Active</span>
-        </div>
-
-        <div className="depth-rung active">
-          <div className="depth-num mono">02</div>
-          <div>
-            <strong>Prompts, Context &amp; Model Swaps</strong>
-            <p className="minor">
-              Swap instructions or compare Claude, OpenAI, Gemini, HuggingFace, and Qwen on one frozen prefix.
-            </p>
-          </div>
-          <span className="pill ok mono">Active</span>
-        </div>
-
-        <div className="depth-rung active">
-          <div className="depth-num mono">03</div>
-          <div>
-            <strong>Declarative Policy &amp; Point-in-Time Evidence</strong>
-            <p className="minor">
-              Verify decisions against independent facts (`clear`, `violation`, `unknown`) — never LLM self-grading.
-            </p>
-          </div>
-          <span className="pill ok mono">Active</span>
-        </div>
-
-        <div className={`depth-rung ${isOpenWeights ? "active neural-hot" : "boundary"}`}>
-          <div className="depth-num mono">04</div>
-          <div>
-            <strong>Weights, Token Logits &amp; Layer Activations (Neural Lab)</strong>
-            <p className="minor">
-              {isOpenWeights
-                ? "Open-weight checkpoint detected — run controlled logit steering, residual patching, and LoRA weight checks."
-                : "Closed frontier APIs hide internal tensors (never faked). Use Qwen3, Llama 3, or DeepSeek to patch weights, logits, and activations."}
-            </p>
-          </div>
-          <a className="button small" href="/tools/Neural.html" target="_blank" rel="noopener noreferrer">
-            <Icon name="neural" /> Open
-          </a>
-        </div>
-      </div>
-    </details>
+        ))}
+      </CardContent>
+    </Card>
   );
 }

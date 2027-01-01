@@ -1,4 +1,24 @@
 import { useState } from "react";
+import { UiBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { JsonEditor } from "@/components/ui/json-editor";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Notice, Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource } from "../workspace/hooks";
@@ -15,7 +35,15 @@ type Trial = {
   reported?: string | null;
   control?: boolean;
 };
-type Series = { label: string; trials: Trial[]; cut: Cut; invalid: boolean; lead?: number | undefined; change?: string };
+type Series = {
+  label: string;
+  trials: Trial[];
+  cut: Cut;
+  invalid: boolean;
+  lead?: number | undefined;
+  change?: string;
+};
+
 const compare = `query CompareSupport($id: ID!, $branches: [ID!]!, $at: Int, $known: Int) {
   differential(runId: $id, branches: $branches, at: $at, known: $known) {
     runnable models sources { name at seen } question { subject contract positive negative at known }
@@ -46,6 +74,13 @@ const delta = (v: boolean | null) => (v == null ? "Unknown" : v ? "Changed" : "S
 const words = (s: string) => s.replaceAll("_", " ");
 const prompt = (s?: DevSpan) => s?.outputJson ?? "null";
 
+function supportTone(s: string): "clear" | "violation" | "unknown" | "default" {
+  if (s === "supported" || s === "clear") return "clear";
+  if (s === "contradicted" || s === "violation") return "violation";
+  if (s === "unknown") return "unknown";
+  return "default";
+}
+
 type Props = {
   root: DevRunDetail;
   branch: string | undefined;
@@ -65,6 +100,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
   const [verified, setVerified] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [trusted, setTrusted] = useState("");
+
   const eligible = root.spans.filter(
     (s) => s.effect === "read" && !s.parent_id && !root.spans.some((child) => child.parent_id === s.id),
   );
@@ -88,35 +124,44 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
     async () => (await api.graphql(compare, params)).differential as SupportReport | null,
   );
   const report = result.data;
-  if (result.error)
+
+  if (result.error) {
     return (
       <Notice
         tone="bad"
         action={
-          <button className="button" onClick={result.retry}>
+          <Button type="button" variant="outline" onClick={result.retry}>
             Retry
-          </button>
+          </Button>
         }
       >
         Could not load independent support.
       </Notice>
     );
-  if (!report)
+  }
+  if (!report) {
     return result.loading ? (
-      <p className="minor" role="status">
+      <p className="text-xs text-muted-foreground" role="status">
         Checking the evidence…
       </p>
     ) : branch ? null : (
       <Investigation root={root} report={null} inspect={inspect} busy={busy} />
     );
+  }
+
   const { question, reference, runs } = report;
   const sameTimes = series?.cut.at === question.at && series.cut.known === question.known;
-  const diagnosis = !series ? undefined
-    : !sameTimes ? "Earlier trials used different times. Recheck the original times before interpreting the lead."
-    : series.lead != null ? `${series.change} restored support in both edits. This is a lead, not proof of a unique cause.`
-    : series.invalid ? "Some trials were excluded or stopped. Do not infer a fix."
-    : series.change ? "The edit did not establish a repeatable lead."
-    : "The matrix compares model settings, not the cause of a failure.";
+  const diagnosis = !series
+    ? undefined
+    : !sameTimes
+      ? "Earlier trials used different times. Recheck the original times before interpreting the lead."
+      : series.lead != null
+        ? `${series.change} restored support in both edits. This is a lead, not proof of a unique cause.`
+        : series.invalid
+          ? "Some trials were excluded or stopped. Do not infer a fix."
+          : series.change
+            ? "The edit did not establish a repeatable lead."
+            : "The matrix compares model settings, not the cause of a failure.";
   const clock = { at: question.at, known: question.known };
   const args = { id: root.id, ...clock };
   const baseline = runs[0]!;
@@ -130,6 +175,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
     setVerified("");
     setError("");
   }
+
   async function perform(action: string) {
     if (busy) return;
     setBusy(true);
@@ -210,303 +256,426 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
   }
 
   return (
-    <>
+    <div className="space-y-5">
       <Investigation root={root} report={report} inspect={inspect} busy={busy} diagnosis={diagnosis} />
-      <section className="experiment-lab" aria-label="Controlled experiments">
-      <div className="panel-bar">
-        <div>
-          <p className="label">Independent evidence · {question.contract}</p>
-          <h3>
-            {question.subject} · {reference.target}
-          </h3>
-        </div>
-        <span className={`pill ${baseline.support}`}>Original {baseline.support}</span>
-      </div>
-      <fieldset disabled={busy}>
-        <form
-          className="clocks"
-          key={`${clock.at}/${clock.known}`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const inputs = new FormData(e.currentTarget);
-            changeCut({ at: Number(inputs.get("at")), known: Number(inputs.get("known")) });
-          }}
-        >
-          <label>
-            Event time
-            <input type="number" name="at" min="0" max="2147483647" required defaultValue={clock.at} />
-          </label>
-          <label>
-            Known by
-            <input type="number" name="known" min="0" max="2147483647" required defaultValue={clock.known} />
-          </label>
-          <button className="button">Apply times</button>
-          {demo &&
-            [21, 25, 30].map((k, i) => (
-              <button
-                key={k}
-                type="button"
-                className="button"
-                aria-pressed={clock.at === 20 && clock.known === k}
-                onClick={() => changeCut({ at: 20, known: k })}
+      <Card className="experiment-lab border-t-2 border-t-primary" aria-label="Controlled experiments">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+          <div className="space-y-1">
+            <p className="font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
+              Independent evidence · {question.contract}
+            </p>
+            <CardTitle>
+              {question.subject} · {reference.target}
+            </CardTitle>
+            <CardDescription>
+              At {clock.at}, known by {clock.known}: reference{" "}
+              <strong className="text-foreground">{reference.status}</strong> · clear →{" "}
+              {question.positive}, violation → {question.negative}.
+            </CardDescription>
+          </div>
+          <UiBadge variant={supportTone(baseline.support)}>
+            Original {baseline.support}
+          </UiBadge>
+        </CardHeader>
+
+        <CardContent className="space-y-5 pt-5">
+          <fieldset disabled={busy} className="space-y-5">
+            <form
+              className="flex flex-wrap items-end gap-3"
+              key={`${clock.at}/${clock.known}`}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const inputs = new FormData(e.currentTarget);
+                changeCut({ at: Number(inputs.get("at")), known: Number(inputs.get("known")) });
+              }}
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="exp-at">Event time</Label>
+                <Input
+                  id="exp-at"
+                  type="number"
+                  name="at"
+                  min="0"
+                  max="2147483647"
+                  required
+                  defaultValue={clock.at}
+                  className="w-28 font-mono"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="exp-known">Known by</Label>
+                <Input
+                  id="exp-known"
+                  type="number"
+                  name="known"
+                  min="0"
+                  max="2147483647"
+                  required
+                  defaultValue={clock.known}
+                  className="w-28 font-mono"
+                />
+              </div>
+              <Button type="submit" variant="outline">
+                Apply times
+              </Button>
+              {demo &&
+                [21, 25, 30].map((k, i) => (
+                  <Button
+                    key={k}
+                    type="button"
+                    variant={clock.at === 20 && clock.known === k ? "default" : "outline"}
+                    aria-pressed={clock.at === 20 && clock.known === k}
+                    onClick={() => changeCut({ at: 20, known: k })}
+                  >
+                    {k} · {["Pending", "Reviewed", "Corrected"][i]}
+                  </Button>
+                ))}
+            </form>
+
+            {reference.failed.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Failed check: {reference.failed.join(", ")}
+              </p>
+            )}
+            {reference.missing.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Missing record: {reference.missing.join(", ")}
+              </p>
+            )}
+
+            {series && (
+              <div
+                role="status"
+                className="series-note flex flex-wrap items-center justify-between gap-2 border border-primary/40 bg-primary/5 px-3.5 py-2.5 text-xs"
               >
-                {k} · {["Pending", "Reviewed", "Corrected"][i]}
-              </button>
-            ))}
-        </form>
-        <p className="minor">
-          At {clock.at}, known by {clock.known}: reference <strong>{reference.status}</strong> · clear →{" "}
-          {question.positive}, violation → {question.negative}. Changing time only rechecks support.
-        </p>
-        {reference.failed.length > 0 && <p className="minor">Failed check: {reference.failed.join(", ")}</p>}
-        {reference.missing.length > 0 && (
-          <p className="minor">Missing record: {reference.missing.join(", ")}</p>
-        )}
-        {series && (
-          <div className="series-note" role="status">
-            <strong>{sameTimes ? series.label : "Previous series"}</strong> · tested at {series.cut.at}, known by {series.cut.known}.
-            {sameTimes && series.lead != null && (
-              <>
-                {" "}
-                A lead, not a unique cause.{" "}
-                <button type="button" className="button" onClick={() => inspect(series.lead!)}>
-                  Inspect #{series.lead}
-                </button>
-              </>
-            )}
-          </div>
-        )}
-        <div className="trial-scroll">
-          <table className="diff-table" aria-label="Decision support and path changes">
-            <thead>
-              <tr>
-                <th>Execution</th>
-                <th>Decision</th>
-                <th>Support</th>
-                <th>Call path</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((row, i) => {
-                const t = series?.trials[i - 1];
-                const title = t
-                  ? `R${t.round} · ${t.condition ?? (t.control ? "control" : t.requested)}`
-                  : i
-                    ? "Branch"
-                    : "Original";
-                return (
-                  <tr key={row.run} className={t?.excluded ? "excluded" : ""}>
-                    <th scope="row">
-                      <a href={href(project.id, "devtools", row.run)}>{title}</a>
-                      {t?.requested && (
-                        <small>
-                          Requested: {t.requested}
-                          <br />
-                          Reported: {t.reported ?? "—"}
-                        </small>
-                      )}
-                      {t?.excluded && <small>Excluded: {words(t.excluded)}</small>}
-                    </th>
-                    <td>
-                      {row.measured ? (row.decision ?? "—") : "Unmeasured"}
-                      {row.changed && <small>{delta(row.changed.decision)}</small>}
-                    </td>
-                    <td>
-                      <span className={`pill ${row.support}`}>{row.support}</span>
-                      {row.changed && <small>{delta(row.changed.support)}</small>}
-                    </td>
-                    <td>{row.changed ? delta(row.changed.path) : "Baseline"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="experiment-actions">
-          {canRun && (
-            <>
-              <button className="button" aria-pressed={tab === "locate"} onClick={() => setTab("locate")}>
-                Find upstream leads
-              </button>
-              <button className="button" aria-pressed={tab === "models"} onClick={() => setTab("models")}>
-                Model matrix
-              </button>
-            </>
-          )}
-          {can.review && (
-            <button className="button" disabled={!exportable} onClick={() => void perform("export")}>
-              Export receipt
-            </button>
-          )}
-          <button className="button" aria-pressed={tab === "verify"} onClick={() => setTab("verify")}>
-            Verify receipt
-          </button>
-        </div>
-        {pin && (
-          <div className="receipt-pin">
-            Keep this SHA-256 separately on a trusted channel.
-            <Pin value={pin} label="detached pin" />
-          </div>
-        )}
-        {!canRun && !branch && (
-          <p className="minor">
-            Experiments require a complete recording, a registered runner and review access.
-          </p>
-        )}
-        {canRun && tab === "locate" && (
-          <div className="experiment-form">
-            {reads.length === 0 ? (
-              <p className="minor">
-                No eligible top-level read calls precede a recorded model call in this run.
-              </p>
-            ) : (
-              <>
-                <label>
-                  Upstream call
-                  <select
-                    value={read}
-                    onChange={(e) => {
-                      setRead(e.target.value);
-                      setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
-                    }}
+                <span>
+                  <strong className="text-foreground">
+                    {sameTimes ? series.label : "Previous series"}
+                  </strong>{" "}
+                  · tested at {series.cut.at}, known by {series.cut.known}.
+                  {sameTimes && series.lead != null ? " A lead, not a unique cause." : ""}
+                </span>
+                {sameTimes && series.lead != null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => inspect(series.lead!)}
                   >
-                    {reads.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {describe(s)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Proposed output · JSON
-                  <input
-                    id="candidate-output"
-                    value={replacement}
-                    onChange={(e) => setReplacement(e.target.value)}
-                  />
-                </label>
-                <button
-                  className="button primary"
-                  disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
-                  onClick={() => void perform("locate")}
+                    Inspect #{series.lead}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <div className="trial-scroll max-h-80 overflow-auto border border-border bg-background">
+              <Table aria-label="Decision support and path changes">
+                <TableHeader>
+                  <TableRow className="bg-muted/60 hover:bg-muted/60">
+                    <TableHead className="font-mono text-xs">Execution</TableHead>
+                    <TableHead className="font-mono text-xs">Decision</TableHead>
+                    <TableHead className="font-mono text-xs">Support</TableHead>
+                    <TableHead className="font-mono text-xs">Call path</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {runs.map((row, i) => {
+                    const t = series?.trials[i - 1];
+                    const title = t
+                      ? `R${t.round} · ${t.condition ?? (t.control ? "control" : t.requested)}`
+                      : i
+                        ? "Branch"
+                        : "Original";
+                    return (
+                      <TableRow
+                        key={row.run}
+                        className={t?.excluded ? "bg-amber-500/10" : undefined}
+                      >
+                        <TableCell className="font-mono text-xs">
+                          <a
+                            href={href(project.id, "devtools", row.run)}
+                            className="font-semibold text-primary underline underline-offset-4"
+                          >
+                            {title}
+                          </a>
+                          {t?.requested && (
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                              Requested: {t.requested}
+                              <br />
+                              Reported: {t.reported ?? "—"}
+                            </p>
+                          )}
+                          {t?.excluded && (
+                            <p className="mt-0.5 text-[11px] text-amber-500">
+                              Excluded: {words(t.excluded)}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.measured ? (row.decision ?? "—") : "Unmeasured"}
+                          {row.changed && (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {delta(row.changed.decision)}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <UiBadge variant={supportTone(row.support)}>{row.support}</UiBadge>
+                          {row.changed && (
+                            <span className="mt-0.5 block font-mono text-[11px] text-muted-foreground">
+                              {delta(row.changed.support)}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.changed ? delta(row.changed.path) : "Baseline"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canRun && (
+                <>
+                  <Button
+                    type="button"
+                    variant={tab === "locate" ? "default" : "outline"}
+                    aria-pressed={tab === "locate"}
+                    onClick={() => setTab("locate")}
+                  >
+                    Find upstream leads
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={tab === "models" ? "default" : "outline"}
+                    aria-pressed={tab === "models"}
+                    onClick={() => setTab("models")}
+                  >
+                    Model matrix
+                  </Button>
+                </>
+              )}
+              {can.review && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!exportable}
+                  onClick={() => void perform("export")}
                 >
-                  Causal bisect
-                </button>
-                <p className="minor">
-                  {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}Unchanged
-                  control, same-value sham, then edit. Round two reverses the order. Only repeatable recovery with
-                  a changed model request earns a lead.
-                </p>
-              </>
+                  Export receipt
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={tab === "verify" ? "default" : "outline"}
+                aria-pressed={tab === "verify"}
+                onClick={() => setTab("verify")}
+              >
+                Verify receipt
+              </Button>
+            </div>
+
+            {pin && (
+              <div className="receipt-pin border border-border bg-background p-3 text-xs">
+                Keep this SHA-256 separately on a trusted channel.
+                <Pin value={pin} label="detached pin" />
+              </div>
             )}
-          </div>
-        )}
-        {canRun && tab === "models" && (
-          <div className="experiment-form">
-            {calls.length === 0 ? (
-              <p className="minor">
-                No eligible top-level model calls were recorded in this run.
+
+            {!canRun && !branch && (
+              <p className="text-xs text-muted-foreground">
+                Experiments require a complete recording, a registered runner, and review access.
               </p>
-            ) : (
-              <>
-                <label>
-                  Model call
-                  <select
-                    value={model}
-                    onChange={(e) => {
-                      setModel(e.target.value);
-                      setSelected([]);
-                    }}
-                  >
-                    {calls.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {describe(s)} · {s.model}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {alternatives.length === 0 ? (
-                  <p className="minor">
-                    No alternative models are configured for this call.
+            )}
+
+            {canRun && tab === "locate" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                {reads.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No eligible top-level read calls precede a recorded model call in this run.
                   </p>
                 ) : (
                   <>
-                    {alternatives.map((m) => (
-                      <label className="model-choice" key={m}>
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(m)}
-                          onChange={(e) =>
-                            setSelected(e.target.checked ? [...selected, m] : selected.filter((item) => item !== m))
-                          }
-                        />
-                        {m}
-                      </label>
-                    ))}
-                    <button
-                      className="button primary"
-                      disabled={!model || !selected.length || selected.length > 8}
-                      onClick={() => void perform("matrix")}
-                    >
-                      Run matrix
-                    </button>
-                    <p className="minor">
-                      Two rounds · {2 * (1 + selected.length)} requests including unchanged controls. Prefix or
-                      control drift stops the series. Excluded trials are not evidence of improvement.
-                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="exp-read-select">Upstream call</Label>
+                      <select
+                        id="exp-read-select"
+                        className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        value={read}
+                        onChange={(e) => {
+                          setRead(e.target.value);
+                          setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
+                        }}
+                      >
+                        {reads.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {describe(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="candidate-output">Proposed output · JSON</Label>
+                      <JsonEditor
+                        id="candidate-output"
+                        label="Proposed output · JSON"
+                        filename="candidate.json"
+                        value={replacement}
+                        onChange={setReplacement}
+                        onError={setError}
+                        disabled={busy}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-xs text-muted-foreground">
+                        {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}
+                        Unchanged control, same-value sham, then edit. Round two reverses the order.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="default"
+                        disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
+                        onClick={() => void perform("locate")}
+                      >
+                        Causal bisect
+                      </Button>
+                    </div>
                   </>
                 )}
-              </>
+              </div>
             )}
-          </div>
-        )}
-        {canRun && tab !== "verify" && (
-          <p className="minor">
-            {demo ? "The bundled exercise uses scripted models. " : ""}Custom agents may run live reads and
-            billable model calls. Use isolated test agents only.
-          </p>
-        )}
-        {tab === "verify" && (
-          <div className="experiment-form">
-            <label>
-              Receipt file
-              <input
-                type="file"
-                accept=".json"
-                onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
-                  setVerified("");
-                }}
-              />
-            </label>
-            <label>
-              Trusted SHA-256
-              <input
-                value={trusted}
-                onChange={(e) => {
-                  setTrusted(e.target.value);
-                  setVerified("");
-                }}
-              />
-            </label>
-            <button
-              className="button primary"
-              disabled={!file || !trusted.trim()}
-              onClick={() => void perform("verify")}
-            >
-              Recompute support
-            </button>
-            <p className="minor">
-              Sent only to this Studio. Use independently obtained records and the same applied times. No
-              provider or agent is called.
+
+            {canRun && tab === "models" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                {calls.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No eligible top-level model calls were recorded in this run.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="exp-model-select">Model call</Label>
+                      <select
+                        id="exp-model-select"
+                        className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        value={model}
+                        onChange={(e) => {
+                          setModel(e.target.value);
+                          setSelected([]);
+                        }}
+                      >
+                        {calls.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {describe(s)} · {s.model}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {alternatives.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        No alternative models are configured for this call.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-3">
+                          {alternatives.map((m) => (
+                            <label
+                              key={m}
+                              className="model-choice flex cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 font-mono text-xs"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(m)}
+                                onChange={(e) =>
+                                  setSelected(
+                                    e.target.checked
+                                      ? [...selected, m]
+                                      : selected.filter((item) => item !== m),
+                                  )
+                                }
+                              />
+                              {m}
+                            </label>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-xs text-muted-foreground">
+                            Two rounds · {2 * (1 + selected.length)} requests including unchanged controls.
+                          </p>
+                          <Button
+                            type="button"
+                            variant="default"
+                            disabled={!model || !selected.length || selected.length > 8}
+                            onClick={() => void perform("matrix")}
+                          >
+                            Run matrix
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {tab === "verify" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
+                    <span>Receipt file</span>
+                    <Input
+                      type="file"
+                      accept=".json"
+                      onChange={(e) => {
+                        setFile(e.target.files?.[0] ?? null);
+                        setVerified("");
+                      }}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
+                    <span>Trusted SHA-256</span>
+                    <Input
+                      className="font-mono text-xs"
+                      value={trusted}
+                      onChange={(e) => {
+                        setTrusted(e.target.value);
+                        setVerified("");
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    Sent only to this Studio. Use independently obtained records and the same applied times.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={!file || !trusted.trim()}
+                    onClick={() => void perform("verify")}
+                  >
+                    Recompute support
+                  </Button>
+                </div>
+                {verified && (
+                  <p role="status" className="text-xs font-medium text-foreground">
+                    {verified}
+                  </p>
+                )}
+              </div>
+            )}
+          </fieldset>
+          {busy && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Working…
             </p>
-            {verified && <p role="status">{verified}</p>}
-          </div>
-        )}
-      </fieldset>
-      {busy && <p role="status">Working…</p>}
-      {error && <Notice tone="bad">{error}</Notice>}
-      </section>
-    </>
+          )}
+          {error && <Notice tone="bad">{error}</Notice>}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

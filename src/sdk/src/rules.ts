@@ -206,16 +206,55 @@ export type TypedPolicyShorthand<TFacts> = string extends keyof TFacts
 
 export type PolicyKey<TFacts> = string extends keyof TFacts ? string : keyof TFacts & string;
 
+export interface RunLikeForPolicy {
+  steps: ReadonlyArray<{ effect?: string; input?: unknown; output?: unknown }>;
+}
+
 export interface CompiledPolicy<TFacts = Record<string, unknown>> extends PolicySpec {
   evaluate: (
     facts: Partial<TFacts> | Record<string, unknown>,
     opts?: { strict?: boolean },
   ) => EvaluatedPolicyVerdict;
+  evaluateRun: (
+    run: RunLikeForPolicy,
+    opts?: { strict?: boolean },
+  ) => EvaluatedPolicyVerdict;
+  referencedFields: () => Set<string>;
   override: (
     overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
     opts?: { description?: string },
   ) => CompiledPolicy<TFacts>;
+  extend: (
+    overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
+    opts?: { description?: string },
+  ) => CompiledPolicy<TFacts>;
   drop: (...fieldNames: Array<PolicyKey<NoInfer<TFacts>>>) => CompiledPolicy<TFacts>;
+}
+
+/** Extract facts from a recorded/forked run in anti-spoofing trust order (tool args < authoritative reads). */
+export function extractRunFacts(run: RunLikeForPolicy): Record<string, unknown> {
+  const merged: Record<string, unknown> = {};
+  for (const step of run.steps) {
+    if (step.input && typeof step.input === "object" && !Array.isArray(step.input)) {
+      Object.assign(merged, step.input as Record<string, unknown>);
+    }
+  }
+  for (const step of run.steps) {
+    if (step.effect === "read" && step.output && typeof step.output === "object" && !Array.isArray(step.output)) {
+      Object.assign(merged, step.output as Record<string, unknown>);
+    }
+  }
+  return merged;
+}
+
+/** Normalize a CompiledPolicy, PolicySpec, or shorthand dict into a CompiledPolicy (single source of truth). */
+export function coercePolicy<TFacts = Record<string, unknown>>(
+  input: CompiledPolicy<TFacts> | PolicySpec | TypedPolicyShorthand<TFacts>,
+): CompiledPolicy<TFacts> {
+  if (typeof (input as CompiledPolicy<TFacts>).evaluate === "function") {
+    return input as CompiledPolicy<TFacts>;
+  }
+  return definePolicy<TFacts>(input as PolicySpec | TypedPolicyShorthand<NoInfer<TFacts>>);
 }
 
 function ruleTargetsAny(tuple: RuleTuple, fields: Set<string>): boolean {
@@ -399,29 +438,36 @@ export function definePolicy<TFacts = Record<string, unknown>>(
 
   const compiledDesc = description ?? tuples.map((t) => t[0]).join("; ");
 
-  return {
+  const overrideImpl = (
+    overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
+    overrideOpts?: { description?: string },
+  ): CompiledPolicy<TFacts> => {
+    const targetFields = new Set(Object.keys(overrides as Record<string, unknown>));
+    const kept = tuples.filter((t) => !ruleTargetsAny(t, targetFields));
+    const keptFields = new Set<string>();
+    for (const [, , l, r] of kept) {
+      keptFields.add(l);
+      keptFields.add(r);
+    }
+    const keptKnown: Record<string, KnownValue> = {};
+    for (const [k, v] of Object.entries(known)) {
+      if (keptFields.has(k)) keptKnown[k] = v;
+    }
+    return definePolicy<TFacts>([...kept, ...compileShorthand(overrides as PolicyShorthand)], {
+      known: keptKnown,
+      description: overrideOpts?.description ?? compiledDesc,
+    });
+  };
+
+  const compiled: CompiledPolicy<TFacts> = {
     description: compiledDesc,
     rules: tuples,
     known,
-    override(
-      overrides: TypedPolicyShorthand<NoInfer<TFacts>>,
-      overrideOpts?: { description?: string },
-    ): CompiledPolicy<TFacts> {
-      const targetFields = new Set(Object.keys(overrides as Record<string, unknown>));
-      const kept = tuples.filter((t) => !ruleTargetsAny(t, targetFields));
-      const keptFields = new Set<string>();
-      for (const [, , l, r] of kept) {
-        keptFields.add(l);
-        keptFields.add(r);
-      }
-      const keptKnown: Record<string, KnownValue> = {};
-      for (const [k, v] of Object.entries(known)) {
-        if (keptFields.has(k)) keptKnown[k] = v;
-      }
-      return definePolicy<TFacts>([...kept, ...compileShorthand(overrides as PolicyShorthand)], {
-        known: keptKnown,
-        description: overrideOpts?.description ?? compiledDesc,
-      });
+    referencedFields: () => new Set(referenced),
+    override: overrideImpl,
+    extend: overrideImpl,
+    evaluateRun(run: RunLikeForPolicy, evalOpts?: { strict?: boolean }): EvaluatedPolicyVerdict {
+      return compiled.evaluate(extractRunFacts(run), evalOpts);
     },
     drop(...fieldNames: Array<PolicyKey<NoInfer<TFacts>>>): CompiledPolicy<TFacts> {
       const dropSet = new Set<string>(fieldNames);
@@ -484,6 +530,7 @@ export function definePolicy<TFacts = Record<string, unknown>>(
       };
     },
   };
+  return compiled;
 }
 
 /** Concise alias for `definePolicy` supporting 1-line shorthand dicts. */

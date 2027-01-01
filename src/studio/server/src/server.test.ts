@@ -393,6 +393,25 @@ store.close()
     assert.equal(locJson.data.autoLocalize.confirmed.replayed_steps, 8);
     assert.equal(locJson.data.autoLocalize.confirmed.blocked_writes, 0);
     assert.equal(locJson.data.autoLocalize.confirmed.resolved, true);
+
+    // 6. Two-stage Why & Audit report works end-to-end over GraphQL (phase breakdown + Stage 1->2 atoms + presets)
+    const auditRes = await fetch(gqlUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+      body: JSON.stringify({
+        query: `query Audit($id: ID!) { auditRun(runId: $id) }`,
+        variables: { id: run20Id },
+      }),
+    });
+    const auditJson = (await auditRes.json()) as { data: { auditRun: string } };
+    const auditReport = JSON.parse(auditJson.data.auditRun) as {
+      phases: Array<{ phase: string; count: number }>;
+      attribution: { components: Array<{ name: string; atoms: unknown[] }> };
+      presets: Array<{ id: string }>;
+    };
+    assert.equal(auditReport.phases.length, 4);
+    assert.ok(auditReport.attribution.components.length >= 1);
+    assert.ok(auditReport.presets.length >= 1);
   } finally {
     server.close();
     rmSync(work, { recursive: true, force: true });

@@ -6,6 +6,7 @@ policy, dependency graph, and provider intervention boundary eagerly at build ti
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import types
 from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
@@ -317,9 +318,88 @@ class Policy:
             schema=self.schema,
         )
 
+    @classmethod
+    def coerce(cls, item: Policy | Mapping[str, Any]) -> Policy:
+        """Normalize a ``Policy``, ``contract-v1`` dict, or shorthand spec dict into a ``Policy``.
+
+        Single source of truth used by ``vitryc.wrap()``, ``vitryc.audit()``, and policy composition.
+        """
+        if isinstance(item, cls):
+            return item
+        if isinstance(item, Mapping):
+            if "rules" in item and isinstance(item["rules"], list):
+                return cls.from_dict(dict(item))
+            return cls.from_spec(dict(item))
+        raise TypeError(f"Expected a Policy or policy dict, got {type(item).__name__}")
+
+    def extend(
+        self,
+        *extra_rules: Rule,
+        description: str = "",
+        **field_overrides: Any,
+    ) -> Policy:
+        """Extend this policy with additional rules or field overrides (readable alias for ``override``)."""
+        return self.override(*extra_rules, description=description, **field_overrides)
+
+    def __or__(self, other: Policy | Mapping[str, Any]) -> Policy:
+        """Compose two policies (``base | extra``): right-hand rules override overlapping fields."""
+        rhs = Policy.coerce(other)
+        rhs_fields = {f for f in rhs.referenced_fields() if not f.startswith("__lit_")}
+        kept = [r for r in self.rules if not _rule_targets_any(r, rhs_fields)]
+        kept_fields = {r.left for r in kept} | {r.right for r in kept}
+        merged_known = {k: v for k, v in self.known.items() if k in kept_fields}
+        merged_known.update(rhs.known)
+        desc = (
+            f"{self.description}; {rhs.description}"
+            if self.description and rhs.description and self.description != rhs.description
+            else self.description or rhs.description
+        )
+        return Policy(
+            *kept,
+            *rhs.rules,
+            known=merged_known,
+            description=desc,
+            schema=self.schema or rhs.schema,
+        )
+
     def referenced_fields(self) -> set[str]:
         """Return every fact field name referenced by this policy's rules."""
         return {r.left for r in self.rules} | {r.right for r in self.rules}
+
+    @staticmethod
+    def extract_facts(run: Any) -> dict[str, Any]:
+        """Extract normalized facts from a ``RunRecord`` in fail-closed trust order.
+
+        Trust order matches ``vitryc.wrap()``:
+          1. Lowest trust: proposed write/tool input kwargs
+          2. Authoritative upstream ``read`` span outputs
+          3. Highest trust: attached evidence facts
+        """
+        facts: dict[str, Any] = {}
+        spans = sorted(getattr(run, "spans", ()), key=lambda s: getattr(s, "seq", 0))
+        for span in spans:
+            inp = getattr(span, "input", None)
+            if isinstance(inp, Mapping):
+                kwargs = inp.get("kwargs")
+                if isinstance(kwargs, Mapping):
+                    facts.update(kwargs)
+                else:
+                    facts.update(inp)
+        for span in spans:
+            if getattr(span, "effect", None) == "read":
+                out = getattr(span, "output", None)
+                if isinstance(out, Mapping):
+                    facts.update(out)
+        ev = getattr(run, "evidence", None)
+        if isinstance(ev, Mapping):
+            expected = ev.get("expected_facts")
+            if isinstance(expected, Mapping):
+                facts.update(expected)
+        return facts
+
+    def evaluate_run(self, run: Any, *, strict: bool = False) -> dict[str, Any]:
+        """Evaluate this policy deterministically against a recorded or forked ``RunRecord``."""
+        return self.evaluate(self.extract_facts(run), strict=strict)
 
     def to_dict(self) -> dict[str, Any]:
         return {"rules": [r.to_list() for r in self.rules], "known": dict(self.known)}
