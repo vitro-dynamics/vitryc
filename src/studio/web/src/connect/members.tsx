@@ -62,7 +62,7 @@ export function Members() {
       <CardContent className="space-y-4 pt-5">
         {error && <Notice tone="bad">{error}</Notice>}
         {members && (
-          <div className="space-y-4">
+          <div className="access-list space-y-4">
             <div className="divide-y divide-border border border-border bg-background">
               {members.map((m) => (
                 <div
