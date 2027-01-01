@@ -13,10 +13,45 @@ def register(add):
     config = add("config", help="Validate and print effective JSON settings (no secrets)")
     mcp = add("mcp", help="Serve read-only MCP tools over stdio (requires the MCP SDK)")
     mcp.add_argument(
+        "--studio-url",
+        type=str,
+        default=None,
+        help="Vitryc Studio URL (or VITRYC_STUDIO_URL + VITRYC_API_KEY) for GraphQL run inspection & audits",
+    )
+    mcp.add_argument(
+        "--project",
+        type=str,
+        default=None,
+        help="Studio project slug for GraphQL mode (default: VITRYC_PROJECT or 'default')",
+    )
+    mcp.add_argument(
         "--db",
         type=str,
         default=None,
-        help="Optional PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) / local traces DB to expose list_runs, inspect_run, diff_runs, and suggest_fixes",
+        help="Optional PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) / local traces DB for run inspection & audits",
+    )
+    audit = add(
+        "audit",
+        help="Run a zero-write counterfactual audit report on a recorded execution (via --studio-url or --db)",
+    )
+    audit.add_argument("run_id", help="Recorded execution run ID to audit")
+    audit.add_argument(
+        "--studio-url",
+        type=str,
+        default=None,
+        help="Vitryc Studio URL (or VITRYC_STUDIO_URL + VITRYC_API_KEY)",
+    )
+    audit.add_argument(
+        "--project",
+        type=str,
+        default=None,
+        help="Studio project slug for GraphQL mode (default: VITRYC_PROJECT or 'default')",
+    )
+    audit.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) or local traces SQLite DB",
     )
     check = add(
         "check-json", help="Verify a JSON event export or native trace with a configured starter"
@@ -62,7 +97,24 @@ def run(args, parser):
     if args.action == "mcp":
         from vitryc.integrations.mcp import main
 
-        return main(args.config, args.db)
+        return main(args.config, args.db, studio_url=args.studio_url, project=args.project)
+    if args.action == "audit":
+        from vitryc.integrations.mcp import (
+            _audit_run,
+            _gql_audit_run,
+            _resolve_db_target,
+            _resolve_studio_target,
+        )
+
+        studio_target = _resolve_studio_target(studio_url=args.studio_url, project=args.project)
+        if studio_target is not None:
+            return _gql_audit_run(studio_target, args.run_id)
+        db_target = _resolve_db_target(args.db)
+        if db_target is None:
+            raise ValueError(
+                "Specify --studio-url (or VITRYC_STUDIO_URL) or --db (or VITRYC_STUDIO_DSN) to audit a run"
+            )
+        return _audit_run(db_target, args.run_id)
     settings = load(args.config)
     if args.action == "config":
         return asdict(settings)
