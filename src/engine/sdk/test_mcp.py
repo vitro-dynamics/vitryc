@@ -114,6 +114,37 @@ class ToolTests(unittest.TestCase):
             with self.assertRaises(KeyError):
                 mcp._inspect_run(db, "missing-run-id")
 
+    def test_coding_delivery_and_policy_evaluation_mcp_tools(self):
+        from vitryc.integrations import coding as coding_audit
+
+        bundle = coding_audit.example()
+        ok = mcp._verify_coding_delivery(bundle)
+        self.assertEqual(ok["status"], "clear")
+        self.assertNotIn("doc", ok)
+
+        # Out-of-scope file modification must fail closed as a violation
+        bad_bundle = {
+            **bundle,
+            "repository": {
+                **bundle["repository"],
+                "paths": ["argus/history.py", "secrets/prod.env"],
+            },
+        }
+        bad = mcp._verify_coding_delivery(bad_bundle)
+        self.assertEqual(bad["status"], "violation")
+
+        verdict_ok = mcp._evaluate_policy_rules(
+            {"suppression_directives": {"max": 0}, "status": "verified"},
+            {"suppression_directives": 0, "status": "verified"},
+        )
+        self.assertEqual(verdict_ok["status"], "clear")
+
+        verdict_missing = mcp._evaluate_policy_rules(
+            {"suppression_directives": {"max": 0}, "status": "verified"},
+            {"suppression_directives": 0},
+        )
+        self.assertEqual(verdict_missing["status"], "unknown")
+
 
 @unittest.skipUnless(find_spec("mcp"), "Optional MCP SDK not installed")
 class StdioTests(unittest.IsolatedAsyncioTestCase):
@@ -135,7 +166,14 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
                     await session.initialize()
                     tools = (await session.list_tools()).tools
                     self.assertCountEqual(
-                        [t.name for t in tools], ["list_starters", "verify_example", "verify_trace"]
+                        [t.name for t in tools],
+                        [
+                            "list_starters",
+                            "verify_example",
+                            "verify_trace",
+                            "verify_coding_delivery",
+                            "evaluate_policy_rules",
+                        ],
                     )
                     self.assertTrue(all(t.annotations.readOnlyHint for t in tools))
                     names = await session.call_tool("list_starters", {})
