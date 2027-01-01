@@ -8,7 +8,7 @@ Vitryc sits **around your existing model clients and tools** with zero runtime d
 
 Use `vitryc.instrument(client, provider=..., model=...)` (or auto-detect via `vitryc.instrument(client)`). Supported typed providers: `openai`, `claude` / `anthropic`, `gemini` / `google`, `xai` / `grok`, `deepseek`, `huggingface`, `qwen`, and `open_weights` (Ollama, vLLM, SGLang, OpenRouter, Groq, Together, or any Python callable).
 
-### OpenAI (`gpt-5.4`, `gpt-4.1`, `o4-mini` — Chat Completions & Responses API)
+### OpenAI (`gpt-5.4`, `gpt-4.1`, `o4-mini`: Chat Completions & Responses API)
 
 ```python
 from openai import OpenAI
@@ -38,7 +38,7 @@ with vitryc.trace("release-gate", store=store) as sess:
     sess.set_decision(msg.content[0].text)
 ```
 
-### Google Gemini (`gemini-2.5-pro`, `gemini-2.5-flash` — `google-genai`)
+### Google Gemini (`gemini-2.5-pro`, `gemini-2.5-flash` via `google-genai`)
 
 ```python
 from google import genai
@@ -194,10 +194,10 @@ with vitryc.trace("refund-agent", store=store, on_event=sinks) as session:
 Connect Claude Code, Cursor, Codex, or T3 Code to Vitryc over MCP stdio (`pip install 'vitryc[integrations]'`). Every MCP tool is strictly read-only (`readOnlyHint=True`, `openWorldHint=False`), and API keys / DB credentials are never echoed back to the model.
 
 - **Always-on policy & coding-agent tools:** `list_starters`, `verify_example`, `verify_trace`, `verify_coding_delivery` (checks allowed file paths, approved base SHA, frozen test-suite SHAs, and irreversible failure gates), and `evaluate_policy_rules` (3-valued fail-closed policy evaluation).
-- **Live execution & audit tools (unlocked via HTTPS GraphQL or `--db`):** `list_runs`, `inspect_run`, `diff_runs`, `suggest_fixes`, and `audit_run`.
+- **Live execution & audit tools (available via HTTPS GraphQL or `--db`):** `list_runs`, `inspect_run`, `diff_runs`, `suggest_fixes`, and `audit_run`.
 
 ```sh
-# Option A (Recommended for Cloud Studio — keeps Postgres 17 100% private in VPC):
+# Option A (Recommended for Cloud Studio; keeps Postgres 17 private in VPC):
 VITRYC_STUDIO_URL="https://studio.vitryc.app" \
 VITRYC_API_KEY="vitryc_..." \
 vitryc mcp --project default

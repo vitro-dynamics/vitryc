@@ -115,7 +115,7 @@ The agent tried to invoke the write tool and the default guard blocked it. `make
 
 ### Unified Policy-Aware Auditing (Python & TypeScript · 0 Live Writes)
 
-Use the same composable policy (`policy.extend(...)` or `base | extra`) for both runtime write guards and counterfactual auditing — even on **passing (`clear`)** runs:
+Use the same composable policy (`policy.extend(...)` or `base | extra`) for runtime write guards and counterfactual audits, including on **passing (`clear`)** runs:
 
 ```python
 base = vitryc.policy(amount_cents={"max": 500_000})
@@ -184,7 +184,7 @@ Use fresh output folders. `examples.investigate` records original, unchanged, ed
 
 ## Neural Lab
 
-Connect an open-weight model (Hugging Face Inference Router, Allen AI OLMo-2, Llama 3.3, Qwen3, or self-hosted Ollama/vLLM) under **Connect → Open-Weight Models** to unlock **Neural Lab** natively inside Vitryc Studio. Neural Lab uses the exact same Vitro shadcn shell and CausalCanvas visual grammar as Controlled Experiments — with **Causal Trace & Heatmap**, **Patching Canvas**, **Steering Workbench**, **Evaluations**, and teammate verification assignment.
+Connect an open-weight model (Hugging Face Inference Router, Allen AI OLMo-2, Llama 3.3, Qwen3, or self-hosted Ollama/vLLM) under **Connect → Open-Weight Models** to enable **Neural Lab** inside Vitryc Studio. Neural Lab shares Studio's shadcn shell and CausalCanvas layout, providing **Causal Trace & Heatmap**, **Patching Canvas**, **Steering Workbench**, **Evaluations**, and teammate verification assignment.
 
 On pinned Qwen3-14B, blocks 16–23 reproduced the historical exchange on all 24 target directions with `0/18` control failures. The default transfer study also moved all 24, **but failed two amount controls**; that run is not a pass. Compare both inside Studio Neural Lab or audit the saved scores locally.
 
