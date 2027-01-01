@@ -189,19 +189,25 @@ with vitryc.trace("refund-agent", store=store, on_event=sinks) as session:
 
 ---
 
-## 5. Read-Only MCP Server for Coding Agents
+## 5. Read-Only MCP Server & CLI for Coding Agents (GraphQL Cloud or Local DB)
 
-Connect Claude Code, Cursor, Codex, or T3 Code to Vitryc over MCP stdio (`pip install 'vitryc[integrations]'`):
+Connect Claude Code, Cursor, Codex, or T3 Code to Vitryc over MCP stdio (`pip install 'vitryc[integrations]'`). Every MCP tool is strictly read-only (`readOnlyHint=True`, `openWorldHint=False`), and API keys / DB credentials are never echoed back to the model.
+
+- **Always-on policy & coding-agent tools:** `list_starters`, `verify_example`, `verify_trace`, `verify_coding_delivery` (checks allowed file paths, approved base SHA, frozen test-suite SHAs, and irreversible failure gates), and `evaluate_policy_rules` (3-valued fail-closed policy evaluation).
+- **Live execution & audit tools (unlocked via HTTPS GraphQL or `--db`):** `list_runs`, `inspect_run`, `diff_runs`, `suggest_fixes`, and `audit_run`.
 
 ```sh
-# Policy & bitemporal verification tools only (list_starters, verify_example, verify_trace)
-vitryc mcp --config vitryc.json
+# Option A (Recommended for Cloud Studio — keeps Postgres 17 100% private in VPC):
+VITRYC_STUDIO_URL="https://studio.vitryc.app" \
+VITRYC_API_KEY="vitryc_..." \
+vitryc mcp --project default
 
-# Unlock PostgreSQL 17 execution inspection (list_runs, inspect_run, diff_runs, suggest_fixes)
-VITRYC_STUDIO_DSN="postgresql://user:pass@host:5432/vitryc?sslmode=require" vitryc mcp
+# Option B (Direct local Docker Postgres 17 or SQLite store):
+VITRYC_STUDIO_DSN="postgresql://vitryc:vitryc@127.0.0.1:5432/vitryc" vitryc mcp
+
+# CLI: run a 0-write counterfactual audit on any recorded run (GraphQL or DB)
+VITRYC_STUDIO_URL="https://studio.vitryc.app" VITRYC_API_KEY="vitryc_..." vitryc audit <RUN_ID>
 ```
-
-Every MCP tool is strictly read-only (`readOnlyHint=True`, `openWorldHint=False`), and database credentials are always stripped before returning metadata to the model.
 
 ---
 

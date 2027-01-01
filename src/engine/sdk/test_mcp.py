@@ -145,6 +145,85 @@ class ToolTests(unittest.TestCase):
         )
         self.assertEqual(verdict_missing["status"], "unknown")
 
+    def test_graphql_studio_mode_and_local_audit_run(self):
+        import json as _json
+        from vitryc import ExecutionStore, tool, trace
+
+        @tool(kind="retrieval", effect="read")
+        def fetch_order() -> dict:
+            return {"amount_cents": 4200, "status": "delivered", "locale": "en-US"}
+
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "audit.sqlite3"
+            store = ExecutionStore(db)
+            with trace("audit-target", store=store) as orig:
+                order = fetch_order()
+                orig.set_decision({"approved": True, "amount_cents": order["amount_cents"]})
+            local_audit = mcp._audit_run(db, orig.run.id)
+            self.assertEqual(local_audit["run_id"], orig.run.id)
+            self.assertIn("attribution", local_audit)
+
+        # Resolve Studio GraphQL endpoint + reject non-HTTP schemes
+        target = mcp._resolve_studio_target(
+            studio_url="https://studio.vitryc.app/",
+            api_key="vitryc_test_secret_123",
+            project="vitryc",
+        )
+        assert target is not None
+        self.assertEqual(target.endpoint, "https://studio.vitryc.app/api/projects/vitryc/graphql")
+        with self.assertRaises(ValueError):
+            mcp._resolve_studio_target(studio_url="file:///etc/passwd")
+
+        captured_headers: dict[str, str] = {}
+
+        class _FakeResp:
+            def __init__(self, payload: dict):
+                self._raw = _json.dumps(payload).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return self._raw
+
+        def _fake_urlopen(req, timeout=20):
+            captured_headers.update(dict(req.header_items()))
+            body = _json.loads(req.data.decode("utf-8"))
+            q = body["query"]
+            if "McpListRuns" in q:
+                return _FakeResp({"data": {"runs": [{"id": "r1", "name": "ci-run", "mode": "recorded", "status": "ok", "decisionJson": '"clear"', "evidence_status": "clear", "parent_run_id": None, "span_count": 2, "latency_ms": 12.5, "started_at": "2027-01-01T00:00:00Z"}]}})
+            if "McpInspectRun" in q:
+                return _FakeResp({"data": {"run": {"id": "r1", "name": "ci-run", "mode": "recorded", "status": "ok", "parent_run_id": None, "forked_from_span_id": None, "decisionJson": '"clear"', "evidence_status": "clear", "latency_ms": 12.5, "started_at": "2027-01-01T00:00:00Z", "spans": [{"seq": 0, "id": "s0", "parent_id": None, "name": "fetch", "kind": "retrieval", "effect": "read", "status": "ok", "model": None, "overridden": False, "replayed_from_span_id": None, "inputJson": "{}", "outputJson": '{"ok":true}', "error": None}]}}})
+            if "McpDiffRuns" in q:
+                return _FakeResp({"data": {"compareRuns": {"original_run_id": "r1", "experiment_run_id": "r2", "mode": "fork", "forked_from_span_id": "s0", "replayed_steps": 1, "diverged_steps": 1, "fingerprint": "abc", "summaryJson": '{"decision":{"original":"a","experiment":"b"}}', "stepsJson": "[]"}}})
+            if "McpSuggestFixes" in q:
+                return _FakeResp({"data": {"suggestFixes": [{"span_id": "s0", "seq": 0, "name": "fetch", "kind": "retrieval", "effect": "read", "score": 90, "reasons": ["stale"], "currentOutputJson": '{"ok":false}', "suggestedOverrideJson": '{"ok":true}'}]}})
+            if "McpAuditRun" in q:
+                return _FakeResp({"data": {"auditRun": _json.dumps({"run_id": "r1", "ci_pass": True, "phase_counts": {"retrieve": 1}})}})
+            raise AssertionError(f"Unexpected query: {q}")
+
+        with patch.object(mcp, "urlopen", side_effect=_fake_urlopen):
+            listed = mcp._gql_list_runs(target, limit=5)
+            self.assertEqual(listed["backend"], "graphql")
+            self.assertEqual(listed["runs"][0]["decision"], "clear")
+            self.assertEqual(captured_headers.get("Authorization"), "Bearer vitryc_test_secret_123")
+            self.assertNotIn("vitryc_test_secret_123", _json.dumps(listed))
+
+            inspected = mcp._gql_inspect_run(target, "r1")
+            self.assertEqual(inspected["spans"][0]["output"], {"ok": True})
+
+            diffed = mcp._gql_diff_runs(target, "r1", "r2")
+            self.assertEqual(diffed["summary"]["decision"]["experiment"], "b")
+
+            sugg = mcp._gql_suggest_fixes(target, "r1", limit=3)
+            self.assertEqual(sugg["suggestions"][0]["suggested_override"], {"ok": True})
+
+            audited = mcp._gql_audit_run(target, "r1")
+            self.assertTrue(audited["ci_pass"])
+
 
 @unittest.skipUnless(find_spec("mcp"), "Optional MCP SDK not installed")
 class StdioTests(unittest.IsolatedAsyncioTestCase):

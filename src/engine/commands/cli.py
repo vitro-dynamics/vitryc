@@ -48,15 +48,15 @@ def _neural(args):
                         },
                         "model": {
                             "available": True,
-                            "models": "OpenAI, Anthropic, Google Gemini, Open Weights (Ollama/vLLM/HF), LangGraph",
+                            "models": "OpenAI, Anthropic Claude, Google Gemini, xAI Grok, DeepSeek, Open Weights (HF/OLMo/Qwen/Ollama/vLLM), Vercel AI SDK, LangGraph",
                         },
                         "neural": {
                             "available": source and all(packages.values()),
-                            "models": "Local open-weight checkpoints only; weights, token logits & activation checks run locally",
-                            "canvas_available": source and page.is_file(),
+                            "models": "Open-weight checkpoints (Hugging Face Inference Router or local checkpoints); weights, logits & activation patching run via Studio Neural Lab",
+                            "canvas_available": source,
                             "source_available": source,
                             **{f"{name}_installed": ok for name, ok in packages.items()},
-                            "install": "Use the Neural Lab kit or the full checkout; see src/neural/README.md",
+                            "install": "Connect an open-weight model under Studio -> Connect -> Open-Weight Models, or install `pip install 'vitryc[neural]'`",
                         },
                     }
                 },
@@ -200,6 +200,7 @@ def main(*, workbench=None):
             "  doctor          Check local environment, storage and project health\n"
             "  trace           Inspect and replay a recorded execution trace\n"
             "  trace-diff      Compare two executions side by side\n"
+            "  audit RUN_ID    Run a 0-write counterfactual audit via Studio GraphQL or DB\n"
             "  compare         Compare evidence across two knowledge cutoffs\n"
             "  gate            Verify an execution against a pinned policy\n"
             "  claim           Explain an evidence decision\n"
