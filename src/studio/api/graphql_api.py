@@ -50,6 +50,8 @@ type Query {
     compareRuns(original: ID!, experiment: ID!): RunComparison!
     """Rank suspect upstream steps and propose ready-to-apply overrides for a trace."""
     suggestFixes(runId: ID!, limit: Int): [FixSuggestion!]!
+    """Zero-runner counterfactual audit report (phases, Stage 1->2 attribution, and presets)."""
+    auditRun(runId: ID!): String!
     """Null unless the recording matches a question configured by the operator."""
     differential(runId: ID!, branches: [ID!]! = [], at: Int, known: Int): Differential
     """Recompute with independent local records. Never executes the agent."""
@@ -286,6 +288,10 @@ type Mutation {
     forkRun(runId: ID!, input: ForkRunInput!): ForkRunResult!
     """Rank suspect steps and run guarded forks (0 live writes) to confirm which step resolves a violation."""
     autoLocalize(runId: ID!, maxCandidates: Int): AutoLocalizeResult!
+    """Run live write-locked Stage 2 atomic field/doc/sentence attribution (0 live writes)."""
+    attributeRun(runId: ID!): String!
+    """Run write-locked ranked-context susceptibility audit (order control, top-1 demote, mirrored swap)."""
+    runContextAudit(runId: ID!, spanId: ID): String!
     """Bounded control-first requests against the server's model allowlist."""
     modelMatrix(runId: ID!, spanId: ID!, models: [String!]!, repeats: Int! = 2, at: Int!, known: Int!): ModelMatrix!
     """Two reversed rounds of control, same-value sham and candidate edit."""
@@ -386,6 +392,8 @@ _MUTATION_ROLES: dict[str, set[str]] = {
     "manageMember": {"owner"},
     "forkRun": {"owner", "reviewer"},
     "autoLocalize": {"owner", "reviewer"},
+    "attributeRun": {"owner", "reviewer"},
+    "runContextAudit": {"owner", "reviewer"},
     "modelMatrix": {"owner", "reviewer"},
     "localize": {"owner", "reviewer"},
     "issueReceipt": {"owner", "reviewer"},

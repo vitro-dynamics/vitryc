@@ -252,7 +252,7 @@ export function Investigation({ root, report, inspect, diagnosis, busy }: Props)
   ];
 
   return (
-    <Card aria-label="Decision investigation">
+    <Card className="investigation" aria-label="Decision investigation">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
           <CardTitle>Decision investigation</CardTitle>

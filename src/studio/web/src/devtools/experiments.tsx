@@ -19,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Notice, Pin } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
 import { href, useResource } from "../workspace/hooks";
@@ -259,7 +258,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
   return (
     <div className="space-y-5">
       <Investigation root={root} report={report} inspect={inspect} busy={busy} diagnosis={diagnosis} />
-      <Card className="border-t-2 border-t-primary" aria-label="Controlled experiments">
+      <Card className="experiment-lab border-t-2 border-t-primary" aria-label="Controlled experiments">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div className="space-y-1">
             <p className="font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
@@ -325,6 +324,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
                     key={k}
                     type="button"
                     variant={clock.at === 20 && clock.known === k ? "default" : "outline"}
+                    aria-pressed={clock.at === 20 && clock.known === k}
                     onClick={() => changeCut({ at: 20, known: k })}
                   >
                     {k} · {["Pending", "Reviewed", "Corrected"][i]}
@@ -346,7 +346,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
             {series && (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-2 border border-primary/40 bg-primary/5 px-3.5 py-2.5 text-xs"
+                className="series-note flex flex-wrap items-center justify-between gap-2 border border-primary/40 bg-primary/5 px-3.5 py-2.5 text-xs"
               >
                 <span>
                   <strong className="text-foreground">
@@ -368,7 +368,7 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
               </div>
             )}
 
-            <div className="max-h-80 overflow-auto border border-border bg-background">
+            <div className="trial-scroll max-h-80 overflow-auto border border-border bg-background">
               <Table aria-label="Decision support and path changes">
                 <TableHeader>
                   <TableRow className="bg-muted/60 hover:bg-muted/60">
@@ -400,7 +400,9 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
                           </a>
                           {t?.requested && (
                             <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              Req: {t.requested} · Rep: {t.reported ?? "—"}
+                              Requested: {t.requested}
+                              <br />
+                              Reported: {t.reported ?? "—"}
                             </p>
                           )}
                           {t?.excluded && (
@@ -435,217 +437,236 @@ export function Experiments({ root, branch, refresh, inspect, busy, setBusy }: P
               </Table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Tabs value={tab} onValueChange={setTab} className="w-full space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <TabsList>
-                    {canRun && <TabsTrigger value="locate">Causal bisect</TabsTrigger>}
-                    {canRun && <TabsTrigger value="models">Model matrix</TabsTrigger>}
-                    <TabsTrigger value="verify">Verify receipt</TabsTrigger>
-                  </TabsList>
-                  {can.review && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!exportable}
-                      onClick={() => void perform("export")}
-                    >
-                      Export receipt
-                    </Button>
-                  )}
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canRun && (
+                <>
+                  <Button
+                    type="button"
+                    variant={tab === "locate" ? "default" : "outline"}
+                    aria-pressed={tab === "locate"}
+                    onClick={() => setTab("locate")}
+                  >
+                    Find upstream leads
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={tab === "models" ? "default" : "outline"}
+                    aria-pressed={tab === "models"}
+                    onClick={() => setTab("models")}
+                  >
+                    Model matrix
+                  </Button>
+                </>
+              )}
+              {can.review && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!exportable}
+                  onClick={() => void perform("export")}
+                >
+                  Export receipt
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={tab === "verify" ? "default" : "outline"}
+                aria-pressed={tab === "verify"}
+                onClick={() => setTab("verify")}
+              >
+                Verify receipt
+              </Button>
+            </div>
 
-                {pin && (
-                  <div className="border border-border bg-background p-3 text-xs">
-                    Keep this SHA-256 separately on a trusted channel.
-                    <Pin value={pin} label="detached pin" />
-                  </div>
-                )}
+            {pin && (
+              <div className="receipt-pin border border-border bg-background p-3 text-xs">
+                Keep this SHA-256 separately on a trusted channel.
+                <Pin value={pin} label="detached pin" />
+              </div>
+            )}
 
-                {!canRun && !branch && (
+            {!canRun && !branch && (
+              <p className="text-xs text-muted-foreground">
+                Experiments require a complete recording, a registered runner, and review access.
+              </p>
+            )}
+
+            {canRun && tab === "locate" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                {reads.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    Live experiment series require a complete recording, a registered runner, and review access.
+                    No eligible top-level read calls precede a recorded model call in this run.
                   </p>
-                )}
-
-                {canRun && (
-                  <TabsContent value="locate" className="mt-0 space-y-4 border border-border bg-background p-4">
-                    {reads.length === 0 ? (
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="exp-read-select">Upstream call</Label>
+                      <select
+                        id="exp-read-select"
+                        className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        value={read}
+                        onChange={(e) => {
+                          setRead(e.target.value);
+                          setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
+                        }}
+                      >
+                        {reads.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {describe(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="candidate-output">Proposed output · JSON</Label>
+                      <JsonEditor
+                        id="candidate-output"
+                        label="Proposed output · JSON"
+                        filename="candidate.json"
+                        value={replacement}
+                        onChange={setReplacement}
+                        onError={setError}
+                        disabled={busy}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-xs text-muted-foreground">
-                        No eligible top-level read calls precede a recorded model call in this run.
+                        {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}
+                        Unchanged control, same-value sham, then edit. Round two reverses the order.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="default"
+                        disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
+                        onClick={() => void perform("locate")}
+                      >
+                        Causal bisect
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {canRun && tab === "models" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                {calls.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No eligible top-level model calls were recorded in this run.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="exp-model-select">Model call</Label>
+                      <select
+                        id="exp-model-select"
+                        className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        value={model}
+                        onChange={(e) => {
+                          setModel(e.target.value);
+                          setSelected([]);
+                        }}
+                      >
+                        {calls.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {describe(s)} · {s.model}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {alternatives.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        No alternative models are configured for this call.
                       </p>
                     ) : (
                       <>
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="exp-read-select">Upstream call</Label>
-                          <select
-                            id="exp-read-select"
-                            className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                            value={read}
-                            onChange={(e) => {
-                              setRead(e.target.value);
-                              setReplacement(prompt(reads.find((s) => s.id === e.target.value)));
-                            }}
-                          >
-                            {reads.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {describe(s)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="candidate-output">Proposed replacement output (JSON)</Label>
-                          <JsonEditor
-                            id="candidate-output"
-                            label="Proposed replacement output (JSON)"
-                            filename="candidate.json"
-                            value={replacement}
-                            onChange={setReplacement}
-                            onError={setError}
-                            disabled={busy}
-                          />
+                        <div className="flex flex-wrap gap-3">
+                          {alternatives.map((m) => (
+                            <label
+                              key={m}
+                              className="model-choice flex cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 font-mono text-xs"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(m)}
+                                onChange={(e) =>
+                                  setSelected(
+                                    e.target.checked
+                                      ? [...selected, m]
+                                      : selected.filter((item) => item !== m),
+                                  )
+                                }
+                              />
+                              {m}
+                            </label>
+                          ))}
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <p className="text-xs text-muted-foreground">
-                            {baseline.support !== "contradicted" ? "Requires a contradicted baseline. " : ""}
-                            Two counterbalanced rounds (control, sham, edit). Only repeatable recovery earns a lead.
+                            Two rounds · {2 * (1 + selected.length)} requests including unchanged controls.
                           </p>
                           <Button
                             type="button"
                             variant="default"
-                            disabled={!read || !replacement.trim() || baseline.support !== "contradicted"}
-                            onClick={() => void perform("locate")}
+                            disabled={!model || !selected.length || selected.length > 8}
+                            onClick={() => void perform("matrix")}
                           >
-                            Run causal bisect
+                            Run matrix
                           </Button>
                         </div>
                       </>
                     )}
-                  </TabsContent>
+                  </>
                 )}
+              </div>
+            )}
 
-                {canRun && (
-                  <TabsContent value="models" className="mt-0 space-y-4 border border-border bg-background p-4">
-                    {calls.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        No eligible top-level model calls were recorded in this run.
-                      </p>
-                    ) : (
-                      <>
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="exp-model-select">Model call</Label>
-                          <select
-                            id="exp-model-select"
-                            className="h-9 w-full border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                            value={model}
-                            onChange={(e) => {
-                              setModel(e.target.value);
-                              setSelected([]);
-                            }}
-                          >
-                            {calls.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {describe(s)} · {s.model}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        {alternatives.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">
-                            No alternative models are configured for this call.
-                          </p>
-                        ) : (
-                          <>
-                            <div className="flex flex-wrap gap-3">
-                              {alternatives.map((m) => (
-                                <label
-                                  key={m}
-                                  className="flex cursor-pointer items-center gap-2 border border-border bg-card px-3 py-2 font-mono text-xs"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={selected.includes(m)}
-                                    onChange={(e) =>
-                                      setSelected(
-                                        e.target.checked
-                                          ? [...selected, m]
-                                          : selected.filter((item) => item !== m),
-                                      )
-                                    }
-                                  />
-                                  {m}
-                                </label>
-                              ))}
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                              <p className="text-xs text-muted-foreground">
-                                Two rounds · {2 * (1 + selected.length)} requests including unchanged controls.
-                              </p>
-                              <Button
-                                type="button"
-                                variant="default"
-                                disabled={!model || !selected.length || selected.length > 8}
-                                onClick={() => void perform("matrix")}
-                              >
-                                Run model matrix
-                              </Button>
-                            </div>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </TabsContent>
+            {tab === "verify" && (
+              <div className="experiment-form space-y-4 border border-border bg-background p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
+                    <span>Receipt file</span>
+                    <Input
+                      type="file"
+                      accept=".json"
+                      onChange={(e) => {
+                        setFile(e.target.files?.[0] ?? null);
+                        setVerified("");
+                      }}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs font-medium text-foreground">
+                    <span>Trusted SHA-256</span>
+                    <Input
+                      className="font-mono text-xs"
+                      value={trusted}
+                      onChange={(e) => {
+                        setTrusted(e.target.value);
+                        setVerified("");
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    Sent only to this Studio. Use independently obtained records and the same applied times.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={!file || !trusted.trim()}
+                    onClick={() => void perform("verify")}
+                  >
+                    Recompute support
+                  </Button>
+                </div>
+                {verified && (
+                  <p role="status" className="text-xs font-medium text-foreground">
+                    {verified}
+                  </p>
                 )}
-
-                <TabsContent value="verify" className="mt-0 space-y-4 border border-border bg-background p-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="exp-receipt-file">Receipt file (.json)</Label>
-                      <Input
-                        id="exp-receipt-file"
-                        type="file"
-                        accept=".json"
-                        onChange={(e) => {
-                          setFile(e.target.files?.[0] ?? null);
-                          setVerified("");
-                        }}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="exp-trusted-pin">Trusted SHA-256</Label>
-                      <Input
-                        id="exp-trusted-pin"
-                        className="font-mono text-xs"
-                        value={trusted}
-                        onChange={(e) => {
-                          setTrusted(e.target.value);
-                          setVerified("");
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-muted-foreground">
-                      Recomputed locally on this Studio with the applied clocks. No provider or agent is called.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="default"
-                      disabled={!file || !trusted.trim()}
-                      onClick={() => void perform("verify")}
-                    >
-                      Recompute support
-                    </Button>
-                  </div>
-                  {verified && (
-                    <p role="status" className="text-xs font-medium text-foreground">
-                      {verified}
-                    </p>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </div>
+              </div>
+            )}
           </fieldset>
           {busy && (
             <p role="status" className="text-xs text-muted-foreground">

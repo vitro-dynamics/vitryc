@@ -17,6 +17,8 @@ from vitryc.capture import validate
 from vitryc.execution import RUNNERS, ExecutionStore, RunnerRegistry, compare_runs
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
+from vitryc.sdk.attribution import attribute_action
+from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 from . import devtools, electric_proxy
@@ -475,6 +477,43 @@ class Handler(BaseHTTPRequestHandler):
                 bounded = max(1, min(int(limit or 5), 10))
                 return [_ser_suggestion(s) for s in suggest_fixes(found, limit=bounded)]
 
+            def _audit_run(info: Any, runId: str) -> str:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                return json.dumps(build_audit_report(found))
+
+            def _attribute_run(info: Any, runId: str) -> str:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+                runner = self.server.runners.get(runner_name)
+                if runner is None:
+                    raise ForkUnavailable(
+                        f"No registered runner for '{runner_name}'; showing structural attribution only."
+                    )
+                res = attribute_action(found, store=executions, agent_fn=runner, run_counterfactuals=True)
+                self._notify_project(store, token, project, "run.audited", {"run_id": runId})
+                return json.dumps(res)
+
+            def _run_context_audit(info: Any, runId: str, spanId: str | None = None) -> str:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                runner_name = str(found.metadata.get("vitryc_runner") or found.name)
+                runner = self.server.runners.get(runner_name)
+                res = ranked_context_audit(executions, runId, span_id=spanId, agent_fn=runner)
+                if res.get("mode") == "executed":
+                    self._notify_project(store, token, project, "run.audited", {"run_id": runId})
+                return json.dumps(res)
+
             def _auto_localize(info: Any, runId: str, maxCandidates: int | None = None) -> Json:
                 if executions is None:
                     raise NotFound
@@ -547,7 +586,10 @@ class Handler(BaseHTTPRequestHandler):
                     "run": _get_run,
                     "compareRuns": _compare,
                     "suggestFixes": _suggest_fixes,
+                    "auditRun": _audit_run,
                     "autoLocalize": _auto_localize,
+                    "attributeRun": _attribute_run,
+                    "runContextAudit": _run_context_audit,
                     "submitPlayback": _submit_playback,
                     "submitCapture": _submit_capture,
                     "submitReview": _submit_review,

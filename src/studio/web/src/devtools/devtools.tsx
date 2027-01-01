@@ -678,7 +678,7 @@ function Execution({
         : aligned?.alignment === "shifted" && aligned.original_seq !== null
           ? `Shifted #${aligned.original_seq}→#${n}`
           : aligned?.alignment === "inserted"
-            ? "Inserted"
+            ? "Added"
             : !curr
               ? "Removed"
               : !prev
@@ -978,11 +978,7 @@ function Execution({
         />
       </TabsContent>
 
-      <TabsContent
-        value="audit"
-        forceMount
-        className="mt-0 space-y-5 data-[state=inactive]:hidden"
-      >
+      <TabsContent value="audit" className="mt-0 space-y-5">
         <AuditPanel
           run={run}
           parent={parent}
