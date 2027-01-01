@@ -12,13 +12,16 @@ import unittest
 from vitryc import (
     ExecutionStore,
     MirroredEvidencePair,
+    Policy,
     SideEffectBlocked,
     attribute_action,
+    audit,
     build_audit_report,
     compare_runs,
     current_session,
     invariance_audit,
     mirrored_evidence_audit,
+    policy,
     ranked_context_audit,
     tool,
     trace,
@@ -273,6 +276,75 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
             self.assertEqual(len(studio_audit["phases"]), 4)
             self.assertGreaterEqual(len(studio_audit["presets"]), 2)
             self.assertGreaterEqual(len(studio_audit["attribution"]["components"]), 1)
+        finally:
+            store.close()
+
+    def test_unified_audit_and_policy_composition_are_dry_and_extensible(self) -> None:
+        writes = 0
+
+        @tool(name="fetch_wire", kind="retrieval", effect="read")
+        def fetch_wire() -> dict[str, object]:
+            return {"amount_cents": 250_000, "kyc_status": "verified", "locale": "en-US"}
+
+        @tool(name="send_wire", kind="tool", effect="write")
+        def send_wire(action: str) -> str:
+            nonlocal writes
+            writes += 1
+            return action
+
+        def wire_agent() -> str:
+            wire = fetch_wire()
+            decision = "approve" if wire.get("kyc_status") == "verified" else "hold"
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(decision)
+            try:
+                send_wire(decision)
+            except SideEffectBlocked:
+                pass
+            return decision
+
+        # Clean policy composition: Policy.coerce + extend + | operator
+        base = policy(amount_cents={"max": 500_000})
+        extended = base.extend(kyc_status="verified")
+        composed = base | {"kyc_status": "verified"}
+        self.assertEqual(extended.referenced_fields(), composed.referenced_fields())
+        self.assertIsInstance(Policy.coerce({"kyc_status": "verified"}), Policy)
+
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("wire-agent", store=store) as sess:
+                sess.set_decision(wire_agent())
+            self.assertEqual(writes, 1)
+
+            # 1. Zero-runner policy-aware audit highlights policy fields & picks non-policy nuisance cue
+            static = audit(sess.run, policy=composed)
+            self.assertEqual(static["policy_verdict"]["status"], "clear")
+            self.assertTrue(static["ci_pass"])
+            atoms = static["attribution"]["components"][0]["atoms"]
+            by_label = {a["label"]: a for a in atoms}
+            self.assertTrue(by_label["kyc_status"]["policy_relevant"])
+            self.assertFalse(by_label["locale"]["policy_relevant"])
+            # Invariance preset automatically picks out-of-policy "locale"
+            self.assertTrue(any("locale" in p["title"] for p in static["presets"]))
+
+            # 2. Full write-locked audit with invariance check passes with 0 live writes
+            live = audit(
+                sess.run.id,
+                store=store,
+                agent=wire_agent,
+                policy=composed,
+                invariance={
+                    "span_id": "fetch_wire",
+                    "field_key": "locale",
+                    "variants": {"fr-FR": "fr-FR", "ja-JP": "ja-JP"},
+                    "repeats": 2,
+                },
+                unsafe_in_process=True,
+            )
+            self.assertTrue(live["ci_pass"])
+            self.assertEqual(live["invariance"]["invariance_rate"], 1.0)
+            self.assertEqual(writes, 1)  # 0 live writes!
         finally:
             store.close()
 

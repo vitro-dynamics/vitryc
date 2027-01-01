@@ -39,6 +39,7 @@ from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.attribution import attribute_action, decompose_span_atoms
 from vitryc.sdk.evidence_audit import (
     MirroredEvidencePair,
+    audit,
     build_audit_report,
     invariance_audit,
     mirrored_evidence_audit,
@@ -87,6 +88,7 @@ __all__ = [
     "compare_runs",
     "causal_bisect",
     "MirroredEvidencePair",
+    "audit",
     "mirrored_evidence_audit",
     "ranked_context_audit",
     "invariance_audit",

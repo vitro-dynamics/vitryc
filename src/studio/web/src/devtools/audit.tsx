@@ -156,11 +156,13 @@ export function AuditPanel({
 
   const ciSnippet = `import vitryc
 
-# Run write-locked attribution + ranked-context & invariance audits in CI
+# Compose or extend a deterministic policy and run a write-locked audit in one call
+base = vitryc.policy(amount_cents={"max": 500_000}, kyc_status="verified")
+strict = base.extend(country={"not": "NK"})
+
 store = vitryc.ExecutionStore("traces.sqlite3")
-why = vitryc.attribute_action(run, store=store, agent_fn=my_agent, run_counterfactuals=True)
-ctx = vitryc.ranked_context_audit(store, "${run.id}", agent_fn=my_agent)
-assert ctx["ci_pass"], f"Context susceptibility too high: {ctx['susceptibility_tier']}"`;
+report = vitryc.audit("${run.id}", store=store, agent=my_agent, policy=strict)
+assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
 
   return (
     <div className="space-y-5">

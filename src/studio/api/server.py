@@ -17,6 +17,7 @@ from vitryc.capture import validate
 from vitryc.execution import RUNNERS, ExecutionStore, RunnerRegistry, compare_runs
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
+from vitryc.sdk._audit_common import resolve_runner
 from vitryc.sdk.attribution import attribute_action
 from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
@@ -491,8 +492,7 @@ class Handler(BaseHTTPRequestHandler):
                 found = executions.get_run(runId)
                 if found is None:
                     raise NotFound
-                runner_name = str(found.metadata.get("vitryc_runner") or found.name)
-                runner = self.server.runners.get(runner_name)
+                runner_name, runner = resolve_runner(found, self.server.runners)
                 if runner is None:
                     raise ForkUnavailable(
                         f"No registered runner for '{runner_name}'; showing structural attribution only."
@@ -507,8 +507,7 @@ class Handler(BaseHTTPRequestHandler):
                 found = executions.get_run(runId)
                 if found is None:
                     raise NotFound
-                runner_name = str(found.metadata.get("vitryc_runner") or found.name)
-                runner = self.server.runners.get(runner_name)
+                _, runner = resolve_runner(found, self.server.runners)
                 res = ranked_context_audit(executions, runId, span_id=spanId, agent_fn=runner)
                 if res.get("mode") == "executed":
                     self._notify_project(store, token, project, "run.audited", {"run_id": runId})

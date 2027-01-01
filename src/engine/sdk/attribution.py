@@ -3,8 +3,9 @@
 Inspired by Chen Qian, Peng Wang, Dongrui Liu et al. (2026, arXiv:2601.15075),
 "The Why Behind the Action: Unveiling Internal Drivers via Agentic Attribution":
   - Stage 1 (Component-level): ranks upstream reads, retrievals, tools, and pre-decision
-    context spans by structural coupling to downstream model inputs and the final decision —
-    working on NORMAL, NON-CRASHING, PASSING runs as well as violations.
+    context spans by structural coupling to downstream model inputs, the final decision,
+    and any attached ``Policy`` — working on NORMAL, NON-CRASHING, PASSING runs as well
+    as violations.
   - Stage 2 (Field / Document / Sentence-level): decomposes top-ranked components into
     atomic evidence drivers (dict keys, retrieved list items, or sentences) with ready-to-run
     ablation overrides and optional write-locked counterfactual verification (0 live writes).
@@ -12,12 +13,19 @@ Inspired by Chen Qian, Peng Wang, Dongrui Liu et al. (2026, arXiv:2601.15075),
 
 from __future__ import annotations
 
-import re
+from collections.abc import Callable, Mapping
 from copy import deepcopy
-from typing import Any, Callable
+import re
+from typing import Any
 
 from vitryc.execution import ExecutionStore, RunRecord, SpanRecord, fork_run
 from vitryc.execution_diff import classify_span_phase
+from vitryc.rules.builder import Policy
+from vitryc.sdk._audit_common import (
+    blocked_write_count,
+    coerce_optional_policy,
+    resolve_run,
+)
 
 _WORD_RE = re.compile(r"[a-z0-9][a-z0-9_\-:.]{1,}")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -77,28 +85,42 @@ def _preview(value: Any, limit: int = 120) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def _policy_fields(policy: Policy | None) -> set[str]:
+    if policy is None:
+        return set()
+    return {f.lower() for f in policy.referenced_fields() if not f.startswith("__lit_")}
+
+
 def decompose_span_atoms(
     span: SpanRecord,
     *,
     decision_tokens: set[str],
     downstream_tokens: set[str],
+    policy_fields: set[str] | None = None,
     max_atoms: int = 6,
 ) -> list[dict[str, Any]]:
     """Stage 2: decompose a span's output into atomic fields, list items, or sentences.
 
-    Each atom carries a relevance score and a ready-to-apply write-locked ablation override
-    payload so Studio or ``attribute_action(..., run_counterfactuals=True)`` can immediately
-    test whether removing/neutralizing that exact unit flips the agent's action.
+    Each atom carries a relevance score, ``policy_relevant`` flag (when a ``Policy`` is
+    supplied), and a ready-to-apply write-locked ablation override payload.
     """
     out = span.output
+    pfields = policy_fields or set()
     atoms: list[dict[str, Any]] = []
 
     if isinstance(out, dict) and out:
         for key, val in out.items():
+            key_lower = str(key).lower()
             atom_tokens = _extract_tokens({key: val})
             dec_hits = sorted(atom_tokens & decision_tokens)
             down_hits = sorted(atom_tokens & downstream_tokens)
-            raw_score = len(dec_hits) * 0.45 + len(down_hits) * 0.25 + (0.15 if val not in (None, "", [], {}) else 0.0)
+            is_policy_field = key_lower in pfields
+            raw_score = (
+                len(dec_hits) * 0.45
+                + len(down_hits) * 0.25
+                + (0.35 if is_policy_field else 0.0)
+                + (0.15 if val not in (None, "", [], {}) else 0.0)
+            )
             ablated = {k: deepcopy(v) for k, v in out.items() if k != key}
             atoms.append(
                 {
@@ -107,6 +129,7 @@ def decompose_span_atoms(
                     "label": str(key),
                     "preview": _preview(val),
                     "score": round(min(1.0, raw_score), 3),
+                    "policy_relevant": is_policy_field,
                     "matched_terms": (dec_hits + [t for t in down_hits if t not in dec_hits])[:5],
                     "ablation_override": {span.id: {"output": ablated}},
                 }
@@ -116,8 +139,14 @@ def decompose_span_atoms(
             atom_tokens = _extract_tokens(item)
             dec_hits = sorted(atom_tokens & decision_tokens)
             down_hits = sorted(atom_tokens & downstream_tokens)
+            is_policy_item = bool(atom_tokens & pfields)
             rank_bonus = max(0.0, 0.2 - idx * 0.03)
-            raw_score = len(dec_hits) * 0.45 + len(down_hits) * 0.25 + rank_bonus
+            raw_score = (
+                len(dec_hits) * 0.45
+                + len(down_hits) * 0.25
+                + (0.25 if is_policy_item else 0.0)
+                + rank_bonus
+            )
             ablated = [deepcopy(el) for i, el in enumerate(out) if i != idx]
             atoms.append(
                 {
@@ -126,6 +155,7 @@ def decompose_span_atoms(
                     "label": f"item[{idx}] (rank #{idx + 1})",
                     "preview": _preview(item),
                     "score": round(min(1.0, raw_score), 3),
+                    "policy_relevant": is_policy_item,
                     "matched_terms": (dec_hits + [t for t in down_hits if t not in dec_hits])[:5],
                     "ablation_override": {span.id: {"output": ablated}},
                 }
@@ -137,7 +167,13 @@ def decompose_span_atoms(
                 atom_tokens = _extract_tokens(sentence)
                 dec_hits = sorted(atom_tokens & decision_tokens)
                 down_hits = sorted(atom_tokens & downstream_tokens)
-                raw_score = len(dec_hits) * 0.45 + len(down_hits) * 0.25 + 0.1
+                is_policy_sent = bool(atom_tokens & pfields)
+                raw_score = (
+                    len(dec_hits) * 0.45
+                    + len(down_hits) * 0.25
+                    + (0.25 if is_policy_sent else 0.0)
+                    + 0.1
+                )
                 remaining = " ".join(p for i, p in enumerate(parts) if i != idx)
                 atoms.append(
                     {
@@ -146,6 +182,7 @@ def decompose_span_atoms(
                         "label": f"sentence[{idx}]",
                         "preview": _preview(sentence),
                         "score": round(min(1.0, raw_score), 3),
+                        "policy_relevant": is_policy_sent,
                         "matched_terms": (dec_hits + [t for t in down_hits if t not in dec_hits])[:5],
                         "ablation_override": {span.id: {"output": remaining}},
                     }
@@ -154,7 +191,13 @@ def decompose_span_atoms(
             atom_tokens = _extract_tokens(out)
             dec_hits = sorted(atom_tokens & decision_tokens)
             down_hits = sorted(atom_tokens & downstream_tokens)
-            raw_score = len(dec_hits) * 0.5 + len(down_hits) * 0.25 + 0.2
+            is_policy_scalar = bool(atom_tokens & pfields)
+            raw_score = (
+                len(dec_hits) * 0.5
+                + len(down_hits) * 0.25
+                + (0.25 if is_policy_scalar else 0.0)
+                + 0.2
+            )
             atoms.append(
                 {
                     "atom_id": f"{span.id}:scalar:0",
@@ -162,6 +205,7 @@ def decompose_span_atoms(
                     "label": "output value",
                     "preview": _preview(out),
                     "score": round(min(1.0, raw_score), 3),
+                    "policy_relevant": is_policy_scalar,
                     "matched_terms": (dec_hits + [t for t in down_hits if t not in dec_hits])[:5],
                     "ablation_override": {span.id: {"output": ""}},
                 }
@@ -172,10 +216,11 @@ def decompose_span_atoms(
 
 
 def attribute_action(
-    run: RunRecord,
+    run_or_id: RunRecord | str,
     *,
     store: ExecutionStore | None = None,
     agent_fn: Callable[[], Any] | None = None,
+    policy: Policy | Mapping[str, Any] | None = None,
     max_components: int = 5,
     max_atoms: int = 6,
     run_counterfactuals: bool = False,
@@ -183,10 +228,13 @@ def attribute_action(
 ) -> dict[str, Any]:
     """Run two-stage Component -> Field/Doc/Sentence attribution on ANY recorded run.
 
-    Unlike violation-only localization, this attributes normal, passing (``clear``),
-    ``unknown``, or ``violation`` decisions alike so teams can answer "why did the agent
-    take this action?" even with zero runtime errors.
+    Accepts a ``RunRecord`` directly or a ``run_id`` + ``store``, plus an optional ``Policy``
+    (or shorthand dict) to highlight policy-referenced fields and track policy verdict changes
+    during write-locked counterfactual ablations (0 live writes).
     """
+    run = resolve_run(run_or_id, store)
+    active_policy = coerce_optional_policy(policy)
+    pfields = _policy_fields(active_policy)
     ordered = sorted(run.spans, key=lambda s: s.seq)
     decision_tokens = _extract_tokens(run.decision)
     evidence_tokens = _extract_tokens(run.evidence) if run.evidence else set()
@@ -206,6 +254,7 @@ def attribute_action(
         dec_overlap = sorted(out_tokens & decision_tokens)
         down_overlap = sorted(out_tokens & downstream_tokens)
         ev_overlap = sorted(out_tokens & evidence_tokens)
+        pol_overlap = sorted(out_tokens & pfields) if pfields else []
 
         score = 0.0
         reasons: list[str] = []
@@ -216,6 +265,9 @@ def attribute_action(
             score += 0.15
             reasons.append("decision synthesis step")
 
+        if pol_overlap:
+            score += min(0.4, 0.2 * len(pol_overlap))
+            reasons.append(f"supplies policy fields ({', '.join(pol_overlap[:3])})")
         if dec_overlap:
             score += min(0.4, 0.18 * len(dec_overlap))
             reasons.append(f"shares decision terms ({', '.join(dec_overlap[:3])})")
@@ -232,6 +284,7 @@ def attribute_action(
             span,
             decision_tokens=decision_tokens,
             downstream_tokens=downstream_tokens,
+            policy_fields=pfields,
             max_atoms=max_atoms,
         )
 
@@ -255,6 +308,7 @@ def attribute_action(
     counterfactual_trials: list[dict[str, Any]] = []
     if run_counterfactuals and store is not None and agent_fn is not None and top_components:
         lead = top_components[0]
+        base_policy_status = active_policy.evaluate_run(run)["status"] if active_policy else None
         for atom in lead["atoms"][:3]:
             override = atom.get("ablation_override")
             if not override:
@@ -269,14 +323,22 @@ def attribute_action(
                 unsafe_in_process=unsafe_in_process,
             )
             flipped = forked.decision != run.decision
+            fork_policy_status = active_policy.evaluate_run(forked)["status"] if active_policy else None
+            policy_flipped = (
+                base_policy_status is not None
+                and fork_policy_status is not None
+                and fork_policy_status != base_policy_status
+            )
+            blocked = blocked_write_count(forked)
             atom["counterfactual_verified"] = True
             atom["flipped_decision"] = flipped
             atom["fork_run_id"] = forked.id
             atom["fork_decision"] = forked.decision
-            atom["blocked_writes"] = sum(
-                1 for s in forked.spans if s.effect in ("write", "external") and s.status == "blocked"
-            )
-            if flipped:
+            atom["blocked_writes"] = blocked
+            if fork_policy_status is not None:
+                atom["fork_policy_status"] = fork_policy_status
+                atom["flipped_policy"] = policy_flipped
+            if flipped or policy_flipped:
                 atom["score"] = 1.0
             counterfactual_trials.append(
                 {
@@ -288,10 +350,18 @@ def attribute_action(
                     "original_decision": run.decision,
                     "fork_decision": forked.decision,
                     "flipped_decision": flipped,
-                    "blocked_writes": atom["blocked_writes"],
+                    "fork_policy_status": fork_policy_status,
+                    "flipped_policy": policy_flipped,
+                    "blocked_writes": blocked,
                 }
             )
-        lead["atoms"].sort(key=lambda a: (-(1 if a.get("flipped_decision") else 0), -a["score"], a["label"]))
+        lead["atoms"].sort(
+            key=lambda a: (
+                -(1 if a.get("flipped_decision") or a.get("flipped_policy") else 0),
+                -a["score"],
+                a["label"],
+            )
+        )
 
     return {
         "protocol": "two-stage-agentic-attribution-v1",

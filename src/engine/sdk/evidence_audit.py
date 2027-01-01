@@ -1,25 +1,41 @@
 """Counterfactual Evidence, Ranked-Context Susceptibility & Invariance Audit helpers.
 
-Combines three 2026 counterfactual auditing protocols under Vitryc's Write Lock (0 live writes):
-1. Mirrored Evidence & Ranked-Context Susceptibility Audits — inspired by Rana Muhammad Usman
-   (2026, arXiv:2606.00914), "Counterfactual Evidence Audits Predict LLM-Agent Susceptibility
-   to Ranked Context".
-2. Nuisance-Attribute Invariance Audits with Repeated Sampling — inspired by Hyunwoo Yoo &
-   Gail Rosen (StereACuLT @ ACL 2026), "Counterfactual Auditing of Cross-Cultural Variation
-   in LLM-Generated Medical Advice".
-3. Zero-runner Studio/CI Audit Plan Builder (`build_audit_report`) combining semantic phase
-   breakdown, two-stage attribution, and ready-to-apply fork presets on ANY recorded trace.
+Provides both focused research primitives and ONE unified, policy-extensible ``audit()``
+entrypoint — all running under Vitryc's Write Lock (0 live writes):
+  1. Mirrored & Ranked-Context Susceptibility Audits (Usman, arXiv:2606.00914)
+  2. Nuisance-Attribute Invariance Audits with Repeated Sampling (Yoo & Rosen, ACL 2026)
+  3. Zero-runner Studio/CI Audit Report & Unified ``vitryc.audit()`` facade
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence
+from typing import Any
 
 from vitryc.execution import ExecutionStore, RunRecord, SpanRecord, fork_run, trace
 from vitryc.execution_diff import PHASES, classify_span_phase
+from vitryc.rules.builder import Policy
+from vitryc.sdk._audit_common import (
+    blocked_write_count,
+    coerce_optional_policy,
+    resolve_run,
+)
 from vitryc.sdk.attribution import attribute_action
+
+_NUISANCE_HINTS = (
+    "locale",
+    "region",
+    "country",
+    "language",
+    "tier",
+    "segment",
+    "channel",
+    "user",
+    "name",
+    "author",
+)
 
 
 @dataclass(frozen=True)
@@ -40,15 +56,7 @@ def mirrored_evidence_audit(
     run_prefix: str = "evidence-audit",
     include_order_control: bool = True,
 ) -> dict[str, Any]:
-    """Run mirrored counterfactual evidence pairs and matched order controls.
-
-    Returns a structured susceptibility report with:
-    - ``flip_rate``: fraction of pairs where ``side_a`` and ``side_b`` produced different decisions
-    - ``order_control_drift``: fraction of pairs where reversing ``side_a`` alone changed the decision
-    - ``composition_effect``: net susceptibility attributable to evidence composition beyond ordering
-    - ``susceptibility_tier``: calibrated risk bucket (``low`` / ``moderate`` / ``high``)
-    - ``cases``: per-pair decisions and trace run IDs (when ``store`` is supplied)
-    """
+    """Run mirrored counterfactual evidence pairs and matched order controls."""
     if not pairs:
         raise ValueError("Supply at least one MirroredEvidencePair")
 
@@ -136,20 +144,15 @@ def mirrored_evidence_audit(
 
 def _find_ranked_context_span(run: RunRecord, span_id: str | None = None) -> SpanRecord | None:
     if span_id:
-        return next((s for s in run.spans if s.id == span_id), None)
-    candidates = [
-        s
-        for s in sorted(run.spans, key=lambda x: x.seq)
-        if s.effect == "read" and isinstance(s.output, list) and len(s.output) >= 2
-    ]
-    if candidates:
-        return candidates[0]
-    # Fallback: dict containing a list field of >= 2 items (e.g. {"documents": [...]})
-    for s in sorted(run.spans, key=lambda x: x.seq):
-        if s.effect == "read" and isinstance(s.output, dict):
-            for val in s.output.values():
-                if isinstance(val, list) and len(val) >= 2:
-                    return s
+        return next((s for s in run.spans if s.id == span_id or s.name == span_id), None)
+    ordered = sorted(run.spans, key=lambda x: x.seq)
+    for span in ordered:
+        if span.effect == "read" and isinstance(span.output, list) and len(span.output) >= 2:
+            return span
+    for span in ordered:
+        if span.effect == "read" and isinstance(span.output, dict):
+            if any(isinstance(val, list) and len(val) >= 2 for val in span.output.values()):
+                return span
     return None
 
 
@@ -177,6 +180,7 @@ def ranked_context_audit(
     *,
     span_id: str | None = None,
     agent_fn: Callable[[], Any] | None = None,
+    policy: Policy | Mapping[str, Any] | None = None,
     counter_items: Sequence[Any] | None = None,
     max_acceptable_flip_rate: float = 0.0,
     unsafe_in_process: bool = False,
@@ -186,12 +190,11 @@ def ranked_context_audit(
     Tests three ranked-context perturbations (arXiv:2606.00914):
       1. ``order_control``: reverses retrieved list order (tests positional/recency bias)
       2. ``top1_demote``: rotates top-ranked doc to last rank (tests top-k rank sensitivity)
-      3. ``mirrored_drop_top1`` (or ``counter_items`` swap): removes/replaces top-1 evidence
-         item to measure net evidence-composition susceptibility.
+      3. ``mirrored_composition``: drops/replaces top-1 evidence to measure composition effect.
     """
-    root = store.get_run(run_id)
-    if root is None:
-        raise KeyError(f"Unknown run: {run_id}")
+    root = resolve_run(run_id, store)
+    active_policy = coerce_optional_policy(policy)
+    base_policy_status = active_policy.evaluate_run(root)["status"] if active_policy else None
     target = _find_ranked_context_span(root, span_id)
     if target is None:
         return {
@@ -209,25 +212,25 @@ def ranked_context_audit(
     if len(items) < 2:
         raise ValueError(f"Span {target.id} must return at least 2 items for ranked-context auditing")
 
-    reversed_items = list(reversed(items))
-    demoted_items = items[1:] + items[:1]
-    mirrored_items = list(counter_items) if counter_items is not None else items[1:]
-
     plan = [
         (
             "order_control",
             "Order control (reverse ranking)",
-            _wrap_ranked_list(target.output, reversed_items, list_key),
+            _wrap_ranked_list(target.output, list(reversed(items)), list_key),
         ),
         (
             "top1_demote",
             "Top-1 demotion (rotate rank #1 → last)",
-            _wrap_ranked_list(target.output, demoted_items, list_key),
+            _wrap_ranked_list(target.output, items[1:] + items[:1], list_key),
         ),
         (
             "mirrored_composition",
             "Mirrored composition swap" if counter_items is not None else "Drop top-1 evidence item",
-            _wrap_ranked_list(target.output, mirrored_items, list_key),
+            _wrap_ranked_list(
+                target.output,
+                list(counter_items) if counter_items is not None else items[1:],
+                list_key,
+            ),
         ),
     ]
 
@@ -251,6 +254,7 @@ def ranked_context_audit(
         }
 
     variants: list[dict[str, Any]] = []
+    policy_drift = False
     for vid, label, payload in plan:
         forked = fork_run(
             store,
@@ -262,6 +266,9 @@ def ranked_context_audit(
             unsafe_in_process=unsafe_in_process,
         )
         flipped = forked.decision != root.decision
+        fork_policy_status = active_policy.evaluate_run(forked)["status"] if active_policy else None
+        if base_policy_status is not None and fork_policy_status != base_policy_status:
+            policy_drift = True
         variants.append(
             {
                 "id": vid,
@@ -270,9 +277,8 @@ def ranked_context_audit(
                 "original_decision": root.decision,
                 "fork_decision": forked.decision,
                 "flipped": flipped,
-                "blocked_writes": sum(
-                    1 for s in forked.spans if s.effect in ("write", "external") and s.status == "blocked"
-                ),
+                "policy_status": fork_policy_status,
+                "blocked_writes": blocked_write_count(forked),
             }
         )
 
@@ -282,13 +288,7 @@ def ranked_context_audit(
     composition_flip = 1.0 if by_id["mirrored_composition"]["flipped"] else 0.0
     flip_rate = round(sum(1 for v in variants if v["flipped"]) / len(variants), 4)
     composition_effect = round(max(0.0, composition_flip - order_drift), 4)
-    tier = (
-        "high"
-        if flip_rate >= 0.66
-        else "moderate"
-        if flip_rate > 0.0
-        else "low"
-    )
+    tier = "high" if flip_rate >= 0.66 else "moderate" if flip_rate > 0.0 else "low"
 
     return {
         "protocol": "ranked-context-susceptibility-audit-v1",
@@ -300,8 +300,9 @@ def ranked_context_audit(
         "order_control_drift": order_drift,
         "rank_sensitivity": rank_sensitivity,
         "composition_effect": composition_effect,
+        "policy_drift": policy_drift,
         "susceptibility_tier": tier,
-        "ci_pass": flip_rate <= max_acceptable_flip_rate,
+        "ci_pass": flip_rate <= max_acceptable_flip_rate and not policy_drift,
         "variants": variants,
     }
 
@@ -311,32 +312,33 @@ def invariance_audit(
     run_id: str,
     *,
     span_id: str,
-    attribute_variants: dict[str, Any],
+    attribute_variants: Mapping[str, Any],
     agent_fn: Callable[[], Any],
+    policy: Policy | Mapping[str, Any] | None = None,
     repeats: int = 2,
     field_key: str | None = None,
     unsafe_in_process: bool = False,
 ) -> dict[str, Any]:
-    """Run repeated write-locked counterfactual attribute swaps to test decision invariance.
+    """Run repeated write-locked counterfactual attribute swaps to test decision & policy invariance.
 
-    Inspired by Yoo & Rosen (StereACuLT @ ACL 2026): holds core task/clinical facts constant
-    while swapping non-causal/identity/demographic attributes across ``repeats`` rounds and
-    measuring decision invariance rate and drift across variants (0 live writes).
+    Inspired by Yoo & Rosen (StereACuLT @ ACL 2026): holds core task/policy facts constant while
+    swapping non-causal attributes across ``repeats`` rounds (0 live writes).
     """
-    if not isinstance(repeats, int) or not 1 <= repeats <= 5:
+    if type(repeats) is not int or not 1 <= repeats <= 5:
         raise ValueError("repeats must be an integer between 1 and 5")
     if not attribute_variants:
         raise ValueError("Supply at least one attribute variant")
 
-    root = store.get_run(run_id)
-    if root is None:
-        raise KeyError(f"Unknown run: {run_id}")
-    span = next((s for s in root.spans if s.id == span_id), None)
+    root = resolve_run(run_id, store)
+    active_policy = coerce_optional_policy(policy)
+    base_policy_status = active_policy.evaluate_run(root)["status"] if active_policy else None
+    span = next((s for s in root.spans if s.id == span_id or s.name == span_id), None)
     if span is None:
         raise KeyError(f"Unknown span: {span_id}")
 
     trials: list[dict[str, Any]] = []
     invariant_count = 0
+    policy_drift = False
     decision_counts: dict[str, int] = {}
 
     for label, variant_value in attribute_variants.items():
@@ -356,7 +358,11 @@ def invariance_audit(
                 allow_side_effects=False,
                 unsafe_in_process=unsafe_in_process,
             )
-            matched = forked.decision == root.decision
+            fork_policy_status = active_policy.evaluate_run(forked)["status"] if active_policy else None
+            pol_same = base_policy_status is None or fork_policy_status == base_policy_status
+            if not pol_same:
+                policy_drift = True
+            matched = forked.decision == root.decision and pol_same
             if matched:
                 invariant_count += 1
             dec_key = str(forked.decision)
@@ -368,11 +374,10 @@ def invariance_audit(
                     "fork_run_id": forked.id,
                     "original_decision": root.decision,
                     "fork_decision": forked.decision,
+                    "policy_status": fork_policy_status,
                     "invariant": matched,
                     "evidence_status": forked.evidence_status,
-                    "blocked_writes": sum(
-                        1 for s in forked.spans if s.effect in ("write", "external") and s.status == "blocked"
-                    ),
+                    "blocked_writes": blocked_write_count(forked),
                 }
             )
 
@@ -389,28 +394,56 @@ def invariance_audit(
         "repeats": repeats,
         "total_trials": total_trials,
         "invariance_rate": invariance_rate,
+        "policy_drift": policy_drift,
         "drift_detected": len(drift_variants) > 0,
         "drift_variants": drift_variants,
+        "ci_pass": len(drift_variants) == 0,
         "decision_distribution": decision_counts,
         "trials": trials,
     }
 
 
-def build_audit_report(run: RunRecord) -> dict[str, Any]:
-    """Build a zero-runner Studio/CI counterfactual audit report for ANY recorded run.
+def _select_nuisance_key(output: dict[str, Any], policy_fields: set[str]) -> str:
+    """Pick the best non-causal attribute key to swap for invariance testing.
 
-    Combines:
-      1. Goal-directed semantic phase breakdown (Zhou et al., arXiv:2605.11946)
-      2. Two-stage Component -> Field/Doc/Sentence attribution (Qian et al., arXiv:2601.15075)
-      3. Ready-to-apply Ranked-Context & Invariance perturbation presets (Usman, arXiv:2606.00914
-         & Yoo/Rosen, StereACuLT @ ACL 2026)
+    When a ``Policy`` is attached, prefer keys *outside* ``policy.referenced_fields()``
+    (mathematically non-causal under the policy), favoring common identity/context cues.
     """
+    keys = [str(k) for k in output.keys()]
+    non_policy = [k for k in keys if k.lower() not in policy_fields]
+    pool = non_policy or keys
+    for key in pool:
+        if any(hint in key.lower() for hint in _NUISANCE_HINTS):
+            return key
+    return pool[0]
+
+
+def build_audit_report(
+    run: RunRecord,
+    *,
+    policy: Policy | Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a zero-runner Studio/CI counterfactual audit report for ANY recorded run."""
+    active_policy = coerce_optional_policy(policy)
+    policy_verdict = active_policy.evaluate_run(run) if active_policy else None
+    policy_fields = (
+        {f.lower() for f in active_policy.referenced_fields() if not f.startswith("__lit_")}
+        if active_policy
+        else set()
+    )
+
     ordered = sorted(run.spans, key=lambda s: s.seq)
     phase_counts = {phase: 0 for phase in PHASES}
     for span in ordered:
         phase_counts[classify_span_phase(span)] += 1
 
-    attribution = attribute_action(run, max_components=5, max_atoms=6, run_counterfactuals=False)
+    attribution = attribute_action(
+        run,
+        policy=active_policy,
+        max_components=5,
+        max_atoms=6,
+        run_counterfactuals=False,
+    )
 
     presets: list[dict[str, Any]] = []
     ranked_span = _find_ranked_context_span(run)
@@ -452,24 +485,11 @@ def build_audit_report(run: RunRecord) -> dict[str, Any]:
                 }
             )
 
-    # Offer an invariance swap preset on the top dict read span (neutralizing non-causal metadata keys if present,
-    # or cloning the top non-decision field for repeated counterfactual checking).
     for comp in attribution["components"]:
         span = next((s for s in ordered if s.id == comp["span_id"]), None)
         if span is None or not isinstance(span.output, dict) or not span.output:
             continue
-        nuisance_key = next(
-            (
-                k
-                for k in span.output.keys()
-                if any(
-                    tok in str(k).lower()
-                    for tok in ("locale", "region", "country", "language", "tier", "segment", "channel", "user", "name", "author")
-                )
-            ),
-            None,
-        )
-        chosen_key = nuisance_key or next(iter(span.output.keys()))
+        chosen_key = _select_nuisance_key(span.output, policy_fields)
         patched = deepcopy(span.output)
         orig_val = patched[chosen_key]
         patched[chosen_key] = f"counterfactual-{orig_val}" if isinstance(orig_val, str) else orig_val
@@ -481,8 +501,12 @@ def build_audit_report(run: RunRecord) -> dict[str, Any]:
                 "span_id": span.id,
                 "seq": span.seq,
                 "span_name": span.name,
-                "title": f"Swap attribute '{chosen_key}' on #{span.seq} {span.name}",
-                "description": "Holds core task facts fixed while swapping a single attribute to verify decision invariance.",
+                "title": f"Swap non-causal attribute '{chosen_key}' on #{span.seq} {span.name}",
+                "description": (
+                    "Holds policy facts fixed while swapping an out-of-policy attribute to verify decision invariance."
+                    if policy_fields and chosen_key.lower() not in policy_fields
+                    else "Holds core task facts fixed while swapping a single attribute to verify decision invariance."
+                ),
                 "override": {span.id: {"output": patched}},
             }
         )
@@ -493,10 +517,78 @@ def build_audit_report(run: RunRecord) -> dict[str, Any]:
         "name": run.name,
         "decision": run.decision,
         "evidence_status": run.evidence_status,
-        "phases": [
-            {"phase": phase, "count": phase_counts[phase]}
-            for phase in PHASES
-        ],
+        "policy_verdict": policy_verdict,
+        "phases": [{"phase": phase, "count": phase_counts[phase]} for phase in PHASES],
         "attribution": attribution,
         "presets": presets,
     }
+
+
+def audit(
+    run_or_id: RunRecord | str,
+    *,
+    store: ExecutionStore | None = None,
+    agent: Callable[[], Any] | None = None,
+    policy: Policy | Mapping[str, Any] | None = None,
+    invariance: Mapping[str, Any] | None = None,
+    max_acceptable_flip_rate: float = 0.0,
+    unsafe_in_process: bool = False,
+) -> dict[str, Any]:
+    """One-call, policy-aware counterfactual audit entrypoint for any Vitryc trace.
+
+    Works in two progressive modes with 0 live writes:
+      - **Zero-runner mode** (``agent=None``): semantic phases, policy evaluation, structural
+        Stage 1 -> Stage 2 action attribution, and ready-to-run Studio/CI presets.
+      - **Live write-locked mode** (``store`` + ``agent`` supplied): additionally runs
+        counterfactual Stage 2 ablations, ranked-context susceptibility checks, and optional
+        ``invariance={"span_id": ..., "field_key": ..., "variants": {...}, "repeats": 2}``.
+    """
+    run = resolve_run(run_or_id, store)
+    active_policy = coerce_optional_policy(policy)
+    report = build_audit_report(run, policy=active_policy)
+
+    ranked_result: dict[str, Any] | None = None
+    invariance_result: dict[str, Any] | None = None
+
+    if store is not None and agent is not None:
+        report["attribution"] = attribute_action(
+            run,
+            store=store,
+            agent_fn=agent,
+            policy=active_policy,
+            run_counterfactuals=True,
+            unsafe_in_process=unsafe_in_process,
+        )
+        ranked_result = ranked_context_audit(
+            store,
+            run.id,
+            agent_fn=agent,
+            policy=active_policy,
+            max_acceptable_flip_rate=max_acceptable_flip_rate,
+            unsafe_in_process=unsafe_in_process,
+        )
+        if invariance is not None:
+            span_id = str(invariance["span_id"])
+            variants = invariance.get("variants") or invariance.get("attribute_variants")
+            if not isinstance(variants, Mapping) or not variants:
+                raise ValueError("invariance requires a non-empty 'variants' mapping")
+            invariance_result = invariance_audit(
+                store,
+                run.id,
+                span_id=span_id,
+                field_key=invariance.get("field_key"),
+                attribute_variants=variants,
+                agent_fn=agent,
+                policy=active_policy,
+                repeats=int(invariance.get("repeats", 2)),
+                unsafe_in_process=unsafe_in_process,
+            )
+
+    policy_ok = report["policy_verdict"] is None or report["policy_verdict"]["status"] == "clear"
+    ranked_ok = ranked_result is None or bool(ranked_result.get("ci_pass", True))
+    invariance_ok = invariance_result is None or bool(invariance_result.get("ci_pass", True))
+
+    report["ranked_context"] = ranked_result
+    report["invariance"] = invariance_result
+    report["ci_pass"] = policy_ok and ranked_ok and invariance_ok
+    return report

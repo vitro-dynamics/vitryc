@@ -19,6 +19,7 @@ from typing import Any
 from vitryc.execution import RUNNERS, ExecutionStore, compare_runs
 from vitryc.execution_store import is_postgres_dsn, test_postgres_connection
 from vitryc.fork_guard import ForkUnavailable
+from vitryc.sdk._audit_common import resolve_runner
 from vitryc.sdk.attribution import attribute_action
 from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
@@ -362,8 +363,7 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             found = store.get_run(run_id)
             if found is None:
                 return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
-            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
-            runner = RUNNERS.get(runner_name)
+            runner_name, runner = resolve_runner(found, RUNNERS)
             if runner is None:
                 raise ForkUnavailable(
                     f"No registered runner for '{runner_name}'; showing structural Stage 1→2 attribution only."
@@ -385,8 +385,7 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             if found is None:
                 return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
             span_id = req.get("spanId")
-            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
-            runner = RUNNERS.get(runner_name)
+            _, runner = resolve_runner(found, RUNNERS)
             report = ranked_context_audit(
                 store,
                 run_id,
@@ -403,8 +402,7 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
             found = store.get_run(run_id)
             if found is None:
                 return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
-            runner_name = str(found.metadata.get("vitryc_runner") or found.name)
-            runner = RUNNERS.get(runner_name)
+            runner_name, runner = resolve_runner(found, RUNNERS)
             if runner is None:
                 raise ForkUnavailable(
                     f"No registered runner for '{runner_name}'; cannot run guarded auto-localization."

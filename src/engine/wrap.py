@@ -286,13 +286,7 @@ def _is_policy_like_mapping(value: Mapping[str, Any]) -> bool:
 
 
 def _coerce_policy(item: Any) -> Policy:
-    if isinstance(item, Policy):
-        return item
-    if isinstance(item, Mapping):
-        if "rules" in item and isinstance(item["rules"], list):
-            return Policy.from_dict(dict(item))
-        return Policy.from_spec(dict(item))
-    raise TypeError(f"Expected a Policy or policy dict, got {type(item).__name__}")
+    return Policy.coerce(item)
 
 
 def _resolve_policy(
