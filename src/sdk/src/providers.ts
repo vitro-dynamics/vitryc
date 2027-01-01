@@ -11,8 +11,13 @@ export const MODEL_CATALOG = {
   openai: ["gpt-5.4", "gpt-5.4-mini", "gpt-4.1", "gpt-4o-mini", "o4-mini"],
   gemini: ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
   google: ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
+  xai: ["grok-4", "grok-3", "grok-3-mini", "grok-3-fast"],
+  grok: ["grok-4", "grok-3", "grok-3-mini", "grok-3-fast"],
+  deepseek: ["deepseek-chat", "deepseek-reasoner"],
   huggingface: [
+    "allenai/OLMo-2-1124-13B-Instruct",
     "meta-llama/Llama-3.3-70B-Instruct",
+    "Qwen/Qwen3-32B",
     "mistralai/Mistral-Small-24B-Instruct-2501",
     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
   ],

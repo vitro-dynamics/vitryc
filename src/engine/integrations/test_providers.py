@@ -179,9 +179,28 @@ class ProviderInstrumentationTests(TestCase):
             def _create(self, *, messages, model: str | None = None, **kwargs):
                 return {"choices": [{"message": {"content": "qwen-ok"}}], "usage": {"prompt_tokens": 70, "completion_tokens": 11}}
 
+        class _FakeXai:
+            def __init__(self) -> None:
+                self.base_url = "https://api.x.ai/v1"
+                self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+            def _create(self, *, messages, model: str | None = None, **kwargs):
+                return {"choices": [{"message": {"content": "grok-ok"}}], "usage": {"prompt_tokens": 64, "completion_tokens": 10}}
+
+        class _FakeDeepSeek:
+            def __init__(self) -> None:
+                self.base_url = "https://api.deepseek.com"
+                self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+
+            def _create(self, *, messages, model: str | None = None, **kwargs):
+                return {"choices": [{"message": {"content": "ds-ok"}}], "usage": {"prompt_tokens": 50, "completion_tokens": 7}}
+
         claude = instrument(_FakeAnthropic(), provider="claude", model="claude-sonnet-4-6")
         openai = instrument(_FakeOpenAI(), provider="openai", model="gpt-5.4")
         gemini = instrument(_FakeGemini(), provider="gemini", model="gemini-2.5-pro")
+        grok = instrument(_FakeXai(), provider="grok", model="grok-4")
+        auto_xai = instrument(_FakeXai())
+        deepseek = instrument(_FakeDeepSeek())
         hf = instrument(_FakeHF(), provider="huggingface", model="meta-llama/Llama-3.3-70B-Instruct")
         qwen = instrument(_FakeQwen(), provider="qwen", model="qwen3-32b")
         auto_qwen = instrument(_FakeQwen())
@@ -190,6 +209,9 @@ class ProviderInstrumentationTests(TestCase):
             claude.messages.create(model="claude-sonnet-4-6", system="allow_5000", messages=[{"role": "user", "content": "hi"}])
             openai.chat.completions.create(model="gpt-5.4", messages=[{"role": "user", "content": "5000"}])
             gemini.models.generate_content(contents="check")
+            grok.chat.completions.create(messages=[{"role": "user", "content": "hi"}])
+            auto_xai.chat.completions.create(model="grok-3-mini", messages=[{"role": "user", "content": "auto"}])
+            deepseek.chat.completions.create(model="deepseek-reasoner", messages=[{"role": "user", "content": "auto"}])
             hf.chat_completion(messages=[{"role": "user", "content": "hi"}])
             qwen.chat.completions.create(messages=[{"role": "user", "content": "hi"}])
             auto_qwen.chat.completions.create(model="qwen3-32b", messages=[{"role": "user", "content": "auto"}])
@@ -202,11 +224,16 @@ class ProviderInstrumentationTests(TestCase):
                 ("claude.messages", "claude-sonnet-4-6"),
                 ("openai.chat.completions", "gpt-5.4"),
                 ("gemini.models.generate_content", "gemini-2.5-pro"),
+                ("grok.chat.completions", "grok-4"),
+                ("xai.chat.completions", "grok-3-mini"),
+                ("deepseek.chat.completions", "deepseek-reasoner"),
                 ("huggingface.chat_completion", "meta-llama/Llama-3.3-70B-Instruct"),
                 ("qwen.chat.completions", "qwen3-32b"),
                 ("qwen.chat.completions", "qwen3-32b"),
             ],
         )
+        self.assertIn("grok-4", MODEL_CATALOG["xai"])
+        self.assertIn("deepseek-reasoner", MODEL_CATALOG["deepseek"])
         self.assertIn("qwen3-32b", MODEL_CATALOG["qwen"])
         with self.assertRaises(ValueError):
             instrument(_FakeOpenAI(), provider="unknown-vendor")  # type: ignore[arg-type]

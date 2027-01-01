@@ -26,8 +26,10 @@ from vitryc.integrations.providers import (
     instrument_anthropic,
     instrument_gemini,
     instrument_google,
+    instrument_grok,
     instrument_open_weights,
     instrument_openai,
+    instrument_xai,
 )
 from vitryc.journal import operations
 from vitryc.journal.archive import VersionConflict
@@ -113,6 +115,8 @@ __all__ = [
     "instrument_anthropic",
     "instrument_google",
     "instrument_gemini",
+    "instrument_xai",
+    "instrument_grok",
     "instrument_open_weights",
     "DevToolsLangChainRecorder",
     "VersionConflict",
