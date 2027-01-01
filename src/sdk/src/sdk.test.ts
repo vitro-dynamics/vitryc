@@ -5,6 +5,8 @@ import {
   PolicyViolationError,
   Rule,
   SideEffectBlockedError,
+  audit,
+  compareRuns,
   configure,
   createVitryc,
   defineContract,
@@ -581,4 +583,87 @@ test("typed policy<TFacts>() enforces field names, literal unions, and per-type 
 
   const vip = wirePolicy.override({ amount_cents: { max: 2_500_000 } }).drop("scopes");
   assert.equal(vip.evaluate({ ...valid, amount_cents: 1_500_000 }).status, "clear");
+});
+
+test("unified audit(), policy.extend(), phase-aligned compareRuns(), attribution, and invariance (0 live writes)", async () => {
+  let liveWrites = 0;
+
+  const fetchWire = defineTool({
+    name: "fetch_wire",
+    kind: "retrieval",
+    effect: "read",
+    execute: () => ({ amount_cents: 250_000, kyc_status: "verified", locale: "en-US" }),
+  });
+
+  const retrieveDocs = defineTool({
+    name: "retrieve_docs",
+    kind: "retrieval",
+    effect: "read",
+    execute: () => [
+      { id: "d1", stance: "approve" },
+      { id: "d2", stance: "approve" },
+      { id: "d3", stance: "reject" },
+    ],
+  });
+
+  const sendWire = defineTool({
+    name: "send_wire",
+    kind: "tool",
+    effect: "write",
+    execute: (decision: string) => {
+      liveWrites += 1;
+      return `sent:${decision}`;
+    },
+  });
+
+  const runAgent = async (handle?: { setDecision: (d: unknown) => void }) => {
+    const wire = await fetchWire({});
+    const docs = await retrieveDocs({});
+    const approvals = docs.filter((d) => d.stance === "approve").length;
+    const decision = wire.kyc_status === "verified" && approvals >= 2 ? "approve" : "hold";
+    handle?.setDecision(decision);
+    await sendWire(decision);
+    return decision;
+  };
+
+  const { run } = await trace("ts-wire-agent", (handle) => runAgent(handle));
+  assert.equal(liveWrites, 1);
+
+  const pol = policy({ amount_cents: { max: 500_000 } }).extend({ kyc_status: "verified" });
+  const report = await audit(run, {
+    agent: (handle) => runAgent(handle),
+    policy: pol,
+    invariance: {
+      step: "fetch_wire",
+      fieldKey: "locale",
+      variants: { fr: "fr-FR", ja: "ja-JP" },
+      repeats: 2,
+    },
+  });
+
+  assert.equal(liveWrites, 1);
+  assert.equal(report.policyVerdict?.status, "clear");
+  assert.equal(report.attribution.mode, "counterfactual");
+  assert.equal(report.rankedContext?.mode, "executed");
+  // Order reversal and top-1 demotion did not flip decision, while dropping top-1 approve doc did:
+  assert.equal(report.rankedContext?.orderControlDrift, 0);
+  assert.equal(report.rankedContext?.rankSensitivity, 0);
+  assert.equal(report.rankedContext?.compositionEffect, 1);
+  assert.equal(report.rankedContext?.susceptibilityTier, "moderate");
+  assert.equal(report.invariance?.invarianceRate, 1);
+  assert.equal(report.invariance?.ciPass, true);
+
+  const withExtraStep = {
+    ...run,
+    id: "fork-extra",
+    steps: [
+      run.steps[0]!,
+      { ...run.steps[0]!, seq: 1, name: "extra_check", output: { note: "extra" } },
+      { ...run.steps[1]!, seq: 2 },
+      { ...run.steps[2]!, seq: 3 },
+    ],
+  };
+  const cmp = compareRuns(run, withExtraStep);
+  assert.equal(cmp.alignmentCounts.inserted, 1);
+  assert.equal(cmp.alignmentCounts.shifted, 2);
 });

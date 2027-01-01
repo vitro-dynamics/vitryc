@@ -113,6 +113,38 @@ with closing(vitryc.ExecutionStore()) as store:
 
 The agent tried to invoke the write tool and the default guard blocked it. `make demo` also exercises an explicit mock response, and `vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")` instruments live Python clients with structured `JsonlSink` / `HttpLogSink` streaming. See [`src/sdk/`](src/sdk/) and [docs/integrations.md](docs/integrations.md).
 
+### Unified Policy-Aware Auditing (Python & TypeScript · 0 Live Writes)
+
+Use the same composable policy (`policy.extend(...)` or `base | extra`) for both runtime write guards and counterfactual auditing — even on **passing (`clear`)** runs:
+
+```python
+base = vitryc.policy(amount_cents={"max": 500_000})
+pol = base.extend(kyc_status="verified")
+
+report = vitryc.audit(
+    run,
+    store=store,
+    agent=my_agent,
+    policy=pol,
+    invariance={"span_id": "fetch_wire", "field_key": "locale", "variants": {"fr": "fr-FR", "ja": "ja-JP"}},
+)
+assert report["ci_pass"]
+```
+
+Identical API in TypeScript (`import { audit, policy } from "@vitryc/sdk"`), plus the **Why & Audit** tab inside Studio DevTools for phase-aligned diffs, Stage 1→2 field/doc/sentence attribution, and 1-click ranked-context & invariance presets.
+
+---
+
+## Repository Architecture (Clean SRP Layout)
+
+| Path | Single Responsibility |
+| :--- | :--- |
+| [`src/engine/`](src/engine/) | Zero-dependency Python core: `execution*` (trace/fork/phase-aligned diff), `rules/` (`Policy`, 3-valued fail-closed kernel), `wrap.py` (1-line tool/agent guard), `sdk/` (`audit`, `attribution`, `evidence_audit`, `localization`, `suggest`), `sinks.py`. |
+| [`src/sdk/`](src/sdk/) | Zero-dependency TypeScript SDK (`@vitryc/sdk`): `index.ts` (trace/fork/wrap/middleware), `rules.ts` (typed `policy<TFacts>` + `.extend()`), `audit.ts` (`audit`, `compareRuns`, `attributeAction`, `rankedContextAudit`, `invarianceAudit`). |
+| [`src/studio/server/`](src/studio/server/) | TypeScript Pothos + GraphQL Yoga + Better Auth control plane (organizations, RBAC, API keys, alerts, Sentry sync, GitHub App). |
+| [`src/studio/web/`](src/studio/web/) | React 19 + TanStack Router + official shadcn/ui Studio (`devtools/`, `review/`, `neural/`, `connect/`). |
+| [`src/neural/`](src/neural/) | Open-weight activation patching, logit steering, and checkpoint verification. |
+
 ---
 
 ## Choose a workflow

@@ -18,12 +18,14 @@ import {
 } from "./providers.ts";
 
 export { MODEL_CATALOG, type InstrumentConfig, type ModelFor, type ProviderId };
-import { definePolicy, type PolicyShorthand } from "./rules.ts";
+import { coercePolicy, definePolicy, type PolicyShorthand } from "./rules.ts";
 export {
   Rule,
+  coercePolicy,
   defineContract,
   defineIntervention,
   definePolicy,
+  extractRunFacts,
   policies,
   policy,
   type CompiledPolicy,
@@ -43,9 +45,30 @@ export {
   type RuleInput,
   type RuleOperator,
   type RuleTuple,
+  type RunLikeForPolicy,
   type TypedFieldConstraint,
   type TypedPolicyShorthand,
 } from "./rules.ts";
+export {
+  alignSteps,
+  attributeAction,
+  audit,
+  classifyStepPhase,
+  compareRuns,
+  invarianceAudit,
+  rankedContextAudit,
+  type ActionAttributionReport,
+  type AlignedStep,
+  type AlignmentKind,
+  type AttributionAtom,
+  type AttributionComponent,
+  type BehavioralShift,
+  type InvarianceAuditReport,
+  type RankedContextAuditReport,
+  type RunComparisonReport,
+  type SemanticPhase,
+  type UnifiedAuditReport,
+} from "./audit.ts";
 
 export type StepKind = "model" | "tool" | "retrieval" | "agent";
 export type SideEffect = "read" | "write" | "external";
@@ -709,7 +732,7 @@ function resolveTsPolicy(
   if (!entries.length) return undefined;
   const isToolMap = entries.every(([, v]) => v && typeof (v as PolicyLike).evaluate === "function");
   if (!isToolMap) {
-    return definePolicy(pol as PolicyShorthand);
+    return coercePolicy(pol as PolicyShorthand);
   }
   const map = pol as Record<string, PolicyLike>;
   if (map[name]) return map[name];

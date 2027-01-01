@@ -236,11 +236,41 @@ tools = vitryc.wrap(
 )
 ```
 
-### Step 5 — Layer per-tier or per-environment overrides without duplicating rules
+### Step 5 — Compose, extend, and audit with the same policy (Python & TypeScript)
+
+Every policy supports `.extend(...)` (and `base | extra` in Python) plus direct integration with `vitryc.audit()` / `audit()` so the exact same rules govern runtime enforcement **and** counterfactual auditing (0 live writes):
 
 ```python
-vip_credit_policy = credit_policy.override(
+# Python: compose policies cleanly and run a unified write-locked audit
+vip_credit_policy = credit_policy.extend(
     credit_cents={"min": 1, "max": 25_000, "description": "VIP credit up to $250"},
     daily_credits_cents={"total_max": 100_000},
 )
+strict_policy = vip_credit_policy | {"country": {"not": "NK"}}
+
+report = vitryc.audit(
+    run,
+    store=store,
+    agent=my_agent,
+    policy=strict_policy,
+    invariance={"span_id": "get_customer", "field_key": "locale", "variants": {"fr": "fr-FR", "ja": "ja-JP"}},
+)
+assert report["ci_pass"]
 ```
+
+```ts
+// TypeScript (@vitryc/sdk): identical policy.extend() + audit() API
+import { audit, policy } from "@vitryc/sdk";
+
+const strictPolicy = wirePolicy.extend({ amount_cents: { max: 2_500_000 } });
+const report = await audit(run, {
+  agent: (handle) => runAgent(handle),
+  policy: strictPolicy,
+  invariance: { step: "fetch_wire", fieldKey: "locale", variants: { fr: "fr-FR", ja: "ja-JP" }, repeats: 2 },
+});
+if (!report.ciPass) throw new Error("Counterfactual audit failed");
+```
+
+When `policy=` is attached to `audit()`:
+- **Stage 1 → Stage 2 attribution** highlights policy-referenced fields (`policy_relevant: true`) even on passing (`clear`) runs.
+- **Invariance presets** automatically choose fields *outside* `policy.referenced_fields()` as non-causal attributes that decisions must stay invariant to.

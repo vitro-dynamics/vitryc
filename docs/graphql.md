@@ -64,6 +64,24 @@ mutation Bisect($id: ID!, $edits: [CandidateEdit!]!, $at: Int!, $known: Int!) {
 }
 ```
 
+### Two-Stage Attribution & Ranked-Context Audits (Clear or Violation)
+```graphql
+# Zero-runner phase breakdown, Stage 1->2 attribution atoms, and ready-to-apply presets
+query Audit($id: ID!) {
+  auditRun(runId: $id)
+}
+
+# Live write-locked Stage 2 field/doc/sentence ablation (0 live writes)
+mutation Attribute($id: ID!) {
+  attributeRun(runId: $id)
+}
+
+# Live write-locked ranked-context susceptibility audit (order control, top-1 demote, mirrored swap)
+mutation ContextAudit($id: ID!, $spanId: ID) {
+  runContextAudit(runId: $id, spanId: $spanId)
+}
+```
+
 ### Zero-Egress Offline Proof Receipt
 ```graphql
 mutation Issue($id: ID!, $branches: [ID!]!, $at: Int!, $known: Int!) {
