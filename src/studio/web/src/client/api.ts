@@ -504,11 +504,11 @@ export class Api {
         );
         return parseJson(data.auditRun);
       },
-      attributeRun: async (runId: string) => {
+      attributeRun: async (runId: string, interactions = false) => {
         const data = await this.#graphql(
           base,
-          `mutation AttributeRun($id: ID!) { attributeRun(runId: $id) }`,
-          { id: runId },
+          `mutation AttributeRun($id: ID!, $interactions: Boolean) { attributeRun(runId: $id, interactions: $interactions) }`,
+          { id: runId, interactions },
         );
         return parseJson(data.attributeRun);
       },
@@ -519,6 +519,14 @@ export class Api {
           { id: runId, ...(spanId ? { spanId } : {}) },
         );
         return parseJson(data.runContextAudit);
+      },
+      runToolRobustnessAudit: async (runId: string, spanId?: string) => {
+        const data = await this.#graphql(
+          base,
+          `mutation ToolAudit($id: ID!, $spanId: ID) { runToolRobustnessAudit(runId: $id, spanId: $spanId) }`,
+          { id: runId, ...(spanId ? { spanId } : {}) },
+        );
+        return parseJson(data.runToolRobustnessAudit);
       },
       autoLocalize: async (runId: string, maxCandidates = 3) => {
         const data = await this.#graphql(

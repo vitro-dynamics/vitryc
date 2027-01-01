@@ -5,6 +5,7 @@ import {
   Lock,
   Play,
   Scale,
+  ShieldAlert,
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
@@ -26,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { VerifyAssignCard } from "@/components/verify-assign";
 import { ApiError } from "../client/api";
 import { Notice } from "../shared/ui";
 import { useWorkspace } from "../workspace/context";
@@ -35,6 +37,7 @@ import type {
   DevRunDetail,
   RunAuditReport,
   RunComparison,
+  ToolRobustnessResult,
 } from "./types";
 
 const PHASE_LABELS: Record<string, string> = {
@@ -89,8 +92,13 @@ export function AuditPanel({
   const [contextResult, setContextResult] = useState<ContextAuditResult | null>(
     null,
   );
+  const [robustnessResult, setRobustnessResult] = useState<ToolRobustnessResult | null>(
+    null,
+  );
   const [runningAttr, setRunningAttr] = useState(false);
+  const [runningPairs, setRunningPairs] = useState(false);
   const [runningCtx, setRunningCtx] = useState(false);
+  const [runningTools, setRunningTools] = useState(false);
   const [actionError, setActionError] = useState("");
 
   const report = auditResource.data;
@@ -100,18 +108,22 @@ export function AuditPanel({
   const alignmentCounts = diff?.summary.alignment_counts;
   const behavioralShifts = diff?.summary.behavioral_shifts ?? [];
 
-  async function handleLiveAttribution() {
-    if (runningAttr) return;
-    setRunningAttr(true);
+  async function handleLiveAttribution(withInteractions = false) {
+    if (runningAttr || runningPairs) return;
+    if (withInteractions) setRunningPairs(true);
+    else setRunningAttr(true);
     setActionError("");
     try {
       const res = (await api.attributeRun(
         run.id,
+        withInteractions,
       )) as RunAuditReport["attribution"] | null;
       if (res) {
         setLiveAttribution(res);
         notify(
-          `Stage 2 counterfactual ablation finished (${res.counterfactual_trials.length} write-locked fork${res.counterfactual_trials.length === 1 ? "" : "s"}, 0 live writes).`,
+          withInteractions
+            ? `Degree-2 Walsh/Banzhaf pairwise check finished (${res.pairwise_interactions?.length ?? 0} pairs, 0 live writes).`
+            : `Stage 2 counterfactual ablation finished (${res.counterfactual_trials.length} write-locked fork${res.counterfactual_trials.length === 1 ? "" : "s"}, 0 live writes).`,
         );
         refresh();
       }
@@ -123,6 +135,35 @@ export function AuditPanel({
       );
     } finally {
       setRunningAttr(false);
+      setRunningPairs(false);
+    }
+  }
+
+  async function handleToolRobustnessAudit() {
+    if (runningTools) return;
+    setRunningTools(true);
+    setActionError("");
+    try {
+      const res = (await api.runToolRobustnessAudit(
+        run.id,
+      )) as ToolRobustnessResult | null;
+      if (res) {
+        setRobustnessResult(res);
+        notify(
+          res.mode === "executed"
+            ? `Tool fault audit complete: ${res.cascade_failures} cascade failure${res.cascade_failures === 1 ? "" : "s"} (0 live writes).`
+            : res.reason || "Prepared ToolRobustBench fault plan (no live runner attached).",
+        );
+        if (res.mode === "executed") refresh();
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not execute tool robustness audit.",
+      );
+    } finally {
+      setRunningTools(false);
     }
   }
 
@@ -156,12 +197,19 @@ export function AuditPanel({
 
   const ciSnippet = `import vitryc
 
-# Compose or extend a deterministic policy and run a write-locked audit in one call
+# Compose a deterministic policy and run a complete write-locked audit in one call
 base = vitryc.policy(amount_cents={"max": 500_000}, kyc_status="verified")
 strict = base.extend(country={"not": "NK"})
 
 store = vitryc.ExecutionStore("traces.sqlite3")
-report = vitryc.audit("${run.id}", store=store, agent=my_agent, policy=strict)
+report = vitryc.audit(
+    "${run.id}",
+    store=store,
+    agent=my_agent,
+    policy=strict,
+    interactions=True,      # Grabisch et al. (2000) degree-2 Walsh/Banzhaf pairs
+    tool_robustness=True,   # ToolRobustBench stage-wise fault perturbations
+)
 assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
 
   return (
@@ -348,15 +396,26 @@ assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
                 : "Structural Stage 1→2"}
             </UiBadge>
             {canEdit && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={runningAttr}
-                onClick={() => void handleLiveAttribution()}
-              >
-                <Play size={14} aria-hidden="true" />
-                {runningAttr ? "Ablating…" : "Run live ablation (0 writes)"}
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={runningAttr || runningPairs}
+                  onClick={() => void handleLiveAttribution(false)}
+                >
+                  <Play size={14} aria-hidden="true" />
+                  {runningAttr ? "Ablating…" : "Run live ablation"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={runningAttr || runningPairs}
+                  onClick={() => void handleLiveAttribution(true)}
+                >
+                  <Sparkles size={14} aria-hidden="true" />
+                  {runningPairs ? "Checking pairs…" : "Pairwise check (Walsh/Banzhaf)"}
+                </Button>
+              </>
             )}
           </div>
         </CardHeader>
@@ -501,22 +560,77 @@ assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
                   </div>
                 );
               })}
+
+              {attribution.pairwise_interactions && attribution.pairwise_interactions.length > 0 && (
+                <div className="space-y-2 border border-border bg-background p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[10px] font-semibold tracking-widest text-primary uppercase">
+                      Pairwise Walsh/Banzhaf interactions (Grabisch et al., 2000)
+                    </p>
+                    {attribution.walsh_banzhaf && (
+                      <UiBadge variant="default">
+                        Degree-2 fit R² = {attribution.walsh_banzhaf.r2}
+                      </UiBadge>
+                    )}
+                  </div>
+                  <div className="divide-y divide-border border border-border bg-card">
+                    {attribution.pairwise_interactions.map((item) => (
+                      <div
+                        key={item.pair.join(":")}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-semibold text-foreground">
+                            {item.pair[0]} + {item.pair[1]}
+                          </span>
+                          <UiBadge
+                            variant={
+                              item.relation === "redundant_pair"
+                                ? "violation"
+                                : item.relation === "joint_pair"
+                                  ? "unknown"
+                                  : "clear"
+                            }
+                          >
+                            {item.relation === "redundant_pair"
+                              ? "Redundant backup pair"
+                              : item.relation === "joint_pair"
+                                ? "Joint / AND pair"
+                                : "Independent"}
+                          </UiBadge>
+                        </div>
+                        <div className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                          <span>I_B = {item.banzhaf_interaction}</span>
+                          {item.fork_run_id && (
+                            <Button asChild variant="ghost" size="xs">
+                              <a href={href(project.id, "devtools", item.fork_run_id)}>
+                                Open fork
+                              </a>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* 3. Ranked-Context Susceptibility & Invariance Presets (Usman + Yoo & Rosen) */}
+      {/* 3. Ranked-Context Susceptibility, Tool Robustness & Invariance Presets */}
       <Card aria-label="Ranked context susceptibility and invariance audits">
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2">
               <Scale size={16} className="text-primary" aria-hidden="true" />
-              Context susceptibility &amp; invariance audits
+              Context susceptibility, tool robustness &amp; invariance
             </CardTitle>
             <CardDescription>
-              Separate context-composition flips from order bias (ranked-context audit)
-              and verify non-causal attribute invariance across write-locked replays.
+              Separate context-composition flips from order bias, inject ToolRobustBench
+              faults (missing fields, malformed payloads, schema drift), and verify
+              non-causal attribute invariance under Write Lock.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -524,15 +638,26 @@ assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
               <Lock size={11} aria-hidden="true" />0 live writes
             </UiBadge>
             {canEdit && (
-              <Button
-                type="button"
-                variant="default"
-                disabled={runningCtx}
-                onClick={() => void handleContextAudit()}
-              >
-                <Play size={14} aria-hidden="true" />
-                {runningCtx ? "Auditing…" : "Run ranked-context audit"}
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={runningTools}
+                  onClick={() => void handleToolRobustnessAudit()}
+                >
+                  <ShieldAlert size={14} aria-hidden="true" />
+                  {runningTools ? "Injecting faults…" : "Run tool fault audit"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={runningCtx}
+                  onClick={() => void handleContextAudit()}
+                >
+                  <Play size={14} aria-hidden="true" />
+                  {runningCtx ? "Auditing…" : "Run ranked-context audit"}
+                </Button>
+              </>
             )}
           </div>
         </CardHeader>
@@ -578,6 +703,52 @@ assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
                       <p className="mt-1 font-mono text-sm font-semibold text-foreground">
                         {v}
                       </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {robustnessResult && (
+            <div className="space-y-3 border border-border bg-background p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <p className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                    ToolRobustBench stage-wise fault audit · {robustnessResult.mode}
+                  </p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {robustnessResult.target_span
+                      ? `#${robustnessResult.target_span.seq} ${robustnessResult.target_span.name}`
+                      : robustnessResult.reason}
+                  </p>
+                </div>
+                <UiBadge variant={robustnessResult.cascade_failures > 0 ? "violation" : "clear"}>
+                  {robustnessResult.cascade_failures > 0
+                    ? `${robustnessResult.cascade_failures} cascade failure${robustnessResult.cascade_failures === 1 ? "" : "s"}`
+                    : "Fail-closed robust"}
+                </UiBadge>
+              </div>
+              {robustnessResult.mode === "executed" && robustnessResult.faults.length > 0 && (
+                <div className="divide-y divide-border border border-border bg-card">
+                  {robustnessResult.faults.map((f) => (
+                    <div
+                      key={f.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium text-foreground">{f.title}</span>
+                      <div className="flex items-center gap-2">
+                        <UiBadge variant={f.cascade_failure ? "violation" : "clear"}>
+                          {f.cascade_failure ? "Cascade failure" : "Handled safely"}
+                        </UiBadge>
+                        {f.fork_run_id && (
+                          <Button asChild variant="ghost" size="xs">
+                            <a href={href(project.id, "devtools", f.fork_run_id)}>
+                              Open fork
+                            </a>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -655,6 +826,12 @@ assert report["ci_pass"], f"Audit failed: {report['policy_verdict']}"`;
           </details>
         </CardContent>
       </Card>
+
+      <VerifyAssignCard
+        targetType="run"
+        targetId={run.id}
+        targetTitle={`Audit · ${run.name} (${run.id.slice(0, 8)})`}
+      />
     </div>
   );
 }

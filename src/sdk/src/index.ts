@@ -57,6 +57,8 @@ export {
   compareRuns,
   invarianceAudit,
   rankedContextAudit,
+  toolRobustnessAudit,
+  walshBanzhafDegree2,
   type ActionAttributionReport,
   type AlignedStep,
   type AlignmentKind,
@@ -64,10 +66,13 @@ export {
   type AttributionComponent,
   type BehavioralShift,
   type InvarianceAuditReport,
+  type PairwiseInteraction,
   type RankedContextAuditReport,
   type RunComparisonReport,
   type SemanticPhase,
+  type ToolRobustnessAuditReport,
   type UnifiedAuditReport,
+  type WalshBanzhafSummary,
 } from "./audit.ts";
 
 export type StepKind = "model" | "tool" | "retrieval" | "agent";

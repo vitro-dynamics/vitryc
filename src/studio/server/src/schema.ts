@@ -1482,9 +1482,10 @@ builder.mutationType({
     attributeRun: t.field({
       type: "String",
       description:
-        "Run live write-locked Stage 2 atomic field/document/sentence attribution on any run (clear or violation) with 0 live writes.",
+        "Run live write-locked Stage 2 atomic field/document/sentence attribution (plus optional degree-2 Walsh/Banzhaf pairwise interactions) with 0 live writes.",
       args: {
         runId: t.arg.id({ required: true }),
+        interactions: t.arg.boolean({ required: false }),
       },
       resolve: async (_root, args, ctx) => {
         const result = await callEngine<string>(ctx, {
@@ -1493,6 +1494,28 @@ builder.mutationType({
           organizationId: resolveOrgScope(ctx),
           aliasOrganizationIds: resolveOrgAliases(ctx),
           runId: String(args.runId),
+          interactions: Boolean(args.interactions ?? false),
+        });
+        ctx.events.publish(ctx.project, "run.audited");
+        return result;
+      },
+    }),
+    runToolRobustnessAudit: t.field({
+      type: "String",
+      description:
+        "Run a write-locked ToolRobustBench stage-wise fault audit (missing field, malformed payload, schema drift) with 0 live writes.",
+      args: {
+        runId: t.arg.id({ required: true }),
+        spanId: t.arg.id({ required: false }),
+      },
+      resolve: async (_root, args, ctx) => {
+        const result = await callEngine<string>(ctx, {
+          op: "run_tool_robustness_audit",
+          db: ctx.db,
+          organizationId: resolveOrgScope(ctx),
+          aliasOrganizationIds: resolveOrgAliases(ctx),
+          runId: String(args.runId),
+          ...(args.spanId ? { spanId: String(args.spanId) } : {}),
         });
         ctx.events.publish(ctx.project, "run.audited");
         return result;

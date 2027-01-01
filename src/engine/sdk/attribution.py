@@ -13,8 +13,9 @@ Inspired by Chen Qian, Peng Wang, Dongrui Liu et al. (2026, arXiv:2601.15075),
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
+from itertools import combinations
 import re
 from typing import Any
 
@@ -215,6 +216,114 @@ def decompose_span_atoms(
     return atoms[: max(1, max_atoms)]
 
 
+def _solve_linear(matrix: list[list[float]], rhs: list[float]) -> list[float]:
+    """Solve Ax = b via Gaussian elimination with partial pivoting (zero external deps)."""
+    n = len(rhs)
+    aug = [list(matrix[i]) + [rhs[i]] for i in range(n)]
+    for col in range(n):
+        pivot_row = max(range(col, n), key=lambda r: abs(aug[r][col]))
+        if abs(aug[pivot_row][col]) < 1e-12:
+            continue
+        aug[col], aug[pivot_row] = aug[pivot_row], aug[col]
+        pivot = aug[col][col]
+        for j in range(col, n + 1):
+            aug[col][j] /= pivot
+        for r in range(n):
+            if r == col:
+                continue
+            factor = aug[r][col]
+            if factor != 0.0:
+                for j in range(col, n + 1):
+                    aug[r][j] -= factor * aug[col][j]
+    return [aug[i][n] for i in range(n)]
+
+
+def walsh_banzhaf_degree2(
+    n_features: int,
+    samples: Sequence[tuple[Sequence[int], float]],
+    *,
+    ridge: float = 1e-6,
+) -> dict[str, Any]:
+    """Fit a degree-2 pseudo-Boolean Walsh-Hadamard model & convert to Banzhaf indices.
+
+    Based on Grabisch, Marichal & Roubens (2000), *Equivalent Representations of Set Functions*
+    (Math. Oper. Res. 25(2), Section 7): maps removal masks ``d_i in {0, 1}`` to Walsh
+    coordinates ``z_i = 1 - 2*d_i in {-1, +1}``, fits global L2 least-squares coefficients
+    ``[w_0, w_i, w_ij]``, and converts linearly to Banzhaf main effects ``I_B({i}) = 2*w_i``
+    and pairwise interaction indices ``I_B({i,j}) = 4*w_ij``.
+    """
+    if n_features < 1:
+        raise ValueError("n_features must be >= 1")
+    if not samples:
+        raise ValueError("Supply at least one (mask, value) sample")
+
+    pairs = list(combinations(range(n_features), 2))
+    p = 1 + n_features + len(pairs)
+
+    def _basis(mask: Sequence[int]) -> list[float]:
+        if len(mask) != n_features:
+            raise ValueError(f"Expected mask of length {n_features}, got {len(mask)}")
+        z = [1.0 - 2.0 * float(bit) for bit in mask]
+        row = [1.0, *z]
+        for i, j in pairs:
+            row.append(z[i] * z[j])
+        return row
+
+    rows = [_basis(mask) for mask, _ in samples]
+    ys = [float(val) for _, val in samples]
+
+    xtx = [[0.0] * p for _ in range(p)]
+    xty = [0.0] * p
+    for row, y in zip(rows, ys):
+        for a in range(p):
+            xty[a] += row[a] * y
+            ra = row[a]
+            for b in range(p):
+                xtx[a][b] += ra * row[b]
+    for a in range(p):
+        xtx[a][a] += ridge
+
+    weights = _solve_linear(xtx, xty)
+    preds = [sum(w * r for w, r in zip(weights, row)) for row in rows]
+    mean_y = sum(ys) / len(ys)
+    ss_tot = sum((y - mean_y) ** 2 for y in ys)
+    ss_res = sum((y - pr) ** 2 for y, pr in zip(ys, preds))
+    r2 = 1.0 if ss_tot < 1e-12 else max(0.0, round(1.0 - ss_res / ss_tot, 4))
+
+    return {
+        "protocol": "walsh-banzhaf-degree2-v1",
+        "reference": "Grabisch, Marichal & Roubens (2000), Math. Oper. Res. 25(2)",
+        "intercept": round(weights[0], 4),
+        "main_effects": [round(2.0 * weights[1 + i], 4) for i in range(n_features)],
+        "pairwise_interactions": [
+            {
+                "pair": [i, j],
+                "banzhaf_interaction": round(4.0 * weights[1 + n_features + idx], 4),
+            }
+            for idx, (i, j) in enumerate(pairs)
+        ],
+        "r2": r2,
+    }
+
+
+def _combine_atom_ablation(span: SpanRecord, atom_a: dict[str, Any], atom_b: dict[str, Any]) -> Any | None:
+    """Build a joint output removing both ``atom_a`` and ``atom_b`` from ``span.output``."""
+    out = span.output
+    if isinstance(out, dict) and atom_a["kind"] == "field" and atom_b["kind"] == "field":
+        drop = {atom_a["label"], atom_b["label"]}
+        return {k: deepcopy(v) for k, v in out.items() if k not in drop}
+    if isinstance(out, list) and atom_a["kind"] == "document" and atom_b["kind"] == "document":
+        idx_a = int(atom_a["atom_id"].rsplit(":", 1)[-1])
+        idx_b = int(atom_b["atom_id"].rsplit(":", 1)[-1])
+        return [deepcopy(el) for i, el in enumerate(out) if i not in (idx_a, idx_b)]
+    if isinstance(out, str) and atom_a["kind"] == "sentence" and atom_b["kind"] == "sentence":
+        parts = [p.strip() for p in _SENTENCE_SPLIT_RE.split(out.strip()) if p.strip()]
+        idx_a = int(atom_a["atom_id"].rsplit(":", 1)[-1])
+        idx_b = int(atom_b["atom_id"].rsplit(":", 1)[-1])
+        return " ".join(p for i, p in enumerate(parts) if i not in (idx_a, idx_b))
+    return None
+
+
 def attribute_action(
     run_or_id: RunRecord | str,
     *,
@@ -224,6 +333,7 @@ def attribute_action(
     max_components: int = 5,
     max_atoms: int = 6,
     run_counterfactuals: bool = False,
+    interactions: bool = False,
     unsafe_in_process: bool = False,
 ) -> dict[str, Any]:
     """Run two-stage Component -> Field/Doc/Sentence attribution on ANY recorded run.
@@ -306,12 +416,18 @@ def attribute_action(
     top_components = components[: max(1, max_components)]
 
     counterfactual_trials: list[dict[str, Any]] = []
+    pairwise_interactions: list[dict[str, Any]] = []
+    walsh_summary: dict[str, Any] | None = None
     if run_counterfactuals and store is not None and agent_fn is not None and top_components:
         lead = top_components[0]
+        lead_span = next((s for s in ordered if s.id == lead["span_id"]), None)
         base_policy_status = active_policy.evaluate_run(run)["status"] if active_policy else None
-        for atom in lead["atoms"][:3]:
+        tested_atoms = lead["atoms"][: (4 if interactions else 3)]
+        single_kept: list[float] = []
+        for atom in tested_atoms:
             override = atom.get("ablation_override")
             if not override:
+                single_kept.append(1.0)
                 continue
             forked = fork_run(
                 store,
@@ -330,6 +446,7 @@ def attribute_action(
                 and fork_policy_status != base_policy_status
             )
             blocked = blocked_write_count(forked)
+            single_kept.append(0.0 if (flipped or policy_flipped) else 1.0)
             atom["counterfactual_verified"] = True
             atom["flipped_decision"] = flipped
             atom["fork_run_id"] = forked.id
@@ -355,6 +472,77 @@ def attribute_action(
                     "blocked_writes": blocked,
                 }
             )
+
+        # Optional degree-2 Walsh/Banzhaf pairwise interaction check (Grabisch, Marichal & Roubens, 2000)
+        # exposes redundant-evidence backups (OR-gates) and joint drivers (AND-gates) missed by leave-one-out.
+        if interactions and lead_span is not None and len(tested_atoms) >= 2:
+            k = len(tested_atoms)
+            samples: list[tuple[list[int], float]] = [([0] * k, 1.0)]
+            for idx in range(k):
+                mask = [1 if m == idx else 0 for m in range(k)]
+                samples.append((mask, single_kept[idx]))
+
+            pair_meta: list[dict[str, Any]] = []
+            for i, j in combinations(range(k), 2):
+                joint_out = _combine_atom_ablation(lead_span, tested_atoms[i], tested_atoms[j])
+                if joint_out is None:
+                    continue
+                forked_pair = fork_run(
+                    store,
+                    run.id,
+                    from_span=lead["span_id"],
+                    agent_fn=agent_fn,
+                    overrides={lead["span_id"]: {"output": joint_out}},
+                    allow_side_effects=False,
+                    unsafe_in_process=unsafe_in_process,
+                )
+                pair_flipped = forked_pair.decision != run.decision
+                pair_pol = active_policy.evaluate_run(forked_pair)["status"] if active_policy else None
+                pair_pol_flipped = (
+                    base_policy_status is not None
+                    and pair_pol is not None
+                    and pair_pol != base_policy_status
+                )
+                y_pair = 0.0 if (pair_flipped or pair_pol_flipped) else 1.0
+                mask = [1 if m in (i, j) else 0 for m in range(k)]
+                samples.append((mask, y_pair))
+
+                # Discrete pairwise interaction: delta > 0 => redundant backup pair (OR-gate),
+                # delta < 0 => joint/synergistic requirement (AND-gate).
+                delta = (1.0 - y_pair) - (1.0 - single_kept[i]) - (1.0 - single_kept[j])
+                relation = (
+                    "redundant_pair"
+                    if delta > 0.0
+                    else "joint_pair"
+                    if delta < 0.0
+                    else "independent"
+                )
+                pair_meta.append(
+                    {
+                        "pair": [tested_atoms[i]["label"], tested_atoms[j]["label"]],
+                        "indices": [i, j],
+                        "relation": relation,
+                        "discrete_interaction": round(delta, 4),
+                        "flipped_together": pair_flipped or pair_pol_flipped,
+                        "fork_run_id": forked_pair.id,
+                        "blocked_writes": blocked_write_count(forked_pair),
+                    }
+                )
+
+            if pair_meta:
+                walsh_summary = walsh_banzhaf_degree2(k, samples)
+                banzhaf_by_pair = {
+                    tuple(item["pair"]): item["banzhaf_interaction"]
+                    for item in walsh_summary["pairwise_interactions"]
+                }
+                for item in pair_meta:
+                    item["banzhaf_interaction"] = banzhaf_by_pair.get(tuple(item["indices"]), 0.0)
+                    del item["indices"]
+                pairwise_interactions = sorted(
+                    pair_meta,
+                    key=lambda x: (-abs(x["discrete_interaction"]), -abs(x["banzhaf_interaction"])),
+                )
+
         lead["atoms"].sort(
             key=lambda a: (
                 -(1 if a.get("flipped_decision") or a.get("flipped_policy") else 0),
@@ -372,4 +560,6 @@ def attribute_action(
         "mode": "counterfactual" if counterfactual_trials else "structural",
         "components": top_components,
         "counterfactual_trials": counterfactual_trials,
+        "pairwise_interactions": pairwise_interactions,
+        "walsh_banzhaf": walsh_summary,
     }

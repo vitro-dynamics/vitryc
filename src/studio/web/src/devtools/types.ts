@@ -173,6 +173,47 @@ export type AuditPreset = {
   override: Record<string, { output: unknown }>;
 };
 
+export type PairwiseInteractionItem = {
+  pair: [string, string];
+  relation: "redundant_pair" | "joint_pair" | "independent";
+  discrete_interaction: number;
+  banzhaf_interaction: number;
+  flipped_together: boolean;
+  fork_run_id: string;
+  blocked_writes: number;
+};
+
+export type WalshBanzhafResult = {
+  protocol: string;
+  reference: string;
+  intercept: number;
+  main_effects: number[];
+  pairwise_interactions: Array<{ pair: [number, number]; banzhaf_interaction: number }>;
+  r2: number;
+};
+
+export type ToolRobustnessResult = {
+  protocol: string;
+  reference: string;
+  run_id: string;
+  mode: "executed" | "plan" | "unavailable";
+  reason?: string;
+  target_span?: { id: string; seq: number; name: string };
+  robustness_rate: number | null;
+  cascade_failures: number;
+  ci_pass: boolean;
+  faults: Array<{
+    id: string;
+    title: string;
+    description: string;
+    fork_run_id?: string;
+    fork_decision?: unknown;
+    policy_status?: string | null;
+    cascade_failure?: boolean;
+    blocked_writes?: number;
+  }>;
+};
+
 export type RunAuditReport = {
   run_id: string;
   name: string;
@@ -198,6 +239,8 @@ export type RunAuditReport = {
       flipped_decision: boolean;
       blocked_writes: number;
     }>;
+    pairwise_interactions?: PairwiseInteractionItem[];
+    walsh_banzhaf?: WalshBanzhafResult | null;
   };
   presets: AuditPreset[];
 };

@@ -19,7 +19,7 @@ from vitryc.fork_guard import ForkUnavailable
 from vitryc.playback import MAX_BYTES, MAX_RECEIPT
 from vitryc.sdk._audit_common import resolve_runner
 from vitryc.sdk.attribution import attribute_action
-from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
+from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit, tool_robustness_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 from . import devtools, electric_proxy
@@ -486,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise NotFound
                 return json.dumps(build_audit_report(found))
 
-            def _attribute_run(info: Any, runId: str) -> str:
+            def _attribute_run(info: Any, runId: str, interactions: bool | None = None) -> str:
                 if executions is None:
                     raise NotFound
                 found = executions.get_run(runId)
@@ -497,8 +497,26 @@ class Handler(BaseHTTPRequestHandler):
                     raise ForkUnavailable(
                         f"No registered runner for '{runner_name}'; showing structural attribution only."
                     )
-                res = attribute_action(found, store=executions, agent_fn=runner, run_counterfactuals=True)
+                res = attribute_action(
+                    found,
+                    store=executions,
+                    agent_fn=runner,
+                    run_counterfactuals=True,
+                    interactions=bool(interactions),
+                )
                 self._notify_project(store, token, project, "run.audited", {"run_id": runId})
+                return json.dumps(res)
+
+            def _run_tool_robustness_audit(info: Any, runId: str, spanId: str | None = None) -> str:
+                if executions is None:
+                    raise NotFound
+                found = executions.get_run(runId)
+                if found is None:
+                    raise NotFound
+                _, runner = resolve_runner(found, self.server.runners)
+                res = tool_robustness_audit(executions, runId, span_id=spanId, agent_fn=runner)
+                if res.get("mode") == "executed":
+                    self._notify_project(store, token, project, "run.audited", {"run_id": runId})
                 return json.dumps(res)
 
             def _run_context_audit(info: Any, runId: str, spanId: str | None = None) -> str:
@@ -589,6 +607,7 @@ class Handler(BaseHTTPRequestHandler):
                     "autoLocalize": _auto_localize,
                     "attributeRun": _attribute_run,
                     "runContextAudit": _run_context_audit,
+                    "runToolRobustnessAudit": _run_tool_robustness_audit,
                     "submitPlayback": _submit_playback,
                     "submitCapture": _submit_capture,
                     "submitReview": _submit_review,
