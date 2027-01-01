@@ -17,14 +17,14 @@ from examples.domains.catalog import TEN_DOMAINS
 from vitryc import ExecutionStore, JsonlSink
 
 
-def run_all(*, jsonl_path: Path | None = None) -> list[dict[str, Any]]:
+def run_all(*, jsonl_path: Path | None = None, with_audit: bool = False) -> list[dict[str, Any]]:
     sink = JsonlSink(jsonl_path) if jsonl_path is not None else None
     results: list[dict[str, Any]] = []
     with TemporaryDirectory() as tmp:
         store = ExecutionStore(Path(tmp) / "domains.sqlite3")
         try:
             for blueprint in TEN_DOMAINS:
-                results.append(blueprint.run(store, sink=sink))
+                results.append(blueprint.run(store, sink=sink, with_audit=with_audit))
         finally:
             store.close()
     return results
@@ -33,8 +33,13 @@ def run_all(*, jsonl_path: Path | None = None) -> list[dict[str, Any]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jsonl", type=Path, default=None, help="Stream structured events to JSONL")
+    parser.add_argument(
+        "--audit",
+        action="store_true",
+        help="Run unified vitryc.audit(policy=..., tool_robustness=True) on every domain at 0 live writes",
+    )
     args = parser.parse_args(argv)
-    print(json.dumps(run_all(jsonl_path=args.jsonl), indent=2))
+    print(json.dumps(run_all(jsonl_path=args.jsonl, with_audit=args.audit), indent=2))
     return 0
 
 

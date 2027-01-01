@@ -14,9 +14,10 @@ import sys
 from typing import Annotated, Optional
 from urllib.parse import urlsplit
 
-from vitryc import ExecutionStore, Vitryc, compare_runs, use_cases
+from vitryc import ExecutionStore, Policy, Vitryc, compare_runs, use_cases
 from vitryc.adapters import _fields
 from vitryc.execution_store import is_postgres_dsn
+from vitryc.integrations import coding as coding_audit
 from vitryc.playback import MAX_CLOCK
 from vitryc.sdk.suggest import suggest_fixes as rank_suspect_spans
 from vitryc.settings import load
@@ -81,6 +82,24 @@ def _verify(
         "source": "example" if trace is None else "trace",
         **{key: value for key, value in finding.items() if key != "events"},
     }
+
+
+def _verify_coding_delivery(bundle: Document) -> Document:
+    """Verify a coding agent's delivery bundle (allowed paths, frozen test suites, timing)."""
+    if not isinstance(bundle, dict):
+        raise ValueError("Expected a coding delivery bundle object")
+    result = coding_audit.audit(bundle)
+    return {key: value for key, value in result.items() if key != "doc"}
+
+
+def _evaluate_policy_rules(rules: Document, facts: Document) -> Document:
+    """Evaluate a facts dict against declarative Vitryc policy rules (3-valued fail-closed)."""
+    if not isinstance(rules, dict) or not rules:
+        raise ValueError("Expected non-empty policy rules dict")
+    if not isinstance(facts, dict):
+        raise ValueError("Expected facts dict")
+    compiled = Policy.coerce(rules)
+    return compiled.evaluate(facts)
 
 
 def _list_runs(db: str | Path, limit: int = 20) -> Document:
@@ -238,6 +257,16 @@ def main(config: Optional[Path] = None, db: Optional[str | Path] = None) -> int:
         return _verify(
             starters, starter, at, known, trace, parameters=settings.policies.get(starter)
         )
+
+    @server.tool(annotations=hints)
+    def verify_coding_delivery(bundle: Document) -> Document:
+        """Audit a coding agent's git diff and test receipts against approved paths & frozen suites."""
+        return _verify_coding_delivery(bundle)
+
+    @server.tool(annotations=hints)
+    def evaluate_policy_rules(rules: Document, facts: Document) -> Document:
+        """Evaluate a facts dict against declarative Vitryc policy rules (clear / violation / unknown)."""
+        return _evaluate_policy_rules(rules, facts)
 
     db_target = _resolve_db_target(db)
     if db_target is not None:

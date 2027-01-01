@@ -25,7 +25,13 @@ class DomainBlueprint:
     policy: Policy
     evidence_source: str
 
-    def run(self, store: ExecutionStore, *, sink: Any = None) -> dict[str, Any]:
+    def run(
+        self,
+        store: ExecutionStore,
+        *,
+        sink: Any = None,
+        with_audit: bool = False,
+    ) -> dict[str, Any]:
         mock_calls = 0
         bp = self
 
@@ -76,7 +82,7 @@ class DomainBlueprint:
             s for s in forked.spans
             if s.name == bp.write_tool and s.effect == "write" and s.status == "blocked"
         ]
-        return {
+        summary: dict[str, Any] = {
             "domain": bp.id,
             "industry": bp.industry,
             "title": bp.title,
@@ -99,6 +105,22 @@ class DomainBlueprint:
             "write_blocked": bool(blocked),
             "mock_write_calls": mock_calls,
         }
+        if with_audit:
+            report = vitryc.audit(
+                forked,
+                store=store,
+                agent=agent,
+                policy=bp.policy,
+                tool_robustness=True,
+                unsafe_in_process=True,
+            )
+            summary["audit"] = {
+                "ci_pass": report["ci_pass"],
+                "policy_verdict": report["policy_verdict"],
+                "tool_robustness_pass": (report.get("tool_robustness") or {}).get("ci_pass"),
+                "live_writes": mock_calls,
+            }
+        return summary
 
 
 def build_ten_domains() -> tuple[DomainBlueprint, ...]:
