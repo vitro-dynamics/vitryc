@@ -32,6 +32,16 @@ GeminiModel = Literal[
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 ]
+XaiModel = Literal[
+    "grok-4",
+    "grok-3",
+    "grok-3-mini",
+    "grok-3-fast",
+]
+DeepSeekModel = Literal[
+    "deepseek-chat",
+    "deepseek-reasoner",
+]
 HuggingFaceModel = Literal[
     "meta-llama/Llama-3.3-70B-Instruct",
     "mistralai/Mistral-Small-24B-Instruct-2501",
@@ -50,6 +60,9 @@ ProviderName = Literal[
     "openai",
     "gemini",
     "google",
+    "xai",
+    "grok",
+    "deepseek",
     "huggingface",
     "qwen",
     "open_weights",
@@ -61,6 +74,9 @@ MODEL_CATALOG: dict[str, tuple[str, ...]] = {
     "openai": ("gpt-5.4", "gpt-5.4-mini", "gpt-4.1", "gpt-4o-mini", "o4-mini"),
     "gemini": ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
     "google": ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
+    "xai": ("grok-4", "grok-3", "grok-3-mini", "grok-3-fast"),
+    "grok": ("grok-4", "grok-3", "grok-3-mini", "grok-3-fast"),
+    "deepseek": ("deepseek-chat", "deepseek-reasoner"),
     "huggingface": (
         "allenai/OLMo-2-1124-13B-Instruct",
         "meta-llama/Llama-3.3-70B-Instruct",
@@ -295,6 +311,10 @@ def _detect_provider(client: Any) -> str:
         responses is not None and hasattr(responses, "create")
     ):
         base_url = str(getattr(client, "base_url", "") or "").lower()
+        if "x.ai" in base_url:
+            return "xai"
+        if "deepseek" in base_url:
+            return "deepseek"
         if "dashscope" in base_url or "qwen" in base_url:
             return "qwen"
         if "huggingface" in base_url or "hf.co" in base_url:
@@ -303,7 +323,7 @@ def _detect_provider(client: Any) -> str:
     if callable(client):
         return "open_weights"
     raise TypeError(
-        "Unable to auto-detect provider for client; pass provider='claude' | 'openai' | 'gemini' | 'huggingface' | 'qwen'"
+        "Unable to auto-detect provider for client; pass provider='claude' | 'openai' | 'gemini' | 'xai' | 'grok' | 'deepseek' | 'huggingface' | 'qwen'"
     )
 
 
@@ -333,6 +353,26 @@ def instrument(
     *,
     provider: Literal["gemini", "google"],
     model: GeminiModel | str | None = None,
+    name_prefix: str | None = None,
+) -> Any: ...
+
+
+@overload
+def instrument(
+    client: Any,
+    *,
+    provider: Literal["xai", "grok"],
+    model: XaiModel | str | None = None,
+    name_prefix: str | None = None,
+) -> Any: ...
+
+
+@overload
+def instrument(
+    client: Any,
+    *,
+    provider: Literal["deepseek"],
+    model: DeepSeekModel | str | None = None,
     name_prefix: str | None = None,
 ) -> Any: ...
 
@@ -380,6 +420,8 @@ def instrument(
         vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")
         vitryc.instrument(client, provider="openai", model="gpt-5.4")
         vitryc.instrument(client, provider="gemini", model="gemini-2.5-pro")
+        vitryc.instrument(client, provider="xai", model="grok-4")
+        vitryc.instrument(client, provider="deepseek", model="deepseek-reasoner")
         vitryc.instrument(client, provider="huggingface", model="meta-llama/Llama-3.3-70B-Instruct")
         vitryc.instrument(client, provider="qwen", model="qwen3-32b")
         vitryc.instrument(client)  # auto-detect provider
@@ -395,6 +437,15 @@ def instrument(
         return instrument_openai(client, name_prefix=name_prefix or "openai", model=model)
     if resolved in ("gemini", "google"):
         return instrument_google(client, name_prefix=name_prefix or resolved, model=model)
+    if resolved in ("xai", "grok"):
+        return instrument_xai(client, name_prefix=name_prefix or resolved, model=model)
+    if resolved == "deepseek":
+        prefix = name_prefix or "deepseek"
+        if _wrap_openai_compat(client, provider="deepseek", name_prefix=prefix, default_model=model):
+            return client
+        if callable(client):
+            return instrument_open_weights(client, model=model, name_prefix=prefix, provider="deepseek")
+        raise TypeError("DeepSeek instrumentation expects an OpenAI-compatible client or callable")
     if resolved == "huggingface":
         prefix = name_prefix or "huggingface"
         if _wrap_huggingface_client(client, provider="huggingface", name_prefix=prefix, default_model=model):
@@ -477,6 +528,15 @@ def instrument_google(client: Any, *, name_prefix: str = "google", model: str | 
 
 
 instrument_gemini = instrument_google
+
+
+def instrument_xai(client: Any, *, name_prefix: str = "xai", model: str | None = None) -> Any:
+    """Instrument an xAI Grok client (OpenAI-compatible ``base_url='https://api.x.ai/v1'``)."""
+    _wrap_openai_compat(client, provider="xai", name_prefix=name_prefix, default_model=model)
+    return client
+
+
+instrument_grok = instrument_xai
 
 
 def instrument_open_weights(

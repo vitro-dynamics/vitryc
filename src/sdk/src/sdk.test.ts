@@ -64,6 +64,34 @@ test("instrument() enforces provider -> model typing across claude, openai, gemi
     },
   });
 
+  const grok = instrument({
+    provider: "xai",
+    model: "grok-4",
+    client: {
+      chat: {
+        completions: {
+          async create(req: { model?: string; messages: unknown[] }) {
+            return { model: req.model, text: "grok-ok" };
+          },
+        },
+      },
+    },
+  });
+
+  const deepseek = instrument({
+    provider: "deepseek",
+    model: "deepseek-reasoner",
+    client: {
+      chat: {
+        completions: {
+          async create(req: { model?: string; messages: unknown[] }) {
+            return { model: req.model, text: "deepseek-ok" };
+          },
+        },
+      },
+    },
+  });
+
   const hf = instrument({
     provider: "huggingface",
     model: "meta-llama/Llama-3.3-70B-Instruct",
@@ -88,10 +116,12 @@ test("instrument() enforces provider -> model typing across claude, openai, gemi
     },
   });
 
-  const { run } = await trace("five-providers", async () => {
+  const { run } = await trace("seven-providers", async () => {
     await claude.messages.create({ messages: [{ role: "user", content: "hi" }] });
     await openai.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
     await gemini.models.generateContent({ contents: "hi" });
+    await grok.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
+    await deepseek.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
     await hf.chatCompletion({ messages: [{ role: "user", content: "hi" }] });
     await qwen.chat.completions.create({ messages: [{ role: "user", content: "hi" }] });
     return "done";
@@ -103,10 +133,14 @@ test("instrument() enforces provider -> model typing across claude, openai, gemi
       ["claude", "claude-sonnet-4-6"],
       ["openai", "gpt-5.4"],
       ["gemini", "gemini-2.5-pro"],
+      ["xai", "grok-4"],
+      ["deepseek", "deepseek-reasoner"],
       ["huggingface", "meta-llama/Llama-3.3-70B-Instruct"],
       ["qwen", "qwen3-32b"],
     ],
   );
+  assert.ok(MODEL_CATALOG.xai.includes("grok-4"));
+  assert.ok(MODEL_CATALOG.deepseek.includes("deepseek-reasoner"));
   assert.ok(MODEL_CATALOG.qwen.includes("qwen3-32b"));
 });
 

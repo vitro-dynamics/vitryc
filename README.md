@@ -23,7 +23,7 @@ Vitryc is a local-first debugger for AI agents that take real actions, built by 
 | Capability | Log Dashboards | LLM-as-Judge Evals | **Vitryc (Local-First)** |
 | :--- | :--- | :--- | :--- |
 | **Fork any step without firing wrapped writes** | No (logs only) | Re-runs live | **Yes:** reuses matching reads, blocks wrapped writes by default |
-| **Provider-typed `instrument()` (Frontier + Open Weights)** | Manual spans | Prompt templates | **Yes:** Claude, OpenAI, Gemini, HuggingFace, Qwen, Vercel AI SDK |
+| **Provider-typed `instrument()` (Frontier + Open Weights)** | Manual spans | Prompt templates | **Yes:** Claude, OpenAI, Gemini, xAI Grok, DeepSeek, HuggingFace, Qwen, Vercel AI SDK |
 | **Independent evidence verification** | No | Self-graded by LLM | **Yes:** bitemporal `(at, known)` + 3-valued fail-closed logic |
 | **Controlled root-cause isolation** | Manual grepping | Score drift | **Yes:** forward/reverse control, sham, and edit comparisons |
 | **Local-first / private deployment** | Cloud SaaS | Cloud SaaS | **Yes:** SQLite standalone or PostgreSQL 17 + Electric SQL |
@@ -54,7 +54,7 @@ No model key or production account is required; the inputs are scripted. Pass `-
 
 ### TypeScript + Vercel AI SDK (`@vitryc/sdk`)
 
-Picking `provider` narrows `model` autocomplete strictly to that provider's models (`claude`, `openai`, `gemini`, `huggingface`, `qwen`):
+Picking `provider` narrows `model` autocomplete strictly to that provider's models (`claude`, `openai`, `gemini`, `xai`/`grok`, `deepseek`, `huggingface`, `qwen`):
 
 ```ts
 import { generateText, wrapLanguageModel } from "ai";
@@ -126,12 +126,14 @@ report = vitryc.audit(
     store=store,
     agent=my_agent,
     policy=pol,
+    interactions=True,     # Grabisch et al. (2000): degree-2 Walsh/Banzhaf pairs
+    tool_robustness=True,  # ToolRobustBench (2026): missing field, malformed payload, schema drift
     invariance={"span_id": "fetch_wire", "field_key": "locale", "variants": {"fr": "fr-FR", "ja": "ja-JP"}},
 )
 assert report["ci_pass"]
 ```
 
-Identical API in TypeScript (`import { audit, policy } from "@vitryc/sdk"`), plus the **Why & Audit** tab inside Studio DevTools for phase-aligned diffs, Stage 1→2 field/doc/sentence attribution, and 1-click ranked-context & invariance presets.
+Identical API in TypeScript (`import { audit, policy } from "@vitryc/sdk"`), plus the **Why & Audit** tab inside Studio DevTools for phase-aligned diffs, Stage 1→2 field/doc/sentence attribution, Walsh/Banzhaf pairwise checks, ToolRobustBench fault audits, and teammate verification assignment.
 
 ---
 
@@ -173,7 +175,7 @@ Use fresh output folders. `examples.investigate` records original, unchanged, ed
 
 | Layer | Capabilities |
 | :--- | :--- |
-| **01 / Frontier & Open-Weight SDKs** | Unified `instrument({ provider, model })` across **Claude**, **OpenAI**, **Gemini**, **HuggingFace**, **Qwen**, **Vercel AI SDK** (`vitrycMiddleware`), and **LangGraph**, plus `@vitryc.tool(effect="read" \| "write")` guards and `JsonlSink` / `HttpLogSink`. |
+| **01 / Frontier & Open-Weight SDKs** | Unified `instrument({ provider, model })` across **Claude**, **OpenAI**, **Gemini**, **xAI Grok**, **DeepSeek**, **HuggingFace**, **Qwen**, **Vercel AI SDK** (`vitrycMiddleware`), and **LangGraph**, plus `@vitryc.tool(effect="read" \| "write")` guards and `SentryLogSink` / `OtlpLogSink` / `DatadogLogSink` / `LangfuseSink` / `JsonlSink`. |
 | **02 / Open-Weight Neural Lab** | Controlled activation and checkpoint interventions in [`src/neural/`](src/neural/) for local open-weight models, sharing Studio's navigation and Vitro shadcn shell. Closed model APIs do not expose these activations. |
 | **03 / GraphQL Control Plane & Storage** | **Pothos + GraphQL Yoga** TypeScript API with SSE subscriptions, GraphiQL Explorer, embedded SDL docs, zero-daemon SQLite, and **PostgreSQL 17 + Electric SQL** + TanStack DB sync. |
 | **04 / Surfaces, UI & CI/CD** | Local-first **Vitryc Studio** (React 19 + TanStack Router URL-as-state + Vitro shadcn components & charts), **CLI**, **read-only MCP stdio server** for Claude Code / Cursor, and **GitHub Actions** multi-policy PR verification with Semgrep/Trivy anti-masking checks. |
@@ -182,9 +184,9 @@ Use fresh output folders. `examples.investigate` records original, unchanged, ed
 
 ## Neural Lab
 
-Open **Neural Lab** from Studio or build the standalone offline kit with `make neural-lab`. The offline page opens on **Results**, with two recorded checkpoint studies. **Simulations** contains separate teaching examples, and **Canvas** runs paired interventions on local open weights with a separately registered checkpoint. **Results** separates discovery, replication, controls, and complement changes.
+Connect an open-weight model (Hugging Face Inference Router, Allen AI OLMo-2, Llama 3.3, Qwen3, or self-hosted Ollama/vLLM) under **Connect → Open-Weight Models** to unlock **Neural Lab** natively inside Vitryc Studio. Neural Lab uses the exact same Vitro shadcn shell and CausalCanvas visual grammar as Controlled Experiments — with **Causal Trace & Heatmap**, **Patching Canvas**, **Steering Workbench**, **Evaluations**, and teammate verification assignment.
 
-On pinned Qwen3-14B, blocks 16–23 reproduced the historical exchange on all 24 target directions with `0/18` control failures. The default transfer study also moved all 24, **but failed two amount controls**; that run is not a pass. Compare both under **Results** or audit the saved scores locally.
+On pinned Qwen3-14B, blocks 16–23 reproduced the historical exchange on all 24 target directions with `0/18` control failures. The default transfer study also moved all 24, **but failed two amount controls**; that run is not a pass. Compare both inside Studio Neural Lab or audit the saved scores locally.
 
 [Run or audit an intervention](src/neural/README.md) · [Technical guide](docs/Vitryc-Internal-Math-to-Logic-Guide.pdf) · [Semantics](docs/semantics.md)
 
