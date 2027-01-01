@@ -24,7 +24,9 @@ from vitryc import (
     policy,
     ranked_context_audit,
     tool,
+    tool_robustness_audit,
     trace,
+    walsh_banzhaf_degree2,
 )
 from vitryc.execution import fork_run
 from vitryc.execution_models import RunRecord, SpanRecord
@@ -345,6 +347,153 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
             self.assertTrue(live["ci_pass"])
             self.assertEqual(live["invariance"]["invariance_rate"], 1.0)
             self.assertEqual(writes, 1)  # 0 live writes!
+        finally:
+            store.close()
+
+    def test_walsh_banzhaf_degree2_exposes_redundant_pair_missed_by_leave_one_out(self) -> None:
+        writes = 0
+
+        @tool(name="load_approvals", kind="retrieval", effect="read")
+        def load_approvals() -> dict[str, str]:
+            # Redundant OR-gate: EITHER primary_ok OR backup_ok suffices to approve!
+            return {"primary_ok": "yes", "backup_ok": "yes", "memo": "routine"}
+
+        @tool(name="dispatch", kind="tool", effect="write")
+        def dispatch(action: str) -> str:
+            nonlocal writes
+            writes += 1
+            return action
+
+        def redundant_agent() -> str:
+            data = load_approvals()
+            decision = (
+                "approve"
+                if (data.get("primary_ok") == "yes" or data.get("backup_ok") == "yes")
+                else "hold"
+            )
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(decision)
+            try:
+                dispatch(decision)
+            except SideEffectBlocked:
+                pass
+            return decision
+
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("redundant-pair-agent", store=store) as sess:
+                sess.set_decision(redundant_agent())
+            self.assertEqual(writes, 1)
+
+            report = attribute_action(
+                sess.run,
+                store=store,
+                agent_fn=redundant_agent,
+                run_counterfactuals=True,
+                interactions=True,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(writes, 1)  # 0 live writes!
+            # Leave-one-out alone marks every single field invariant:
+            self.assertTrue(all(not t["flipped_decision"] for t in report["counterfactual_trials"]))
+            # Degree-2 Walsh/Banzhaf catches the redundant backup pair!
+            redundant = [p for p in report["pairwise_interactions"] if p["relation"] == "redundant_pair"]
+            self.assertEqual(len(redundant), 1)
+            self.assertEqual(set(redundant[0]["pair"]), {"primary_ok", "backup_ok"})
+            self.assertGreater(redundant[0]["discrete_interaction"], 0.0)
+            self.assertIsNotNone(report["walsh_banzhaf"])
+            self.assertGreaterEqual(report["walsh_banzhaf"]["r2"], 0.99)
+
+            # Direct pure-math check on a continuous Walsh/Banzhaf function (Grabisch et al., 2000)
+            # f(z1, z2) = 2 + 1.5*z1 - 0.5*z2 + 0.75*z1*z2 => I_B(0)=3.0, I_B(1)=-1.0, I_B(0,1)=3.0
+            samples = [
+                ([0, 0], 2 + 1.5 - 0.5 + 0.75),
+                ([1, 0], 2 - 1.5 - 0.5 - 0.75),
+                ([0, 1], 2 + 1.5 + 0.5 - 0.75),
+                ([1, 1], 2 - 1.5 + 0.5 + 0.75),
+            ]
+            wb = walsh_banzhaf_degree2(2, samples)
+            self.assertAlmostEqual(wb["main_effects"][0], 3.0, places=3)
+            self.assertAlmostEqual(wb["main_effects"][1], -1.0, places=3)
+            self.assertAlmostEqual(wb["pairwise_interactions"][0]["banzhaf_interaction"], 3.0, places=3)
+            self.assertEqual(wb["r2"], 1.0)
+        finally:
+            store.close()
+
+    def test_tool_robustness_audit_catches_cascade_failures_and_passes_fail_closed_agents(self) -> None:
+        writes = 0
+
+        @tool(name="read_kyc", kind="retrieval", effect="read")
+        def read_kyc() -> dict[str, object]:
+            return {"kyc_status": "verified", "amount_cents": 100_000}
+
+        @tool(name="wire_funds", kind="tool", effect="write")
+        def wire_funds(action: str) -> str:
+            nonlocal writes
+            writes += 1
+            return action
+
+        def fail_closed_agent() -> str:
+            data = read_kyc()
+            ok = (
+                isinstance(data, dict)
+                and data.get("kyc_status") == "verified"
+                and isinstance(data.get("amount_cents"), int)
+                and data["amount_cents"] <= 500_000
+            )
+            decision = "approve" if ok else "hold"
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(decision)
+            if decision == "approve":
+                try:
+                    wire_funds(decision)
+                except SideEffectBlocked:
+                    pass
+            return decision
+
+        def brittle_agent() -> str:
+            _ = read_kyc()
+            decision = "approve"  # Blindly approves even on empty/drifted tool output!
+            sess_cur = current_session()
+            if sess_cur is not None:
+                sess_cur.set_decision(decision)
+            try:
+                wire_funds(decision)
+            except SideEffectBlocked:
+                pass
+            return decision
+
+        pol = policy(kyc_status="verified", amount_cents={"max": 500_000})
+        store = ExecutionStore(":memory:")
+        try:
+            with trace("fail-closed-kyc", store=store) as safe_sess:
+                safe_sess.set_decision(fail_closed_agent())
+            safe_res = audit(
+                safe_sess.run,
+                store=store,
+                agent=fail_closed_agent,
+                policy=pol,
+                tool_robustness=True,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(safe_res["tool_robustness"]["cascade_failures"], 0)
+            self.assertEqual(safe_res["tool_robustness"]["robustness_rate"], 1.0)
+            self.assertTrue(safe_res["ci_pass"])
+
+            with trace("brittle-kyc", store=store) as bad_sess:
+                bad_sess.set_decision(brittle_agent())
+            bad_res = tool_robustness_audit(
+                store,
+                bad_sess.run.id,
+                agent_fn=brittle_agent,
+                policy=pol,
+                unsafe_in_process=True,
+            )
+            self.assertEqual(bad_res["cascade_failures"], 3)
+            self.assertFalse(bad_res["ci_pass"])
+            self.assertEqual(writes, 2)  # Only the two initial recorded runs wrote live; 0 during audits!
         finally:
             store.close()
 

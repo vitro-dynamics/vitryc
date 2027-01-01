@@ -288,10 +288,12 @@ type Mutation {
     forkRun(runId: ID!, input: ForkRunInput!): ForkRunResult!
     """Rank suspect steps and run guarded forks (0 live writes) to confirm which step resolves a violation."""
     autoLocalize(runId: ID!, maxCandidates: Int): AutoLocalizeResult!
-    """Run live write-locked Stage 2 atomic field/doc/sentence attribution (0 live writes)."""
-    attributeRun(runId: ID!): String!
+    """Run live write-locked Stage 2 atomic attribution + optional degree-2 Walsh/Banzhaf pairs (0 live writes)."""
+    attributeRun(runId: ID!, interactions: Boolean): String!
     """Run write-locked ranked-context susceptibility audit (order control, top-1 demote, mirrored swap)."""
     runContextAudit(runId: ID!, spanId: ID): String!
+    """Run write-locked ToolRobustBench stage-wise fault injection audit (0 live writes)."""
+    runToolRobustnessAudit(runId: ID!, spanId: ID): String!
     """Bounded control-first requests against the server's model allowlist."""
     modelMatrix(runId: ID!, spanId: ID!, models: [String!]!, repeats: Int! = 2, at: Int!, known: Int!): ModelMatrix!
     """Two reversed rounds of control, same-value sham and candidate edit."""
@@ -394,6 +396,7 @@ _MUTATION_ROLES: dict[str, set[str]] = {
     "autoLocalize": {"owner", "reviewer"},
     "attributeRun": {"owner", "reviewer"},
     "runContextAudit": {"owner", "reviewer"},
+    "runToolRobustnessAudit": {"owner", "reviewer"},
     "modelMatrix": {"owner", "reviewer"},
     "localize": {"owner", "reviewer"},
     "issueReceipt": {"owner", "reviewer"},

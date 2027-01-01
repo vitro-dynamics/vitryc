@@ -36,7 +36,7 @@ from vitryc.observation.compare import compare_traces
 from vitryc.observation.runtime import Observer, replay, verify_neural
 from vitryc.rules.builder import Contract, Intervention, Policy, Rule, policies, policy, policy_for
 from vitryc.rules.orders import evaluate_order
-from vitryc.sdk.attribution import attribute_action, decompose_span_atoms
+from vitryc.sdk.attribution import attribute_action, decompose_span_atoms, walsh_banzhaf_degree2
 from vitryc.sdk.evidence_audit import (
     MirroredEvidencePair,
     audit,
@@ -44,6 +44,7 @@ from vitryc.sdk.evidence_audit import (
     invariance_audit,
     mirrored_evidence_audit,
     ranked_context_audit,
+    tool_robustness_audit,
 )
 from vitryc.sdk.localization import causal_bisect
 from vitryc.sdk.scorecard import score_answers
@@ -92,9 +93,11 @@ __all__ = [
     "mirrored_evidence_audit",
     "ranked_context_audit",
     "invariance_audit",
+    "tool_robustness_audit",
     "build_audit_report",
     "attribute_action",
     "decompose_span_atoms",
+    "walsh_banzhaf_degree2",
     "DurableStreamClient",
     "JsonlSink",
     "HttpLogSink",

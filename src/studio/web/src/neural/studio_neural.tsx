@@ -64,6 +64,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
+import { VerifyAssignCard } from "@/components/verify-assign";
 import { Textarea } from "@/components/ui/textarea";
 import {
   INITIAL_NEURAL_NODES,
@@ -1500,6 +1501,12 @@ export function NeuralLabView() {
               </form>
             </CardContent>
           </Card>
+
+          <VerifyAssignCard
+            targetType="run"
+            targetId={`neural:${model}:L${layer}:${hook}`}
+            targetTitle={`Neural Lab · ${model} (L${layer} ${hook})`}
+          />
         </TabsContent>
       </Tabs>
     </PageShell>

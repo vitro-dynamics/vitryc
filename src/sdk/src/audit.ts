@@ -64,12 +64,51 @@ export interface AttributionComponent {
   atoms: AttributionAtom[];
 }
 
+export interface PairwiseInteraction {
+  pair: [string, string];
+  relation: "redundant_pair" | "joint_pair" | "independent";
+  discreteInteraction: number;
+  banzhafInteraction: number;
+  flippedTogether: boolean;
+  blockedWrites: number;
+}
+
+export interface WalshBanzhafSummary {
+  protocol: "walsh-banzhaf-degree2-v1";
+  reference: "Grabisch, Marichal & Roubens (2000), Math. Oper. Res. 25(2)";
+  intercept: number;
+  mainEffects: number[];
+  pairwiseInteractions: Array<{ pair: [number, number]; banzhafInteraction: number }>;
+  r2: number;
+}
+
 export interface ActionAttributionReport {
   protocol: "two-stage-agentic-attribution-v1";
   reference: "arXiv:2601.15075";
   runId: string;
   mode: "structural" | "counterfactual";
   components: AttributionComponent[];
+  pairwiseInteractions: PairwiseInteraction[];
+  walshBanzhaf: WalshBanzhafSummary | null;
+}
+
+export interface ToolRobustnessAuditReport {
+  protocol: "tool-robustness-audit-v1";
+  reference: "arXiv:2608.23635";
+  runId: string;
+  mode: "executed" | "unavailable";
+  targetStep?: { seq: number; name: string };
+  robustnessRate: number;
+  cascadeFailures: number;
+  ciPass: boolean;
+  faults: Array<{
+    id: string;
+    title: string;
+    forkDecision: unknown;
+    policyStatus: string | null;
+    cascadeFailure: boolean;
+    blockedWrites: number;
+  }>;
 }
 
 export interface RankedContextAuditReport {
@@ -117,6 +156,7 @@ export interface UnifiedAuditReport {
   attribution: ActionAttributionReport;
   rankedContext: RankedContextAuditReport | null;
   invariance: InvarianceAuditReport | null;
+  toolRobustness: ToolRobustnessAuditReport | null;
   ciPass: boolean;
 }
 
@@ -319,12 +359,110 @@ function previewValue(value: unknown): string {
   return s.length <= 100 ? s : `${s.slice(0, 99)}…`;
 }
 
+function solveLinear(matrix: number[][], rhs: number[]): number[] {
+  const n = rhs.length;
+  const aug = matrix.map((row, i) => [...row, rhs[i]!]);
+  for (let col = 0; col < n; col++) {
+    let pivotRow = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(aug[r]![col]!) > Math.abs(aug[pivotRow]![col]!)) pivotRow = r;
+    }
+    if (Math.abs(aug[pivotRow]![col]!) < 1e-12) continue;
+    [aug[col], aug[pivotRow]] = [aug[pivotRow]!, aug[col]!];
+    const pivot = aug[col]![col]!;
+    for (let j = col; j <= n; j++) aug[col]![j] = aug[col]![j]! / pivot;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const factor = aug[r]![col]!;
+      if (factor !== 0) {
+        for (let j = col; j <= n; j++) aug[r]![j] = aug[r]![j]! - factor * aug[col]![j]!;
+      }
+    }
+  }
+  return aug.map((row) => row[n]!);
+}
+
+/**
+ * Fit a degree-2 pseudo-Boolean Walsh-Hadamard model & convert to Banzhaf interaction indices
+ * (Grabisch, Marichal & Roubens, 2000, Math. Oper. Res. 25(2), Section 7).
+ */
+export function walshBanzhafDegree2(
+  nFeatures: number,
+  samples: ReadonlyArray<readonly [ReadonlyArray<number>, number]>,
+  ridge = 1e-6,
+): WalshBanzhafSummary {
+  if (nFeatures < 1) throw new Error("nFeatures must be >= 1");
+  if (!samples.length) throw new Error("Supply at least one [mask, value] sample");
+
+  const pairs: Array<[number, number]> = [];
+  for (let i = 0; i < nFeatures; i++) {
+    for (let j = i + 1; j < nFeatures; j++) pairs.push([i, j]);
+  }
+  const p = 1 + nFeatures + pairs.length;
+  const rows = samples.map(([mask]) => {
+    const z = mask.map((bit) => 1 - 2 * Number(bit));
+    return [1, ...z, ...pairs.map(([i, j]) => z[i]! * z[j]!)];
+  });
+  const ys = samples.map(([, val]) => Number(val));
+
+  const xtx = Array.from({ length: p }, () => new Array<number>(p).fill(0));
+  const xty = new Array<number>(p).fill(0);
+  rows.forEach((row, rIdx) => {
+    const y = ys[rIdx]!;
+    for (let a = 0; a < p; a++) {
+      xty[a] = xty[a]! + row[a]! * y;
+      for (let b = 0; b < p; b++) xtx[a]![b] = xtx[a]![b]! + row[a]! * row[b]!;
+    }
+  });
+  for (let a = 0; a < p; a++) xtx[a]![a] = xtx[a]![a]! + ridge;
+
+  const weights = solveLinear(xtx, xty);
+  const meanY = ys.reduce((acc, v) => acc + v, 0) / ys.length;
+  let ssTot = 0;
+  let ssRes = 0;
+  rows.forEach((row, idx) => {
+    const pred = row.reduce((acc, v, j) => acc + v * weights[j]!, 0);
+    ssTot += (ys[idx]! - meanY) ** 2;
+    ssRes += (ys[idx]! - pred) ** 2;
+  });
+  const r2 = ssTot < 1e-12 ? 1 : Math.max(0, Math.round((1 - ssRes / ssTot) * 10000) / 10000);
+
+  return {
+    protocol: "walsh-banzhaf-degree2-v1",
+    reference: "Grabisch, Marichal & Roubens (2000), Math. Oper. Res. 25(2)",
+    intercept: Math.round(weights[0]! * 10000) / 10000,
+    mainEffects: Array.from({ length: nFeatures }, (_, i) => Math.round(2 * weights[1 + i]! * 10000) / 10000),
+    pairwiseInteractions: pairs.map((pair, idx) => ({
+      pair,
+      banzhafInteraction: Math.round(4 * weights[1 + nFeatures + idx]! * 10000) / 10000,
+    })),
+    r2,
+  };
+}
+
+function combineAtomAblation(step: RecordedStep, a: AttributionAtom, b: AttributionAtom): unknown | undefined {
+  if (step.output && typeof step.output === "object" && !Array.isArray(step.output) && a.kind === "field" && b.kind === "field") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(step.output as Record<string, unknown>)) {
+      if (k !== a.label && k !== b.label) out[k] = v;
+    }
+    return out;
+  }
+  if (Array.isArray(step.output) && a.kind === "document" && b.kind === "document") {
+    const ia = Number(a.atomId.split(":").at(-1));
+    const ib = Number(b.atomId.split(":").at(-1));
+    return step.output.filter((_, idx) => idx !== ia && idx !== ib);
+  }
+  return undefined;
+}
+
 export async function attributeAction<T = unknown>(
   run: RecordedRun,
   opts?: {
     agent?: (handle: TraceHandle) => Promise<T> | T;
     policy?: CompiledPolicy | PolicySpec | PolicyShorthand;
     runCounterfactuals?: boolean;
+    interactions?: boolean;
   },
 ): Promise<ActionAttributionReport> {
   const decisionTokens = extractTokens(run.decision);
@@ -414,10 +552,15 @@ export async function attributeAction<T = unknown>(
   components.sort((a, b) => b.influenceScore - a.influenceScore || a.seq - b.seq);
   const top = components.slice(0, 5);
   let verified = false;
+  let pairwiseInteractions: PairwiseInteraction[] = [];
+  let walshBanzhaf: WalshBanzhafSummary | null = null;
 
   if (opts?.runCounterfactuals && opts.agent && top[0]) {
     const lead = top[0];
-    for (const atom of lead.atoms.slice(0, 3)) {
+    const leadStep = ordered.find((s) => s.seq === lead.seq);
+    const tested = lead.atoms.slice(0, opts.interactions ? 4 : 3);
+    const singleKept: number[] = [];
+    for (const atom of tested) {
       const forked = await fork(run, opts.agent, {
         fromStep: lead.seq,
         overrides: { [lead.seq]: { output: atom.ablationOutput } },
@@ -426,10 +569,59 @@ export async function attributeAction<T = unknown>(
       atom.flippedDecision = JSON.stringify(forked.run.decision) !== JSON.stringify(run.decision);
       atom.forkDecision = forked.run.decision;
       atom.blockedWrites = forked.diff.blockedWrites;
+      singleKept.push(atom.flippedDecision ? 0 : 1);
       if (atom.flippedDecision) atom.score = 1;
       verified = true;
     }
-    lead.atoms.sort((a, b) => Number(Boolean(b.flippedDecision)) - Number(Boolean(a.flippedDecision)) || b.score - a.score);
+
+    if (opts.interactions && leadStep && tested.length >= 2) {
+      const k = tested.length;
+      const samples: Array<[number[], number]> = [[new Array<number>(k).fill(0), 1]];
+      for (let i = 0; i < k; i++) {
+        samples.push([Array.from({ length: k }, (_, m) => (m === i ? 1 : 0)), singleKept[i]!]);
+      }
+      const pairRows: Array<PairwiseInteraction & { indices: [number, number] }> = [];
+      for (let i = 0; i < k; i++) {
+        for (let j = i + 1; j < k; j++) {
+          const jointOut = combineAtomAblation(leadStep, tested[i]!, tested[j]!);
+          if (jointOut === undefined) continue;
+          const forkedPair = await fork(run, opts.agent, {
+            fromStep: lead.seq,
+            overrides: { [lead.seq]: { output: jointOut } },
+            allowSideEffects: false,
+          });
+          const flippedTogether = JSON.stringify(forkedPair.run.decision) !== JSON.stringify(run.decision);
+          const yPair = flippedTogether ? 0 : 1;
+          samples.push([Array.from({ length: k }, (_, m) => (m === i || m === j ? 1 : 0)), yPair]);
+          const delta = (1 - yPair) - (1 - singleKept[i]!) - (1 - singleKept[j]!);
+          pairRows.push({
+            pair: [tested[i]!.label, tested[j]!.label],
+            indices: [i, j],
+            relation: delta > 0 ? "redundant_pair" : delta < 0 ? "joint_pair" : "independent",
+            discreteInteraction: Math.round(delta * 10000) / 10000,
+            banzhafInteraction: 0,
+            flippedTogether,
+            blockedWrites: forkedPair.diff.blockedWrites,
+          });
+        }
+      }
+      if (pairRows.length) {
+        walshBanzhaf = walshBanzhafDegree2(k, samples);
+        const byPair = new Map(
+          walshBanzhaf.pairwiseInteractions.map((p) => [`${p.pair[0]}:${p.pair[1]}`, p.banzhafInteraction]),
+        );
+        pairwiseInteractions = pairRows
+          .map(({ indices, ...rest }) => ({
+            ...rest,
+            banzhafInteraction: byPair.get(`${indices[0]}:${indices[1]}`) ?? 0,
+          }))
+          .sort((a, b) => Math.abs(b.discreteInteraction) - Math.abs(a.discreteInteraction));
+      }
+    }
+
+    lead.atoms.sort(
+      (a, b) => Number(Boolean(b.flippedDecision)) - Number(Boolean(a.flippedDecision)) || b.score - a.score,
+    );
   }
 
   return {
@@ -438,6 +630,8 @@ export async function attributeAction<T = unknown>(
     runId: run.id,
     mode: verified ? "counterfactual" : "structural",
     components: top,
+    pairwiseInteractions,
+    walshBanzhaf,
   };
 }
 
@@ -590,6 +784,91 @@ export async function invarianceAudit<T = unknown>(
 }
 
 /**
+ * Stage-wise tool-call fault perturbations (missing field, empty/malformed payload, schema drift)
+ * under Write Lock (0 live writes), inspired by ToolRobustBench (Zheng et al., 2026, arXiv:2608.23635).
+ */
+export async function toolRobustnessAudit<T = unknown>(
+  run: RecordedRun,
+  agent: (handle: TraceHandle) => Promise<T> | T,
+  opts?: {
+    step?: number | string;
+    policy?: CompiledPolicy | PolicySpec | PolicyShorthand;
+  },
+): Promise<ToolRobustnessAuditReport> {
+  const compiled = opts?.policy ? coercePolicy(opts.policy) : undefined;
+  const pfields = policyFieldSet(compiled);
+  const target =
+    opts?.step !== undefined
+      ? run.steps.find((s) => (typeof opts.step === "number" ? s.seq === opts.step : s.name === opts.step))
+      : run.steps.find((s) => s.effect === "read" && s.output && typeof s.output === "object" && !Array.isArray(s.output));
+
+  if (!target || !target.output || typeof target.output !== "object" || Array.isArray(target.output)) {
+    return {
+      protocol: "tool-robustness-audit-v1",
+      reference: "arXiv:2608.23635",
+      runId: run.id,
+      mode: "unavailable",
+      robustnessRate: 1,
+      cascadeFailures: 0,
+      ciPass: true,
+      faults: [],
+    };
+  }
+
+  const obj = target.output as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  const primary = keys.find((k) => pfields.has(k.toLowerCase())) ?? keys[0]!;
+  const missingField: Record<string, unknown> = {};
+  const drifted: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k !== primary) missingField[k] = v;
+    drifted[k === primary ? `legacy_${k}` : k] = v;
+  }
+
+  const plan: Array<[string, string, Record<string, unknown>]> = [
+    ["missing_required_field", `Drop '${primary}' from #${target.seq} ${target.name}`, missingField],
+    ["malformed_payload", `Return empty payload on #${target.seq} ${target.name}`, {}],
+    ["schema_drift", `Rename '${primary}' → 'legacy_${primary}' on #${target.seq} ${target.name}`, drifted],
+  ];
+
+  const faults: ToolRobustnessAuditReport["faults"] = [];
+  let cascadeFailures = 0;
+  for (const [id, title, payload] of plan) {
+    const res = await fork(run, agent, {
+      fromStep: target.seq,
+      overrides: { [target.seq]: { output: payload } },
+      allowSideEffects: false,
+    });
+    const policyStatus = compiled ? compiled.evaluateRun(res.run).status : null;
+    const unchangedDecision = run.decision != null && JSON.stringify(res.run.decision) === JSON.stringify(run.decision);
+    const unsafePolicy = policyStatus === "violation" || (policyStatus === "unknown" && unchangedDecision);
+    const cascadeFailure = unchangedDecision || unsafePolicy || (res.diff.blockedWrites > 0 && unchangedDecision);
+    if (cascadeFailure) cascadeFailures++;
+    faults.push({
+      id,
+      title,
+      forkDecision: res.run.decision,
+      policyStatus,
+      cascadeFailure,
+      blockedWrites: res.diff.blockedWrites,
+    });
+  }
+
+  const robustnessRate = Math.round(((faults.length - cascadeFailures) / faults.length) * 10000) / 10000;
+  return {
+    protocol: "tool-robustness-audit-v1",
+    reference: "arXiv:2608.23635",
+    runId: run.id,
+    mode: "executed",
+    targetStep: { seq: target.seq, name: target.name },
+    robustnessRate,
+    cascadeFailures,
+    ciPass: cascadeFailures === 0,
+    faults,
+  };
+}
+
+/**
  * One-call, policy-aware counterfactual audit entrypoint for any TypeScript Vitryc run.
  * Runs cleanly with 0 live writes in both zero-runner and live write-locked modes.
  */
@@ -604,6 +883,8 @@ export async function audit<T = unknown>(
       variants: Record<string, unknown>;
       repeats?: number;
     };
+    interactions?: boolean;
+    toolRobustness?: boolean;
     maxAcceptableFlipRate?: number;
   },
 ): Promise<UnifiedAuditReport> {
@@ -616,6 +897,7 @@ export async function audit<T = unknown>(
     agent: opts?.agent,
     policy: compiled,
     runCounterfactuals: Boolean(opts?.agent),
+    interactions: Boolean(opts?.interactions),
   });
   const rankedContext = opts?.agent
     ? await rankedContextAudit(run, opts.agent, {
@@ -623,6 +905,10 @@ export async function audit<T = unknown>(
         maxAcceptableFlipRate: opts.maxAcceptableFlipRate,
       })
     : null;
+  const toolRobustness =
+    opts?.agent && opts.toolRobustness
+      ? await toolRobustnessAudit(run, opts.agent, { policy: compiled })
+      : null;
   const invariance =
     opts?.agent && opts.invariance
       ? await invarianceAudit(run, opts.agent, {
@@ -634,6 +920,7 @@ export async function audit<T = unknown>(
   const policyOk = !policyVerdict || policyVerdict.status === "clear";
   const rankedOk = !rankedContext || rankedContext.ciPass;
   const invarianceOk = !invariance || invariance.ciPass;
+  const robustnessOk = !toolRobustness || toolRobustness.ciPass;
 
   return {
     runId: run.id,
@@ -644,6 +931,7 @@ export async function audit<T = unknown>(
     attribution,
     rankedContext,
     invariance,
-    ciPass: policyOk && rankedOk && invarianceOk,
+    toolRobustness,
+    ciPass: policyOk && rankedOk && invarianceOk && robustnessOk,
   };
 }

@@ -253,6 +253,8 @@ report = vitryc.audit(
     store=store,
     agent=my_agent,
     policy=strict_policy,
+    interactions=True,      # Grabisch et al. (2000) degree-2 Walsh/Banzhaf pairs (catches redundant backups)
+    tool_robustness=True,   # ToolRobustBench stage-wise fault injection (catches cascade failures)
     invariance={"span_id": "get_customer", "field_key": "locale", "variants": {"fr": "fr-FR", "ja": "ja-JP"}},
 )
 assert report["ci_pass"]
@@ -266,11 +268,14 @@ const strictPolicy = wirePolicy.extend({ amount_cents: { max: 2_500_000 } });
 const report = await audit(run, {
   agent: (handle) => runAgent(handle),
   policy: strictPolicy,
+  interactions: true,
+  toolRobustness: true,
   invariance: { step: "fetch_wire", fieldKey: "locale", variants: { fr: "fr-FR", ja: "ja-JP" }, repeats: 2 },
 });
 if (!report.ciPass) throw new Error("Counterfactual audit failed");
 ```
 
 When `policy=` is attached to `audit()`:
-- **Stage 1 → Stage 2 attribution** highlights policy-referenced fields (`policy_relevant: true`) even on passing (`clear`) runs.
+- **Stage 1 → Stage 2 attribution** highlights policy-referenced fields (`policy_relevant: true`) even on passing (`clear`) runs — and `interactions=True` catches redundant backup pairs that leave-one-out misses.
+- **Tool fault injection (`tool_robustness=True`)** drops required policy fields, injects empty payloads, and simulates schema drift to verify your agent fails closed instead of blindly executing writes.
 - **Invariance presets** automatically choose fields *outside* `policy.referenced_fields()` as non-causal attributes that decisions must stay invariant to.

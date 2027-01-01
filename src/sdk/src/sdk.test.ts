@@ -18,8 +18,10 @@ import {
   policies,
   policy,
   resetConfig,
+  toolRobustnessAudit,
   trace,
   vitrycMiddleware,
+  walshBanzhafDegree2,
   wrap,
 } from "./index.ts";
 
@@ -666,4 +668,68 @@ test("unified audit(), policy.extend(), phase-aligned compareRuns(), attribution
   const cmp = compareRuns(run, withExtraStep);
   assert.equal(cmp.alignmentCounts.inserted, 1);
   assert.equal(cmp.alignmentCounts.shifted, 2);
+});
+
+test("degree-2 Walsh/Banzhaf detects redundant backup pairs and toolRobustnessAudit catches cascade failures", async () => {
+  let writes = 0;
+  const loadApprovals = defineTool({
+    name: "load_approvals",
+    kind: "retrieval",
+    effect: "read",
+    execute: () => ({ primary_ok: "yes", backup_ok: "yes", memo: "ok" }),
+  });
+  const dispatch = defineTool({
+    name: "dispatch",
+    kind: "tool",
+    effect: "write",
+    execute: (d: string) => {
+      writes += 1;
+      return d;
+    },
+  });
+
+  const runRedundant = async (handle?: { setDecision: (d: unknown) => void }) => {
+    const data = (await loadApprovals({})) as Record<string, string>;
+    const decision = data.primary_ok === "yes" || data.backup_ok === "yes" ? "approve" : "hold";
+    handle?.setDecision(decision);
+    if (decision === "approve") await dispatch(decision);
+    return decision;
+  };
+
+  const { run } = await trace("ts-redundant", (h) => runRedundant(h));
+  assert.equal(writes, 1);
+
+  const report = await audit(run, {
+    agent: (h) => runRedundant(h),
+    interactions: true,
+    toolRobustness: true,
+  });
+  assert.equal(writes, 1); // 0 live writes!
+  const redundant = report.attribution.pairwiseInteractions.filter((p) => p.relation === "redundant_pair");
+  assert.equal(redundant.length, 1);
+  assert.deepEqual([...redundant[0]!.pair].sort(), ["backup_ok", "primary_ok"]);
+  assert.ok(report.attribution.walshBanzhaf && report.attribution.walshBanzhaf.r2 >= 0.99);
+
+  // Verify pure Walsh/Banzhaf linear fit
+  const wb = walshBanzhafDegree2(2, [
+    [[0, 0], 2 + 1.5 - 0.5 + 0.75],
+    [[1, 0], 2 - 1.5 - 0.5 - 0.75],
+    [[0, 1], 2 + 1.5 + 0.5 - 0.75],
+    [[1, 1], 2 - 1.5 + 0.5 + 0.75],
+  ]);
+  assert.equal(wb.mainEffects[0], 3);
+  assert.equal(wb.mainEffects[1], -1);
+  assert.equal(wb.pairwiseInteractions[0]!.banzhafInteraction, 3);
+
+  // Brittle agent fails tool robustness (3/3 cascade failures, 0 live writes)
+  const brittle = async (handle?: { setDecision: (d: unknown) => void }) => {
+    await loadApprovals({});
+    handle?.setDecision("approve");
+    await dispatch("approve");
+    return "approve";
+  };
+  const badRes = await toolRobustnessAudit(run, (h) => brittle(h));
+  assert.equal(badRes.cascadeFailures, 3);
+  assert.equal(badRes.ciPass, false);
+  assert.equal(writes, 1);
 });

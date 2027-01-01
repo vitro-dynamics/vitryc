@@ -21,7 +21,7 @@ from vitryc.execution_store import is_postgres_dsn, test_postgres_connection
 from vitryc.fork_guard import ForkUnavailable
 from vitryc.sdk._audit_common import resolve_runner
 from vitryc.sdk.attribution import attribute_action
-from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit
+from vitryc.sdk.evidence_audit import build_audit_report, ranked_context_audit, tool_robustness_audit
 from vitryc.sdk.suggest import auto_localize, suggest_fixes
 
 
@@ -373,8 +373,27 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any]:
                 store=store,
                 agent_fn=runner,
                 run_counterfactuals=True,
+                interactions=bool(req.get("interactions", False)),
             )
             return {"ok": True, "result": json.dumps(attr)}
+
+        if op == "run_tool_robustness_audit":
+            _ensure_builtin_runners()
+            run_id = req.get("runId")
+            if not isinstance(run_id, str) or not run_id:
+                return {"ok": False, "code": "BAD_INPUT", "error": "Missing runId"}
+            found = store.get_run(run_id)
+            if found is None:
+                return {"ok": False, "code": "NOT_FOUND", "error": f"Unknown run: {run_id}"}
+            span_id = req.get("spanId")
+            _, runner = resolve_runner(found, RUNNERS)
+            report = tool_robustness_audit(
+                store,
+                run_id,
+                span_id=str(span_id) if isinstance(span_id, str) and span_id else None,
+                agent_fn=runner,
+            )
+            return {"ok": True, "result": json.dumps(report)}
 
         if op == "run_context_audit":
             _ensure_builtin_runners()

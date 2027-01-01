@@ -71,14 +71,19 @@ query Audit($id: ID!) {
   auditRun(runId: $id)
 }
 
-# Live write-locked Stage 2 field/doc/sentence ablation (0 live writes)
-mutation Attribute($id: ID!) {
-  attributeRun(runId: $id)
+# Live write-locked Stage 2 attribution + optional degree-2 Walsh/Banzhaf pairs (0 live writes)
+mutation Attribute($id: ID!, $interactions: Boolean) {
+  attributeRun(runId: $id, interactions: $interactions)
 }
 
 # Live write-locked ranked-context susceptibility audit (order control, top-1 demote, mirrored swap)
 mutation ContextAudit($id: ID!, $spanId: ID) {
   runContextAudit(runId: $id, spanId: $spanId)
+}
+
+# Live write-locked ToolRobustBench stage-wise fault audit (missing field, empty payload, schema drift)
+mutation ToolFaultAudit($id: ID!, $spanId: ID) {
+  runToolRobustnessAudit(runId: $id, spanId: $spanId)
 }
 ```
 
