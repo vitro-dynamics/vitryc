@@ -566,6 +566,57 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
         )
         self.assertEqual(live_writes, 1)
 
+    def test_five_verb_core_llm_guard_compare_and_submodules(self) -> None:
+        import vitryc
+        from vitryc.bitemporal import Observer
+        from vitryc.errors import PolicyViolationError, SideEffectBlocked as SubSideEffectBlocked
+        from vitryc.providers import MODEL_CATALOG, instrument
+        from vitryc.research import walsh_banzhaf_degree2 as sub_wb
+        from vitryc.rules import policy as sub_policy
+        from vitryc.storage import ExecutionStore as SubStore, configure
+
+        self.assertEqual(vitryc.__all__, ["guard", "record", "replay", "check", "compare"])
+        self.assertEqual(dir(vitryc), sorted(["guard", "record", "replay", "check", "compare"]))
+        self.assertTrue(callable(sub_policy))
+        self.assertTrue(callable(instrument))
+        self.assertIn("openai", MODEL_CATALOG)
+        self.assertTrue(callable(sub_wb))
+        self.assertIs(SubSideEffectBlocked, SideEffectBlocked)
+        self.assertIsNotNone(PolicyViolationError)
+        self.assertIs(SubStore, ExecutionStore)
+        self.assertTrue(callable(configure))
+        self.assertIsNotNone(Observer)
+
+        # guard() auto-detects and instruments an OpenAI-shaped LLM client
+        class _FakeCompletions:
+            def create(self, **kwargs):
+                return {"choices": [{"message": {"content": "approve"}}], "model": kwargs.get("model", "gpt-5.4")}
+
+        class _FakeChat:
+            completions = _FakeCompletions()
+
+        class _FakeOpenAI:
+            chat = _FakeChat()
+
+        client = vitryc.guard(_FakeOpenAI())
+        with vitryc.record("llm-guard-check") as run:
+            resp = client.chat.completions.create(model="gpt-5.4", messages=[{"role": "user", "content": "hi"}])
+            run.result = resp["choices"][0]["message"]["content"]
+
+        self.assertEqual(run.result, "approve")
+        self.assertEqual(len(run.run.spans), 1)
+        self.assertEqual(run.run.spans[0].kind, "model")
+
+        # compare() diffs original vs replayed run
+        what_if = vitryc.replay(
+            run,
+            lambda: client.chat.completions.create(model="gpt-5.4", messages=[{"role": "user", "content": "hi"}])["choices"][0]["message"]["content"],
+            from_step="openai.chat.completions",
+            change={"openai.chat.completions": {"choices": [{"message": {"content": "hold"}}]}},
+        )
+        diff = vitryc.compare(run, what_if)
+        self.assertTrue(diff["decision_changed"])
+
 
 if __name__ == "__main__":
     unittest.main()

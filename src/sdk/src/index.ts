@@ -1,12 +1,17 @@
 /**
  * @vitryc/sdk — Zero-dependency TypeScript SDK for AI Agent DevTools & Verification.
  *
- * Core primitives:
- *   1. `instrument({ provider, model, client })` — provider-narrowed model autocomplete
- *      across Claude, OpenAI, Gemini, HuggingFace, and Qwen.
- *   2. `vitrycMiddleware(...)` — drop-in Vercel AI SDK `wrapLanguageModel` middleware.
- *   3. `defineTool({ name, effect: "read" | "write", execute })` — fail-closed write guard.
- *   4. `trace(name, fn)` & `fork(run, fn, { fromStep, overrides, allowSideEffects: false })`.
+ * Core 5-verb front door:
+ *   - `guard(target, opts)` — guard tools, agents, or LLM clients (auto-detects providers)
+ *   - `record(name, fn)`    — record reads, model calls, and write attempts
+ *   - `replay(run, fn, o)`  — fork from any step at 0 live writes
+ *   - `check(run, fn, o)`   — verify rules + explain why it acted + catch hidden pairs & faults
+ *   - `compare(a, b)`       — diff two runs side by side across phases
+ *
+ * Clean submodules:
+ *   - `@vitryc/sdk/rules`     — typed `policy<TFacts>()`, `Rule`, `.extend()`
+ *   - `@vitryc/sdk/providers` — `instrument()`, `vitrycMiddleware()`, `MODEL_CATALOG`
+ *   - `@vitryc/sdk/research`  — `walshBanzhafDegree2`, `toolRobustnessAudit`, `attributeAction`
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
@@ -78,6 +83,7 @@ export {
 
 export {
   check,
+  compare,
   guard,
   record,
   replay,

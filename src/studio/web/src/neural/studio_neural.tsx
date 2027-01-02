@@ -292,10 +292,10 @@ export function NeuralLabView() {
         <PageHeader
           eyebrow="Interpretability"
           title="Neural Lab"
-          description="Connect an open-weight Hugging Face or vLLM model to unlock causal tracing heatmaps and steering."
+          description="Connect an open-weight Hugging Face or vLLM model to enable causal tracing heatmaps and steering."
         />
         <Empty
-          title="Connect an open-weight model to unlock Neural Lab"
+          title="Connect an open-weight model to enable Neural Lab"
           icon="neural"
           action={
             <Button

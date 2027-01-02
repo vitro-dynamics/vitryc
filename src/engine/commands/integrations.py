@@ -31,10 +31,11 @@ def register(add):
         help="Optional PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) / local traces DB for run inspection & audits",
     )
     audit = add(
-        "audit",
-        help="Run a zero-write counterfactual audit report on a recorded execution (via --studio-url or --db)",
+        "check",
+        aliases=["audit"],
+        help="Run a zero-write counterfactual check/audit report on a recorded execution (via --studio-url or --db)",
     )
-    audit.add_argument("run_id", help="Recorded execution run ID to audit")
+    audit.add_argument("run_id", help="Recorded execution run ID to check")
     audit.add_argument(
         "--studio-url",
         type=str,
@@ -48,6 +49,30 @@ def register(add):
         help="Studio project slug for GraphQL mode (default: VITRYC_PROJECT or 'default')",
     )
     audit.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="PostgreSQL 17 DSN (or VITRYC_STUDIO_DSN env) or local traces SQLite DB",
+    )
+    compare = add(
+        "diff",
+        help="Compare two recorded or forked executions side by side across phases (via --studio-url or --db)",
+    )
+    compare.add_argument("original_run_id", help="Original recorded run ID")
+    compare.add_argument("experiment_run_id", help="Forked or candidate run ID")
+    compare.add_argument(
+        "--studio-url",
+        type=str,
+        default=None,
+        help="Vitryc Studio URL (or VITRYC_STUDIO_URL + VITRYC_API_KEY)",
+    )
+    compare.add_argument(
+        "--project",
+        type=str,
+        default=None,
+        help="Studio project slug for GraphQL mode (default: VITRYC_PROJECT or 'default')",
+    )
+    compare.add_argument(
         "--db",
         type=str,
         default=None,
@@ -98,7 +123,7 @@ def run(args, parser):
         from vitryc.integrations.mcp import main
 
         return main(args.config, args.db, studio_url=args.studio_url, project=args.project)
-    if args.action == "audit":
+    if args.action in ("check", "audit"):
         from vitryc.integrations.mcp import (
             _audit_run,
             _gql_audit_run,
@@ -112,9 +137,26 @@ def run(args, parser):
         db_target = _resolve_db_target(args.db)
         if db_target is None:
             raise ValueError(
-                "Specify --studio-url (or VITRYC_STUDIO_URL) or --db (or VITRYC_STUDIO_DSN) to audit a run"
+                "Specify --studio-url (or VITRYC_STUDIO_URL) or --db (or VITRYC_STUDIO_DSN) to check a run"
             )
         return _audit_run(db_target, args.run_id)
+    if args.action == "diff":
+        from vitryc.integrations.mcp import (
+            _diff_runs,
+            _gql_diff_runs,
+            _resolve_db_target,
+            _resolve_studio_target,
+        )
+
+        studio_target = _resolve_studio_target(studio_url=args.studio_url, project=args.project)
+        if studio_target is not None:
+            return _gql_diff_runs(studio_target, args.original_run_id, args.experiment_run_id)
+        db_target = _resolve_db_target(args.db)
+        if db_target is None:
+            raise ValueError(
+                "Specify --studio-url (or VITRYC_STUDIO_URL) or --db (or VITRYC_STUDIO_DSN) to compare runs"
+            )
+        return _diff_runs(db_target, args.original_run_id, args.experiment_run_id)
     settings = load(args.config)
     if args.action == "config":
         return asdict(settings)

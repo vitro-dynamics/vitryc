@@ -265,15 +265,15 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
     {
       num: "03",
       title: "Declarative Policy & Two-Clock Evidence",
-      desc: "Verify decisions against independent facts (clear, violation, unknown) — never LLM self-grading.",
+      desc: "Verify decisions against independent facts (clear, violation, unknown), never LLM self-grading.",
       active: true,
     },
     {
       num: "04",
       title: "Weights, Logits & Layer Activations (Neural Lab)",
       desc: isOpenWeights
-        ? "Open-weight checkpoint detected — run activation patching, steering vectors, and layer sweeps inside Studio Neural Lab."
-        : "Closed frontier APIs hide internal tensors (never faked). Switch to OLMo, Qwen, Llama, or DeepSeek to unlock Neural Lab probes.",
+        ? "Open-weight checkpoint detected. Run activation patching, steering vectors, and layer sweeps inside Studio Neural Lab."
+        : "Closed frontier APIs hide internal tensors (never faked). Switch to OLMo, Qwen, Llama, or DeepSeek to enable Neural Lab probes.",
       active: isOpenWeights,
       isNeural: true,
     },
@@ -292,7 +292,7 @@ export function DepthBridge({ run }: { run: DevRunDetail }) {
           <CardDescription>
             {model ? `${model} · ` : ""}
             {isOpenWeights
-              ? "Layers 01–04 unlocked including live Hugging Face / vLLM activation probes."
+              ? "Layers 01-04 active including live Hugging Face / vLLM activation probes."
               : "Layers 01–03 active now; switch to an open-weight checkpoint for Layer 04 Neural Lab."}
           </CardDescription>
         </div>

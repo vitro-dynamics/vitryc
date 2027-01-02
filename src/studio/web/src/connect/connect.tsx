@@ -522,7 +522,7 @@ jobs:
                   <p className="minor">
                     Neural Lab stays hidden by default for closed-API workflows.
                     Connect a Hugging Face or Allen AI (OLMo) open-weight model
-                    to unlock Neural Lab directly inside Studio.
+                    to enable Neural Lab directly inside Studio.
                   </p>
                 </div>
                 <UiBadge variant={connected ? "clear" : "default"}>

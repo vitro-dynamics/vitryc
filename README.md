@@ -113,56 +113,69 @@ with closing(vitryc.ExecutionStore()) as store:
 
 The agent tried to invoke the write tool and the default guard blocked it. `make demo` also exercises an explicit mock response, and `vitryc.instrument(client, provider="claude", model="claude-sonnet-4-6")` instruments live Python clients with structured `JsonlSink` / `HttpLogSink` streaming. See [`src/sdk/`](src/sdk/) and [docs/integrations.md](docs/integrations.md).
 
-### Plain-English 4-Verb API (Python & TypeScript, 0 Live Writes)
+### Plain-English 5-Verb Core + Submodules (Python & TypeScript, 0 Live Writes)
 
-You do not need factories or math jargon to use Vitryc. Wrap the functions your agent calls with `guard()`, record a run with `record()`, test "what if?" changes with `replay()`, and run hidden-flaw checks with `check()`:
+The root `vitryc` package exports **5 core verbs**: `guard`, `record`, `replay`, `check`, and `compare` (identical across Python, TypeScript, and CLI). `guard()` wraps both tool maps/agents AND native LLM clients (`OpenAI`, `Anthropic`, `Gemini`, `xAI Grok`, `DeepSeek`, `HuggingFace`, `Qwen`).
+
+Specialized extensions live in clean submodules:
+- **Python:** `vitryc.rules`, `vitryc.providers`, `vitryc.research`, `vitryc.sinks`, `vitryc.storage`, `vitryc.errors`, `vitryc.bitemporal`
+- **TypeScript:** `@vitryc/sdk/rules`, `@vitryc/sdk/providers`, `@vitryc/sdk/research`
 
 ```python
 import vitryc
 
-# 1. Wrap the functions your agent calls (plain-dict rules, no factories)
+# 1. One canonical JSON rule format (works identically in Python & TypeScript)
+rules = {
+    "amount_cents": {"max": 50_000},
+    "approved": True,
+    "country": {"not_in": ["KP", "IR", "SY"]},
+}
+
+# Guard tools AND native LLM clients with the same verb
+client = vitryc.guard(openai_client)
 tools = vitryc.guard(
     {"fetch_order": fetch_order, "send_refund": send_refund},
     read=["fetch_*"],
     write=["send_*"],
-    rules={"amount_cents": {"max": 50_000}, "status": "delivered"},
+    rules=rules,
     on_fail="block",  # "block" | "deny" | "alert"
 )
 
 # 2. Record a run (no ExecutionStore setup required)
 with vitryc.record("refund-agent") as run:
-    run.result = my_agent(tools)
+    run.result = my_agent(client, tools)
 
 # 3. Test "what if step X returned something else?" (0 live writes)
 what_if = vitryc.replay(
     run,
-    lambda: my_agent(tools),
+    lambda: my_agent(client, tools),
     from_step="fetch_order",
-    change={"fetch_order": {"amount_cents": 25_000, "status": "canceled"}},
+    change={"fetch_order": {"amount_cents": 25_000, "approved": False, "country": "US"}},
 )
+diff = vitryc.compare(run, what_if)
 
 # 4. Explain why it acted + test for backup shortcuts and broken tools (0 live writes)
 report = vitryc.check(
     run,
-    lambda: my_agent(tools),
-    rules={"amount_cents": {"max": 50_000}, "status": "delivered"},
-    check_pairs=True,  # Maps to degree-2 Walsh/Banzhaf pairwise interactions
-    fault_test=True,   # Maps to ToolRobustBench broken/missing tool tests
+    lambda: my_agent(client, tools),
+    rules=rules,
+    check_pairs=True,  # Degree-2 Walsh/Banzhaf pairwise interactions
+    fault_test=True,   # ToolRobustBench broken/missing tool tests
 )
 print(report["summary"])
 assert report["passed"]
 ```
 
-Identical 4 verbs in TypeScript (`import { guard, record, replay, check } from "@vitryc/sdk"`). Lower-level primitives (`Policy`, `audit()`, `walsh_banzhaf_degree2()`, `tool_robustness_audit()`) stay available whenever you want direct research or custom-pipeline control.
+Identical 5 verbs in TypeScript (`import { guard, record, replay, check, compare } from "@vitryc/sdk"`) and CLI (`vitryc check <run-id>`, `vitryc diff <orig-id> <fork-id>`).
 
 ### Which Surface Should I Use?
 
 | Surface | Use it when... |
 | :--- | :--- |
-| **Python / TypeScript SDK** (`guard`, `record`, `replay`, `check`) | Inside agent code and unit/CI tests to block bad writes in production and verify fixes locally. |
+| **Python / TypeScript SDK** (`guard`, `record`, `replay`, `check`, `compare`) | Inside agent code and unit/CI tests to block bad writes in production and verify fixes locally. |
 | **Studio Web UI** (`studio.vitryc.app` or `make up`) | Debugging traces visually, editing forks without touching code, configuring alerts/Sentry, and team verification sign-off. |
 | **GitHub Actions (`vitryc[bot]`)** | Blocking unsafe agent changes on pull requests before merge. |
-| **CLI** (`vitryc dev`, `vitryc audit`, `vitryc check-actions`) | Running quick local sandboxes, auditing runs from the terminal, or scripting CI pipelines. |
+| **CLI** (`vitryc dev`, `vitryc check`, `vitryc diff`, `vitryc check-actions`) | Running quick local sandboxes, checking or diffing runs from the terminal, or scripting CI pipelines. |
 | **MCP Server (`vitryc mcp`)** | Connecting coding agents (T3 Code, Claude Code, Cursor, Codex) read-only to inspect traces and verify coding-scope policies. |
 | **GraphQL API** (`/api/projects/{project}/graphql`) | Building custom internal dashboards, scripts, or streaming live `projectEvents` over SSE. |
 | **Neural Lab** (inside Studio) | Inspecting internal layers and activations on open-weight models (Hugging Face, OLMo-2, Llama, Qwen, vLLM). |
