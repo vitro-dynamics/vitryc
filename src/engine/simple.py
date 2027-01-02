@@ -1,8 +1,8 @@
-"""Plain-English 4-verb front door for Vitryc: ``guard``, ``record``, ``replay``, ``check``.
+"""Plain-English 5-verb front door for Vitryc: ``guard``, ``record``, ``replay``, ``check``, ``compare``.
 
-Hides factory boilerplate and research jargon behind four everyday verbs while
-delegating 100% of the work to Vitryc's deterministic policy, write-lock, and
-counterfactual audit engines.
+Hides factory boilerplate and research jargon behind five everyday verbs while
+delegating 100% of the work to Vitryc's deterministic policy, write-lock,
+provider instrumentation, and counterfactual audit engines.
 """
 
 from __future__ import annotations
@@ -10,7 +10,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator, Mapping
 
-from vitryc.execution import ExecutionStore, RunRecord, TraceSession, fork_run, trace
+from vitryc.execution import ExecutionStore, RunRecord, TraceSession, compare_runs, fork_run, trace
+from vitryc.integrations.providers import instrument as _instrument
 from vitryc.sdk.evidence_audit import audit as _audit
 from vitryc.wrap import wrap as _wrap
 
@@ -24,6 +25,27 @@ def _default_store() -> ExecutionStore:
     return _DEFAULT_STORE
 
 
+def _is_llm_client(target: Any) -> bool:
+    """Detect native LLM provider clients (OpenAI, Claude, Gemini, xAI, DeepSeek, HF, Qwen)."""
+    if isinstance(target, Mapping) or callable(target):
+        return False
+    messages = getattr(target, "messages", None)
+    if messages is not None and hasattr(messages, "create"):
+        return True
+    models = getattr(target, "models", None)
+    if (models is not None and hasattr(models, "generate_content")) or hasattr(target, "generate_content"):
+        return True
+    if hasattr(target, "chat_completion") or hasattr(target, "text_generation"):
+        return True
+    chat = getattr(target, "chat", None)
+    completions = getattr(chat, "completions", None) if chat is not None else None
+    responses = getattr(target, "responses", None)
+    return bool(
+        (completions is not None and hasattr(completions, "create"))
+        or (responses is not None and hasattr(responses, "create"))
+    )
+
+
 def guard(
     target: Any,
     *,
@@ -33,19 +55,23 @@ def guard(
     on_fail: str | Mapping[str, str] = "block",
     context: Mapping[str, Any] | Callable[[], Mapping[str, Any]] | None = None,
     on_deny: Callable[..., Any] | None = None,
+    provider: Any = None,
+    model: str | None = None,
+    name_prefix: str | None = None,
     **kwargs: Any,
 ) -> Any:
-    """Wrap the tools or agent functions your AI calls so unsafe writes cannot fire.
+    """Guard tool maps, agent functions, or LLM clients with one call.
 
-    Example:
-        tools = vitryc.guard(
-            {"fetch_order": fetch_order, "send_refund": send_refund},
-            read=["fetch_*"],
-            write=["send_*"],
-            rules={"amount_cents": {"max": 50_000}, "status": "delivered"},
-            on_fail="block",  # "block" | "deny" | "alert"
-        )
+    - Pass an LLM client (or ``provider=...``) to instrument model calls automatically:
+        ``client = vitryc.guard(OpenAI())``
+        ``client = vitryc.guard(client, provider="claude", model="claude-sonnet-4-6")``
+    - Pass a dict of tools, function, or framework agent to enforce deterministic rules:
+        ``tools = vitryc.guard({"fetch_order": fetch_order, "send_refund": send_refund},``
+        ``    read=["fetch_*"], write=["send_*"], rules={"amount_cents": {"max": 50_000}})``
     """
+    has_tool_opts = any(opt is not None for opt in (write, read, rules, context, on_deny))
+    if provider is not None or (not has_tool_opts and _is_llm_client(target)):
+        return _instrument(target, provider=provider, model=model, name_prefix=name_prefix)
     return _wrap(
         target,
         read=read,
@@ -270,4 +296,18 @@ def check(
         "passed": summary["passed"],
         "summary": summary,
         "details": report,
+    }
+
+
+def compare(
+    original: RecordedSession | RunRecord,
+    experiment: RecordedSession | RunRecord,
+) -> dict[str, Any]:
+    """Compare two recorded or replayed runs side by side across phases (Retrieve, Reason, Act, Verify)."""
+    left = original.run if isinstance(original, RecordedSession) else original
+    right = experiment.run if isinstance(experiment, RecordedSession) else experiment
+    report = compare_runs(left, right)
+    return {
+        **report,
+        "decision_changed": left.decision != right.decision,
     }

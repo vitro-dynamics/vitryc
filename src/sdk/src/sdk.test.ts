@@ -857,3 +857,48 @@ test("cross-language rules grammar (booleans, operator tuples, gt, not_in) match
   void _dropped;
   assert.equal(pol.evaluate(missingCountry).status, "unknown");
 });
+
+test("five-verb core: guard() auto-detects LLM clients, compare() diffs runs, and submodules export cleanly", async () => {
+  const { compare } = await import("./index.ts");
+  const rulesSub = await import("./rules.ts");
+  const providersSub = await import("./providers_entry.ts");
+  const researchSub = await import("./research.ts");
+
+  assert.equal(typeof rulesSub.policy, "function");
+  assert.equal(typeof providersSub.instrument, "function");
+  assert.ok(providersSub.MODEL_CATALOG.openai.includes("gpt-5.4"));
+  assert.equal(typeof researchSub.walshBanzhafDegree2, "function");
+
+  const fakeOpenAi = {
+    chat: {
+      completions: {
+        async create(req: { model?: string; messages: Array<{ role: string; content: string }> }) {
+          return { choices: [{ message: { content: `ok:${req.model ?? "gpt-5.4"}` } }] };
+        },
+      },
+    },
+  };
+
+  const client = guard(fakeOpenAi);
+  const runAgent = async () => {
+    const res = await client.chat.completions.create({
+      model: "gpt-5.4",
+      messages: [{ role: "user", content: "status?" }],
+    });
+    return res.choices[0]?.message.content;
+  };
+
+  const { run } = await record("ts-llm-guard", runAgent);
+  assert.equal(run.decision, "ok:gpt-5.4");
+  assert.equal(run.steps.length, 1);
+  assert.equal(run.steps[0]?.kind, "model");
+
+  const whatIf = await replay(run, runAgent, {
+    fromStep: "openai.chat.completions",
+    change: {
+      "openai.chat.completions": { choices: [{ message: { content: "hold" } }] },
+    },
+  });
+  const diff = compare(run, whatIf.run);
+  assert.equal(diff.decisionChanged, true);
+});

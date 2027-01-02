@@ -1,16 +1,19 @@
 /**
- * Plain-English 4-verb front door for `@vitryc/sdk`:
- *   `guard()`, `record()`, `replay()`, `check()`.
+ * Plain-English 5-verb front door for `@vitryc/sdk`:
+ *   `guard()`, `record()`, `replay()`, `check()`, `compare()`.
  *
  * Maps everyday developer concepts directly onto Vitryc's deterministic policy
- * kernel, write-locked fork engine, and research-backed audit suite.
+ * kernel, write-locked fork engine, provider instrumentation, and audit suite.
  */
 import {
   audit,
+  compareRuns,
+  type RunComparisonReport,
   type UnifiedAuditReport,
 } from "./audit.ts";
 import {
   fork,
+  instrument,
   trace,
   wrap,
   type EnforceMode,
@@ -21,6 +24,7 @@ import {
   type TraceHandle,
   type WrapOptions,
 } from "./index.ts";
+import type { InstrumentConfig, ProviderId } from "./providers.ts";
 import type { CompiledPolicy, PolicyShorthand, PolicySpec } from "./rules.ts";
 
 export interface GuardOptions extends Omit<WrapOptions, "policy" | "enforce"> {
@@ -28,11 +32,76 @@ export interface GuardOptions extends Omit<WrapOptions, "policy" | "enforce"> {
   rules?: PolicyLike | PolicyShorthand | Record<string, PolicyLike>;
   /** What to do when a rule fails or a required fact is missing: `"block"` | `"deny"` | `"alert"`. */
   onFail?: EnforceMode | Record<string, EnforceMode>;
+  /** Optional LLM provider when passing a native OpenAI/Anthropic/Gemini/xAI/DeepSeek/HF/Qwen client. */
+  provider?: ProviderId;
+  /** Optional default model name when guarding an LLM client. */
+  model?: string;
+  /** Optional span prefix when guarding an LLM client. */
+  namePrefix?: string;
 }
 
-/** Wrap the tools or functions your agent calls so unsafe writes cannot fire. */
+function detectLlmProvider(target: unknown): ProviderId | null {
+  if (!target || typeof target !== "object" || typeof target === "function") return null;
+  const obj = target as Record<string, unknown>;
+  const messages = obj.messages as Record<string, unknown> | undefined;
+  if (messages && typeof messages.create === "function") return "claude";
+  const models = obj.models as Record<string, unknown> | undefined;
+  if (
+    (models && typeof models.generateContent === "function") ||
+    typeof obj.generateContent === "function"
+  ) {
+    return "gemini";
+  }
+  if (typeof obj.chatCompletion === "function" || typeof obj.textGeneration === "function") {
+    return "huggingface";
+  }
+  const chat = obj.chat as Record<string, unknown> | undefined;
+  const completions = chat?.completions as Record<string, unknown> | undefined;
+  const responses = obj.responses as Record<string, unknown> | undefined;
+  if (
+    (completions && typeof completions.create === "function") ||
+    (responses && typeof responses.create === "function")
+  ) {
+    const baseUrl = String(obj.baseURL ?? obj.baseUrl ?? obj.base_url ?? "").toLowerCase();
+    if (baseUrl.includes("x.ai")) return "xai";
+    if (baseUrl.includes("deepseek")) return "deepseek";
+    if (baseUrl.includes("dashscope") || baseUrl.includes("qwen")) return "qwen";
+    if (baseUrl.includes("huggingface") || baseUrl.includes("hf.co")) return "huggingface";
+    return "openai";
+  }
+  return null;
+}
+
+/**
+ * Guard tool maps, agent functions, or native LLM clients with one call.
+ *
+ * - Pass an LLM client (auto-detected or with `{ provider, model }`) to instrument model calls.
+ * - Pass a tool map or function with `{ read, write, rules, onFail }` to block unsafe writes.
+ */
 export function guard<T>(target: T, opts: GuardOptions = {}): T {
-  const { rules, onFail, ...rest } = opts;
+  const { rules, onFail, provider, model, namePrefix, ...rest } = opts;
+  const hasToolOpts =
+    rules !== undefined ||
+    onFail !== undefined ||
+    rest.read !== undefined ||
+    rest.write !== undefined ||
+    rest.external !== undefined ||
+    rest.effect !== undefined ||
+    rest.effects !== undefined ||
+    rest.facts !== undefined ||
+    rest.context !== undefined ||
+    rest.onDeny !== undefined;
+
+  const detectedProvider = provider ?? (!hasToolOpts ? detectLlmProvider(target) : null);
+  if (detectedProvider) {
+    return instrument({
+      provider: detectedProvider,
+      model,
+      client: target as object,
+      namePrefix,
+    } as InstrumentConfig<object>) as T;
+  }
+
   return wrap(target, {
     ...rest,
     policy: rules,
@@ -203,4 +272,9 @@ export async function check<T>(
     summary,
     details,
   };
+}
+
+/** Compare two recorded or replayed runs side by side across phases (Retrieve, Reason, Act, Verify). */
+export function compare(original: RecordedRun, experiment: RecordedRun): RunComparisonReport {
+  return compareRuns(original, experiment);
 }
