@@ -35,7 +35,7 @@ from vitryc.journal import operations
 from vitryc.journal.archive import VersionConflict
 from vitryc.observation.claims import verify_field
 from vitryc.observation.compare import compare_traces
-from vitryc.observation.runtime import Observer, replay, verify_neural
+from vitryc.observation.runtime import Observer, verify_neural
 from vitryc.rules.builder import Contract, Intervention, Policy, Rule, policies, policy, policy_for
 from vitryc.rules.orders import evaluate_order
 from vitryc.sdk.attribution import attribute_action, decompose_span_atoms, walsh_banzhaf_degree2

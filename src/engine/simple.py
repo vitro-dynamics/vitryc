@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from typing import Any, Callable, Iterator, Mapping
 
 from vitryc.execution import ExecutionStore, RunRecord, TraceSession, fork_run, trace
+from vitryc.observation.runtime import replay as _replay_trace
 from vitryc.sdk.evidence_audit import audit as _audit
 from vitryc.wrap import wrap as _wrap
 
@@ -126,21 +127,27 @@ def _normalize_changes(change: Mapping[str, Any] | None) -> dict[str, dict[str, 
 
 
 def replay(
-    run: RecordedSession | RunRecord | str,
-    agent: Callable[[], Any],
+    run: Any,
+    agent: Callable[[], Any] | None = None,
     *,
-    from_step: str | int,
+    from_step: str | int | None = None,
     change: Mapping[str, Any] | None = None,
     store: ExecutionStore | None = None,
     allow_writes: bool = False,
     unsafe_in_process: bool = True,
     on_event: Any = None,
-) -> RunRecord:
+    checkpoint: str | None = None,
+    step: int | None = None,
+) -> Any:
     """Re-run an agent from ``from_step`` with a modified input/output/model at 0 live writes.
 
-    Steps before ``from_step`` replay from the recording in 0 ms. Write tools stay
-    locked by default (``allow_writes=False``).
+    Also accepts a single ``Observer`` commitment trace dict (``vitryc.replay(trace, checkpoint=..., step=...)``)
+    for offline commitment verification.
     """
+    if agent is None and from_step is None and not isinstance(run, (RecordedSession, RunRecord)):
+        return _replay_trace(run, checkpoint=checkpoint, step=step)
+    if agent is None or from_step is None:
+        raise ValueError("Counterfactual replay requires both `agent` and `from_step`")
     resolved_run, active_store = _resolve_run_and_store(run, store)
     run_id = resolved_run.id if isinstance(resolved_run, RunRecord) else str(resolved_run)
     return fork_run(
