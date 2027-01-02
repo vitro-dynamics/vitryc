@@ -75,6 +75,18 @@ export {
   type WalshBanzhafSummary,
 } from "./audit.ts";
 
+export {
+  check,
+  guard,
+  record,
+  replay,
+  type CheckOptions,
+  type GuardOptions,
+  type PlainCheckResult,
+  type PlainCheckSummary,
+  type ReplayOptions,
+} from "./simple.ts";
+
 export type StepKind = "model" | "tool" | "retrieval" | "agent";
 export type SideEffect = "read" | "write" | "external";
 export type StepStatus = "ok" | "replayed" | "blocked" | "error";

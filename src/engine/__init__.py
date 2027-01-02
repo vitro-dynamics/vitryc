@@ -60,6 +60,7 @@ from vitryc.sinks import (
     SentryLogSink,
     import_trace_to_store,
 )
+from vitryc.simple import RecordedSession, check, guard, record, replay
 from vitryc.streams import DurableStreamClient
 from vitryc.tuning import check_trials, diagnose_trials, training_examples, trial_pin
 from vitryc.wrap import PolicyViolationError, configure, reset_config, wrap
@@ -100,6 +101,11 @@ __all__ = [
     "attribute_action",
     "decompose_span_atoms",
     "walsh_banzhaf_degree2",
+    "guard",
+    "record",
+    "replay",
+    "check",
+    "RecordedSession",
     "DurableStreamClient",
     "JsonlSink",
     "HttpLogSink",

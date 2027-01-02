@@ -497,6 +497,75 @@ class EvidenceAuditAndCTATest(unittest.TestCase):
         finally:
             store.close()
 
+    def test_simple_four_verb_plain_english_api_zero_live_writes(self):
+        import vitryc
+
+        live_writes = 0
+
+        def fetch_order(order_id: str) -> dict:
+            return {
+                "amount_cents": 25_000,
+                "primary_ok": "yes",
+                "backup_ok": "yes",
+                "locale": "en-US",
+            }
+
+        def send_refund(payload: dict) -> dict:
+            nonlocal live_writes
+            live_writes += 1
+            return {"refunded": payload["amount_cents"]}
+
+        tools = vitryc.guard(
+            {"fetch_order": fetch_order, "send_refund": send_refund},
+            read=["fetch_*"],
+            write=["send_*"],
+            rules={"amount_cents": {"max": 50_000}},
+            on_fail="block",
+        )
+
+        def agent() -> str:
+            order = tools["fetch_order"]("ord_7")
+            if not order or "amount_cents" not in order:
+                return "hold"
+            if order.get("primary_ok") == "yes" or order.get("backup_ok") == "yes":
+                try:
+                    tools["send_refund"](order)
+                except vitryc.SideEffectBlocked:
+                    return "approve"
+                return "approve"
+            return "hold"
+
+        with vitryc.record("simple-refund") as run:
+            run.result = agent()
+
+        self.assertEqual(live_writes, 1)
+
+        # Plain-English replay with flat change dict (0 extra live writes)
+        what_if = vitryc.replay(
+            run,
+            agent,
+            from_step="fetch_order",
+            change={"fetch_order": {"order_id": "ord_7", "amount_cents": 25_000, "primary_ok": "no", "backup_ok": "no"}},
+        )
+        self.assertEqual(what_if.decision, "hold")
+        self.assertEqual(live_writes, 1)
+
+        # Plain-English check surfaces hidden backup pair & broken-tool safety at 0 live writes
+        report = vitryc.check(
+            run,
+            agent,
+            rules={"amount_cents": {"max": 50_000}},
+            check_pairs=True,
+            fault_test=True,
+        )
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["summary"]["live_writes"], 0)
+        self.assertTrue(report["summary"]["handles_broken_tools"])
+        self.assertTrue(
+            any(p["pattern"] == "redundant_pair" for p in report["summary"]["hidden_pairs"])
+        )
+        self.assertEqual(live_writes, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

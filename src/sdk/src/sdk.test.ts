@@ -6,6 +6,7 @@ import {
   Rule,
   SideEffectBlockedError,
   audit,
+  check,
   compareRuns,
   configure,
   createVitryc,
@@ -14,9 +15,12 @@ import {
   definePolicy,
   defineTool,
   fork,
+  guard,
   instrument,
   policies,
   policy,
+  record,
+  replay,
   resetConfig,
   toolRobustnessAudit,
   trace,
@@ -765,5 +769,57 @@ test("degree-2 Walsh/Banzhaf detects redundant backup pairs and toolRobustnessAu
   const badRes = await toolRobustnessAudit(run, (h) => brittle(h));
   assert.equal(badRes.cascadeFailures, 3);
   assert.equal(badRes.ciPass, false);
+  assert.equal(writes, 1);
+});
+
+test("simple 4-verb plain-English API (guard, record, replay, check) runs with 0 live writes", async () => {
+  let writes = 0;
+  const tools = guard(
+    {
+      fetchOrder: async () => ({ amount_cents: 25_000, primary_ok: "yes", backup_ok: "yes", locale: "en-US" }),
+      sendRefund: async (payload: Record<string, unknown>) => {
+        writes += 1;
+        return { refunded: payload.amount_cents };
+      },
+    },
+    {
+      read: ["fetch*"],
+      write: ["send*"],
+      rules: { amount_cents: { max: 50_000 } },
+      onFail: "block",
+    },
+  );
+
+  const runAgent = async (handle?: { setDecision: (d: unknown) => void }) => {
+    const order = (await tools.fetchOrder()) as Record<string, unknown>;
+    if (!order || typeof order.amount_cents !== "number") {
+      handle?.setDecision("hold");
+      return "hold";
+    }
+    const decision = order.primary_ok === "yes" || order.backup_ok === "yes" ? "approve" : "hold";
+    handle?.setDecision(decision);
+    if (decision === "approve") await tools.sendRefund(order);
+    return decision;
+  };
+
+  const { run } = await record("simple-ts-refund", (h) => runAgent(h));
+  assert.equal(writes, 1);
+
+  const whatIf = await replay(run, (h) => runAgent(h), {
+    fromStep: "fetchOrder",
+    change: { fetchOrder: { amount_cents: 25_000, primary_ok: "no", backup_ok: "no" } },
+  });
+  assert.equal(whatIf.run.decision, "hold");
+  assert.equal(writes, 1);
+
+  const report = await check(run, (h) => runAgent(h), {
+    rules: { amount_cents: { max: 50_000 } },
+    checkPairs: true,
+    faultTest: true,
+  });
+  assert.equal(report.passed, true);
+  assert.equal(report.summary.liveWrites, 0);
+  assert.equal(report.summary.handlesBrokenTools, true);
+  assert.ok(report.summary.hiddenPairs.some((p) => p.pattern === "redundant_pair"));
   assert.equal(writes, 1);
 });
