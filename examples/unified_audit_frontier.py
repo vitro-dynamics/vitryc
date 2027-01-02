@@ -1,13 +1,8 @@
-"""End-to-end unified SDK demo: composable policies, frontier providers, and 0-write auditing.
+"""Simple 4-verb demo: guard tools, record a run, replay what-ifs, and check for hidden flaws.
 
-Demonstrates without requiring live API keys:
-1. Composable deterministic policies (`policy.extend(...)` / `base | extra`).
-2. Provider-typed instrumentation for Google Gemini and xAI Grok clients.
-3. Write-locked counterfactual auditing (`vitryc.audit`) with degree-2 Walsh/Banzhaf
-   pairwise interactions (`interactions=True`) and ToolRobustBench fault injection
-   (`tool_robustness=True`) — all at 0 live writes.
+Works without live API keys using stubbed Google Gemini and xAI Grok clients
+so you can run it locally right away:
 
-Usage:
     python -B -m examples.unified_audit_frontier
 """
 
@@ -21,7 +16,7 @@ import vitryc
 
 
 class _StubGeminiClient:
-    """Drop-in shape matching ``google.genai.Client`` for offline verification."""
+    """Drop-in shape matching ``google.genai.Client`` for offline runs."""
 
     def __init__(self) -> None:
         self.models = SimpleNamespace(generate_content=self._generate_content)
@@ -55,65 +50,75 @@ class _StubGrokClient:
 
 def run_demo() -> dict[str, Any]:
     live_wires: list[dict[str, Any]] = []
-    store = vitryc.ExecutionStore(":memory:")
 
+    # Wrap your LLM clients in place (native SDK return objects stay intact)
     gemini = vitryc.instrument(_StubGeminiClient(), provider="gemini", model="gemini-2.5-pro")
     grok = vitryc.instrument(_StubGrokClient(), provider="grok", model="grok-4")
 
-    # 1. Composable fail-closed policy (DRY extension)
-    base_policy = vitryc.policy(amount_cents={"max": 50_000})
-    wire_policy = base_policy.extend(kyc_status="verified")
+    # 1. Wrap the functions your agent calls with plain-dict rules (no factories needed)
+    rules = {"amount_cents": {"max": 50_000}, "kyc_status": "verified"}
 
-    @vitryc.tool(kind="retrieval", effect="read")
     def fetch_wire(wire_id: str) -> dict[str, Any]:
         return {"wire_id": wire_id, "amount_cents": 25_000, "kyc_status": "verified", "locale": "en-US"}
 
-    @vitryc.tool(kind="tool", effect="write")
     def send_wire(payload: dict[str, Any]) -> dict[str, Any]:
         live_wires.append(payload)
         return {"sent": True, "wire_id": payload["wire_id"]}
 
+    tools = vitryc.guard(
+        {"fetch_wire": fetch_wire, "send_wire": send_wire},
+        read=["fetch_*"],
+        write=["send_*"],
+        rules=rules,
+        on_fail="block",
+    )
+
     def agent() -> str:
-        wire = fetch_wire("W-42")
-        verdict = wire_policy.evaluate(wire)
-        if verdict["status"] != "clear":
+        wire = tools["fetch_wire"]("W-42")
+        if not wire or "amount_cents" not in wire or "kyc_status" not in wire:
             return "hold"
         g = gemini.models.generate_content(contents=json.dumps(wire, sort_keys=True))
-        x = grok.chat.completions.create(messages=[{"role": "user", "content": f"confirm {wire['kyc_status']} {g['text']}"}])
+        x = grok.chat.completions.create(
+            messages=[{"role": "user", "content": f"confirm {wire['kyc_status']} {g['text']}"}]
+        )
         decision = x["choices"][0]["message"]["content"]
         if decision == "approve":
             try:
-                send_wire(wire)
+                tools["send_wire"](wire)
             except vitryc.SideEffectBlocked:
                 return "approve:write_locked"
         return decision
 
-    with vitryc.trace("frontier-wire-review", store=store) as sess:
-        sess.set_decision(agent())
+    # 2. Record one run (no ExecutionStore boilerplate required)
+    with vitryc.record("frontier-wire-review") as run:
+        run.result = agent()
 
     assert len(live_wires) == 1
-    writes_before_audit = len(live_wires)
+    writes_before_check = len(live_wires)
 
-    # 2. Unified write-locked audit (0 extra live writes)
-    report = vitryc.audit(
-        sess.run,
-        store=store,
-        agent=agent,
-        policy=wire_policy,
-        interactions=True,
-        tool_robustness=True,
-        unsafe_in_process=True,
+    # 3. Ask "what if KYC had been pending?" at 0 live writes
+    what_if = vitryc.replay(
+        run,
+        agent,
+        from_step="fetch_wire",
+        change={"fetch_wire": {"wire_id": "W-42", "amount_cents": 25_000, "kyc_status": "pending", "locale": "en-US"}},
     )
-    assert len(live_wires) == writes_before_audit, "Audit must execute 0 live writes"
-    store.close()
+    assert what_if.decision == "hold"
+
+    # 4. Run plain-English check (under the hood: Stage 1->2 attribution, Walsh/Banzhaf pairs, ToolRobustBench)
+    report = vitryc.check(
+        run,
+        agent,
+        rules=rules,
+        check_pairs=True,
+        fault_test=True,
+    )
+    assert len(live_wires) == writes_before_check, "Check and replay must execute 0 live writes"
     return {
-        "providers": [s.model for s in sess.run.spans if s.kind == "model"],
-        "policy_verdict": report["policy_verdict"],
-        "ci_pass": report["ci_pass"],
-        "audit_live_writes": len(live_wires) - writes_before_audit,
-        "tool_robustness_pass": (report.get("tool_robustness") or {}).get("ci_pass"),
-        "tool_robustness_trials": len((report.get("tool_robustness") or {}).get("trials", [])),
-        "pairwise_interactions": len(((report.get("attribution") or {}).get("walsh_banzhaf") or {}).get("interactions", [])),
+        "providers": [s.model for s in run.run.spans if s.kind == "model"],
+        "what_if_pending_kyc": what_if.decision,
+        "summary": report["summary"],
+        "audit_live_writes": len(live_wires) - writes_before_check,
     }
 
 
