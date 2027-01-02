@@ -6,8 +6,8 @@ from unittest import TestCase
 from unittest.mock import Mock
 import json
 
-from vitryc import Observer, replay
 from vitryc.observation import runtime
+from vitryc.observation.runtime import Observer, replay
 
 
 class Runtime(TestCase):

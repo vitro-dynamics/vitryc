@@ -253,3 +253,29 @@ class RuleAndInterventionBuilderTests(unittest.TestCase):
             wire.override(kyc_stauts="verified")
         with self.assertRaises(ValueError):
             wire.drop("nonexistent_field")
+
+    def test_cross_language_rules_grammar_booleans_tuples_gt_and_not_in(self) -> None:
+        # Exact same JSON-compatible rules object works verbatim in both Python and TypeScript
+        pol = vitryc.policy(
+            {
+                "amount_cents": ("<=", 50_000),
+                "score": {"gt": 10},
+                "approved": True,
+                "country": {"not_in": ["KP", "IR", "SY"]},
+                "currency": ("in", ["USD", "EUR"]),
+            }
+        )
+        ok_facts = {
+            "amount_cents": 25_000,
+            "score": 42,
+            "approved": True,
+            "country": "US",
+            "currency": "USD",
+        }
+        self.assertEqual(pol.evaluate(ok_facts)["status"], "clear")
+        self.assertEqual(pol.evaluate({**ok_facts, "approved": False})["status"], "violation")
+        self.assertEqual(pol.evaluate({**ok_facts, "country": "IR"})["status"], "violation")
+        self.assertEqual(pol.evaluate({**ok_facts, "score": 10})["status"], "violation")
+        self.assertEqual(pol.evaluate({**ok_facts, "amount_cents": 50_001})["status"], "violation")
+        missing = {k: v for k, v in ok_facts.items() if k != "country"}
+        self.assertEqual(pol.evaluate(missing)["status"], "unknown")

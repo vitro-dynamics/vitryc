@@ -30,6 +30,15 @@ OPEN_WEIGHT_PROVIDERS: frozenset[str] = frozenset({"huggingface", "qwen", "open_
 
 
 _UNSET = object()
+_BOOL_TRUE = "__vitryc_bool_true__"
+_BOOL_FALSE = "__vitryc_bool_false__"
+
+
+def _normalize_kernel_value(value: Any) -> Any:
+    """Encode native booleans into unambiguous scalar tokens without colliding with ints or strings."""
+    if type(value) is bool:
+        return _BOOL_TRUE if value else _BOOL_FALSE
+    return value
 
 
 @dataclass(frozen=True)
@@ -77,24 +86,24 @@ class Rule:
 
     @classmethod
     def must_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
-        """Simple inline equality: ``field_name == value``."""
+        """Simple inline equality: ``field_name == value`` (supports strings, ints, and booleans)."""
         return cls(
             description or f"{field_name} == {value!r}",
             "eq",
             field_name,
             f"__lit_{field_name}_eq",
-            _literal=value,
+            _literal=_normalize_kernel_value(value),
         )
 
     @classmethod
     def must_not_equal(cls, field_name: str, value: Any, *, description: str = "") -> Rule:
-        """Simple inline inequality: ``field_name != value``."""
+        """Simple inline inequality: ``field_name != value`` (supports strings, ints, and booleans)."""
         return cls(
             description or f"{field_name} != {value!r}",
             "ne",
             field_name,
             f"__lit_{field_name}_ne",
-            _literal=value,
+            _literal=_normalize_kernel_value(value),
         )
 
     @classmethod
@@ -419,11 +428,12 @@ class Policy:
         Pass ``strict=True`` to reject any field not referenced by a rule.
         """
         if strict:
-            scoped = dict(evidence)
+            scoped = {k: _normalize_kernel_value(v) for k, v in evidence.items()}
         else:
             ref = self.referenced_fields()
-            scoped = {k: v for k, v in evidence.items() if k in ref}
-        return _evaluate_policy([r.to_list() for r in self.rules], {**self.known, **scoped})
+            scoped = {k: _normalize_kernel_value(v) for k, v in evidence.items() if k in ref}
+        known_norm = {k: _normalize_kernel_value(v) for k, v in self.known.items()}
+        return _evaluate_policy([r.to_list() for r in self.rules], {**known_norm, **scoped})
 
 
 def _rule_targets_any(rule: Rule, fields: set[str]) -> bool:
@@ -433,14 +443,148 @@ def _rule_targets_any(rule: Rule, fields: set[str]) -> bool:
     )
 
 
+_TUPLE_OP_ALIASES: dict[str, str] = {
+    "<=": "max",
+    "max": "max",
+    ">=": "min",
+    "min": "min",
+    "<": "lt",
+    "lt": "lt",
+    ">": "gt",
+    "gt": "gt",
+    "==": "eq",
+    "=": "eq",
+    "eq": "eq",
+    "!=": "not",
+    "ne": "not",
+    "not": "not",
+    "in": "in",
+    "not_in": "not_in",
+    "notIn": "not_in",
+    "subset": "subset_of",
+    "subset_of": "subset_of",
+    "subsetOf": "subset_of",
+    "total_max": "total_max",
+    "totalMax": "total_max",
+    "eq_field": "eq_field",
+    "eqField": "eq_field",
+    "ne_field": "ne_field",
+    "neField": "ne_field",
+    "le_field": "le_field",
+    "leField": "le_field",
+    "lt_field": "lt_field",
+    "ltField": "lt_field",
+    "ge_field": "ge_field",
+    "geField": "ge_field",
+    "subset_field": "subset_field",
+    "subsetField": "subset_field",
+}
+
+
+def _is_operator_tuple(cond: Any) -> bool:
+    return (
+        isinstance(cond, tuple)
+        and len(cond) == 2
+        and isinstance(cond[0], str)
+        and cond[0] in _TUPLE_OP_ALIASES
+    )
+
+
+def _compile_op_dict(field_name: str, ops: dict[str, Any], desc: str = "") -> list[Rule]:
+    rules: list[Rule] = []
+    for raw_op, val in ops.items():
+        op_key = _TUPLE_OP_ALIASES.get(raw_op, raw_op)
+        if op_key == "max":
+            rules.append(Rule.max(field_name, val, description=desc))
+        elif op_key == "min":
+            rules.append(Rule.min(field_name, val, description=desc))
+        elif op_key == "lt":
+            if type(val) is not int or val < 0:
+                raise ValueError(f"lt requires a nonnegative integer, got {val!r}")
+            rules.append(
+                Rule(
+                    desc or f"{field_name} < {val}",
+                    "lt",
+                    field_name,
+                    f"__lit_{field_name}_lt",
+                    _literal=val,
+                )
+            )
+        elif op_key == "gt":
+            if type(val) is not int or val < 0:
+                raise ValueError(f"gt requires a nonnegative integer, got {val!r}")
+            rules.append(
+                Rule(
+                    desc or f"{field_name} > {val}",
+                    "lt",
+                    f"__lit_{field_name}_gt",
+                    field_name,
+                    _literal=val,
+                )
+            )
+        elif op_key in ("eq", "equals"):
+            rules.append(Rule.must_equal(field_name, val, description=desc))
+        elif op_key in ("not", "ne", "not_equals"):
+            rules.append(Rule.must_not_equal(field_name, val, description=desc))
+        elif op_key in ("in", "allowed", "one_of"):
+            rules.append(Rule.allowed(field_name, list(val), description=desc))
+        elif op_key in ("not_in", "denied"):
+            denied = list(val)
+            if not denied:
+                raise ValueError(f"not_in for {field_name!r} requires at least one excluded value")
+            for idx, item in enumerate(denied):
+                rules.append(
+                    Rule(
+                        desc or f"{field_name} != {item!r}",
+                        "ne",
+                        field_name,
+                        f"__lit_{field_name}_notin_{idx}",
+                        _literal=_normalize_kernel_value(item),
+                    )
+                )
+        elif op_key in ("subset", "subset_of", "all_within"):
+            rules.append(
+                Rule(
+                    desc or f"{field_name} subset of {list(val)!r}",
+                    "subset",
+                    field_name,
+                    f"__lit_{field_name}_subset",
+                    _literal=list(val),
+                )
+            )
+        elif op_key == "total_max":
+            rules.append(Rule.total_max(field_name, val, description=desc))
+        elif op_key == "eq_field":
+            rules.append(Rule.eq(desc or f"{field_name} == {val}", field_name, str(val)))
+        elif op_key == "ne_field":
+            rules.append(Rule.ne(desc or f"{field_name} != {val}", field_name, str(val)))
+        elif op_key == "le_field":
+            rules.append(Rule.le(desc or f"{field_name} <= {val}", field_name, str(val)))
+        elif op_key == "lt_field":
+            rules.append(Rule.lt(desc or f"{field_name} < {val}", field_name, str(val)))
+        elif op_key == "ge_field":
+            rules.append(Rule.at_least(desc or f"{field_name} >= {val}", field_name, str(val)))
+        elif op_key == "subset_field":
+            rules.append(Rule.subset(desc or f"{field_name} subset of {val}", field_name, str(val)))
+        else:
+            raise ValueError(
+                f"Unsupported policy constraint {raw_op!r} for field {field_name!r}. "
+                "Use max, min, lt, gt, eq, not, in, not_in, subset_of, total_max, or *_field."
+            )
+    return rules
+
+
 def _compile_field_spec(spec: dict[str, Any]) -> list[Rule]:
-    """Compile concise dict/kwarg shorthand into deterministic ``Rule`` objects."""
+    """Compile concise dict/tuple/kwarg shorthand into deterministic ``Rule`` objects."""
     rules: list[Rule] = []
     for field_name, cond in spec.items():
         if not isinstance(field_name, str) or not field_name.strip():
             raise ValueError(f"Policy field name must be a non-empty string, got {field_name!r}")
         if isinstance(cond, Rule):
             rules.append(cond)
+            continue
+        if _is_operator_tuple(cond):
+            rules.extend(_compile_op_dict(field_name, {cond[0]: cond[1]}))
             continue
         if isinstance(cond, (list, tuple)):
             rules.append(Rule.allowed(field_name, list(cond)))
@@ -450,63 +594,8 @@ def _compile_field_spec(spec: dict[str, Any]) -> list[Rule]:
             ops = {k: v for k, v in cond.items() if k != "description"}
             if not ops:
                 raise ValueError(f"Empty constraint dict for field {field_name!r}")
-            for op_key, val in ops.items():
-                if op_key == "max":
-                    rules.append(Rule.max(field_name, val, description=desc))
-                elif op_key == "min":
-                    rules.append(Rule.min(field_name, val, description=desc))
-                elif op_key == "lt":
-                    if type(val) is not int or val < 0:
-                        raise ValueError(f"lt requires a nonnegative integer, got {val!r}")
-                    rules.append(
-                        Rule(
-                            desc or f"{field_name} < {val}",
-                            "lt",
-                            field_name,
-                            f"__lit_{field_name}_lt",
-                            _literal=val,
-                        )
-                    )
-                elif op_key in ("eq", "equals"):
-                    rules.append(Rule.must_equal(field_name, val, description=desc))
-                elif op_key in ("not", "ne", "not_equals"):
-                    rules.append(Rule.must_not_equal(field_name, val, description=desc))
-                elif op_key in ("in", "allowed", "one_of"):
-                    rules.append(Rule.allowed(field_name, list(val), description=desc))
-                elif op_key in ("subset", "subset_of", "all_within"):
-                    rules.append(
-                        Rule(
-                            desc or f"{field_name} subset of {list(val)!r}",
-                            "subset",
-                            field_name,
-                            f"__lit_{field_name}_subset",
-                            _literal=list(val),
-                        )
-                    )
-                elif op_key == "total_max":
-                    rules.append(Rule.total_max(field_name, val, description=desc))
-                elif op_key == "eq_field":
-                    rules.append(Rule.eq(desc or f"{field_name} == {val}", field_name, str(val)))
-                elif op_key == "ne_field":
-                    rules.append(Rule.ne(desc or f"{field_name} != {val}", field_name, str(val)))
-                elif op_key == "le_field":
-                    rules.append(Rule.le(desc or f"{field_name} <= {val}", field_name, str(val)))
-                elif op_key == "lt_field":
-                    rules.append(Rule.lt(desc or f"{field_name} < {val}", field_name, str(val)))
-                elif op_key == "ge_field":
-                    rules.append(Rule.at_least(desc or f"{field_name} >= {val}", field_name, str(val)))
-                elif op_key == "subset_field":
-                    rules.append(Rule.subset(desc or f"{field_name} subset of {val}", field_name, str(val)))
-                else:
-                    raise ValueError(
-                        f"Unsupported policy constraint {op_key!r} for field {field_name!r}. "
-                        "Use max, min, lt, eq, not, in, subset_of, total_max, or *_field."
-                    )
+            rules.extend(_compile_op_dict(field_name, ops, desc=desc))
             continue
-        if isinstance(cond, bool):
-            raise ValueError(
-                f"Use explicit string values like 'yes'/'no' or 'verified' instead of bool for {field_name!r}"
-            )
         rules.append(Rule.must_equal(field_name, cond))
     return rules
 
@@ -544,6 +633,8 @@ def _describe_field_type(tp: Any) -> tuple[str, tuple[Any, ...] | None]:
         if choices and all(type(c) is int for c in choices):
             return "number", choices
         return "any", choices
+    if tp is bool:
+        return "boolean", None
     if tp is int:
         return "number", None
     if tp is str:
@@ -680,7 +771,12 @@ def policy(
         # Level 2 — combine shorthand + custom Rule + overrides
         vip_wire = wire.override(amount_cents={"max": 2_500_000})
     """
-    compiled: list[Rule] = list(rules)
+    compiled: list[Rule] = []
+    for item in rules:
+        if isinstance(item, Mapping):
+            compiled.extend(_compile_field_spec(dict(item)))
+        else:
+            compiled.append(item)
     if field_checks:
         compiled.extend(_compile_field_spec(field_checks))
     return Policy(*compiled, known=known, description=description)

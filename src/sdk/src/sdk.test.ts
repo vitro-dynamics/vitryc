@@ -823,3 +823,37 @@ test("simple 4-verb plain-English API (guard, record, replay, check) runs with 0
   assert.ok(report.summary.hiddenPairs.some((p) => p.pattern === "redundant_pair"));
   assert.equal(writes, 1);
 });
+
+test("cross-language rules grammar (booleans, operator tuples, gt, not_in) matches Python 1:1", () => {
+  interface WireCheck {
+    amount_cents: number;
+    score: number;
+    approved: boolean;
+    country: string;
+    currency: "USD" | "EUR" | "GBP";
+  }
+
+  const pol = policy<WireCheck>({
+    amount_cents: ["<=", 50_000],
+    score: { gt: 10 },
+    approved: true,
+    country: { not_in: ["KP", "IR", "SY"] },
+    currency: ["in", ["USD", "EUR"]],
+  });
+
+  const ok: WireCheck = {
+    amount_cents: 25_000,
+    score: 42,
+    approved: true,
+    country: "US",
+    currency: "USD",
+  };
+  assert.equal(pol.evaluate(ok).status, "clear");
+  assert.equal(pol.evaluate({ ...ok, approved: false }).status, "violation");
+  assert.equal(pol.evaluate({ ...ok, country: "IR" }).status, "violation");
+  assert.equal(pol.evaluate({ ...ok, score: 10 }).status, "violation");
+  assert.equal(pol.evaluate({ ...ok, amount_cents: 50_001 }).status, "violation");
+  const { country: _dropped, ...missingCountry } = ok;
+  void _dropped;
+  assert.equal(pol.evaluate(missingCountry).status, "unknown");
+});

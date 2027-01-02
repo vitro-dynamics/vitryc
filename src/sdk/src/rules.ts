@@ -14,7 +14,15 @@ export type RuleOperator = "eq" | "ne" | "le" | "lt" | "sum_le" | "in" | "subset
 
 export type RuleTuple = [description: string, op: RuleOperator, left: string, right: string];
 
-export type KnownValue = string | number | Array<string | number>;
+const BOOL_TRUE = "__vitryc_bool_true__";
+const BOOL_FALSE = "__vitryc_bool_false__";
+
+function normalizeKernelValue(value: unknown): unknown {
+  if (typeof value === "boolean") return value ? BOOL_TRUE : BOOL_FALSE;
+  return value;
+}
+
+export type KnownValue = string | number | boolean | Array<string | number>;
 
 export interface InlineRule {
   readonly tuple: RuleTuple;
@@ -62,13 +70,21 @@ export const Rule = {
     const key = `__lit_${field}_min`;
     return { tuple: [description ?? `${field} >= ${floor}`, "le", key, field], literalKey: key, literalValue: floor };
   },
-  mustEqual: (field: string, value: string | number, description?: string): InlineRule => {
+  mustEqual: (field: string, value: string | number | boolean, description?: string): InlineRule => {
     const key = `__lit_${field}_eq`;
-    return { tuple: [description ?? `${field} == ${String(value)}`, "eq", field, key], literalKey: key, literalValue: value };
+    return {
+      tuple: [description ?? `${field} == ${String(value)}`, "eq", field, key],
+      literalKey: key,
+      literalValue: normalizeKernelValue(value) as KnownValue,
+    };
   },
-  mustNotEqual: (field: string, value: string | number, description?: string): InlineRule => {
+  mustNotEqual: (field: string, value: string | number | boolean, description?: string): InlineRule => {
     const key = `__lit_${field}_ne`;
-    return { tuple: [description ?? `${field} != ${String(value)}`, "ne", field, key], literalKey: key, literalValue: value };
+    return {
+      tuple: [description ?? `${field} != ${String(value)}`, "ne", field, key],
+      literalKey: key,
+      literalValue: normalizeKernelValue(value) as KnownValue,
+    };
   },
   allowed: (field: string, values: string[], description?: string): InlineRule => {
     const key = `__lit_${field}_in`;
@@ -128,21 +144,53 @@ export interface FieldConstraintObject {
   max?: number;
   min?: number;
   lt?: number;
-  eq?: string | number;
-  not?: string | number;
+  gt?: number;
+  eq?: string | number | boolean;
+  not?: string | number | boolean;
   in?: string[];
+  notIn?: Array<string | number | boolean>;
+  not_in?: Array<string | number | boolean>;
   subsetOf?: string[];
+  subset_of?: string[];
   totalMax?: number;
+  total_max?: number;
   eqField?: string;
+  eq_field?: string;
   neField?: string;
+  ne_field?: string;
   leField?: string;
+  le_field?: string;
   ltField?: string;
+  lt_field?: string;
   geField?: string;
+  ge_field?: string;
   subsetField?: string;
+  subset_field?: string;
   description?: string;
 }
 
-export type FieldConstraint = string | number | string[] | FieldConstraintObject;
+export type OperatorTuple =
+  | ["<=" | ">=" | "<" | ">" | "max" | "min" | "lt" | "gt" | "total_max" | "totalMax", number]
+  | ["==" | "=" | "!=" | "eq" | "ne" | "not", string | number | boolean]
+  | ["in" | "subset" | "subset_of" | "subsetOf", string[]]
+  | ["not_in" | "notIn", Array<string | number | boolean>]
+  | [
+      | "eq_field"
+      | "eqField"
+      | "ne_field"
+      | "neField"
+      | "le_field"
+      | "leField"
+      | "lt_field"
+      | "ltField"
+      | "ge_field"
+      | "geField"
+      | "subset_field"
+      | "subsetField",
+      string,
+    ];
+
+export type FieldConstraint = string | number | boolean | string[] | OperatorTuple | FieldConstraintObject;
 
 export type PolicyShorthand = Record<string, FieldConstraint>;
 
@@ -153,45 +201,69 @@ type KeysOfType<T, V> = {
 
 /** Field-aware constraint type: narrows allowed operators & literal values by field type! */
 export type TypedFieldConstraint<TValue, TFacts> =
-  NonNullable<TValue> extends number
+  NonNullable<TValue> extends boolean
+    ? boolean | ["==" | "!=" | "eq" | "ne" | "not", boolean] | { eq?: boolean; not?: boolean; description?: string }
+    : NonNullable<TValue> extends number
     ?
         | number
+        | ["<=" | ">=" | "<" | ">" | "==" | "!=" | "max" | "min" | "lt" | "gt", number]
+        | ["eq_field" | "eqField" | "ne_field" | "neField" | "le_field" | "leField" | "lt_field" | "ltField" | "ge_field" | "geField", KeysOfType<TFacts, number>]
         | {
             max?: number;
             min?: number;
             lt?: number;
+            gt?: number;
             eq?: number;
             not?: number;
             eqField?: KeysOfType<TFacts, number>;
+            eq_field?: KeysOfType<TFacts, number>;
             neField?: KeysOfType<TFacts, number>;
+            ne_field?: KeysOfType<TFacts, number>;
             leField?: KeysOfType<TFacts, number>;
+            le_field?: KeysOfType<TFacts, number>;
             ltField?: KeysOfType<TFacts, number>;
+            lt_field?: KeysOfType<TFacts, number>;
             geField?: KeysOfType<TFacts, number>;
+            ge_field?: KeysOfType<TFacts, number>;
             description?: string;
           }
     : NonNullable<TValue> extends string
       ?
           | NonNullable<TValue>
           | Array<NonNullable<TValue>>
+          | ["==" | "!=" | "eq" | "ne" | "not", NonNullable<TValue>]
+          | ["in" | "not_in" | "notIn", Array<NonNullable<TValue>>]
+          | ["eq_field" | "eqField" | "ne_field" | "neField", KeysOfType<TFacts, string>]
           | {
               eq?: NonNullable<TValue>;
               not?: NonNullable<TValue>;
               in?: Array<NonNullable<TValue>>;
+              notIn?: Array<NonNullable<TValue>>;
+              not_in?: Array<NonNullable<TValue>>;
               eqField?: KeysOfType<TFacts, string>;
+              eq_field?: KeysOfType<TFacts, string>;
               neField?: KeysOfType<TFacts, string>;
+              ne_field?: KeysOfType<TFacts, string>;
               description?: string;
             }
       : NonNullable<TValue> extends ReadonlyArray<number>
-        ? {
-            totalMax?: number;
-            description?: string;
-          }
+        ?
+            | ["total_max" | "totalMax", number]
+            | {
+                totalMax?: number;
+                total_max?: number;
+                description?: string;
+              }
         : NonNullable<TValue> extends ReadonlyArray<infer U extends string>
-          ? {
-              subsetOf?: U[];
-              subsetField?: KeysOfType<TFacts, ReadonlyArray<string>>;
-              description?: string;
-            }
+          ?
+              | ["subset" | "subset_of" | "subsetOf", U[]]
+              | {
+                  subsetOf?: U[];
+                  subset_of?: U[];
+                  subsetField?: KeysOfType<TFacts, ReadonlyArray<string>>;
+                  subset_field?: KeysOfType<TFacts, ReadonlyArray<string>>;
+                  description?: string;
+                }
           : FieldConstraint;
 
 /**
@@ -262,86 +334,132 @@ function ruleTargetsAny(tuple: RuleTuple, fields: Set<string>): boolean {
   return (!left.startsWith("__lit_") && fields.has(left)) || (!right.startsWith("__lit_") && fields.has(right));
 }
 
+const TUPLE_OP_MAP: Record<string, keyof FieldConstraintObject> = {
+  "<=": "max",
+  max: "max",
+  ">=": "min",
+  min: "min",
+  "<": "lt",
+  lt: "lt",
+  ">": "gt",
+  gt: "gt",
+  "==": "eq",
+  "=": "eq",
+  eq: "eq",
+  "!=": "not",
+  ne: "not",
+  not: "not",
+  in: "in",
+  not_in: "notIn",
+  notIn: "notIn",
+  subset: "subsetOf",
+  subset_of: "subsetOf",
+  subsetOf: "subsetOf",
+  total_max: "totalMax",
+  totalMax: "totalMax",
+  eq_field: "eqField",
+  eqField: "eqField",
+  ne_field: "neField",
+  neField: "neField",
+  le_field: "leField",
+  leField: "leField",
+  lt_field: "ltField",
+  ltField: "ltField",
+  ge_field: "geField",
+  geField: "geField",
+  subset_field: "subsetField",
+  subsetField: "subsetField",
+};
+
+function isOperatorTuple(cond: unknown): cond is OperatorTuple {
+  return Array.isArray(cond) && cond.length === 2 && typeof cond[0] === "string" && cond[0] in TUPLE_OP_MAP;
+}
+
+function compileConstraintObject(field: string, cond: FieldConstraintObject): RuleInput[] {
+  const out: RuleInput[] = [];
+  const desc = cond.description;
+  const maxVal = cond.max;
+  const minVal = cond.min;
+  const ltVal = cond.lt;
+  const gtVal = cond.gt;
+  const eqVal = cond.eq;
+  const notVal = cond.not;
+  const inVal = cond.in;
+  const notInVal = cond.notIn ?? cond.not_in;
+  const subsetOfVal = cond.subsetOf ?? cond.subset_of;
+  const totalMaxVal = cond.totalMax ?? cond.total_max;
+  const eqFieldVal = cond.eqField ?? cond.eq_field;
+  const neFieldVal = cond.neField ?? cond.ne_field;
+  const leFieldVal = cond.leField ?? cond.le_field;
+  const ltFieldVal = cond.ltField ?? cond.lt_field;
+  const geFieldVal = cond.geField ?? cond.ge_field;
+  const subsetFieldVal = cond.subsetField ?? cond.subset_field;
+
+  if (maxVal !== undefined) out.push(Rule.max(field, maxVal, desc));
+  if (minVal !== undefined) out.push(Rule.min(field, minVal, desc));
+  if (ltVal !== undefined) {
+    if (!isNonNegativeInt(ltVal)) throw new Error(`lt requires a nonnegative integer, got ${String(ltVal)}`);
+    const key = `__lit_${field}_lt`;
+    out.push({ tuple: [desc ?? `${field} < ${ltVal}`, "lt", field, key], literalKey: key, literalValue: ltVal });
+  }
+  if (gtVal !== undefined) {
+    if (!isNonNegativeInt(gtVal)) throw new Error(`gt requires a nonnegative integer, got ${String(gtVal)}`);
+    const key = `__lit_${field}_gt`;
+    out.push({ tuple: [desc ?? `${field} > ${gtVal}`, "lt", key, field], literalKey: key, literalValue: gtVal });
+  }
+  if (eqVal !== undefined) out.push(Rule.mustEqual(field, eqVal, desc));
+  if (notVal !== undefined) out.push(Rule.mustNotEqual(field, notVal, desc));
+  if (inVal !== undefined) out.push(Rule.allowed(field, inVal, desc));
+  if (notInVal !== undefined) {
+    if (!notInVal.length) throw new Error(`not_in for "${field}" requires at least one excluded value`);
+    notInVal.forEach((item, idx) => {
+      const key = `__lit_${field}_notin_${idx}`;
+      out.push({
+        tuple: [desc ?? `${field} != ${String(item)}`, "ne", field, key],
+        literalKey: key,
+        literalValue: normalizeKernelValue(item) as KnownValue,
+      });
+    });
+  }
+  if (subsetOfVal !== undefined) {
+    const key = `__lit_${field}_subset`;
+    out.push({
+      tuple: [desc ?? `${field} subset of [${subsetOfVal.join(", ")}]`, "subset", field, key],
+      literalKey: key,
+      literalValue: [...subsetOfVal],
+    });
+  }
+  if (totalMaxVal !== undefined) out.push(Rule.totalMax(field, totalMaxVal, desc));
+  if (eqFieldVal !== undefined) out.push(Rule.eq(desc ?? `${field} == ${eqFieldVal}`, field, eqFieldVal));
+  if (neFieldVal !== undefined) out.push(Rule.ne(desc ?? `${field} != ${neFieldVal}`, field, neFieldVal));
+  if (leFieldVal !== undefined) out.push(Rule.le(desc ?? `${field} <= ${leFieldVal}`, field, leFieldVal));
+  if (ltFieldVal !== undefined) out.push(Rule.lt(desc ?? `${field} < ${ltFieldVal}`, field, ltFieldVal));
+  if (geFieldVal !== undefined) out.push(Rule.atLeast(desc ?? `${field} >= ${geFieldVal}`, field, geFieldVal));
+  if (subsetFieldVal !== undefined) out.push(Rule.subset(desc ?? `${field} subset of ${subsetFieldVal}`, field, subsetFieldVal));
+  if (out.length === 0) throw new Error(`Empty or unsupported constraint for field "${field}"`);
+  return out;
+}
+
 function compileShorthand(spec: PolicyShorthand): RuleInput[] {
   const entries = Object.entries(spec);
   if (!entries.length) throw new Error("Policy spec requires at least one field check");
   const out: RuleInput[] = [];
   for (const [field, cond] of entries) {
+    if (isOperatorTuple(cond)) {
+      const mappedKey = TUPLE_OP_MAP[cond[0]]!;
+      out.push(...compileConstraintObject(field, { [mappedKey]: cond[1] } as FieldConstraintObject));
+      continue;
+    }
     if (Array.isArray(cond)) {
       out.push(Rule.allowed(field, cond));
       continue;
     }
-    if (typeof cond === "string" || typeof cond === "number") {
+    if (typeof cond === "string" || typeof cond === "number" || typeof cond === "boolean") {
       out.push(Rule.mustEqual(field, cond));
       continue;
     }
     if (cond && typeof cond === "object") {
-      const desc = cond.description;
-      let added = 0;
-      if (cond.max !== undefined) {
-        out.push(Rule.max(field, cond.max, desc));
-        added++;
-      }
-      if (cond.min !== undefined) {
-        out.push(Rule.min(field, cond.min, desc));
-        added++;
-      }
-      if (cond.lt !== undefined) {
-        if (!isNonNegativeInt(cond.lt)) throw new Error(`lt requires a nonnegative integer, got ${String(cond.lt)}`);
-        const key = `__lit_${field}_lt`;
-        out.push({ tuple: [desc ?? `${field} < ${cond.lt}`, "lt", field, key], literalKey: key, literalValue: cond.lt });
-        added++;
-      }
-      if (cond.eq !== undefined) {
-        out.push(Rule.mustEqual(field, cond.eq, desc));
-        added++;
-      }
-      if (cond.not !== undefined) {
-        out.push(Rule.mustNotEqual(field, cond.not, desc));
-        added++;
-      }
-      if (cond.in !== undefined) {
-        out.push(Rule.allowed(field, cond.in, desc));
-        added++;
-      }
-      if (cond.subsetOf !== undefined) {
-        const key = `__lit_${field}_subset`;
-        out.push({
-          tuple: [desc ?? `${field} subset of [${cond.subsetOf.join(", ")}]`, "subset", field, key],
-          literalKey: key,
-          literalValue: [...cond.subsetOf],
-        });
-        added++;
-      }
-      if (cond.totalMax !== undefined) {
-        out.push(Rule.totalMax(field, cond.totalMax, desc));
-        added++;
-      }
-      if (cond.eqField !== undefined) {
-        out.push(Rule.eq(desc ?? `${field} == ${cond.eqField}`, field, cond.eqField));
-        added++;
-      }
-      if (cond.neField !== undefined) {
-        out.push(Rule.ne(desc ?? `${field} != ${cond.neField}`, field, cond.neField));
-        added++;
-      }
-      if (cond.leField !== undefined) {
-        out.push(Rule.le(desc ?? `${field} <= ${cond.leField}`, field, cond.leField));
-        added++;
-      }
-      if (cond.ltField !== undefined) {
-        out.push(Rule.lt(desc ?? `${field} < ${cond.ltField}`, field, cond.ltField));
-        added++;
-      }
-      if (cond.geField !== undefined) {
-        out.push(Rule.atLeast(desc ?? `${field} >= ${cond.geField}`, field, cond.geField));
-        added++;
-      }
-      if (cond.subsetField !== undefined) {
-        out.push(Rule.subset(desc ?? `${field} subset of ${cond.subsetField}`, field, cond.subsetField));
-        added++;
-      }
-      if (added === 0) throw new Error(`Empty or unsupported constraint for field "${field}"`);
+      out.push(...compileConstraintObject(field, cond as FieldConstraintObject));
       continue;
     }
     throw new Error(`Unsupported constraint value for field "${field}"`);
@@ -493,9 +611,12 @@ export function definePolicy<TFacts = Record<string, unknown>>(
           if (!referenced.has(key)) throw new Error(`Only include fields referenced by the policy (unexpected: ${key})`);
         }
       }
-      const evidence: Record<string, unknown> = { ...known };
+      const evidence: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(known)) {
+        evidence[k] = normalizeKernelValue(v);
+      }
       for (const [k, v] of Object.entries(facts)) {
-        if (referenced.has(k)) evidence[k] = v;
+        if (referenced.has(k)) evidence[k] = normalizeKernelValue(v);
       }
 
       const checks: PolicyCheckResult[] = [];

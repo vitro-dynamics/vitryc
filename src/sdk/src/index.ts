@@ -37,6 +37,7 @@ export {
   type InterventionSpec,
   type KnownValue,
   type OpenWeightProvider,
+  type OperatorTuple,
   type PolicyCheckResult,
   type PolicyKey,
   type PolicyShorthand,
