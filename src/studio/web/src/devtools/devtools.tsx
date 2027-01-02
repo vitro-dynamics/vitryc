@@ -201,7 +201,7 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {localFirst
                   ? "Load a sample broken release trace to try the Causal Forking Canvas, Auto-Localize, and write-locked replay immediately, or record your own agent in one line."
-                  : "Connect your GitHub Actions CI workflow or wrap your agent with vitryc.wrap() to capture real system executions, inspect violations with exact timestamps, and replay fixes with 0 live writes."}
+                  : "Connect your GitHub Actions CI workflow or guard your agent with vitryc.guard() to capture real system executions, inspect violations with exact timestamps, and replay fixes with 0 live writes."}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {localFirst ? (
@@ -229,16 +229,22 @@ export function DevToolsView({ agent }: { agent: string | undefined }) {
               <CodeBlock
                 lang="python"
                 filename="agent.py"
-                label="Wrap agent snippet"
+                label="Guard agent snippet"
                 code={`import vitryc
 
-# 1 line: records every span and locks real writes on replay
-agent = vitryc.wrap(
-    my_agent,
-    write=["send_wire", "deploy_release"],
-    policy=my_policy,
-    enforce="block",
-)`}
+rules = {"amount_cents": {"max": 50_000}, "approved": True}
+
+# 5-verb core: guard(), record(), replay(), check(), compare()
+tools = vitryc.guard(
+    {"fetch_order": fetch_order, "send_wire": send_wire},
+    read=["fetch_*"],
+    write=["send_*"],
+    rules=rules,
+    on_fail="block",
+)
+
+with vitryc.record("wire-agent") as run:
+    run.result = my_agent(tools)`}
               />
             </div>
           </CardContent>

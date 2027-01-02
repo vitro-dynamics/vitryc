@@ -157,7 +157,7 @@ function FirstCase() {
     >
       {localFirst
         ? "The example is a synthetic playback checked against a built-in policy. It stays in this project after you add it."
-        : "Install the vitryc[bot] GitHub App, wrap your agent with vitryc.wrap(), or import a recorded trace to start triaging real policy findings."}
+        : "Install the vitryc[bot] GitHub App, guard your agent with vitryc.guard(), or import a recorded trace to start triaging real policy findings."}
     </Empty>
   );
 }
